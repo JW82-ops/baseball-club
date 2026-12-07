@@ -218,10 +218,14 @@ function progress(label, b) {
   const pct = Math.round(((b.total - b.weeks) / b.total) * 100);
   return `<div class="buildbar"><span class="small amber">🏗️ ${label} — ${b.weeks}주 남음</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
 }
+const FAC_FOCUS = (t, k) => (k === 'stadium' ? 'stadium' : k === 'clubhouse' ? (bLv(t, 'clubhouse') >= 2 ? 'club' : 'camp') : (bLv(t, 'clubhouse') >= 2 ? 'train' : 'camp'));
+const facSel = () => (BUILDINGS[ui.facSel] ? ui.facSel : 'stadium');
 function facilityView(t) {
-  return `<p class="small muted">동시 공사 ${activeBuilds(t)}/${MAX_CONCURRENT_BUILDS} · 본 건물을 증축하면 부속시설 칸이 늘어나요. 부속시설 레벨은 본 건물 레벨을 넘을 수 없어요.</p>
-    ${Object.keys(BUILDINGS).map((k) => buildingCard(t, k)).join('')}
-    <p class="tiny faint">공사는 주(6경기)마다 진행돼요. 오프시즌에는 스프링캠프 6주 동안 진행돼요.</p>`;
+  const sel = facSel();
+  const chips = Object.keys(BUILDINGS).map((k) => { const b = t.buildings[k]?.build; return `<button class="fchip ${sel === k ? 'on' : ''}" data-act="facSel" data-v="${k}"><span>${BUILDINGS[k].icon}</span><b>${BUILDINGS[k].ko}</b><small>${b ? `공사 ${b.weeks}주` : `Lv.${bLv(t, k)}`}</small></button>`; }).join('');
+  return `<div class="fchips">${chips}</div>
+    ${buildingCard(t, sel)}
+    <p class="tiny faint mt">동시 공사 ${activeBuilds(t)}/${MAX_CONCURRENT_BUILDS} · 부속시설 레벨은 본 건물 레벨을 넘을 수 없어요. 공사는 주(6경기)마다 진행돼요.</p>`;
 }
 
 export function slotSheetHtml(k) {
@@ -651,7 +655,7 @@ export function renderClub() {
   const head = `<div class="panel row gap card-accent clubhead"><span class="ownerav"><img src="${ownerImg(t.owner)}" alt="구단주"></span>${emblem(t, 54)}<div class="grow"><h2 class="disp" style="font-size:20px">${esc(t.name)}</h2>${TITLES[state.ownerTitle || 'founder'] ? `<button class="otitle" data-act="titleSheet">${TITLES[state.ownerTitle || 'founder'].icon} ${TITLES[state.ownerTitle || 'founder'].ko} <small>칭호 ${(state.titles || ['founder']).length}/${Object.keys(TITLES).length}</small></button>` : ''}${scenarioLabel(state) ? `<div class="tiny amber">${scenarioLabel(state)}</div>` : ''}<p class="small muted">${phil.icon} ${phil.ko} · ${LEAGUES[state.league || 'KBO'].flag} ${state.history.length + 1}년차 · 우승 ${titles}회 · 자금 <b class="amber">${formatMoney(t.cash)}</b></p></div></div>`;
   if (view === 'map') return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet"><div class="cm-grab"><span></span></div><div class="cm-hd">${emblem(t, 30)}<b>${esc(t.name)}</b><small>${esc(phil?.ko || '')}</small></div>${mapView(t)}</div></section>`;
   const body = { museum: museumView, biz: bizView, front: frontView, facility: facilityView, staff: staffView, sponsor: sponsorView, region: regionView, market: marketView, trade: tradeView, hof: hofView, achv: achvView, finance: financeView }[view](t);
-  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div><div class="sec">
+  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg" ${view === 'facility' ? `data-focus="${FAC_FOCUS(t, facSel())}" data-shift="${facSel() === 'stadium' ? 0.95 : 1.25}" data-zoom="1.35"` : ''}></div><div class="cm-sheet tall ${view === 'facility' ? 'fac' : ''}"><div class="cm-grab"><span></span></div><div class="sec">
     <div class="row gap"><button class="btn sm ghost backmap" data-act="clubView" data-v="map">${icon('club', 22)}캠퍼스</button><h2 class="disp grow" style="font-size:19px">${TABS.find(([k]) => k === view)?.[1] || ''}</h2></div>
     <div class="seg scrollseg icoseg mt">${TABS.map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-act="clubView" data-v="${k}">${icon(TAB_ICO[k], 22)}${l}${k === 'museum' && (state.hofCandidates || []).length ? ' •' : ''}</button>`).join('')}</div>
     <div class="mt">${body}</div>

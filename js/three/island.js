@@ -1155,11 +1155,11 @@ sheet.addEventListener('click', (e) => {
   else if (e.target.closest('[data-rush]')) finish(current);
 });
 let current = null, bounce = null, bounceT = 0;
-function focusFor(b) {
-  const z = b.id === 'stadium' ? 1.9 : b.id === 'farm' || b.id === 'airport' ? 2.6 : 3.2;
+function focusFor(b, sh = 0.4, zm = 1) {
+  const z = zm * (b.id === 'stadium' ? 1.9 : b.id === 'farm' || b.id === 'airport' ? 2.6 : 3.2);
   const p = new THREE.Vector3(b.x, b.h * 0.35, b.lz ?? b.z);
   const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);
-  return { p: p.addScaledVector(down, (cam.top / z) * 0.4), z };
+  return { p: p.addScaledVector(down, (cam.top / z) * sh), z };
 }
 function open(id) {
   const b = BY[id];
@@ -1308,7 +1308,7 @@ return {
   setSeason: (i) => applySeason(i),
   toast, fireworks,
   resize: frame,
-  focus: (id) => { const b = BY[id]; if (b) { const f = focusFor(b); flyTo(f.p, f.z); } },
+  focus: (id, sh, zm) => { const b = BY[id]; if (b) { const f = focusFor(b, sh, zm); flyTo(f.p, f.z); } },
   home: () => flyTo(homeTarget(), homeZoom()),
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },

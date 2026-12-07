@@ -79,11 +79,11 @@ export async function syncIsland() {
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
-    lastFocus = slot.dataset.focus || ''; if (lastFocus) setTimeout(() => inst?.focus(lastFocus), 400);
+    lastFocus = slot.dataset.focus || ''; if (lastFocus) setTimeout(() => inst?.focus(lastFocus, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
   }
   inst.resize(); inst.resume();
-  { const f = slot.dataset.focus || ''; if (f !== lastFocus) { lastFocus = f; f ? inst.focus(f) : inst.home?.(); } }
+  { const f = slot.dataset.focus || ''; if (f !== lastFocus) { lastFocus = f; f ? inst.focus(f, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
   const st = islandState(t), s2 = JSON.stringify(st);
   if (s2 !== sig) { sig = s2; inst.apply(st); }
   const se = SEASON_I[gameDate(state).season] ?? 0;

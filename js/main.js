@@ -455,6 +455,7 @@ registerActions({
     if (m) { sfx.coin(); if (isModalOpen()) closeModal(); commit(`미션 수락: ${m.title}`, 'good'); }
   },
   synInfo: (d) => toast(`${SYNERGIES[d.k].icon} ${SYNERGIES[d.k].ko}: ${SYNERGIES[d.k].desc}`),
+  facSel: (d) => { ui.facSel = d.v; render(); },
   clubView: (d) => { ui.clubView = d.v; render(); window.scrollTo(0, 0); },
   upgradeBld: (d) => {
     const t = userTeam(state);
