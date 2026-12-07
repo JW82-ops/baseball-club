@@ -16,6 +16,7 @@ import { formIcon } from '../../engine/form.js';
 import { pick } from '../../core/rng.js';
 import { batterZones } from '../../engine/pitch.js';
 import { playerImg } from '../portraits.js';
+import { createStadium, analystLine } from '../../three/stadium.js';
 
 // 홈런·끝내기 컷인: 화면 전체에 선수와 큰 글자 (누르면 넘어가요)
 let cutSkip = null;
@@ -33,7 +34,7 @@ function cutin(kind, ev) {
   const sub = kind === 'walkoff' ? `${esc(team.name || '')} 승리!` : `${bat ? esc(bat.name) : ''}${hrN ? ` 시즌 ${hrN}호` : ''} · 비거리 ${dist}m${ev?.runs > 1 ? ` · ${ev.runs}점 홈런` : ''}`;
   el.style.setProperty('--ct', team.color || '#e8452c');
   el.className = `lv-cut show ${kind} ${mine ? 'mine' : 'opp'}`;
-  el.innerHTML = `<div class="ct-rays"></div>${kind === 'walkoff' ? '<img class="ct-bg" src="img/mission/m_win.webp" alt="">' : bat ? `<img class="ct-body" src="${playerImg(bat)}" alt="">` : ''}
+  el.innerHTML = `<div class="ct-rays"></div>${kind === 'walkoff' ? '<div class="ct-bg ct-blk"></div>' : bat ? `<img class="ct-body" src="${playerImg(bat)}" alt="">` : ''}
     <div class="ct-txt"><b>${title}</b><span>${sub}</span></div><i class="ct-conf"></i><i class="ct-conf c2"></i><i class="ct-conf c3"></i>`;
   if (mine) setCrowd(4);
   return new Promise((res) => {
@@ -45,6 +46,22 @@ function cutin(kind, ev) {
 registerActions({ cutSkip: () => cutSkip?.() });
 
 // 캐스터 멘트
+// 3D 중계: 해설 멘트·부스 표정·관중 반응 (우리 팀에 좋은 일이면 기뻐하고, 나쁜 일이면 아쉬워해요)
+function broadcast(ev) {
+  const st = anim.stad, g = ui.live;
+  if (!st || !g) return;
+  const batTop = ev.top ?? g.top;
+  const batSide = batTop ? 'away' : 'home';
+  const mineBat = (batTop ? g.awayId : g.homeId) === state.userTeamId;
+  const t = ev.type;
+  let key = null, tone = 'neutral', who = mineBat; // who: 이 장면이 '우리 팀'에 유리한가
+  if (t === 'hr') { key = mineBat ? 'hr_us' : 'hr_them'; tone = mineBat ? 'good' : 'bad'; st.react(batSide, 1); }
+  else if (t === 'hit' && ev.runs) { key = mineBat ? 'run_us' : 'run_them'; tone = mineBat ? 'good' : 'bad'; st.react(batSide, 0.7); }
+  else if (t === 'hit') { key = mineBat ? 'hit_us' : 'hit_them'; st.react(batSide, 0.35); }
+  else if (t === 'so') { who = !mineBat; key = who ? 'so_us' : 'so_them'; tone = who ? 'good' : 'bad'; st.react(batSide === 'home' ? 'away' : 'home', 0.4); }
+  else if (t === 'out' || t === 'err') { who = !mineBat; key = who ? 'out_us' : 'out_them'; }
+  if (key) st.cast(tone, analystLine(key));
+}
 function casterLine(ev) {
   const t = ev.type;
   if (t === 'hr') return pick(['넘어갑니다! 담장 밖으로!', '말이 필요 없습니다! 홈런!', '이건 큽니다… 그대로 넘어가요!', '관중석이 들썩입니다!']);
@@ -140,7 +157,9 @@ function buildScene() {
 
 function draw() {
   const c = anim.ctx, sc = anim.scene;
-  if (!c || !sc || !ui.live) return;
+  if (!sc || !ui.live) return;
+  if (anim.stad) { anim.stad.update(sc, { offIsHome: !ui.live.top }); return; }
+  if (!c) return;
   const { home, off, def } = teamColors();
   c.save();
   c.setTransform(anim.dpr * anim.scale, 0, 0, anim.dpr * anim.scale, 0, 0);
@@ -236,6 +255,7 @@ function person(c, x, y, color, r, bat) {
 }
 
 function fireworks(x, y, colors) {
+  if (anim.stad) { for (let i = 0; i < 3; i++) setTimeout(() => anim.stad?.firework(), i * 160); return; }
   for (let i = 0; i < 70; i++) {
     const a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 2.2;
     anim.scene.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 40 + Math.random() * 30, c: colors[i % colors.length] });
@@ -297,9 +317,11 @@ async function animatePA(ev, outsBefore) {
     setOverlay('#lv-call', '');
     sc.ball.x = MOUND.x; sc.ball.y = MOUND.y - 4; sc.ball.h = 6; sc.ball.v = 1;
     sfx.pitch();
+    anim.stad?.pitch();
     await tween(sc.ball, { x: HOME.x, y: HOME.y - 6, h: 2 }, 380);
     if (p.x != null) setOverlay('#lv-zone', zoneHtml(batter, shown));
     if (last && p.call === 'X') break;
+    if (p.sw || p.call === 'F') anim.stad?.swing();
     if (p.call === 'B' || p.call === 'B4') sfx.ball();
     else if (p.call === 'F') sfx.foul();
     else sfx.mitt();
@@ -313,6 +335,7 @@ async function animatePA(ev, outsBefore) {
   else if (res === 'bb') { await banner(ev.text.includes('고의') ? '고의사구' : ev.text.includes('몸에') ? '사구' : '볼넷', 'bb', 700); }
   else if (ev.dir) {
     sfx.bat();
+    anim.stad?.swing();
     setOverlay('#lv-call', '');
     const land = at(ev.dir.angle, ev.dir.dist);
     sc.ball.v = 1; sc.ball.x = HOME.x; sc.ball.y = HOME.y - 6; sc.ball.h = 0;
@@ -343,6 +366,7 @@ async function animatePA(ev, outsBefore) {
   }
   if (!ev.dir) await animateRunners(ev, 450);
   setOverlay('#lv-call', `🎙️ ${casterLine(ev)}`);
+  broadcast(ev);
   if (ev.runs) { sfx.run(); await banner(`+${ev.runs}점`, 'run', 900); }
 }
 
@@ -504,6 +528,7 @@ function showEnd() {
   const res = mine.runs > theirs.runs ? 'win' : mine.runs < theirs.runs ? 'loss' : 'tie';
   if (res === 'win') { sfx.win(); anim.scene.cheer = true; fireworks(W / 2, 90, ['#ffb627', state.teams[uid].color, '#f2efe6']); }
   else if (res === 'loss') sfx.loss();
+  if (res !== 'tie') anim.stad?.final(res === 'win' ? 'win' : 'lose');
   const mvp = gameMvp(g, mine);
   const el = $('#lv-end');
   if (!el) return;
@@ -542,9 +567,11 @@ export function gameMvp(g, sd) {
 export function liveShell() {
   return `
   <section class="live">
-    <div class="lv-score" id="lv-score" style="background-image:linear-gradient(180deg,rgba(14, 22, 48,.78),rgba(14, 22, 48,.93)),url(img/art/crowd.webp)"></div>
+    <div class="lv-score" id="lv-score" style="background-image:linear-gradient(180deg,rgba(14, 22, 48,.78),rgba(14, 22, 48,.93)),none)"></div>
     <div class="lv-stage">
+      <div id="lv-3d" class="lv-3d" aria-label="경기장"></div>
       <canvas id="lv-canvas" aria-label="경기장"></canvas>
+      <button class="lv-cam" data-act="lvCam" aria-label="카메라 바꾸기">📷</button>
       <div class="lv-pitch" id="lv-pitch"></div>
       <div class="lv-call" id="lv-call"></div>
       <div class="lv-bso" id="lv-bso"></div>
@@ -581,6 +608,7 @@ export function mountLive() {
   window.addEventListener('resize', resize);
   anim.scene = null;
   buildScene();
+  mountStadium();
   if (!anim.raf) anim.raf = requestAnimationFrame(frame);
   ui.liveSpeed = ui.liveSpeed || 1;
   if (ui.liveHL == null) { try { ui.liveHL = localStorage.getItem('bc_hl') === '1'; } catch { ui.liveHL = false; } }
@@ -592,8 +620,26 @@ export function mountLive() {
   banner('플레이볼!', 'half', 1000).then(() => { if (my === anim.token && anim.playing) loop(); });
 }
 
+function mountStadium() {
+  const host = $('#lv-3d'), stage = host && host.parentElement;
+  if (!host || !stage) return;
+  try {
+    const g = ui.live;
+    const st = createStadium(host, { userSide: g.homeId === state.userTeamId ? 'home' : 'away' });
+    st.setTeams(state.teams[g.homeId], state.teams[g.awayId]);
+    anim.stad = st;
+    stage.classList.add('is3d');
+  } catch (e) {
+    console.warn('3D 중계를 못 켜서 2D로 보여줘요', e);
+    anim.stad = null;
+    host.remove();
+    stage.classList.remove('is3d');
+  }
+}
+
 export function unmountLive() {
   hardStop();
+  if (anim.stad) { try { anim.stad.dispose(); } catch { /* noop */ } anim.stad = null; }
   stopCrowd();
   if (anim.raf) cancelAnimationFrame(anim.raf);
   anim.raf = null;
@@ -621,6 +667,7 @@ export function updateLiveDom() {
       <tr><td class="tn">${esc(home.short)}</td>${Array.from({ length: n }, (_, i) => `<td>${cell(g.home.line, i)}</td>`).join('')}<td class="rhe">${g.home.runs}</td><td class="rhe">${g.home.hits}</td></tr>
     </table></div>`);
   if (!anim.busy) setBSO(0, 0, g.outs);
+  anim.stad?.board({ a: g.away.runs, h: g.home.runs, inn: g.inning, top: g.top, outs: g.outs, over: g.over });
   if (!g.over) {
     const bat = currentBatter(state, g);
     const pit = currentPitcher(state, g);
@@ -685,6 +732,7 @@ function pitchSheet() {
 }
 
 registerActions({
+  lvCam: () => anim.stad?.camToggle(),
   lvPlay: () => livePlay(),
   lvStep: () => liveStepOnce(),
   lvReplay: () => liveReplay(),
