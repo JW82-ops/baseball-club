@@ -1817,3 +1817,13 @@ img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0
 .cm-sheet .campus-more .btn { flex: none; flex-direction: row !important; padding: 6px 10px !important; font-size: 12px !important; white-space: nowrap; }
 .cm-sheet .campus-more .cm-region small, .cm-sheet .campus-more .cm-region .bemo { display: none !important; }
 .cm-hd { margin-bottom: 6px; }
+
+.cm-sheet { pointer-events: auto; }
+.cm-sheet.tall { max-height: 62svh; overflow-y: auto; overscroll-behavior: contain; margin-bottom: 0; }
+.cm-sheet.mini { padding-bottom: 8px; }
+.cm-sheet .sec { margin-top: 8px; }
+.cm-sheet .devhero { border-radius: 12px; margin: 0 0 8px; }
+.island-bg.dim { filter: saturate(.6) brightness(.75); }
+.island-bg.dim .isl #labels { display: none; }
+.cm-sheet.tall { max-height: 58svh; padding-bottom: 96px; }
+.cm-sheet .devhero { display: none; }

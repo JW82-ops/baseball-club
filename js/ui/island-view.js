@@ -6,7 +6,7 @@ import { gameDate } from '../engine/calendar.js';
 import { standings } from '../engine/league.js';
 import { EMBLEM_EMO } from '../data/teams.js';
 
-let inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
+let lastFocus = '', inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
 const POS = { C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자', SP: '선발 투수', RP: '불펜 투수' };
 const SEASON_I = { spring: 0, summer: 1, fall: 2, autumn: 2, winter: 3 };
@@ -79,9 +79,11 @@ export async function syncIsland() {
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
+    lastFocus = slot.dataset.focus || ''; if (lastFocus) setTimeout(() => inst?.focus(lastFocus), 400);
     return;
   }
   inst.resize(); inst.resume();
+  { const f = slot.dataset.focus || ''; if (f !== lastFocus) { lastFocus = f; f ? inst.focus(f) : inst.home?.(); } }
   const st = islandState(t), s2 = JSON.stringify(st);
   if (s2 !== sig) { sig = s2; inst.apply(st); }
   const se = SEASON_I[gameDate(state).season] ?? 0;

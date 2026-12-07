@@ -98,7 +98,7 @@ export function renderDevelop() {
       ${!injured.length && !tired.length ? '<div class="empty">부상자나 지친 선수가 없어요.</div>' : ''}
     </div>
     <div class="row gap mt"><button class="btn sm grow" data-act="restTired">지친 1군 선수 휴식 훈련</button><button class="btn sm grow" data-act="resetFocus">전원 균형 훈련</button></div></section>`;
-  return hero + { week: weekV, pros: prosV, plan: planV, care: careV }[view];
+  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div>${hero}${{ week: weekV, pros: prosV, plan: planV, care: careV }[view]}</div></section>`;
 }
 
 // ───────── 멘토링 ─────────
