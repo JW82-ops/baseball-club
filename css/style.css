@@ -1684,3 +1684,6 @@ img[src^="data:image"] { image-rendering: pixelated; }
 .rt-stat { margin-top: 4px; font-weight: 700; color: #fff; }
 .rt-q { position: relative; margin: 12px 8px; font-size: 14px; line-height: 1.6; color: var(--amber); }
 .rt-num { position: relative; display: inline-block; margin-bottom: 10px; padding: 4px 12px; background: var(--amber); color: var(--edge); font-weight: 800; border: 2px solid var(--edge); }
+
+.aw .aw-title { position: relative; font-size: 26px; color: #fff; -webkit-text-stroke: 1px var(--edge); text-shadow: 0 3px 0 var(--edge); margin: 8px 0 0; }
+.aw.mine .rt-beam { background: linear-gradient(180deg, rgba(255,210,63,.75), rgba(255,210,63,0)); }

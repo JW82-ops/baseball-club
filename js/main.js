@@ -1,4 +1,4 @@
-import { showReveal, showRetireCeremony } from './ui/screens/reveal.js';
+import { showReveal, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
 import { syncIsland, syncKoreaMap } from './ui/island-view.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
@@ -583,7 +583,9 @@ registerActions({
     window.scrollTo(0, 0);
     commit('은퇴·노화 반영 완료. 연봉·FA 협상을 시작하세요', 'big');
     const rets = (state.retired || []).filter((e) => e.wasUser && e.retiredSeason === state.season && (e.userSeasons || 0) >= 1);
-    if (rets.length) setTimeout(() => showRetireCeremony(rets), 400);
+    const showRets = () => { if (rets.length) showRetireCeremony(rets); };
+    const ah = state.history?.at(-1);
+    if (ah?.season === state.season - 1 || ah?.season === state.season) setTimeout(() => showAwardsCeremony(ah, showRets), 400); else setTimeout(showRets, 400);
   },
 
   // 드래프트

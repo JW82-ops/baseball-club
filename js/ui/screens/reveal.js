@@ -105,3 +105,39 @@ export function showRetireCeremony(list, onDone) {
 registerActions({
   retireNext: () => { const n = window.__retireNext; window.__retireNext = null; closeModal(); if (n) setTimeout(n, 80); },
 });
+
+// 시상식: 주요 타이틀을 한 장씩 호명해요 (우리 선수는 강조)
+const MAIN_AWARDS = ['정규시즌 MVP', '신인왕', '홈런왕', '타격왕', '다승왕', '평균자책점왕', '세이브왕'];
+export function showAwardsCeremony(entry, onDone) {
+  const list = MAIN_AWARDS.map((k) => (entry?.awards || []).find((a) => a.award.startsWith(k))).filter((a) => a && state.players[a.pid]);
+  if (!list.length) { if (onDone) onDone(); return; }
+  const total = list.length;
+  const next = () => {
+    const a = list.shift();
+    if (!a) { if (onDone) onDone(); return; }
+    const pl = state.players[a.pid];
+    const mine = pl.team === state.userTeamId;
+    const tm = state.teams[pl.team];
+    const color = tm?.color || '#2f7fd6';
+    window.__awardNext = next;
+    const idx = total - list.length;
+    openModal(`<div class="rt aw ${mine ? 'mine' : ''}" style="--tc:${color}">
+      <div class="rt-beam"></div>
+      <b class="rt-t">🏆 ${entry.season || ''} 시상식 · ${idx}/${total}</b>
+      <h2 class="disp aw-title">${esc(a.award)}</h2>
+      <div class="rt-stage">${bodyHtml(playerImg(pl), color, 'rt-body')}</div>
+      <h2 class="disp rt-name">${esc(a.name || pl.name)}</h2>
+      <p class="rt-sub">${esc(tm?.name || a.team || '')}</p>
+      ${mine ? '<p class="rt-num">⭐ 우리 구단 선수!</p>' : ''}
+      <button class="btn primary block" data-act="awardNext">${list.length ? '다음 수상자' : '시상식 마치기'}</button>
+      <button class="btn ghost sm block mt" data-act="awardSkip">건너뛰기</button>
+    </div>`, { sheet: false });
+    setTimeout(() => (mine ? sfx.win() : sfx.coin()), 300);
+  };
+  window.__awardDone = onDone || null;
+  next();
+}
+registerActions({
+  awardNext: () => { const n = window.__awardNext; closeModal(); if (n) setTimeout(n, 80); },
+  awardSkip: () => { window.__awardNext = null; const cb = window.__awardDone; window.__awardDone = null; closeModal(); if (cb) setTimeout(cb, 80); },
+});
