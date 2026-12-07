@@ -3,37 +3,43 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>시안 v1 · 우리 구단 섬</title>
+<title>시안 v2 · 우리 구단 섬</title>
 <style>
   :root { --navy: #1d2b53; --gold: #ffd23f; --cream: #fff8e7; --line: #0e1630; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; color: var(--navy); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { background: linear-gradient(180deg, #7cc8ff 0%, #bfe6ff 52%, #e6f5ff 100%); transition: background .6s; }
-  body.night { background: linear-gradient(180deg, #070e24 0%, #13224a 55%, #26396a 100%); }
+  body { background: #3aa7d8; transition: background .6s; }
+  body.night { background: #0a1736; }
   #stage { position: fixed; inset: 0; }
   #stage canvas { display: block; touch-action: none; }
   #labels { position: fixed; inset: 0; pointer-events: none; }
   .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; font: inherit; font-weight: 800; font-size: 11px; color: var(--navy); background: #fff; border: 2px solid var(--navy); box-shadow: 0 2px 0 var(--navy); border-radius: 8px; padding: 2px 6px; white-space: nowrap; cursor: pointer; transition: opacity .25s; }
-  .lbl.lock { background: #e9e4d4; color: #5b6276; border-color: #5b6276; box-shadow: 0 3px 0 #5b6276; }
+  .lbl em { font-style: normal; font-size: 10px; font-weight: 900; background: var(--gold); border-radius: 5px; padding: 0 4px; margin-left: 3px; }
+  .lbl em.bd { background: #ff7a2f; color: #fff; }
+  .lbl.lock { background: #e9e4d4; color: #5b6276; border-color: #5b6276; box-shadow: 0 2px 0 #5b6276; }
   body.sheet .lbl:not(.on) { opacity: 0; pointer-events: none; }
   .top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; transition: opacity .25s; }
+  .left { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
   .tag { background: rgba(29, 43, 83, .9); color: var(--cream); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 10px; padding: 7px 11px; font-weight: 800; font-size: 13px; line-height: 1.35; }
   .tag small { display: block; font-weight: 600; font-size: 11px; color: #c9d4ff; }
   .ctrl { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
   .seg { display: flex; background: var(--navy); border: 2px solid var(--line); border-radius: 10px; padding: 2px; box-shadow: 0 3px 0 var(--line); }
   .seg button { font: inherit; font-weight: 800; font-size: 12px; color: #c9d4ff; background: none; border: 0; border-radius: 7px; padding: 6px 8px; cursor: pointer; }
   .seg button.on { background: var(--gold); color: var(--navy); }
-  .btn { font: inherit; font-weight: 800; font-size: 12px; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 10px; padding: 6px 10px; box-shadow: 0 3px 0 var(--navy); cursor: pointer; }
+  .btn { font: inherit; font-weight: 800; font-size: 12px; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 10px; padding: 6px 10px; box-shadow: 0 3px 0 var(--navy); cursor: pointer; pointer-events: auto; }
+  .btn.money { background: var(--gold); }
   .btn:active, .seg button:active, .lbl:active { transform: translateY(2px); }
   .bottom { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; transition: opacity .25s; }
   .hint { background: rgba(255, 255, 255, .85); border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
   .links { display: flex; gap: 6px; }
   .links a { color: var(--navy); background: #fff; border-radius: 99px; padding: 6px 11px; font-size: 12px; font-weight: 800; text-decoration: none; }
   body.sheet .bottom, body.sheet .top { opacity: 0; pointer-events: none; }
-  body.sheet .top .ctrl { pointer-events: none; }
+  body.sheet .top .ctrl, body.sheet .top .btn { pointer-events: none; }
+  #toast { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.7); opacity: 0; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--navy); border-radius: 14px; padding: 10px 16px; font-weight: 900; font-size: 16px; white-space: nowrap; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; z-index: 5; }
+  #toast.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 
   /* 건물 패널 */
-  #sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 56vh; overflow: auto; background: var(--cream); border-top: 4px solid var(--navy); border-radius: 20px 20px 0 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 24px)); transition: transform .32s cubic-bezier(.2, .9, .3, 1.15); box-shadow: 0 -6px 0 rgba(14, 22, 48, .18); max-width: 560px; margin: 0 auto; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 58vh; overflow: auto; background: var(--cream); border-top: 4px solid var(--navy); border-radius: 20px 20px 0 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 24px)); transition: transform .32s cubic-bezier(.2, .9, .3, 1.15); box-shadow: 0 -6px 0 rgba(14, 22, 48, .18); max-width: 560px; margin: 0 auto; }
   #sheet.open { transform: translateY(0); }
   .sh-head { position: sticky; top: 0; background: var(--cream); display: flex; align-items: center; gap: 10px; padding: 14px 0 10px; z-index: 1; }
   .sh-ico { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; background: var(--gold); border: 2px solid var(--navy); border-radius: 10px; box-shadow: 0 3px 0 var(--navy); }
@@ -47,6 +53,11 @@
   .stat span { font-size: 11px; font-weight: 700; color: #5b6276; }
   .card { background: #fff; border: 2px solid var(--navy); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .card h4 { font-size: 13px; font-weight: 900; margin-bottom: 6px; }
+  .card.up { background: #fffbea; border-style: dashed; }
+  .lvdots { display: flex; gap: 4px; margin: 2px 0 8px; }
+  .lvdots i { flex: 1; height: 8px; border-radius: 3px; background: #e3e7f2; border: 1.5px solid #c5ccdf; }
+  .lvdots i.on { background: var(--gold); border-color: var(--navy); }
+  .lvdots i.next { background: repeating-linear-gradient(45deg, #ffd23f 0 4px, #fff 4px 8px); border-color: var(--navy); }
   .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed #cfd5e6; font-size: 13px; font-weight: 700; }
   .row:first-of-type { border-top: 0; }
   .row .pos { font-size: 11px; color: #5b6276; width: 44px; }
@@ -55,15 +66,17 @@
   .chip.g { background: #2f8a3c; color: #fff; }
   .chip.r { background: #d9473b; color: #fff; }
   .bar { height: 10px; background: #e3e7f2; border-radius: 99px; overflow: hidden; margin-top: 6px; }
-  .bar i { display: block; height: 100%; background: var(--gold); border-right: 2px solid var(--navy); }
+  .bar i { display: block; height: 100%; background: var(--gold); border-right: 2px solid var(--navy); transition: width .4s; }
+  .bar.build i { background: repeating-linear-gradient(45deg, #ff7a2f 0 6px, #ffb27a 6px 12px); }
   .muted { font-size: 12px; color: #5b6276; font-weight: 600; margin-top: 4px; }
   .vs { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 17px; font-weight: 900; padding: 6px 0; }
   .vs em { font-style: normal; font-size: 12px; color: #5b6276; }
   .vs .away { color: #c23a2f; }
-  .cta { display: block; text-align: center; font-weight: 900; font-size: 15px; color: var(--navy); background: var(--gold); border: 2px solid var(--navy); box-shadow: 0 4px 0 var(--navy); border-radius: 12px; padding: 12px; text-decoration: none; margin: 4px 0 6px; }
-  .lockbox { text-align: center; padding: 14px 0 8px; font-size: 14px; font-weight: 700; }
-  .lockbox .big { font-size: 40px; }
-  .note { font-size: 11px; color: #8a90a2; text-align: center; margin-top: 6px; }
+  .cta { display: block; width: 100%; font: inherit; text-align: center; font-weight: 900; font-size: 15px; color: var(--navy); background: var(--gold); border: 2px solid var(--navy); box-shadow: 0 4px 0 var(--navy); border-radius: 12px; padding: 12px; text-decoration: none; margin: 8px 0 4px; cursor: pointer; }
+  .cta:disabled { background: #e3e0d4; color: #7d8296; border-color: #9aa0b2; box-shadow: 0 4px 0 #9aa0b2; cursor: default; }
+  .cta.sub { background: #fff; font-size: 13px; padding: 9px; }
+  .lockbox { text-align: center; padding: 10px 0 4px; font-size: 14px; font-weight: 700; }
+  .lockbox .big { font-size: 38px; }
 </style>
 <script type="importmap">{ "imports": { "three": "../lib/three/three.module.min.js" } }</script>
 </head>
@@ -71,7 +84,10 @@
 <div id="stage"></div>
 <div id="labels"></div>
 <div class="top">
-  <div class="tag">🏝️ 시안 v1 · 우리 구단 섬<small>건물을 누르면 메뉴가 열려요</small></div>
+  <div class="left">
+    <div class="tag">🏝️ 시안 v2 · 우리 구단 섬<small>건물을 눌러 증축해 보세요</small></div>
+    <button class="btn money" id="bMoney">💰 320억</button>
+  </div>
   <div class="ctrl">
     <div class="seg" id="seg"><button data-l="1">창단</button><button data-l="2">5년차</button><button data-l="3">10년차</button></div>
     <button class="btn" id="bNight">🌙 밤으로</button>
@@ -79,6 +95,7 @@
 </div>
 <div class="bottom"><span class="hint">돌리기 · 두 손가락 확대</span><div class="links"><a href="./voxel.html">⚾ 경기 시안</a><a href="../">게임으로</a></div></div>
 <div id="sheet"></div>
+<div id="toast"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -105,13 +122,13 @@ const controls = new OrbitControls(cam, renderer.domElement);
 controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.12;
 controls.minZoom = 0.8; controls.maxZoom = 5;
 controls.minPolarAngle = 0.4; controls.maxPolarAngle = 1.15;
-const HOME_T = new THREE.Vector3(0, 0, 1);
+const HOME_T = new THREE.Vector3(0, 0, 2);
 controls.target.copy(HOME_T);
-const homeZoom = () => (innerWidth < innerHeight ? 1.3 : 1.0);
+const homeZoom = () => (innerWidth < innerHeight ? 1.22 : 0.95);
 cam.zoom = homeZoom();
 function frame() {
   const w = innerWidth, h = innerHeight, a = w / h;
-  const v = a < 1 ? 41 / a : Math.max(31, 41 / a);
+  const v = a < 1 ? 45 / a : Math.max(34, 45 / a);
   cam.left = -v * a; cam.right = v * a; cam.top = v; cam.bottom = -v;
   cam.updateProjectionMatrix();
   renderer.setSize(w, h);
@@ -125,7 +142,7 @@ sun.position.set(-50, 80, 40);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0006;
-Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 260 });
+Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 280 });
 scene.add(sun);
 
 const C = {
@@ -134,15 +151,18 @@ const C = {
   navy: 0x1d2b53, gold: 0xffd23f, cream: 0xf3ead6, brick: 0xb85a40, white: 0xf4f2ea, wood: 0x9a6a3f, wood2: 0x7d5230,
   red: 0xd9473b, red2: 0xa8392f, mint: 0x93d3bd, glass: 0x6f9fd0, dirt: 0xc98a4b, dirt2: 0xb97a3e, gray: 0x9aa3b5, gray2: 0x7d879b,
   dark: 0x2a3350, leaf: 0x2f8a3c, leaf2: 0x45a84d, trunk: 0x7a4b2a, orange: 0xff7a2f, skin: 0xf2c28f, water: 0x3aa7d8, sky: 0x5fb3ff,
+  pipe: 0x8a93a8, plank: 0xd8a25a, asphalt: 0x4a4f5c,
 };
 const CROWD = [C.navy, C.gold, C.white, C.navy, 0xff7a59, C.sky, C.gold];
 
-// ───────── 블록 빌더 (건물 하나 = 인스턴스 몇 개) ─────────
+// ───────── 블록 빌더 ─────────
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 const solidMat = new THREE.MeshLambertMaterial();
 const winMat = new THREE.MeshLambertMaterial({ color: 0x8cc8f0, emissive: 0xffc96b, emissiveIntensity: 0 });
 const lampMat = new THREE.MeshLambertMaterial({ color: 0xfff3c2, emissive: 0xfff0a8, emissiveIntensity: 0.25 });
 const flagMat = new THREE.MeshLambertMaterial({ color: C.gold });
+const darkMat = new THREE.MeshLambertMaterial({ color: C.dark });
+const grayMat = new THREE.MeshLambertMaterial({ color: C.gray });
 const m4 = new THREE.Matrix4(), col = new THREE.Color();
 function inst(list, material, colored, shadow = true) {
   const im = new THREE.InstancedMesh(boxGeo, material, list.length);
@@ -161,6 +181,7 @@ function Builder() {
     box: (x, y, z, W, H, D, c) => s.push([x, y, z, W, H, D, c]),
     win: (x, y, z, W, H, D) => w.push([x, y, z, W, H, D]),
     lamp: (x, y, z, W, H, D) => l.push([x, y, z, W, H, D]),
+    add: (m) => extra.push(m),
     flag(x, y, z) { const g = new THREE.BoxGeometry(1.4, 0.9, 0.08); g.translate(0.7, 0, 0); const m = new THREE.Mesh(g, flagMat); m.position.set(x, y, z); m.castShadow = true; extra.push(m); flags.push(m); },
     build() {
       const g = new THREE.Group();
@@ -184,23 +205,25 @@ function windowsAround(b, W, D, y, xs, sides = 'fsl') {
   }
 }
 
-// ───────── 섬 지형 ─────────
-const RX = 34, RZ = 27;
+// ───────── 건물 정의: 메뉴 = 건물 ─────────
+const RX = 38, RZ = 31;
 const inIsland = (x, z) => { const nx = x / RX, nz = z / RZ; const jag = (Math.sin(x * 1.3) + Math.cos(z * 1.7)) * 0.03; return nx ** 4 + nz ** 4 < 1 + jag; };
 const PLAZA = new THREE.Vector3(0, 0, 6);
-
-// 건물 목록: 메뉴 = 건물
 const BUILDINGS = [
-  { id: 'stadium', icon: '🏟️', name: '가디언즈 파크', sub: '홈구장 · 경기', x: 0, z: -15, w: 30, d: 23, min: 1, fn: stadium, rect: [-16, 16, -24, -1], door: [0, -1], lz: -13 },
-  { id: 'front', icon: '🏢', name: '프런트', sub: '메일 · 재정 · 구단 운영', x: -21, z: -2, w: 8, d: 8, min: 1, fn: front },
-  { id: 'club', icon: '🧢', name: '클럽하우스', sub: '로스터 · 감독 · 코치', x: 20, z: -6, w: 9, d: 7, min: 1, fn: clubhouse },
-  { id: 'train', icon: '💪', name: '훈련장', sub: '선수 육성', x: 21, z: 9, w: 10, d: 8, min: 1, fn: training },
-  { id: 'scout', icon: '🔭', name: '스카우트실', sub: '영입 · 트레이드', x: -22, z: 12, w: 6, d: 6, min: 1, fn: scout },
-  { id: 'med', icon: '🩹', name: '의무실', sub: '부상 · 컨디션', x: -10, z: 17, w: 7, d: 6, min: 1, fn: medical },
-  { id: 'shop', icon: '🛍️', name: '팬샵', sub: '팬덤 · 굿즈', x: 0, z: 19, w: 8, d: 5, min: 2, fn: shop },
-  { id: 'dorm', icon: '🛏️', name: '선수 숙소', sub: '사기 · 생활', x: 11, z: 18, w: 9, d: 6, min: 2, fn: dorm },
-  { id: 'farm', icon: '🌱', name: '2군 구장', sub: '퓨처스 육성', x: -21, z: -15, w: 10, d: 10, min: 3, fn: farm },
+  { id: 'stadium', icon: '🏟️', name: '가디언즈 파크', sub: '홈구장 · 경기', x: 0, z: -15, w: 30, d: 23, base: 30, fn: stadium, rect: [-16, 16, -24, -1], door: [0, -1], lz: -13, sc: [0, 10, 14, 6] },
+  { id: 'front', icon: '🏢', name: '프런트', sub: '메일 · 재정 · 구단 운영', x: -21, z: -2, w: 8, d: 8, base: 12, fn: front },
+  { id: 'club', icon: '🧢', name: '클럽하우스', sub: '로스터 · 감독 · 코치', x: 20, z: -7, w: 14, d: 7, base: 15, fn: clubhouse, sc: [1.5, 0, 12, 6.4] },
+  { id: 'train', icon: '💪', name: '훈련장', sub: '선수 육성', x: 21, z: 9, w: 10, d: 8, base: 10, fn: training },
+  { id: 'scout', icon: '🔭', name: '스카우트실', sub: '유망주 · 드래프트', x: -22, z: 12, w: 6, d: 6, base: 8, fn: scout },
+  { id: 'med', icon: '🩹', name: '의무실', sub: '부상 · 컨디션', x: -10, z: 17, w: 7, d: 6, base: 8, fn: medical },
+  { id: 'shop', icon: '🛍️', name: '팬샵', sub: '팬덤 · 굿즈', x: 0, z: 18, w: 8, d: 5, base: 6, fn: shop },
+  { id: 'dorm', icon: '🛏️', name: '선수 숙소', sub: '사기 · 생활', x: 11, z: 18, w: 9, d: 6, base: 10, fn: dorm, req: ['club', 2] },
+  { id: 'sponsor', icon: '🤝', name: '스폰서 광장', sub: '스폰서 계약', x: 31, z: 0, w: 7, d: 7, base: 8, fn: sponsor, req: ['front', 2] },
+  { id: 'farm', icon: '🌱', name: '2군 구장', sub: '퓨처스 육성', x: -21, z: -15, w: 10, d: 10, base: 20, fn: farm, req: ['club', 2] },
+  { id: 'hof', icon: '🏛️', name: '역사관', sub: '명예의 전당', x: -32, z: 3, w: 8, d: 6, base: 25, fn: hof, req: ['stadium', 3] },
+  { id: 'airport', icon: '✈️', name: '구단 공항', sub: '외국인 · FA', x: 0, z: 26, w: 15, d: 6, base: 40, fn: airport, req: ['front', 3] },
 ];
+const BY = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 for (const b of BUILDINGS) {
   const dx = PLAZA.x - b.x, dz = PLAZA.z - b.z;
   if (b.id === 'stadium') b.rot = 0;
@@ -209,20 +232,22 @@ for (const b of BUILDINGS) {
   const side = Math.abs(Math.sin(b.rot)) > 0.5;
   const fw = side ? b.d : b.w, fd = side ? b.w : b.d;
   b.rect ??= [b.x - fw / 2 - 1, b.x + fw / 2 + 1, b.z - fd / 2 - 1, b.z + fd / 2 + 1];
-  if (!b.door) { const depth = (side ? fw : fd) / 2 + 0.8; b.door = [b.x + Math.sin(b.rot) * depth, b.z + Math.cos(b.rot) * depth]; }
+  if (!b.door) { const depth = b.d / 2 + 0.8; b.door = [b.x + Math.sin(b.rot) * depth, b.z + Math.cos(b.rot) * depth]; }
 }
+const cost = (b, n) => Math.round(b.base * n ** 1.5);
+const weeksFor = (n) => 2 + n;
+
+// ───────── 섬 지형 ─────────
 const segs = BUILDINGS.map((b) => [PLAZA.x, PLAZA.z, b.door[0], b.door[1]]);
 const segDist = (px, pz, [ax, az, bx, bz]) => { const vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz))); return Math.hypot(px - ax - vx * t, pz - az - vz * t); };
 const inRect = (x, z, r, m = 0) => x >= r[0] - m && x <= r[1] + m && z >= r[2] - m && z <= r[3] + m;
-
 const tiles = [], free = [];
 for (let x = -RX - 1; x <= RX + 1; x++) {
   for (let z = -RZ - 1; z <= RZ + 1; z++) {
     if (!inIsland(x, z)) continue;
     const e1 = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => !inIsland(x + a, z + c));
     const e2 = !e1 && [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, c]) => !inIsland(x + a, z + c));
-    let c = ((x + z) & 1) ? C.grass1 : C.grass2;
-    let kind = 'grass';
+    let c = ((x + z) & 1) ? C.grass1 : C.grass2, kind = 'grass';
     if (e1 || e2) { c = ((x * 3 + z) & 1) ? C.sand : 0xe3d29c; kind = 'beach'; }
     else if (Math.hypot(x - PLAZA.x, z - PLAZA.z) < 4.6) { c = ((x + z) & 1) ? C.plaza : C.plaza2; kind = 'plaza'; }
     else if (segs.some((s) => segDist(x, z, s) < 1.05)) { c = ((x * 5 + z * 3) % 4) ? C.path : C.path2; kind = 'path'; }
@@ -237,14 +262,11 @@ for (let x = -RX - 1; x <= RX + 1; x++) {
 scene.add(inst(tiles, solidMat, true));
 const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: C.water, transparent: true, opacity: 0.93 }));
 water.rotation.x = -Math.PI / 2; water.position.y = -2.3; water.receiveShadow = true; scene.add(water);
-
-// 나무 · 덤불 · 꽃 (고정)
 {
   const b = Builder();
-  const spots = free.slice().sort(() => rnd() - 0.5);
-  const used = [];
+  const spots = free.slice().sort(() => rnd() - 0.5), used = [];
   for (const [x, z] of spots) {
-    if (used.length > 58) break;
+    if (used.length > 64) break;
     if (used.some(([a, c]) => Math.hypot(a - x, c - z) < 2.6)) continue;
     used.push([x, z]);
     const r = rnd();
@@ -259,186 +281,272 @@ water.rotation.x = -Math.PI / 2; water.position.y = -2.3; water.receiveShadow = 
   scene.add(b.build());
 }
 
-// ───────── 건물들 (+z 가 정면) ─────────
-function stadium(b, lvl) {
-  const R = 10, HZ = 6, inFair = (ang) => Math.abs(ang) <= Math.PI / 4 + 0.06;
-  for (let x = -R - 1; x <= R + 1; x++) {
-    for (let z = HZ - R - 1; z <= HZ + 2; z++) {
-      const dz = z - HZ, d = Math.hypot(x, dz), ang = Math.atan2(x, -dz);
-      if (d < R - 0.2 && inFair(ang)) {
-        let c = (Math.floor((x + z) / 2) & 1) ? C.field1 : C.field2;
-        const inner = Math.abs(x) + Math.abs(z - (HZ - 3.4)) < 2.3;
-        if (d >= 2.8 && d <= 6 && !inner) c = ((x * 7 + z * 3) & 3) ? C.dirt : C.dirt2;
-        b.box(x, 0, z, 1, 0.16, 1, c);
-      } else if (d < 2.2) b.box(x, 0, z, 1, 0.16, 1, C.dirt);
-      if (inFair(ang) && d >= R - 0.2 && d < R + 0.8) {
-        if (lvl === 1) b.box(x, 0, z, 1, 0.8, 0.3, C.wood);
-        else { b.box(x, 0, z, 1, 1.3, 1, C.navy); b.box(x, 1.3, z, 1, 0.3, 1, C.gold); }
-      }
+// ───────── 건물 모양 (Lv.1~5, +z 가 정면) ─────────
+function stadium(b, L) {
+  const R = 10, HZ = 6, inFair = (ang) => Math.abs(ang) <= Math.PI / 4 + 0.06, s45 = Math.SQRT1_2;
+  for (let x = -R - 1; x <= R + 1; x++) for (let z = HZ - R - 1; z <= HZ + 2; z++) {
+    const dz = z - HZ, d = Math.hypot(x, dz), ang = Math.atan2(x, -dz);
+    if (d < R - 0.2 && inFair(ang)) {
+      let c = (Math.floor((x + z) / 2) & 1) ? C.field1 : C.field2;
+      const inner = Math.abs(x) + Math.abs(z - (HZ - 3.4)) < 2.3;
+      if (d >= 2.8 && d <= 6 && !inner) c = ((x * 7 + z * 3) & 3) ? C.dirt : C.dirt2;
+      b.box(x, 0, z, 1, 0.16, 1, c);
+    } else if (d < 2.2) b.box(x, 0, z, 1, 0.16, 1, C.dirt);
+    if (inFair(ang) && d >= R - 0.2 && d < R + 0.8) {
+      if (L === 1) b.box(x, 0, z, 1, 0.8, 0.3, C.wood);
+      else { b.box(x, 0, z, 1, 1.3, 1, C.navy); b.box(x, 1.3, z, 1, 0.3, 1, C.gold); }
     }
   }
-  // 베이스 · 마운드 · 파울선(분필 점선)
-  const s45 = Math.SQRT1_2;
   b.box(0, 0.16, HZ, 0.7, 0.06, 0.7, C.white);
   for (const [bx, bz] of [[3.2, HZ - 3.2], [0, HZ - 6.4], [-3.2, HZ - 3.2]]) b.box(bx, 0.16, bz, 0.6, 0.12, 0.6, C.white);
   b.box(0, 0.16, HZ - 3.4, 1.6, 0.25, 1.6, C.dirt); b.box(0, 0.41, HZ - 3.4, 0.6, 0.06, 0.2, C.white);
   for (let t = 0.8; t < R - 0.3; t += 0.6) for (const sg of [-1, 1]) b.box(sg * t * s45, 0.16, HZ - t * s45, 0.22, 0.04, 0.22, C.white);
-  for (const sg of [-1, 1]) b.box(sg * R * s45, 0, HZ - R * s45, 0.4, lvl === 1 ? 3 : 5, 0.4, C.gold);
-  // 관중석
-  if (lvl === 1) {
+  for (const sg of [-1, 1]) b.box(sg * R * s45, 0, HZ - R * s45, 0.4, L === 1 ? 3 : 5, 0.4, C.gold);
+  if (L === 1) {
     for (let r = 0; r < 3; r++) for (let x = -3; x <= 3; x++) {
       b.box(x, 0, HZ + 2.5 + r, 1, 0.45 * (r + 1), 1, (r & 1) ? C.wood : C.wood2);
       if (rnd() < 0.35) b.box(x, 0.45 * (r + 1), HZ + 2.5 + r, 0.55, 0.55, 0.55, pick(CROWD));
     }
-  } else {
-    const T = lvl === 2 ? 3 : 5;
-    for (let x = -R - 5; x <= R + 5; x++) {
-      for (let z = HZ - R - 1; z <= HZ + T + 3; z++) {
-        const dz = z - HZ, d = Math.hypot(x, dz), ang = Math.atan2(x, -dz);
-        if (inFair(ang) || d > R + 2.5) continue;
-        const fd = s45 * Math.min(Math.abs(x + dz), Math.abs(dz - x));
-        if (fd < 1.4) continue;
-        const cap = dz > 1 ? Math.min(T, 3) : T;
-        const tier = Math.floor(fd - 1.4) + 1;
-        if (tier > cap) continue;
-        const h = tier * 0.7;
-        b.box(x, 0, z, 1, h, 1, (tier & 1) ? C.gray : C.gray2);
-        if (rnd() < (lvl === 2 ? 0.6 : 0.88)) b.box(x, h, z, 0.58, 0.6, 0.58, pick(CROWD));
-      }
-    }
-    // 전광판
-    const bw = lvl === 2 ? 6 : 10, bh = lvl === 2 ? 3 : 4.5, by = lvl === 2 ? 3 : 4.5, bz = HZ - R - 3;
-    for (const sg of [-1, 1]) b.box(sg * (bw / 2 - 1), 0, bz, 0.6, by, 0.6, C.dark);
-    b.box(0, by, bz, bw, bh, 0.8, C.navy);
-    b.lamp(0, by + 0.4, bz + 0.42, bw - 0.8, bh - 0.8, 0.06);
-    b.box(-bw / 4, by + bh - 1.3, bz + 0.48, bw / 3, 0.5, 0.06, C.red);
-    b.box(-bw / 4, by + bh - 2.2, bz + 0.48, bw / 3, 0.5, 0.06, C.gold);
-    if (lvl === 3) {
-      // 홈 뒤 지붕 + 조명탑
-      for (const sg of [-1, 1]) b.box(sg * 5.5, 0, HZ + 6.5, 0.4, 5.6, 0.4, C.gray2);
-      b.box(0, 5.6, HZ + 4.6, 12, 0.4, 4.4, C.navy); b.box(0, 5.6, HZ + 2.4, 12, 0.5, 0.3, C.gold);
-      for (const [lx, lz] of [[-12, HZ - 9], [12, HZ - 9], [-12.5, HZ + 1], [12.5, HZ + 1]]) {
-        b.box(lx, 0, lz, 0.5, 12, 0.5, C.gray);
-        b.box(lx, 12, lz, 2.8, 1.4, 0.7, C.dark); b.lamp(lx, 12.2, lz + 0.36, 2.4, 1.0, 0.06);
-      }
-    }
+    return;
+  }
+  const T = [0, 0, 2, 3, 4, 5][L];
+  for (let x = -R - 5; x <= R + 5; x++) for (let z = HZ - R - 1; z <= HZ + T + 3; z++) {
+    const dz = z - HZ, d = Math.hypot(x, dz), ang = Math.atan2(x, -dz);
+    if (inFair(ang) || d > R + 2.5) continue;
+    const fd = s45 * Math.min(Math.abs(x + dz), Math.abs(dz - x));
+    if (fd < 1.4) continue;
+    const tier = Math.floor(fd - 1.4) + 1;
+    if (tier > (dz > 1 ? Math.min(T, 3) : T)) continue;
+    const h = tier * 0.7;
+    b.box(x, 0, z, 1, h, 1, (tier & 1) ? C.gray : C.gray2);
+    if (rnd() < 0.45 + L * 0.09) b.box(x, h, z, 0.58, 0.6, 0.58, pick(CROWD));
+  }
+  const big = L >= 4, bw = big ? 10 : 6, bh = big ? 4.5 : 3, by = big ? 4.5 : 3, bz = HZ - R - 3;
+  for (const sg of [-1, 1]) b.box(sg * (bw / 2 - 1), 0, bz, 0.6, by, 0.6, C.dark);
+  b.box(0, by, bz, bw, bh, 0.8, C.navy);
+  b.lamp(0, by + 0.4, bz + 0.42, bw - 0.8, bh - 0.8, 0.06);
+  b.box(-bw / 4, by + bh - 1.3, bz + 0.48, bw / 3, 0.5, 0.06, C.red);
+  b.box(-bw / 4, by + bh - 2.2, bz + 0.48, bw / 3, 0.5, 0.06, C.gold);
+  if (L >= 4) for (const [lx, lz] of [[-12, HZ - 9], [12, HZ - 9], [-12.5, HZ + 1], [12.5, HZ + 1]]) {
+    b.box(lx, 0, lz, 0.5, 12, 0.5, C.gray); b.box(lx, 12, lz, 2.8, 1.4, 0.7, C.dark); b.lamp(lx, 12.2, lz + 0.36, 2.4, 1.0, 0.06);
+  }
+  if (L === 5) {
+    for (const sg of [-1, 1]) b.box(sg * 5.5, 0, HZ + 6.5, 0.4, 5.6, 0.4, C.gray2);
+    b.box(0, 5.6, HZ + 4.6, 12, 0.4, 4.4, C.navy); b.box(0, 5.6, HZ + 2.4, 12, 0.5, 0.3, C.gold);
   }
 }
-function front(b, lvl) {
-  const W = 7, D = 7, H = [3, 6, 11][lvl - 1], fh = lvl < 3 ? 3 : 2.2;
+function front(b, L) {
+  const W = 7, D = 7, H = [0, 3, 4.5, 6, 8.5, 11][L], fh = L < 4 ? 3 : 2.2;
   b.box(0, 0, 0, W + 1.2, 0.2, D + 1.2, C.plaza2);
-  b.box(0, 0.2, 0, W, H, D, lvl < 3 ? C.cream : C.glass);
+  b.box(0, 0.2, 0, W, H, D, L < 4 ? C.cream : C.glass);
   const floors = Math.floor(H / fh);
-  for (let f = 0; f < floors; f++) {
-    const y = 0.2 + f * fh + (lvl < 3 ? 1 : 0.6);
-    windowsAround(b, W, D, y, f === 0 ? [-2.4, 2.4] : [-2.4, -0.8, 0.8, 2.4]);
-  }
+  for (let f = 0; f < floors; f++) windowsAround(b, W, D, 0.2 + f * fh + (L < 4 ? 1 : 0.6), f === 0 ? [-2.4, 2.4] : [-2.4, -0.8, 0.8, 2.4]);
   b.box(0, 0.2, D / 2 + 0.03, 1.5, 2, 0.12, C.navy);
   b.box(0, 2.4, D / 2 + 0.05, 3.2, 0.6, 0.14, C.gold);
   b.box(0, 0.2 + H, 0, W + 0.4, 0.4, D + 0.4, C.navy);
-  if (lvl === 3) { b.box(0, 0.6 + H, 0, 2, 2, 2, C.gold); b.box(0, 2.6 + H, 0, 0.15, 3, 0.15, C.white); b.lamp(0, 5.6 + H, 0, 0.4, 0.4, 0.4); }
-  else if (lvl === 2) b.box(1.8, 0.6 + H, -1.5, 1.6, 0.8, 1.2, C.gray);
+  if (L === 5) { b.box(0, 0.6 + H, 0, 2, 2, 2, C.gold); b.box(0, 2.6 + H, 0, 0.15, 3, 0.15, C.white); b.lamp(0, 5.6 + H, 0, 0.4, 0.4, 0.4); }
+  else if (L >= 2) b.box(1.8, 0.6 + H, -1.5, 1.6, 0.8, 1.2, C.gray);
+  if (L >= 3) for (const sg of [-1, 1]) b.box(sg * 3, 0, D / 2 + 1.4, 1.1, 0.8, 1.1, C.leaf2);
 }
-function clubhouse(b, lvl) {
-  const W = 9, D = 6.4, floors = lvl === 3 ? 2 : 1, H = floors * 3;
+function clubhouse(b, L) {
+  const W = 9, D = 6.4, floors = L >= 4 ? 2 : 1, H = floors * 3;
   b.box(0, 0, 0, W + 1, 0.2, D + 1, C.plaza2);
   b.box(0, 0.2, 0, W, H, D, C.brick);
-  for (let f = 0; f < floors; f++) windowsAround(b, W, D, 0.2 + f * 3 + 1, f === 0 ? [-3.2, -1.8, 1.8, 3.2] : [-3.2, -1.8, 0, 1.8, 3.2], 'fsl');
+  for (let f = 0; f < floors; f++) windowsAround(b, W, D, 0.2 + f * 3 + 1, f === 0 ? [-3.2, -1.8, 1.8, 3.2] : [-3.2, -1.8, 0, 1.8, 3.2], 'fl');
   b.box(0, 0.2, D / 2 + 0.03, 1.5, 2, 0.12, C.navy);
-  b.box(0, 2.3, D / 2 + 0.3, 3.4, 0.25, 0.8, C.navy);
+  b.box(0, 2.3, D / 2 + 0.3, 3.4, 0.25, 0.8, L >= 3 ? C.gold : C.navy);
   b.box(0, 0.2 + H, 0, W + 0.4, 0.4, D + 0.4, C.navy);
   b.box(0, 0.6 + H, 0, W - 1.4, 0.7, D - 1.4, C.navy);
-  b.box(W / 2 - 0.6, 1.3 + H, -D / 2 + 0.6, 0.15, 3, 0.15, C.white);
-  b.flag(W / 2 - 0.55, 3.8 + H, -D / 2 + 0.6);
-  if (lvl >= 2) for (const sg of [-1, 1]) b.box(sg * 3, 0, D / 2 + 1.4, 1.2, 0.9, 1.2, C.leaf2);
+  b.box(-W / 2 + 0.6, 1.3 + H, -D / 2 + 0.6, 0.15, 3, 0.15, C.white);
+  b.flag(-W / 2 + 0.65, 3.8 + H, -D / 2 + 0.6);
+  if (L >= 2) for (const sg of [-1, 1]) b.box(sg * 3, 0, D / 2 + 1.4, 1.2, 0.9, 1.2, C.leaf2);
+  if (L === 5) {
+    b.box(W / 2 + 1.7, 0.2, 0.4, 3.4, 3.4, D - 1.2, C.cream);
+    windowsAround({ win: (x, y, z, a, c, d) => b.win(x + W / 2 + 1.7, y, z + 0.4, a, c, d) }, 3.4, D - 1.2, 1.3, [-0.8, 0.8], 'fs');
+    b.box(W / 2 + 1.7, 3.6, 0.4, 3.8, 0.35, D - 0.8, C.gold);
+  }
 }
-function training(b, lvl) {
-  // 배팅 케이지
+function training(b, L) {
   const cx = 2, z0 = -3.5, z1 = 3.5, hw = 1.6, h = 3;
   for (const x of [cx - hw, cx + hw]) for (const z of [z0, 0, z1]) b.box(x, 0, z, 0.2, h, 0.2, C.dark);
   for (let y = 0.8; y <= h; y += 0.75) for (const x of [cx - hw, cx + hw]) b.box(x, y, 0, 0.06, 0.06, z1 - z0, C.dark);
   for (const z of [z0, 0, z1]) b.box(cx, h, z, hw * 2, 0.15, 0.15, C.dark);
   for (let z = z0; z <= z1; z++) for (let x = cx - 1; x <= cx + 1; x++) b.box(x, 0, z, 1, 0.1, 1, ((x + z) & 1) ? C.dirt : C.dirt2);
   b.box(cx, 0.1, z1 - 0.6, 0.6, 0.05, 0.6, C.white);
-  b.box(cx, 0, z0 + 0.6, 0.8, 1.2, 0.8, C.gray2); b.box(cx, 1.2, z0 + 0.6, 0.5, 0.5, 0.9, C.dark);
-  // 불펜 마운드 + 타이어
-  b.box(-2.5, 0, 0, 3, 0.3, 3, C.dirt); b.box(-2.5, 0.3, 0, 0.7, 0.06, 0.2, C.white);
-  b.box(-2.5, 0, 3.4, 0.8, 0.8, 0.8, C.white);
-  for (let i = 0; i < 3; i++) b.box(-4.2, i * 0.35, -3 + i * 0.1, 1.2, 0.35, 1.2, 0x222222);
-  if (lvl >= 2) { b.box(cx, h + 0.15, 0, hw * 2 + 1, 0.3, z1 - z0 + 1, C.navy); b.box(cx, h + 0.45, 0, hw * 2 + 1.2, 0.15, 0.4, C.gold); }
-  if (lvl === 3) for (const sg of [-1, 1]) { b.box(-2.5 + sg * 2.2, 0, -3.2, 0.3, 5, 0.3, C.gray); b.lamp(-2.5 + sg * 2.2, 5, -3.2, 1.2, 0.6, 0.5); }
+  if (L >= 2) { b.box(cx, 0, z0 + 0.6, 0.8, 1.2, 0.8, C.gray2); b.box(cx, 1.2, z0 + 0.6, 0.5, 0.5, 0.9, C.dark); }
+  if (L < 5) {
+    b.box(-2.5, 0, 0, 3, 0.3, 3, C.dirt); b.box(-2.5, 0.3, 0, 0.7, 0.06, 0.2, C.white);
+    b.box(-2.5, 0, 3.4, 0.8, 0.8, 0.8, C.white);
+    if (L >= 2) for (let i = 0; i < 3; i++) b.box(-4.2, i * 0.35, -3 + i * 0.1, 1.2, 0.35, 1.2, 0x222222);
+  }
+  if (L >= 3) { b.box(cx, h + 0.15, 0, hw * 2 + 1, 0.3, z1 - z0 + 1, C.navy); b.box(cx, h + 0.45, 0, hw * 2 + 1.2, 0.15, 0.4, C.gold); }
+  if (L === 4) for (const sg of [-1, 1]) { b.box(-2.5 + sg * 2.2, 0, -3.2, 0.3, 5, 0.3, C.gray); b.lamp(-2.5 + sg * 2.2, 5, -3.2, 1.2, 0.6, 0.5); }
+  if (L === 5) {
+    b.box(-2.6, 0, 0, 4.4, 3.8, 7.4, C.white);
+    b.box(-2.6, 3.8, 0, 4.8, 0.35, 7.8, C.navy); b.box(-2.6, 2.6, 3.72, 4.4, 0.4, 0.06, C.gold);
+    b.win(-2.6, 0.4, 3.71, 2, 2, 0.1); b.win(-4.82, 1.2, -1.5, 0.1, 1, 1.4); b.win(-4.82, 1.2, 1.5, 0.1, 1, 1.4);
+    b.lamp(-2.6, 4.15, 0, 0.6, 0.4, 0.6);
+  }
 }
-function scout(b, lvl) {
+function scout(b, L) {
   b.box(0, 0, 0, 5.6, 0.2, 5.6, C.plaza2);
   b.box(0, 0.2, 0, 4.6, 2.6, 4.6, C.wood);
   b.box(0, 2.8, 0, 5.4, 0.5, 5.4, C.red2); b.box(0, 3.3, 0, 4, 0.5, 4, C.red2); b.box(0, 3.8, 0, 2.4, 0.5, 2.4, C.red2);
   b.win(-1.3, 1.1, 2.3, 1, 0.9, 0.14); b.win(2.3, 1.1, 0, 0.14, 0.9, 1);
   b.box(0.9, 0.2, 2.33, 1.1, 1.9, 0.12, C.wood2);
-  b.box(1.4, 4.3, -1.2, 0.15, 1, 0.15, C.gray); b.box(1.4, 5.1, -1.2, 1.4, 1.2, 0.15, C.white);
-  if (lvl === 3) {
-    for (const [x, z] of [[-2.2, -2.2], [-0.6, -2.2], [-2.2, -0.6], [-0.6, -0.6]]) b.box(x - 1.2, 0, z - 1.2, 0.25, 5, 0.25, C.wood2);
+  if (L >= 2) { b.box(1.4, 4.3, -1.2, 0.15, 1, 0.15, C.gray); b.box(1.4, 5.1, -1.2, 1.4, 1.2, 0.15, C.white); }
+  if (L >= 3) { b.win(-2.3, 1.1, 0, 0.14, 0.9, 1); b.box(-0.6, 2.2, 2.4, 1.6, 0.45, 0.1, C.gold); }
+  if (L >= 4) {
+    for (const [x, z] of [[-3.4, -3.4], [-1.8, -3.4], [-3.4, -1.8], [-1.8, -1.8]]) b.box(x, 0, z, 0.25, 5, 0.25, C.wood2);
     b.box(-2.6, 5, -2.6, 2.2, 0.3, 2.2, C.wood); b.box(-2.6, 5.3, -2.6, 0.6, 0.5, 0.9, C.dark);
   }
+  if (L === 5) { b.box(-2.6, 5.3, -3.5, 0.12, 2.2, 0.12, C.white); b.flag(-2.55, 7, -3.5); b.lamp(-2.6, 5.8, -2.6, 0.4, 0.4, 0.4); }
 }
-function medical(b, lvl) {
-  const W = 6, D = 5, H = lvl === 3 ? 5.4 : 3.2;
+function medical(b, L) {
+  const W = 6, D = 5, floors = L <= 2 ? 1 : L <= 4 ? 2 : 3, H = floors * 2.4 + 0.8;
   b.box(0, 0, 0, W + 1, 0.2, D + 1, C.plaza2);
   b.box(0, 0.2, 0, W, H, D, C.white);
   b.box(0, 0.2, D / 2 + 0.03, 1.4, 1.8, 0.12, C.sky);
   b.box(0, 2.1, D / 2 + 0.05, 0.4, 1.1, 0.12, C.red); b.box(0, 2.45, D / 2 + 0.05, 1.2, 0.4, 0.12, C.red);
   windowsAround(b, W, D, 1.1, [-2, 2], 'fsl');
-  if (lvl === 3) windowsAround(b, W, D, 3.6, [-2, -0.7, 0.7, 2], 'fsl');
+  for (let f = 1; f < floors; f++) windowsAround(b, W, D, 1.1 + f * 2.4, [-2, -0.7, 0.7, 2], 'fsl');
   b.box(0, 0.2 + H, 0, W + 0.3, 0.3, D + 0.3, C.gray);
-  b.lamp(1.8, 0.5 + H, -1.2, 0.5, 0.4, 0.5);
+  if (L >= 2) b.box(-3.6, 0, 1.2, 1.1, 0.8, 1.1, C.leaf2);
+  if (L === 5) { b.box(0, 0.5 + H, 0, 3.2, 0.08, 3.2, C.dark); b.box(-0.5, 0.58 + H, 0, 0.25, 0.04, 1.6, C.white); b.box(0.5, 0.58 + H, 0, 0.25, 0.04, 1.6, C.white); b.box(0, 0.58 + H, 0, 1, 0.04, 0.25, C.white); }
+  b.lamp(2.4, 0.5 + H, -1.8, 0.5, 0.4, 0.5);
 }
-function shop(b, lvl) {
-  if (lvl === 2) {
-    b.box(0, 0, 0, 7, 1, 1.4, C.wood);
-    for (const x of [-3.3, 3.3]) for (const z of [-1, 1.2]) b.box(x, 0, z, 0.25, 2.6, 0.25, C.wood2);
-    for (let i = 0; i < 7; i++) b.box(-3 + i, 2.6, 0.1, 1, 0.25, 2.8, (i & 1) ? C.gold : C.navy);
-    for (let i = 0; i < 5; i++) b.box(-2.4 + i * 1.2, 1, 0, 0.6, 0.35, 0.6, pick([C.navy, C.gold, C.red, C.white]));
-  } else {
-    b.box(0, 0, 0, 8, 0.2, 5, C.plaza2);
-    b.box(0, 0.2, -0.3, 7, 3.4, 4, C.cream);
-    b.win(0, 0.4, 1.72, 5.2, 2, 0.14);
-    for (let i = 0; i < 7; i++) b.box(-3 + i, 2.7, 2.2, 1, 0.3, 1.3, (i & 1) ? C.gold : C.navy);
-    b.box(0, 3.6, -0.3, 7.4, 0.3, 4.4, C.navy);
-    b.box(0, 3.9, -0.3, 1.8, 1.8, 1.8, C.white); b.box(0, 4.5, 0.62, 1.2, 0.12, 0.06, C.red); b.box(0, 5.0, 0.62, 1.2, 0.12, 0.06, C.red);
+function shop(b, L) {
+  if (L <= 2) {
+    const w = L === 1 ? 5 : 7;
+    b.box(0, 0, 0, w, 1, 1.4, C.wood);
+    for (const x of [-w / 2 + 0.2, w / 2 - 0.2]) for (const z of [-1, 1.2]) b.box(x, 0, z, 0.25, 2.6, 0.25, C.wood2);
+    for (let i = 0; i < w; i++) b.box(-w / 2 + 0.5 + i, 2.6, 0.1, 1, 0.25, 2.8, (i & 1) ? C.gold : C.navy);
+    for (let i = 0; i < w - 2; i++) b.box(-w / 2 + 1.4 + i, 1, 0, 0.6, 0.35, 0.6, pick([C.navy, C.gold, C.red, C.white]));
+    if (L === 2) for (const sg of [-1, 1]) { b.box(sg * 3, 0, 2.6, 1, 0.7, 1, C.white); b.box(sg * 3, 0.7, 2.6, 0.12, 1.3, 0.12, C.white); b.box(sg * 3, 2, 2.6, 2, 0.2, 2, sg > 0 ? C.red : C.sky); }
+    return;
   }
+  const H = L === 5 ? 6 : 3.4;
+  b.box(0, 0, 0, 8, 0.2, 5, C.plaza2);
+  b.box(0, 0.2, -0.3, 7, H, 4, C.cream);
+  b.win(0, 0.4, 1.72, 5.2, 2, 0.14);
+  if (L === 5) windowsAround({ win: (x, y, z, a, c, d) => b.win(x, y, z - 0.3, a, c, d) }, 7, 4, 4, [-2.4, -0.8, 0.8, 2.4], 'f');
+  for (let i = 0; i < 7; i++) b.box(-3 + i, 2.7, 2.2, 1, 0.3, 1.3, (i & 1) ? C.gold : C.navy);
+  b.box(0, 0.2 + H, -0.3, 7.4, 0.3, 4.4, C.navy);
+  if (L >= 4) { b.box(0, 0.5 + H, -0.3, 1.8, 1.8, 1.8, C.white); b.box(0, 1.1 + H, 0.62, 1.2, 0.12, 0.06, C.red); b.box(0, 1.6 + H, 0.62, 1.2, 0.12, 0.06, C.red); }
+  if (L === 5) b.lamp(0, H - 0.9, 1.72, 4, 0.6, 0.1);
 }
-function dorm(b, lvl) {
-  const W = 8.4, D = 5.4, floors = lvl === 2 ? 2 : 3, H = floors * 2.4;
+function dorm(b, L) {
+  const W = 8.4, D = 5.4, floors = [0, 1, 2, 3, 3, 4][L], H = floors * 2.4;
   b.box(0, 0, 0, W + 1, 0.2, D + 1, C.plaza2);
   b.box(0, 0.2, 0, W, H, D, C.mint);
   for (let f = 0; f < floors; f++) {
     windowsAround(b, W, D, 0.2 + f * 2.4 + 0.9, f === 0 ? [-3, -1.6, 1.6, 3] : [-3, -1.6, 0, 1.6, 3], 'fsl');
-    if (f > 0) b.box(0, 0.2 + f * 2.4 + 0.6, D / 2 + 0.4, W - 0.6, 0.15, 0.8, C.white);
+    if (f > 0) b.box(0, 0.2 + f * 2.4 + 0.6, D / 2 + 0.4, W - 0.6, 0.15, 0.8, L >= 4 ? C.gold : C.white);
   }
   b.box(0, 0.2, D / 2 + 0.03, 1.4, 1.9, 0.12, C.wood2);
-  b.box(0, 0.2 + H, 0, W + 0.4, 0.35, D + 0.4, C.red2); b.box(0, 0.55 + H, 0, W - 1, 0.5, D - 1.4, C.red2);
+  b.box(0, 0.2 + H, 0, W + 0.4, 0.35, D + 0.4, C.red2);
+  if (L === 5) for (const [x, z] of [[-2.6, -1], [0, 1], [2.6, -1]]) b.box(x, 0.55 + H, z, 1.4, 0.9, 1.4, C.leaf2);
+  else b.box(0, 0.55 + H, 0, W - 1, 0.5, D - 1.4, C.red2);
 }
-function farm(b, lvl) {
+function sponsor(b, L) {
+  for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) b.box(x, 0, z, 1, 0.12, 1, ((x + z) & 1) ? C.plaza : C.plaza2);
+  const BRAND = [[0x2f6fd6, C.white], [0xff7a2f, C.navy], [0x2f8a3c, C.gold], [0xd9473b, C.white]];
+  const slots = [[-1.8, -2.8, 'x'], [1.8, -2.8, 'x'], [-2.9, 0.6, 'z'], [2.9, 0.6, 'z']];
+  for (let i = 0; i < Math.min(4, L); i++) {
+    const [x, z, ax] = slots[i], [c1, c2] = BRAND[i];
+    const wx = ax === 'x' ? 3 : 0.3, wz = ax === 'x' ? 0.3 : 3;
+    b.box(x + (ax === 'x' ? -1 : 0), 0, z + (ax === 'z' ? -1 : 0), 0.2, 1.6, 0.2, C.dark);
+    b.box(x + (ax === 'x' ? 1 : 0), 0, z + (ax === 'z' ? 1 : 0), 0.2, 1.6, 0.2, C.dark);
+    b.box(x, 1.6, z, wx, 1.6, wz, c1);
+    b.box(x, 2.1, z, ax === 'x' ? 2 : wx + 0.04, 0.4, ax === 'z' ? 2 : wz + 0.04, c2);
+  }
+  if (L >= 3) for (const sg of [-1, 1]) { b.box(sg * 1.2, 0, 2.6, 0.12, 3.4, 0.12, C.white); b.flag(sg * 1.2 + 0.05, 3, 2.6); }
+  if (L === 5) { b.box(0, 0, -0.4, 1.4, 6, 1.4, C.navy); b.lamp(0, 3.2, 0.32, 1.1, 2.4, 0.06); b.lamp(0.72, 3.2, -0.4, 0.06, 2.4, 1.1); b.box(0, 6, -0.4, 1.6, 0.3, 1.6, C.gold); }
+  else b.box(0, 0, 0, 1, 0.6, 1, C.gold);
+}
+function farm(b, L) {
   for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
     const dd = Math.abs(x) + Math.abs(z - 0.5);
     b.box(x, 0, z, 1, 0.12, 1, dd >= 1.6 && dd <= 3.2 ? C.dirt : ((x + z) & 1 ? C.field1 : C.field2));
   }
   b.box(0, 0.12, 3.5, 0.6, 0.06, 0.6, C.white);
   for (let i = -4.5; i <= 4.5; i += 1) { b.box(i, 0, -4.6, 1, 0.6, 0.12, C.white); b.box(-4.6, 0, i, 0.12, 0.6, 1, C.white); b.box(4.6, 0, i, 0.12, 0.6, 1, C.white); }
-  for (let r = 0; r < 2; r++) for (let x = -2; x <= 2; x++) b.box(x, 0, 5.2 + r, 1, 0.4 * (r + 1), 1, C.wood);
-  for (const sg of [-1, 1]) { b.box(sg * 4.6, 0, -4.6, 0.3, 6, 0.3, C.gray); b.lamp(sg * 4.6, 6, -4.6, 1.6, 0.6, 0.5); }
+  if (L >= 2) for (let r = 0; r < (L >= 5 ? 3 : 2); r++) for (let x = -2; x <= 2; x++) { b.box(x, 0, 5.2 + r, 1, 0.4 * (r + 1), 1, C.wood); if (rnd() < 0.3) b.box(x, 0.4 * (r + 1), 5.2 + r, 0.5, 0.5, 0.5, pick(CROWD)); }
+  if (L >= 3) for (const sg of [-1, 1]) { b.box(sg * 3.6, 0, 3.6, 1.6, 0.9, 0.8, C.navy); b.box(sg * 3.6, 0.9, 3.6, 1.8, 0.15, 1, C.gold); }
+  if (L >= 4) for (const sg of [-1, 1]) { b.box(sg * 4.6, 0, -4.6, 0.3, 6, 0.3, C.gray); b.lamp(sg * 4.6, 6, -4.6, 1.6, 0.6, 0.5); }
+  if (L === 5) { b.box(0, 0, -5.2, 0.4, 2.4, 0.4, C.dark); b.box(0, 2.4, -5.2, 4, 2, 0.5, C.navy); b.lamp(0, 2.7, -4.92, 3.4, 1.4, 0.06); }
 }
-function plot(b, w, d) {
+function hof(b, L) {
+  const W = 7, D = 5;
+  b.box(0, 0, 0, W + 1.4, 0.3, D + 1.4, C.plaza); b.box(0, 0.3, 0, W + 0.6, 0.3, D + 0.6, C.plaza2);
+  b.box(0, 0.6, -0.6, W - 0.6, 3, D - 1.8, C.cream);
+  const n = L >= 3 ? 6 : 4;
+  for (let i = 0; i < n; i++) b.box(-W / 2 + 0.6 + i * (W - 1.2) / (n - 1), 0.6, D / 2 - 0.5, 0.5, 3, 0.5, C.white);
+  b.box(0, 0.6, 1.03, 1.4, 2, 0.1, C.navy);
+  const roof = L >= 4 ? C.gold : C.cream;
+  b.box(0, 3.6, 0, W + 0.4, 0.4, D + 0.2, C.cream); b.box(0, 4.0, 0, W - 1, 0.5, D - 0.6, roof); b.box(0, 4.5, 0, W - 3, 0.5, D - 1.2, roof);
+  if (L >= 2) for (const sg of [-1, 1]) { b.box(sg * 4.6, 0, 2.6, 1, 0.8, 1, C.plaza2); b.box(sg * 4.6, 0.8, 2.6, 0.5, 0.7, 0.35, C.gold); b.box(sg * 4.6, 1.5, 2.6, 0.45, 0.45, 0.45, C.gold); }
+  if (L >= 3) { b.lamp(-2, 2.2, 1.04, 0.7, 0.9, 0.06); b.lamp(2, 2.2, 1.04, 0.7, 0.9, 0.06); }
+  if (L === 5) { b.box(0, 5, 0, 0.5, 0.4, 0.5, C.gold); b.box(0, 5.4, 0, 0.3, 0.6, 0.3, C.gold); b.box(0, 6, 0, 1, 0.8, 1, C.gold); b.lamp(0, 6.8, 0, 0.3, 0.3, 0.3); }
+}
+function airport(b, L) {
+  b.box(0, 0, 1, 15, 0.1, 2.6, C.asphalt);
+  for (let x = -6; x <= 6; x += 2) b.box(x, 0.1, 1, 1, 0.02, 0.2, C.white);
+  const tw = [0, 3, 4, 6, 7, 8][L], th = [0, 1.6, 2, 2.4, 2.8, 3.4][L], tx = -7 + tw / 2 + 0.3;
+  b.box(tx, 0, -1.8, tw, th, 2, C.white);
+  b.win(tx, 0.5, -0.78, tw - 0.6, th * 0.45, 0.1);
+  b.box(tx, th, -1.8, tw + 0.3, 0.25, 2.3, C.navy);
+  if (L >= 3) { b.box(5.5, 0, -2, 0.8, 2.5 + L, 0.8, C.white); b.box(5.5, 2.5 + L, -2, 1.6, 1, 1.6, C.navy); b.win(5.5, 2.65 + L, -2, 1.7, 0.6, 1.7); }
+  const plane = (px) => {
+    b.box(px, 0.3, 1, 3, 0.7, 0.7, C.white); b.box(px, 0.55, 1, 0.7, 0.12, 3.2, C.white);
+    b.box(px - 1.3, 0.9, 1, 0.5, 0.9, 0.12, C.navy); b.box(px - 1.3, 0.75, 1, 0.4, 0.1, 1.2, C.white);
+    b.win(px + 1.45, 0.6, 1, 0.12, 0.3, 0.5); b.box(px, 0.15, 1, 0.2, 0.15, 0.2, C.dark);
+  };
+  plane(L >= 4 ? -2 : 0); if (L >= 4) plane(3);
+  if (L === 5) for (let x = -7; x <= 7; x += 2) for (const z of [-0.3, 2.3]) b.lamp(x, 0.1, z, 0.25, 0.15, 0.25);
+  if (L >= 2) { b.box(-6.8, 0, 2.9, 0.1, 1.8, 0.1, C.white); b.box(-6.5, 1.5, 2.9, 0.6, 0.3, 0.3, C.orange); }
+}
+function plot(b, w, d, canBuild) {
   const hw = Math.floor(w / 2), hd = Math.floor(d / 2);
-  for (let x = -hw; x <= hw; x++) for (let z = -hd; z <= hd; z++) b.box(x, 0, z, 1, 0.12, 1, rnd() < 0.5 ? C.dirt : C.dirt2);
-  for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) { b.box(x, 0.12, z, 0.5, 0.7, 0.5, C.orange); b.box(x, 0.5, z, 0.54, 0.14, 0.54, C.white); }
-  b.box(0, 0, hd + 0.2, 0.2, 1.4, 0.2, C.wood); b.box(0, 1.1, hd + 0.2, 1.8, 0.9, 0.15, C.gold);
-  const cx = -hw + 1, cz = -hd + 1;
-  b.box(cx, 0, cz, 0.6, 7, 0.6, C.gold); b.box(cx + 2.2, 7, cz, 5, 0.4, 0.4, C.gold); b.box(cx - 0.8, 7, cz, 1.2, 0.8, 0.8, C.gray2);
-  b.box(cx + 4.2, 4.6, cz, 0.08, 2.4, 0.08, C.dark); b.box(cx + 4.2, 4, cz, 0.6, 0.6, 0.6, C.gray);
+  for (let x = -hw; x <= hw; x++) for (let z = -hd; z <= hd; z++) b.box(x, 0, z, 1, 0.1, 1, rnd() < 0.5 ? C.dirt : C.dirt2);
+  for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) { b.box(x, 0.1, z, 0.5, 0.7, 0.5, C.orange); b.box(x, 0.5, z, 0.54, 0.14, 0.54, C.white); }
+  b.box(0, 0, hd + 0.2, 0.2, 1.4, 0.2, C.wood); b.box(0, 1.1, hd + 0.2, 1.8, 0.9, 0.15, canBuild ? C.gold : C.gray);
+}
+// 공사장: 비계 + 크레인 + 오르내리는 훅
+function scaffold(bd, h0) {
+  const [cx, cz, w, d] = bd.sc ?? [0, 0, Math.min(bd.w, 12) - 1, bd.d - 1];
+  const H = Math.max(3, h0 + 1.6), sb = Builder();
+  const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+  const sx = w / Math.max(2, Math.round(w / 2)), sz = d / Math.max(2, Math.round(d / 2));
+  for (let x = x0; x <= x1 + 0.01; x += sx) for (const z of [z0, z1]) sb.box(x, 0, z, 0.14, H, 0.14, C.pipe);
+  for (let z = z0 + sz; z < z1 - 0.01; z += sz) for (const x of [x0, x1]) sb.box(x, 0, z, 0.14, H, 0.14, C.pipe);
+  for (let y = 1.4; y < H; y += 1.4) {
+    sb.box(cx, y, z1, w, 0.12, 0.5, C.plank); sb.box(cx, y, z0, w, 0.12, 0.5, C.plank);
+    sb.box(x0, y, cz, 0.5, 0.12, d, C.plank); sb.box(x1, y, cz, 0.5, 0.12, d, C.plank);
+  }
+  sb.box(cx, H - 0.7, z1 + 0.08, w, 0.45, 0.05, C.orange);
+  const tx = x0 - 1.3, TH = H + 4.5, jl = x1 - tx + 0.6;
+  sb.box(tx, 0, cz, 0.7, TH, 0.7, C.gold);
+  sb.box(tx + jl / 2, TH, cz, jl, 0.45, 0.45, C.gold);
+  sb.box(tx - 1.2, TH - 0.2, cz, 1.4, 0.9, 0.9, C.gray2);
+  sb.box(tx + 0.7, TH - 1.1, cz, 0.9, 0.9, 0.9, C.white);
+  for (const [x, z] of [[x0 - 0.4, z1 + 0.7], [x1 + 0.4, z1 + 0.7]]) { sb.box(x, 0, z, 0.5, 0.7, 0.5, C.orange); sb.box(x, 0.45, z, 0.54, 0.12, 0.54, C.white); }
+  sb.box(x1 - 0.8, 0, z1 + 1.1, 1.2, 0.6, 0.8, C.gray2);
+  const g = sb.build();
+  const hook = new THREE.Group();
+  const line = new THREE.Mesh(boxGeo, darkMat); line.scale.set(0.07, 1, 0.07);
+  const blk = new THREE.Mesh(boxGeo, grayMat); blk.scale.set(0.8, 0.6, 0.8); blk.castShadow = true;
+  const beam = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: C.orange })); beam.scale.set(2.2, 0.3, 0.3); beam.position.y = -0.55; beam.castShadow = true;
+  hook.add(line, blk, beam);
+  hook.position.set(cx, H, cz);
+  hook.userData = { top: TH, line, base: H };
+  g.add(hook);
+  bd.hook = hook;
+  return g;
 }
 
-// 광장 · 가로등 (레벨에 따라)
-function decor(lvl) {
+// 광장 · 가로등
+function decor() {
   const b = Builder();
   for (const [ax, az, bx, bz] of segs) {
     const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
@@ -447,21 +555,18 @@ function decor(lvl) {
       b.box(x, 0, z, 0.2, 2.2, 0.2, C.dark); b.lamp(x, 2.2, z, 0.5, 0.45, 0.5);
     }
   }
-  if (lvl >= 2) {
+  if (lv.stadium >= 3) {
     for (const [x, z, w, d] of [[0, 4.2, 4.4, 0.6], [0, 7.8, 4.4, 0.6], [-1.9, 6, 0.6, 3], [1.9, 6, 0.6, 3]]) b.box(x, 0, z, w, 0.7, d, C.plaza2);
     b.box(0, 0, 6, 3.2, 0.5, 3.0, C.sky);
     for (const [x, z] of [[-3.6, 1.8], [3.6, 1.8], [-3.6, 10.2], [3.6, 10.2]]) { b.box(x, 0, z, 1.8, 0.5, 0.6, C.wood); b.box(x, 0.5, z - 0.25, 1.8, 0.5, 0.12, C.wood2); }
+    if (lv.hof >= 1) {
+      b.box(0, 0.5, 6, 1.6, 1.0, 1.6, C.plaza);
+      b.box(-0.2, 1.5, 6, 0.3, 0.8, 0.35, C.gold); b.box(0.2, 1.5, 6, 0.3, 0.8, 0.35, C.gold);
+      b.box(0, 2.3, 6, 0.9, 0.9, 0.5, C.gold); b.box(0, 3.2, 6, 0.75, 0.7, 0.7, C.gold); b.box(0.55, 2.6, 6, 0.2, 1.7, 0.2, C.gold);
+    } else b.box(0, 0.5, 6, 0.4, 1.2, 0.4, C.white);
   }
-  if (lvl === 3) {
-    b.box(0, 0.5, 6, 1.6, 1.0, 1.6, C.plaza);
-    b.box(-0.2, 1.5, 6, 0.3, 0.8, 0.35, C.gold); b.box(0.2, 1.5, 6, 0.3, 0.8, 0.35, C.gold);
-    b.box(0, 2.3, 6, 0.9, 0.9, 0.5, C.gold); b.box(0, 3.2, 6, 0.75, 0.7, 0.7, C.gold);
-    b.box(0.55, 2.6, 6, 0.2, 1.7, 0.2, C.gold);
-  } else if (lvl === 2) { b.box(0, 0.5, 6, 0.4, 1.2, 0.4, C.white); }
   return b.build();
 }
-
-// 걸어다니는 사람들
 function makeNpc() {
   const b = Builder();
   b.box(0, 0, 0, 0.45, 0.5, 0.32, C.dark);
@@ -471,45 +576,110 @@ function makeNpc() {
   return b.build();
 }
 
-// ───────── 레벨 전환 ─────────
+// ───────── 상태 ─────────
+const lv = {}, works = {};
+let money = 320, decorG = null, npcs = [];
+const reqOk = (b) => !b.req || lv[b.req[0]] >= b.req[1];
+const won = (n) => `${n.toLocaleString()}억`;
+const bMoney = document.getElementById('bMoney');
+const setMoney = (m) => { money = m; bMoney.textContent = `💰 ${won(money)}`; };
 const labels = document.getElementById('labels');
 for (const b of BUILDINGS) {
   b.lbl = document.createElement('button'); b.lbl.className = 'lbl';
   b.lbl.onclick = (e) => { e.stopPropagation(); open(b.id); };
   labels.appendChild(b.lbl);
 }
-let level = 1, decorG = null, npcs = [];
 const disposeGroup = (g) => { scene.remove(g); g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); };
-function setLevel(l) {
-  if (current) close();
-  level = l; flags = [];
-  for (const b of BUILDINGS) {
-    if (b.group) disposeGroup(b.group);
-    const bb = Builder();
-    b.locked = l < b.min;
-    if (b.locked) plot(bb, b.id === 'farm' ? 9 : b.w - 1, b.id === 'farm' ? 9 : b.d - 1); else b.fn(bb, l);
-    b.group = bb.build();
-    b.group.position.set(b.x, 0, b.z); b.group.rotation.y = b.rot; b.group.userData.bid = b.id;
-    scene.add(b.group);
-    b.h = new THREE.Box3().setFromObject(b.group).max.y;
-    b.lbl.classList.toggle('lock', b.locked);
-    b.lbl.textContent = `${b.locked ? '🔒' : b.icon} ${b.name}`;
-  }
-  if (decorG) disposeGroup(decorG);
-  decorG = decor(l); scene.add(decorG);
-  npcs.forEach((n) => disposeGroup(n.g));
-  npcs = [];
-  const open_ = BUILDINGS.filter((b) => !b.locked);
-  for (let i = 0; i < [5, 10, 16][l - 1]; i++) {
-    const g = makeNpc(); scene.add(g);
-    const n = { g, t: 0, spd: 0.06 + rnd() * 0.05, a: null, b: null };
-    n.go = () => { const tgt = pick(open_); const pz = [PLAZA.x + (rnd() - 0.5) * 6, PLAZA.z + (rnd() - 0.5) * 6]; const toB = rnd() < 0.5; n.a = toB ? pz : tgt.door; n.b = toB ? tgt.door : pz; n.len = Math.hypot(n.b[0] - n.a[0], n.b[1] - n.a[1]); n.t = 0; };
-    n.go(); n.t = rnd();
-    npcs.push(n);
-  }
-  document.querySelectorAll('#seg button').forEach((x) => x.classList.toggle('on', +x.dataset.l === l));
+function rebuild(b) {
+  if (b.group) disposeGroup(b.group);
+  b.hook = null;
+  const bb = Builder(), L = lv[b.id];
+  if (L === 0) plot(bb, b.id === 'airport' ? 13 : Math.min(b.w, 11) - 1, b.d - 1, reqOk(b)); else b.fn(bb, L);
+  b.group = bb.build();
+  b.group.rotation.y = b.rot;
+  b.group.position.set(b.x, 0, b.z);
+  b.group.userData.bid = b.id;
+  scene.add(b.group);
+  b.group.updateMatrixWorld(true);
+  const h0 = new THREE.Box3().setFromObject(b.group).max.y;
+  if (works[b.id]) b.group.add(scaffold(b, Math.min(h0, 9)));
+  b.h = new THREE.Box3().setFromObject(b.group).max.y;
+  label(b);
 }
-document.querySelectorAll('#seg button').forEach((x) => { x.onclick = () => setLevel(+x.dataset.l); });
+function label(b) {
+  const L = lv[b.id], w = works[b.id];
+  b.lbl.classList.toggle('lock', L === 0 && !w);
+  if (w) b.lbl.innerHTML = `${L ? b.icon : '🏗️'} ${b.name}<em class="bd">🏗️ ${w.left}주</em>`;
+  else if (L === 0) b.lbl.innerHTML = `${reqOk(b) ? '＋' : '🔒'} ${b.name}`;
+  else b.lbl.innerHTML = `${b.icon} ${b.name}<em>${L}</em>`;
+}
+function refreshDecor() { if (decorG) disposeGroup(decorG); decorG = decor(); scene.add(decorG); }
+const PRESET = {
+  1: { lv: { stadium: 1, front: 1, club: 1, train: 1, scout: 1, med: 1 }, money: 320 },
+  2: { lv: { stadium: 3, front: 3, club: 3, train: 2, scout: 2, med: 2, shop: 2, dorm: 1, sponsor: 2, farm: 1 }, money: 900 },
+  3: { lv: { stadium: 5, front: 5, club: 5, train: 5, scout: 4, med: 4, shop: 5, dorm: 4, sponsor: 5, farm: 4, hof: 3, airport: 3 }, money: 3000 },
+};
+function setPreset(n) {
+  if (current) close();
+  for (const k of Object.keys(works)) delete works[k];
+  flags = [];
+  for (const b of BUILDINGS) lv[b.id] = PRESET[n].lv[b.id] || 0;
+  for (const b of BUILDINGS) rebuild(b);
+  refreshDecor();
+  setMoney(PRESET[n].money);
+  npcs.forEach((q) => disposeGroup(q.g)); npcs = [];
+  const count = 4 + Math.round(Object.values(lv).reduce((a, c) => a + c, 0) / 3);
+  for (let i = 0; i < Math.min(18, count); i++) {
+    const g = makeNpc(); scene.add(g);
+    const q = { g, t: 0, spd: 0.06 + rnd() * 0.05 };
+    q.go = () => { const tgt = pick(BUILDINGS.filter((b) => lv[b.id] > 0)); const pz = [PLAZA.x + (rnd() - 0.5) * 6, PLAZA.z + (rnd() - 0.5) * 6]; const toB = rnd() < 0.5; q.a = toB ? pz : tgt.door; q.b = toB ? tgt.door : pz; q.len = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]); q.t = 0; };
+    q.go(); q.t = rnd(); npcs.push(q);
+  }
+  document.querySelectorAll('#seg button').forEach((x) => x.classList.toggle('on', +x.dataset.l === n));
+}
+document.querySelectorAll('#seg button').forEach((x) => { x.onclick = () => setPreset(+x.dataset.l); });
+bMoney.onclick = () => { setMoney(money + 100); toast('💰 시안용 자금 +100억'); if (current) render(); };
+
+// ───────── 증축 ─────────
+function startWork(b) {
+  const n = lv[b.id] + 1, c = cost(b, n);
+  if (n > 5 || works[b.id] || money < c || !reqOk(b)) return;
+  setMoney(money - c);
+  works[b.id] = { left: weeksFor(n), total: weeksFor(n) };
+  rebuild(b); render();
+  toast(`🏗️ ${b.name} ${lv[b.id] ? '증축' : '건설'} 시작!`);
+}
+function finish(b) {
+  delete works[b.id];
+  lv[b.id] += 1;
+  rebuild(b);
+  for (const q of BUILDINGS) if (q.req && q.req[0] === b.id && lv[q.id] === 0) rebuild(q);
+  refreshDecor();
+  bounce = b; bounceT = 0;
+  fireworks(b.x, b.h, b.lz ?? b.z);
+  toast(`🎉 ${b.name} Lv.${lv[b.id]} 완공!`);
+  if (current) render();
+}
+let tick = 0;
+
+// 폭죽
+const sparks = [], sparkGeo = new THREE.BoxGeometry(0.35, 0.35, 0.35), sparkMats = {};
+function fireworks(x, y, z) {
+  for (let k = 0; k < 3; k++) {
+    const cx = x + (rnd() - 0.5) * 6, cz = z + (rnd() - 0.5) * 6, cy = y + 4 + rnd() * 3;
+    const hex = pick([C.gold, C.red, C.sky, 0xff8fb1, 0xffffff, 0x7dff8a]);
+    const mat = (sparkMats[hex] ??= new THREE.MeshBasicMaterial({ color: hex }));
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(sparkGeo, mat);
+      const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), sp = 5 + rnd() * 3;
+      m.position.set(cx, cy, cz); m.visible = false; scene.add(m);
+      sparks.push({ m, v: new THREE.Vector3(Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp), life: 1.4, delay: k * 0.35 });
+    }
+  }
+}
+const toastEl = document.getElementById('toast');
+let toastT = 0;
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); toastT = 1.8; }
 
 // ───────── 밤 ─────────
 let night = false;
@@ -528,42 +698,76 @@ bNight.onclick = () => setNight(!night);
 
 // ───────── 건물 패널 ─────────
 const sheet = document.getElementById('sheet');
-const CAP = [1200, 8500, 24000];
-const bar = (p) => `<div class="bar"><i style="width:${p}%"></i></div>`;
-function body(b) {
-  const L = level;
-  if (b.locked) return `<div class="lockbox"><div class="big">🔒</div><p><b>${['', '5년차', '10년차'][b.min - 1]}</b>쯤 지을 수 있어요</p><p class="muted">조건: 구단 가치 ${['', '300억', '1,000억'][b.min - 1]} 이상 · 공사비가 들어요</p></div><p class="note">시안에서는 위쪽 연차 버튼으로 미리 볼 수 있어요</p>`;
+const CAP = [0, 1200, 5000, 9800, 16000, 24000];
+const STADIUM_STAGE = ['', '나무 관중석', '1층 스탠드', '2층 스탠드', '조명탑', '지붕 · 대형 전광판'];
+const bar = (p, cls = '') => `<div class="bar ${cls}"><i style="width:${p}%"></i></div>`;
+const EFFECT = {
+  stadium: (n) => `수용 인원 ${CAP[n - 1].toLocaleString()} → ${CAP[n].toLocaleString()}석 · ${STADIUM_STAGE[n]}`,
+  front: () => '운영 부서 +1 · 예산 한도가 늘어요',
+  club: (n) => (n === 4 ? '2층 증축 · 코치 자리 +1' : n === 5 ? '라운지 별관 · 팀 분위기 회복이 빨라져요' : '팀 분위기 회복 속도 +10%'),
+  train: () => '선수 성장 속도 +8%',
+  scout: (n) => (n === 4 ? '전망대 · 해외 유망주도 보여요' : '유망주 정보가 더 정확해져요'),
+  med: () => '부상 회복 기간 −10%',
+  shop: () => '굿즈 매출 · 팬덤 성장이 빨라져요',
+  dorm: () => '선수 사기 ↑ · FA 잔류 확률 ↑',
+  sponsor: (n) => (n <= 4 ? `스폰서 자리 ${n - 1} → ${n}개` : 'LED 타워 · 스폰서 단가 +30%'),
+  farm: () => '2군 유망주 성장 ↑',
+  hof: () => '레전드 헌액 자리 ↑ · 팬 충성도 ↑',
+  airport: (n) => `외국인 영입 후보 ${n} → ${n + 1}명`,
+};
+function info(b, L) {
   switch (b.id) {
-    case 'stadium': return `<div class="stats"><div class="stat"><b>${CAP[L - 1].toLocaleString()}석</b><span>수용 인원</span></div><div class="stat"><b>${['나무 관중석', '2층 스탠드', '지붕 · 조명탑'][L - 1]}</b><span>시설 단계</span></div></div>
-      <div class="card"><h4>다음 경기</h4><div class="vs"><span class="away">붉은여우</span><em>VS</em><span>가디언즈</span></div><p class="muted" style="text-align:center">토요일 18:30 · 예상 관중 ${Math.round(CAP[L - 1] * 0.82).toLocaleString()}명</p></div>
-      <a class="cta" href="./voxel.html">⚾ 경기 보기</a>`;
-    case 'club': return `<div class="card"><h4>1군 주축</h4>
-      ${[['투수', '한도윤', 78], ['포수', '서지호', 71], ['유격수', '민태건', 82], ['중견수', '오세찬', 75]].map(([p, n, o]) => `<div class="row"><span class="pos">${p}</span><span class="nm">${n}</span><span class="chip">${o + (L - 1) * 3}</span></div>`).join('')}</div>
-      <div class="card"><h4>팀 분위기</h4>${bar([62, 74, 85][L - 1])}<p class="muted">감독 박철웅: “불펜이 좀 지쳐 있어요. 이번 주는 선발을 길게 가죠.”</p></div>`;
-    case 'front': return `<div class="stats"><div class="stat"><b>${['42억', '186억', '520억'][L - 1]}</b><span>올해 예산</span></div><div class="stat"><b>3통</b><span>안 읽은 메일</span></div></div>
+    case 'stadium': return `<div class="stats"><div class="stat"><b>${CAP[L].toLocaleString()}석</b><span>수용 인원</span></div><div class="stat"><b>${STADIUM_STAGE[L]}</b><span>시설</span></div></div>
+      <div class="card"><h4>다음 경기</h4><div class="vs"><span class="away">붉은여우</span><em>VS</em><span>가디언즈</span></div><p class="muted" style="text-align:center">토요일 18:30 · 예상 관중 ${Math.round(CAP[L] * 0.82).toLocaleString()}명</p><a class="cta sub" href="./voxel.html">⚾ 경기 보기</a></div>`;
+    case 'club': return `<div class="card"><h4>1군 주축</h4>${[['투수', '한도윤', 78], ['포수', '서지호', 71], ['유격수', '민태건', 82], ['중견수', '오세찬', 75]].map(([p, n, o]) => `<div class="row"><span class="pos">${p}</span><span class="nm">${n}</span><span class="chip">${o + (L - 1) * 2}</span></div>`).join('')}</div>
+      <div class="card"><h4>팀 분위기</h4>${bar([0, 60, 66, 72, 78, 85][L])}<p class="muted">감독 박철웅: “불펜이 좀 지쳐 있어요. 이번 주는 선발을 길게 가죠.”</p></div>`;
+    case 'front': return `<div class="stats"><div class="stat"><b>${['', '42억', '90억', '186억', '320억', '520억'][L]}</b><span>올해 예산</span></div><div class="stat"><b>3통</b><span>안 읽은 메일</span></div></div>
       <div class="card"><h4>메일함</h4>${['붉은여우 단장 · 트레이드 제안', '방송사 · 중계권 재계약', '팬클럽 · 사인회 요청'].map((t) => `<div class="row"><span class="nm">✉️ ${t}</span></div>`).join('')}</div>`;
-    case 'train': return `<div class="card"><h4>이번 주 훈련</h4>${[['타격', 70], ['투구', 55], ['수비', 40], ['주루', 30]].map(([t, p]) => `<div class="row"><span class="nm">${t}</span><span style="width:55%">${bar(p)}</span></div>`).join('')}</div><p class="muted">시설 단계가 오를수록 성장 속도 보너스 +${(L - 1) * 10}%</p>`;
+    case 'train': return `<div class="card"><h4>이번 주 훈련</h4>${[['타격', 70], ['투구', 55], ['수비', 40], ['주루', 30]].map(([t, p]) => `<div class="row"><span class="nm">${t}</span><span style="width:55%">${bar(p)}</span></div>`).join('')}<p class="muted">시설 보너스 · 성장 속도 +${(L - 1) * 8}%</p></div>`;
     case 'scout': return `<div class="card"><h4>지켜보는 유망주</h4>${[['고3 · 우투', '강하람', 'A'], ['대학 · 포수', '윤시우', 'B+'], ['독립리그 · 외야', '정바다', 'B']].map(([p, n, g]) => `<div class="row"><span class="pos" style="width:84px">${p}</span><span class="nm">${n}</span><span class="chip g">잠재 ${g}</span></div>`).join('')}</div>`;
-    case 'med': return `<div class="stats"><div class="stat"><b>86</b><span>평균 컨디션</span></div><div class="stat"><b>1명</b><span>부상자</span></div></div>
-      <div class="card"><h4>재활 중</h4><div class="row"><span class="nm">오세찬 · 햄스트링</span><span class="chip r">복귀 D-5</span></div></div>`;
-    case 'shop': return `<div class="stats"><div class="stat"><b>Lv.${L * 3}</b><span>팬덤 레벨</span></div><div class="stat"><b>${['', '3.2억', '14억'][L - 1]}</b><span>이번 달 굿즈 매출</span></div></div><div class="card"><h4>인기 굿즈</h4><div class="row"><span class="nm">🧢 홈 유니폼 모자</span></div><div class="row"><span class="nm">🦊 여우 잡는 응원봉</span></div></div>`;
-    case 'dorm': return `<div class="card"><h4>숙소 만족도</h4>${bar(L === 2 ? 68 : 88)}<p class="muted">식단 · 휴게실 업그레이드가 사기에 영향을 줘요</p></div>`;
-    case 'farm': return `<div class="card"><h4>퓨처스 유망주</h4><div class="row"><span class="nm">강하람 · 투수</span><span class="chip">61</span></div><div class="row"><span class="nm">정바다 · 외야</span><span class="chip">58</span></div></div>`;
+    case 'med': return `<div class="stats"><div class="stat"><b>${80 + L * 2}</b><span>평균 컨디션</span></div><div class="stat"><b>1명</b><span>부상자</span></div></div><div class="card"><h4>재활 중</h4><div class="row"><span class="nm">오세찬 · 햄스트링</span><span class="chip r">복귀 D-${7 - L}</span></div></div>`;
+    case 'shop': return `<div class="stats"><div class="stat"><b>Lv.${L * 3}</b><span>팬덤 레벨</span></div><div class="stat"><b>${(L * L * 0.8).toFixed(1)}억</b><span>이번 달 굿즈 매출</span></div></div><div class="card"><h4>인기 굿즈</h4><div class="row"><span class="nm">🧢 홈 유니폼 모자</span></div><div class="row"><span class="nm">🦊 여우 잡는 응원봉</span></div></div>`;
+    case 'dorm': return `<div class="card"><h4>숙소 만족도</h4>${bar(55 + L * 8)}<p class="muted">식단 · 휴게실이 선수 사기에 영향을 줘요</p></div>`;
+    case 'sponsor': return `<div class="card"><h4>스폰서 ${Math.min(4, L)}곳 · 연 ${L * 12}억</h4>${['푸른바다 식품', '번개 통신', '초록숲 건설', '빨강 자동차'].slice(0, Math.min(4, L)).map((t) => `<div class="row"><span class="nm">🤝 ${t}</span></div>`).join('')}</div>`;
+    case 'farm': return `<div class="card"><h4>퓨처스 유망주</h4><div class="row"><span class="nm">강하람 · 투수</span><span class="chip">${58 + L}</span></div><div class="row"><span class="nm">정바다 · 외야</span><span class="chip">${55 + L}</span></div></div>`;
+    case 'hof': return `<div class="card"><h4>명예의 전당 · ${L * 2}자리</h4><div class="row"><span class="nm">“철벽” 문기태 · 통산 210승</span><span class="chip">헌액</span></div><div class="row"><span class="nm">“홈런왕” 배윤호 · 통산 412홈런</span><span class="chip">후보</span></div></div>`;
+    case 'airport': return `<div class="card"><h4>외국인 후보 ${L + 1}명</h4><div class="row"><span class="nm">루카스 페냐 · 외야 · 도미니카</span><span class="chip g">A</span></div><div class="row"><span class="nm">켄지 오노 · 투수 · 일본</span><span class="chip g">B+</span></div></div>`;
   }
   return '';
 }
+function upgradeCard(b) {
+  const L = lv[b.id], w = works[b.id];
+  const dots = `<div class="lvdots">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= L ? 'on' : i === L + 1 && w ? 'next' : ''}"></i>`).join('')}</div>`;
+  if (w) return `<div class="card up"><h4>🏗️ 공사 중 · Lv.${L + 1}</h4>${dots}${bar(Math.round((1 - w.left / w.total) * 100), 'build')}<p class="muted">${w.left}주 남았어요 · 시안에서는 1초가 1주예요</p><button class="cta sub" data-rush>⏩ 바로 완공 (시안용)</button></div>`;
+  if (L >= 5) return `<div class="card up"><h4>✨ 최고 단계 Lv.5</h4>${dots}</div>`;
+  const n = L + 1, c = cost(b, n);
+  let btn = `<button class="cta" data-up>🏗️ ${L ? '증축' : '건설'} · ${won(c)} · ${weeksFor(n)}주</button>`;
+  if (!reqOk(b)) btn = `<button class="cta" disabled>🔒 ${BY[b.req[0]].name} Lv.${b.req[1]} 필요</button>`;
+  else if (money < c) btn = `<button class="cta" disabled>💰 자금이 부족해요 (${won(c)})</button>`;
+  return `<div class="card up"><h4>${L ? `Lv.${L} → Lv.${n}` : '새로 짓기'}</h4>${dots}<p class="muted">${L ? EFFECT[b.id](n) : `건물이 생기고 <b>${b.sub}</b> 메뉴가 열려요`}</p>${btn}</div>`;
+}
+function render() {
+  const b = current; if (!b) return;
+  const L = lv[b.id];
+  const top = L === 0 ? `<div class="lockbox"><div class="big">${works[b.id] ? '🏗️' : '🌱'}</div><p>${works[b.id] ? '짓는 중이에요' : '아직 빈 땅이에요'}</p></div>` : info(b, L);
+  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico">${L ? b.icon : '🏗️'}</div><div class="sh-t"><b>${b.name}${L ? ` · Lv.${L}` : ''}</b><span>${b.sub}</span></div><button class="x" aria-label="닫기">✕</button></div>${upgradeCard(b)}${top}`;
+}
+sheet.addEventListener('click', (e) => {
+  if (e.target.closest('.x')) return close();
+  if (!current) return;
+  if (e.target.closest('[data-up]')) startWork(current);
+  else if (e.target.closest('[data-rush]')) finish(current);
+});
 let current = null, bounce = null, bounceT = 0;
 function focusFor(b) {
-  const z = b.id === 'stadium' ? 1.9 : b.id === 'farm' ? 2.8 : 3.3;
+  const z = b.id === 'stadium' ? 1.9 : b.id === 'farm' || b.id === 'airport' ? 2.6 : 3.2;
   const p = new THREE.Vector3(b.x, b.h * 0.35, b.lz ?? b.z);
   const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);
-  return { p: p.addScaledVector(down, (cam.top / z) * 0.38), z };
+  return { p: p.addScaledVector(down, (cam.top / z) * 0.4), z };
 }
 function open(id) {
-  const b = BUILDINGS.find((q) => q.id === id);
-  current = b;
-  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico">${b.locked ? '🔒' : b.icon}</div><div class="sh-t"><b>${b.name}</b><span>${b.locked ? '아직 짓지 않았어요' : b.sub}</span></div><button class="x" aria-label="닫기">✕</button></div>${body(b)}`;
-  sheet.querySelector('.x').onclick = close;
+  const b = BY[id];
+  current = b; render();
   sheet.classList.add('open'); document.body.classList.add('sheet');
   BUILDINGS.forEach((q) => q.lbl.classList.toggle('on', q === b));
   const f = focusFor(b); flyTo(f.p, f.z);
@@ -576,11 +780,9 @@ function close() {
   flyTo(HOME_T, homeZoom());
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-
 let fly = null;
 function flyTo(t, z) { fly = { t: 0, ft: controls.target.clone(), tt: t.clone(), fz: cam.zoom, tz: z, off: cam.position.clone().sub(controls.target) }; }
 
-// 탭으로 건물 고르기
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let press = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -598,10 +800,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
 // ───────── 루프 ─────────
 frame();
-setLevel(1);
+setPreset(1);
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
 window.__ready = true;
-window.__open = open; window.__setLevel = setLevel; window.__setNight = setNight;
+Object.assign(window, { __open: open, __preset: setPreset, __setNight: setNight, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]) });
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   if (fly) {
@@ -612,12 +814,34 @@ renderer.setAnimationLoop(() => {
     cam.zoom = lerp(fly.fz, fly.tz, e); cam.updateProjectionMatrix();
     if (fly.t >= 1) fly = null;
   }
+  // 공사 진행: 1초 = 1주
+  tick += dt;
+  if (tick >= 1) {
+    tick -= 1;
+    for (const id of Object.keys(works)) {
+      const w = works[id], b = BY[id];
+      w.left -= 1;
+      if (w.left <= 0) finish(b); else { label(b); if (current === b) render(); }
+    }
+  }
+  for (const b of BUILDINGS) if (b.hook) {
+    const u = b.hook.userData, y = u.base + 0.6 + (Math.sin(t * 1.3 + b.x) + 1) * 0.5 * (u.top - u.base - 1.6);
+    b.hook.position.y = y;
+    const len = u.top - y; u.line.scale.y = len; u.line.position.y = len / 2 + 0.3;
+  }
   if (bounce) { bounceT += dt / 0.4; bounce.group.position.y = Math.sin(Math.min(1, bounceT) * Math.PI) * 0.7; if (bounceT >= 1) { bounce.group.position.y = 0; bounce = null; } }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    if (s.delay > 0) { s.delay -= dt; continue; }
+    s.m.visible = true; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt);
+    s.life -= dt; s.m.scale.setScalar(Math.max(0.01, s.life / 1.4));
+    if (s.life <= 0) { scene.remove(s.m); sparks.splice(i, 1); }
+  }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.classList.remove('show'); }
   for (const n of npcs) {
     n.t += (n.spd * dt * 10) / Math.max(4, n.len);
     if (n.t >= 1) n.go();
-    const x = lerp(n.a[0], n.b[0], n.t), z = lerp(n.a[1], n.b[1], n.t);
-    n.g.position.set(x, Math.abs(Math.sin(t * 9 + n.spd * 50)) * 0.1, z);
+    n.g.position.set(lerp(n.a[0], n.b[0], n.t), Math.abs(Math.sin(t * 9 + n.spd * 50)) * 0.1, lerp(n.a[1], n.b[1], n.t));
     n.g.rotation.y = Math.atan2(n.b[0] - n.a[0], n.b[1] - n.a[1]);
   }
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
