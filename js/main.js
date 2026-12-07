@@ -13,7 +13,7 @@ import { renderDevelop } from './ui/screens/develop.js';
 import { renderLeague } from './ui/screens/league.js';
 import { renderClub } from './ui/screens/club.js';
 import { liveShell, mountLive, unmountLive, updateLiveDom } from './ui/screens/live.js';
-import { sfx, toggleSound, soundOn } from './ui/sound.js';
+import { sfx, toggleSound, soundOn, bgm, toggleMusic, musicOn } from './ui/sound.js';
 import { createNewGame, standings } from './engine/league.js';
 import {
   userTeam, simDay, prepareUserLiveGame, runOffseasonStart, advanceDraftToUser, draftPick, aiDraftChoice,
@@ -94,7 +94,13 @@ function renderHud() {
     ${syn.length && ui.tab !== 'home' ? `<div class="hud-syn">${syn.map((k) => `<span>${SYNERGIES[k].icon} ${SYNERGIES[k].ko}</span>`).join('')}</div>` : ''}`;
 }
 
+// 화면에 맞는 배경음악: 중계는 응원 오르간, 그 외는 잔잔한 홈 테마
+function syncBgm() {
+  if (!state || !soundOn() || !musicOn()) return;
+  bgm.play(ui.live ? 'game' : 'home');
+}
 function render() {
+  syncBgm();
   document.body.dataset.tab = ui.live ? 'live' : (state ? ui.tab : 'title');
   Promise.resolve().then(syncIsland); Promise.resolve().then(syncKoreaMap); // 구단 탭이면 3D 섬을 붙이고, 아니면 멈춰요
   const main = $('#main');
@@ -415,7 +421,8 @@ registerActions({
   watchGame: () => startWatch(),
   liveFinish: () => finishLive(),
   leaveLive: () => confirmBox('중계를 끝내고 이 경기를 끝까지 자동으로 진행할까요?', '자동 진행', () => finishLive()),
-  toggleSound: () => { toggleSound(); sfx.click(); renderHud(); },
+  toggleSound: () => { const on = toggleSound(); if (!on) bgm.stop(); sfx.click(); syncBgm(); renderHud(); render(); },
+  toggleMusic: () => { const on = toggleMusic(); if (on) syncBgm(); sfx.click(); render(); },
   resolveEvent: (d) => {
     const msg = resolveEvent(state, Number(d.i));
     sfx.click();

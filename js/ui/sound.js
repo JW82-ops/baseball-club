@@ -105,3 +105,84 @@ export const sfx = {
   chant: () => { [0, 0.18, 0.36, 0.7, 0.88].forEach((w) => noise(0.06, 0.12, 1800, 1.2, w)); },
   coin: () => { tone(988, 'square', 0.07, 0.04); tone(1319, 'square', 0.2, 0.04, 0.07); },
 };
+
+// ───────── BGM: 외부 파일 없이 합성하는 두 곡 ─────────
+// home: 느긋한 로파이 (C–G–Am–F, 85bpm) / game: 응원 오르간 (C–F–G–F, 118bpm)
+let music = null;
+const N = (n, o = 4) => 440 * Math.pow(2, (n - 9 + (o - 4) * 12) / 12); // C=0 … B=11
+const PENTA = [0, 2, 4, 7, 9];
+const CH = { home: [[0, 4, 7], [7, 11, 2], [9, 0, 4], [5, 9, 0]], game: [[0, 4, 7], [5, 9, 0], [7, 11, 2], [5, 9, 0]] };
+const ROOT = { home: [0, 7, 9, 5], game: [0, 5, 7, 5] };
+const TRACKS = {
+  home: { bpm: 85, vol: 0.55 },
+  game: { bpm: 118, vol: 0.62 },
+};
+function mtone(freq, type, dur, gain, t, att = 0.01) {
+  const c = ctx; if (!c || !music) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(music.out); o.start(t); o.stop(t + dur + 0.05);
+}
+function mnoise(dur, gain, freq, type, t) {
+  const c = ctx; if (!c || !music) return;
+  const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = c.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(music.out); src.start(t); src.stop(t + dur + 0.02);
+}
+function scheduleStep(name, step, t, spb) {
+  const bar = Math.floor(step / 16) % 4, k = step % 16, ch = CH[name][bar], root = ROOT[name][bar];
+  if (name === 'home') {
+    if (k === 0) { ch.forEach((n) => mtone(N(n, 3), 'triangle', spb * 15, 0.05, t, 0.35)); }
+    if (k === 0 || k === 8 || k === 11) mtone(N(root, 2), 'sine', spb * 3.2, 0.2, t);
+    if (k === 0 || k === 8) { mtone(110, 'sine', 0.16, 0.22, t); }
+    if (k % 4 === 2) mnoise(0.04, 0.05, 7000, 'highpass', t);
+    if (k === 4 || k === 12) mnoise(0.11, 0.07, 1800, 'bandpass', t);
+    // 느린 펜타토닉 멜로디: 마디마다 다른 모양
+    const mel = [[0, 3, 0, 0, 2, 0, 0, 4], [4, 0, 0, 2, 0, 0, 3, 0], [2, 0, 4, 0, 0, 3, 0, 1], [3, 0, 0, 1, 0, 0, 2, 0]][bar];
+    if (k % 2 === 0 && mel[k / 2] !== undefined && (mel[k / 2] !== 0 || (k === 0))) { const nn = PENTA[mel[k / 2] % 5] + 12; mtone(N(nn, 4), 'triangle', spb * 2.2, 0.075, t, 0.005); }
+  } else {
+    if (k % 4 === 0) { mtone(120, 'sine', 0.14, 0.3, t); mtone(N(root, 2), 'square', spb * 1.6, 0.06, t); }
+    if (k === 4 || k === 12) { mnoise(0.12, 0.18, 1900, 'bandpass', t); mnoise(0.08, 0.1, 400, 'lowpass', t); }
+    if (k % 2 === 1) mnoise(0.03, 0.045, 8000, 'highpass', t);
+    // 오르간 아르페지오
+    if (k % 2 === 0) { const n = ch[(k / 2) % 3] + 12; mtone(N(n, 4), 'square', spb * 1.5, 0.035, t); mtone(N(n, 4) * 2.005, 'sine', spb * 1.5, 0.02, t); }
+    // 마디 끝 돌격 나팔(타-다-다-다-다!)
+    if (bar === 3) { const m = { 8: 0, 10: 4, 12: 7 }[k]; if (m !== undefined) mtone(N(m + 12, 4), 'sawtooth', spb * 1.8, 0.07, t, 0.005); if (k === 14) { mtone(N(7 + 12, 4), 'sawtooth', spb * 2, 0.08, t); mtone(N(0 + 24, 4), 'sawtooth', spb * 2, 0.07, t); } }
+  }
+}
+export const bgm = {
+  play(name = 'home') {
+    const c = ensure(); if (!c) return;
+    if (music && music.name === name) return;
+    bgm.stop();
+    const tr = TRACKS[name]; if (!tr) return;
+    const out = c.createGain(); out.gain.value = 0.0001; out.connect(c.destination);
+    out.gain.setTargetAtTime(tr.vol * 0.5, c.currentTime, 0.8);
+    music = { name, out, step: 0, next: c.currentTime + 0.15, spb: 60 / tr.bpm / 4, vol: tr.vol, timer: null };
+    music.timer = setInterval(() => {
+      if (!music || !ctx || !enabled || musicOff) return;
+      while (music.next < ctx.currentTime + 0.4) { scheduleStep(music.name, music.step, music.next, music.spb); music.step++; music.next += music.spb; }
+    }, 120);
+  },
+  stop() {
+    if (!music) return;
+    clearInterval(music.timer);
+    try { const m = music; m.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); setTimeout(() => { try { m.out.disconnect(); } catch { /* noop */ } }, 1200); } catch { /* noop */ }
+    music = null;
+  },
+  duck(on) { if (music && ctx) music.out.gain.setTargetAtTime(music.vol * (on ? 0.22 : 0.5), ctx.currentTime, 0.4); },
+  name() { return music?.name || null; },
+};
+let musicOff = false;
+try { musicOff = localStorage.getItem('bc_music') === 'off'; } catch { /* noop */ }
+export function musicOn() { return !musicOff; }
+export function toggleMusic() {
+  musicOff = !musicOff;
+  try { localStorage.setItem('bc_music', musicOff ? 'off' : 'on'); } catch { /* noop */ }
+  if (musicOff) bgm.stop(); 
+  return !musicOff;
+}

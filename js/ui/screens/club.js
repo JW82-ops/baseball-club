@@ -10,6 +10,7 @@ import { UPKEEP, bLv, bInfo, bNext, subLv, slotsUsed, slotsTotal, activeBuilds, 
 import { foreignCount, foreignMax, signingFee, newClubPerk } from '../../engine/market.js';
 import { calcOvr } from '../../engine/player.js';
 import { HOF_BAR } from '../../engine/hof.js';
+import { musicOn, soundOn } from '../sound.js';
 import { brandValue, tierFor } from '../../engine/sponsor.js';
 import { playerValue, tradeOpen, evaluateTrade } from '../../engine/trade.js';
 import { moodLabel } from '../../engine/mood.js';
@@ -558,7 +559,9 @@ function financeView(t) {
     </div>
     <div class="sec-h mt-l"><h2>설정</h2></div>
     <div class="panel">
-      <label class="row gap small"><input type="checkbox" data-change="toggleClutch" ${state.settings.clutch !== false ? 'checked' : ''}/> 승부처에서 작전 물어보기 (결과만 보기·중계 모두)</label>
+      <p class="small">소리 <span class="tiny faint">(효과음 ${soundOn() ? '켜짐' : '꺼짐'} · 배경음악 ${musicOn() ? '켜짐' : '꺼짐'})</span></p>
+      <div class="row gap mt"><button class="btn sm grow" data-act="toggleSound">효과음 ${soundOn() ? '끄기' : '켜기'}</button><button class="btn sm grow" data-act="toggleMusic">배경음악 ${musicOn() ? '끄기' : '켜기'}</button></div>
+      <label class="row gap small mt"><input type="checkbox" data-change="toggleClutch" ${state.settings.clutch !== false ? 'checked' : ''}/> 승부처에서 작전 물어보기 (결과만 보기·중계 모두)</label>
       <p class="small mt">난이도 <span class="tiny faint">(수입·AI 투자에 바로 반영)</span></p>
       <div class="seg mt">${[['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']].map(([k, l]) => `<button class="${(state.settings.difficulty || 'normal') === k ? 'on' : ''}" data-act="setDifficulty" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="small mt">다음 시즌부터 적용할 경기 수</p>
