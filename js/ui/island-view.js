@@ -4,7 +4,7 @@ import { runAction } from './dom.js';
 import { calcOvr } from '../engine/player.js';
 import { gameDate } from '../engine/calendar.js';
 
-let inst = null, host = null, sig = '', loading = null, lastSeason = null;
+let inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
 const POS = { C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자', SP: '선발 투수', RP: '불펜 투수' };
 const SEASON_I = { spring: 0, summer: 1, fall: 2, autumn: 2, winter: 3 };
@@ -45,7 +45,7 @@ function roster(t) {
 function onTap(id) {
   if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
   const go = { stadium: 'facility', front: 'front', hof: 'museum', camp: 'staff', club: 'staff', dorm: 'staff', 'zone:team': 'facility' }[id];
-  if (go) return runAction('clubView', { v: go });
+  if (go) { runAction('tab', { tab: 'club' }); return runAction('clubView', { v: go }); }
   if (id === 'train' || id === 'farm') return runAction('tab', { tab: 'develop' });
   if (id === 'league') return runAction('tab', { tab: 'league' });
 }
@@ -53,7 +53,10 @@ function onTap(id) {
 // render() 뒤에 불러요: 화면에 #island-slot이 있으면 섬을 붙이고, 없으면 멈춰 둬요
 export async function syncIsland() {
   const slot = document.getElementById('island-slot');
-  if (!slot || !state) { inst?.pause(); return; }
+  if (!slot) { inst?.pause(); return; }
+  if (!state) return titleIsland(slot);
+  if (mode === 'title' && inst) { inst.dispose(); inst = null; host = null; sig = ''; }
+  mode = 'game';
   const t = state.teams[state.userTeamId];
   if (!host) {
     host = document.createElement('div');
@@ -83,3 +86,19 @@ export async function syncIsland() {
   if (se !== lastSeason) { lastSeason = se; inst.setSeason(se); }
 }
 export function islandDebug() { return inst; }
+
+// 타이틀 화면: 10년차 구단 섬을 배경으로 (조작은 안 받아요)
+async function titleIsland(slot) {
+  if (mode === 'game' && inst) { inst.dispose(); inst = null; host = null; }
+  mode = 'title';
+  if (!host) { host = document.createElement('div'); host.className = 'island-host'; }
+  slot.appendChild(host);
+  if (!inst) {
+    if (!loading) loading = import('../three/island.js');
+    let mod; try { mod = await loading; } catch { return; }
+    if (inst) return;
+    inst = mod.createIsland(host, { onTap: () => {}, initial: 3, name: '드림 파크', season: 0, hour: 16 });
+    return;
+  }
+  inst.resize(); inst.resume();
+}

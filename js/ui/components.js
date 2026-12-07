@@ -1,4 +1,4 @@
-import { EMBLEMS } from '../data/teams.js';
+import { EMBLEMS, EMBLEM_EMO } from '../data/teams.js';
 import { POS_KO, GROWTH_TYPES, PITCHES as PITCHES_KO } from '../data/constants.js';
 import { TRAITS } from '../data/traits.js';
 import { calcOvr, gradeFromOvr, potentialEstimate, velocityKmh } from '../engine/player.js';
@@ -8,19 +8,23 @@ import { playerImg, faceHtml } from './portraits.js';
 
 export const esc = escapeHtml;
 
-// ───────── 일러스트 (img/art, Higgsfield 생성) ─────────
+// ───────── 배경 (v7: 일러스트 대신 블록 무늬) ─────────
 export const artUrl = (n) => `img/art/${n}.webp`;
-const FADE = 'linear-gradient(180deg,rgba(6,18,12,.1) 0%,rgba(10,28,19,.45) 42%,rgba(16,38,28,.97) 100%)';
-export function artBg(n, grad = FADE) { return `background-image:${grad},url(${artUrl(n)})`; }
+// 장면 이름마다 색만 다른 블록 무늬 띠: 하늘 → 잔디 블록
+const ART_HUE = { champion: ['#ffd23f', '#c99a10'], awards: ['#ffd23f', '#c99a10'], camp: ['#8fd3ff', '#4fae4a'], draft: ['#c9b6ff', '#5f4bb6'], contract: ['#ffe2a8', '#c98a4b'], crowd: ['#ff9f7a', '#d9473b'] };
+export function artBg(n) {
+  const [a, b] = ART_HUE[n] || ['#8fd3ff', '#4fae4a'];
+  return `background:linear-gradient(180deg,${a} 0 58%,${b} 58% 70%,#9b6a3c 70% 100%);background-image:linear-gradient(90deg,rgba(255,255,255,.12) 50%,transparent 50%),linear-gradient(180deg,${a} 0 58%,${b} 58% 70%,#9b6a3c 70% 100%);background-size:24px 24px,100% 100%`;
+}
 // 공사 중 연출: 크레인·인부·레미콘이 움직이고 남은 기간 테이프
 export function constructionFx(b, size = '') {
   if (!b) return '';
   const pct = Math.round(((b.total - b.weeks) / Math.max(1, b.total)) * 100);
   return `<div class="cons ${size}" aria-label="공사 중 ${b.weeks}주 남음">
-    <img class="c-crane" src="img/ui/c_crane.webp" alt="" loading="lazy">
+    <span class="c-crane bemo">🏗️</span>
     <span class="c-beam"></span>
-    <img class="c-props" src="img/ui/c_props.webp" alt="" loading="lazy">
-    <img class="c-worker" src="img/ui/c_worker.webp" alt="" loading="lazy">
+    <span class="c-props bemo">🧱</span>
+    <span class="c-worker bemo">👷</span>
     <i class="c-dust"></i><i class="c-dust d2"></i><i class="c-spark"></i>
     <div class="c-tape"><span>공사 중 · ${b.weeks}주 남음 · ${pct}%</span></div>
   </div>`;
@@ -35,7 +39,7 @@ export function stadiumArt(team, isUser) {
 }
 
 export function emblem(team, size = 28) {
-  if (team.emblemImg) return `<span class="emblem img" style="width:${size}px;height:${size}px"><img src="img/emblem/${team.emblemImg}.webp" alt="" width="${size}" height="${size}" decoding="async"></span>`;
+  if (team.emblemImg && EMBLEM_EMO[team.emblemImg]) return `<span class="emblem emo" style="--c1:${team.color};--c2:${team.color2 || '#000'};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.56)}px">${EMBLEM_EMO[team.emblemImg]}</span>`;
   const path = EMBLEMS[team.emblem] || EMBLEMS.ball;
   return `<span class="emblem" style="--c1:${team.color};--c2:${team.color2 || '#000'};width:${size}px;height:${size}px">
     <svg viewBox="0 0 24 24" width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}"><path d="${path}" fill="currentColor"/></svg></span>`;

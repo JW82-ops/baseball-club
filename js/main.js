@@ -124,7 +124,7 @@ function render() {
   if (cb) {
     cb.classList.toggle('live', !!cg && ui.tab === 'home');
     cb.querySelector('span').textContent = cg ? (ui.tab === 'home' ? '경기 시작' : '경기') : '홈';
-    cb.querySelector('img').src = `img/ui/${cg ? 'play' : 'home'}.webp`;
+    cb.querySelector('.tabico').textContent = cg ? '⚾' : '🏝️';
   }
   if (guideOn(state)) {
     if (ui.tab === 'roster' && ui.rosterView === 'lineup') guideFlag(state, 'lineup');
@@ -210,7 +210,7 @@ function setScene(name) {
   sceneCur = name;
   const layers = box.children;
   const next = layers[sceneFlip ^ 1], prev = layers[sceneFlip];
-  next.style.backgroundImage = `url(img/art/${name}.webp)`;
+  next.style.backgroundImage = 'none'; // v7: 일러스트 배경 대신 블록 무늬(css)
   next.classList.add('on'); prev.classList.remove('on');
   sceneFlip ^= 1;
 }
@@ -758,7 +758,7 @@ registerActions({
     const txt = exportSave();
     openModal(`<button class="sheet-close" data-act="closeModal">×</button><h2 class="disp" style="font-size:20px">세이브 내보내기</h2>
       <p class="small muted mt">아래 텍스트 전체를 복사해서 보관하세요.</p>
-      <textarea id="saveText" readonly style="width:100%;height:160px;margin-top:10px;background:#0b1d14;color:var(--chalk);border:1px solid var(--line-2);border-radius:8px;font-size:11px">${esc(txt)}</textarea>
+      <textarea id="saveText" readonly style="width:100%;height:160px;margin-top:10px;background:#16214a;color:var(--chalk);border:1px solid var(--line-2);border-radius:8px;font-size:11px">${esc(txt)}</textarea>
       <button class="btn primary block mt" data-act="copySave">복사하기</button>`);
   },
   copySave: async () => {
@@ -768,7 +768,7 @@ registerActions({
   importSave: () => {
     openModal(`<button class="sheet-close" data-act="closeModal">×</button><h2 class="disp" style="font-size:20px">세이브 불러오기</h2>
       <p class="small muted mt">내보낸 텍스트를 붙여넣으세요. 지금 진행은 덮어써져요.</p>
-      <textarea id="loadText" style="width:100%;height:160px;margin-top:10px;background:#0b1d14;color:var(--chalk);border:1px solid var(--line-2);border-radius:8px;font-size:11px"></textarea>
+      <textarea id="loadText" style="width:100%;height:160px;margin-top:10px;background:#16214a;color:var(--chalk);border:1px solid var(--line-2);border-radius:8px;font-size:11px"></textarea>
       <button class="btn primary block mt" data-act="doImport">불러오기</button>`);
   },
   doImport: () => {

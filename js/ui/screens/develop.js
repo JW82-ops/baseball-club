@@ -68,7 +68,7 @@ export function renderDevelop() {
   const flv = Math.max(1, Math.min(5, bLv(team, 'futures')));
   const gain = ups.reduce((a, r) => a + (r.after - r.before), 0);
   const hero = `<section class="devhero">
-      <img class="dh-spr" src="img/campus/fu${flv}.webp" alt="">
+      <span class="dh-spr bemo">💪</span>
       <div class="dh-info"><span class="dh-k">${phil.icon} ${phil.ko} 구단 · 훈련장 Lv.${flv}</span>
         <b class="disp">육성 센터</b>
         <div class="dh-chips"><span>📈 이번 주 +${gain}</span><span>🌱 유망주 ${all.filter((p) => p.age <= 24).length}</span><span class="${injured.length ? 'bad' : ''}">🚑 ${injured.length}</span><span class="${tired.length ? 'warn' : ''}">😮‍💨 ${tired.length}</span></div></div>

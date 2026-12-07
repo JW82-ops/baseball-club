@@ -24,7 +24,7 @@ function drawRecap() {
   const r = state.recap;
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, r.color || '#1f4a35'); g.addColorStop(0.45, '#10261c'); g.addColorStop(1, '#0b1a12');
+  const g = x.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, r.color || '#1f4a35'); g.addColorStop(0.45, '#1d2b53'); g.addColorStop(1, '#0b1a12');
   x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
   const F = '"Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
   const txt = (s, X, Y, size, color = '#fff', weight = 800, align = 'left') => { x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.textAlign = align; x.fillText(s, X, Y); };

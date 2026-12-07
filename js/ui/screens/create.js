@@ -17,9 +17,10 @@ export function renderTitle() {
   if (title.creating) return renderCreate();
   const PH = { regular: '정규시즌', post: '포스트시즌', offseason: '오프시즌', contracts: '계약 협상', draft: '드래프트', camp: '스프링캠프' };
   return `<div class="create">
-    <div class="title-hero" style="background-image:linear-gradient(180deg,rgba(5,12,9,.55) 0%,rgba(5,12,9,0) 34%,rgba(10,26,18,0) 62%,#0a1a12 100%),url(img/art/title.webp)">
+    <div class="title-hero">
+      <div id="island-slot" class="island-title"></div>
       <h1>프로야구팀을<br>만들자</h1>
-      <p>신생 구단을 창단해 유망주를 키우고, KBO를 넘어 NPB·MLB까지 정복하세요.</p>
+      <p>블록 섬 위에 나만의 구단을 세우고, 유망주를 키워 정상에 도전하세요.</p>
     </div>
     ${[1, 2, 3].map((n) => { const i = slotInfo(n); return i ? `<div class="slotcard"><button class="grow row gap" data-act="loadSlot" data-n="${n}" style="text-align:left">${emblem({ color: i.color, color2: '#000', emblem: i.emblem, emblemImg: i.emblemImg }, 48)}<div class="grow"><span class="tiny faint">슬롯 ${n}</span><br><b>${esc(i.name)}</b><div class="tiny muted">${LEAGUES[i.league].flag} ${i.season} ${PH[i.phase] || ''} · ${i.w}승 ${i.l}패</div></div></button><button class="btn sm ghost" data-act="deleteSlot" data-n="${n}" aria-label="삭제">🗑</button></div>` : `<button class="slotcard empty" data-act="newSlot" data-n="${n}"><span class="tiny faint">슬롯 ${n}</span><b>＋ 새 구단 창단</b></button>`; }).join('')}
     <button class="btn sm ghost block mt" data-act="restoreNewSlot">📂 백업 파일 불러오기 (빈 슬롯에)</button>
@@ -43,7 +44,7 @@ export function renderCreate() {
     </div>
     <div class="field">
       <label>연고지 · 엠블럼</label>
-      <div class="citygrid">${CITIES.map((x) => { const ce = CITY_EMBLEMS[x]; return `<button class="cityem ${x === draft.city ? 'on' : ''}" data-act="cCity" data-v="${x}"><img src="img/emblem/${ce.img}.webp" alt="" width="64" height="64" loading="lazy"><b>${x}</b><small>${ce.mascot}</small></button>`; }).join('')}</div>
+      <div class="citygrid">${CITIES.map((x) => { const ce = CITY_EMBLEMS[x]; return `<button class="cityem ${x === draft.city ? 'on' : ''}" data-act="cCity" data-v="${x}"><span class="cemo">${ce.emo}</span><b>${x}</b><small>${ce.mascot}</small></button>`; }).join('')}</div>
     </div>
     <div class="field">
       <label for="cname">구단 이름</label>

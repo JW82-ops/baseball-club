@@ -276,7 +276,7 @@ function zoneHtml(batter, pts) {
     const col = v >= 0 ? `rgba(255,${Math.round(120 - v * 60)},90,${0.12 + v * 0.45})` : `rgba(90,150,255,${0.12 - v * 0.4})`;
     cells += `<rect x="${cx - zw * 1.5 + (i % 3) * zw}" y="${cy - zh * 1.5 + Math.floor(i / 3) * zh}" width="${zw}" height="${zh}" fill="${col}" stroke="rgba(242,239,230,.35)" stroke-width=".6"/>`;
   }
-  const dots = pts.map((p, i) => `<g><circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="6" fill="${CALL_COLOR[p.call] || '#fff'}" stroke="#06120c" stroke-width="1"/><text x="${X(p.x).toFixed(1)}" y="${(Y(p.y) + 3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#06120c">${i + 1}</text></g>`).join('');
+  const dots = pts.map((p, i) => `<g><circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="6" fill="${CALL_COLOR[p.call] || '#fff'}" stroke="#0e1630" stroke-width="1"/><text x="${X(p.x).toFixed(1)}" y="${(Y(p.y) + 3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#0e1630">${i + 1}</text></g>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-label="스트라이크존"><rect x="${cx - zw * 1.5}" y="${cy - zh * 1.5}" width="${zw * 3}" height="${zh * 3}" fill="none" stroke="#f2efe6" stroke-width="1.4" rx="1"/>${cells}${dots}<path d="M${cx - 12} ${H - 6}h24l-4 4h-16z" fill="#f2efe6" opacity=".7"/></svg>`;
 }
 const CALL_LABEL = (p) => p.call === 'S' ? (p.sw ? '헛스윙' : '루킹 스트라이크') : p.call === 'K' ? (p.look ? '루킹 삼진' : '헛스윙 삼진') : { B: '볼', F: '파울', B4: '볼넷', HBP: '몸에 맞는 공', X: '타격!' }[p.call] || '';
@@ -542,7 +542,7 @@ export function gameMvp(g, sd) {
 export function liveShell() {
   return `
   <section class="live">
-    <div class="lv-score" id="lv-score" style="background-image:linear-gradient(180deg,rgba(4,12,8,.78),rgba(6,18,12,.93)),url(img/art/crowd.webp)"></div>
+    <div class="lv-score" id="lv-score" style="background-image:linear-gradient(180deg,rgba(14, 22, 48,.78),rgba(14, 22, 48,.93)),url(img/art/crowd.webp)"></div>
     <div class="lv-stage">
       <canvas id="lv-canvas" aria-label="경기장"></canvas>
       <div class="lv-pitch" id="lv-pitch"></div>

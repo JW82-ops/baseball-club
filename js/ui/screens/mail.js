@@ -20,7 +20,7 @@ export function renderMail() {
     const info = !m.choices;
     const tag = !m.resolved ? ['답장 필요', 'amber'] : info ? (m.read ? ['알림', 'faint'] : ['새 소식', 'amber']) : m.auto ? ['무응답', 'faint'] : ['답장함', 'faint'];
     return `<button class="prow mailrow ${m.resolved ? 'done' : ''} ${m.read ? '' : 'unread'}" data-act="openMail" data-id="${m.id}">
-        ${p ? avatar(p, state.teams[p.team]?.color || '#5f6f66', 36) : faceHtml(npcImg(m), '#3d5a4b', 36)}
+        ${p ? avatar(p, state.teams[p.team]?.color || '#5f6f66', 36) : faceHtml(npcImg(m), '#4a5a8a', 36)}
         <div class="grow"><div class="nm">${esc(m.fromName || '구단')} ${ml ? `<span title="${ml.ko}">${ml.e}</span>` : ''}</div><div class="meta">${esc(m.subject)}</div></div>
         <span class="tiny ${tag[1]}">${tag[0]}</span>
       </button>`;
@@ -92,7 +92,7 @@ function mailDetail(m) {
   <section class="sec">
     <button class="btn sm ghost" data-act="openMail" data-id="">← 메일함</button>
     <div class="letter mt">
-      <div class="row gap">${bodyHtml(p ? playerImg(p) : npcImg(m), p ? state.teams[p.team]?.color || '#5f6f66' : '#3d5a4b', 'mail')}
+      <div class="row gap">${bodyHtml(p ? playerImg(p) : npcImg(m), p ? state.teams[p.team]?.color || '#5f6f66' : '#4a5a8a', 'mail')}
         <div class="grow"><b>${esc(m.fromName || '구단')}</b>${p ? `<div class="tiny muted">${p.age}세 · 현재 기분 ${ml.e} ${ml.ko}</div>` : ''}</div>
         ${p ? `<button class="btn sm ghost" data-act="openPlayer" data-pid="${p.id}">프로필</button>` : ''}</div>
       <h3 class="mt">${esc(m.subject)}</h3>

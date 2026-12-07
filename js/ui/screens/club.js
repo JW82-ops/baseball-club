@@ -63,7 +63,7 @@ function museumView(t) {
   }
   if (v === 'rec') return head + tabs + `<div class="mt">${recordsView()}</div>`;
   if (v === 'album') {
-    return head + tabs + (titles.length ? `<div class="album mt">${titles.slice().reverse().map((h) => `<div class="alb" style="${artBg('champion', 'linear-gradient(180deg,rgba(0,0,0,.05),rgba(6,16,11,.92))')}">
+    return head + tabs + (titles.length ? `<div class="album mt">${titles.slice().reverse().map((h) => `<div class="alb" style="${artBg('champion', 'linear-gradient(180deg,rgba(0,0,0,.05),rgba(14, 22, 48,.92))')}">
       <span class="alb-y">${h.season}</span><span class="alb-t">🏆 ${LG_FLAG(h.league)} ${LEAGUES[h.league || 'KBO']?.series || '시리즈'} 우승</span>
       <div class="alb-st">${(h.stars || []).map((x) => `<img src="${playerImg({ ...x })}" alt="">`).join('')}</div>
       <div class="alb-b"><b>${h.rec ? `${h.rec.w}승 ${h.rec.l}패` : ''} · 정규 ${h.userRank}위</b><small>${(h.stars || []).map((x) => `${esc(x.name)} ${esc(x.line)}`).join(' / ')}</small></div></div>`).join('')}</div>`
@@ -191,7 +191,7 @@ function buildingCard(t, k) {
   const used = slotsUsed(t, k), total = slotsTotal(t, k);
   const eff = k === 'stadium' ? `${info.cap.toLocaleString()}석` : `성장 ×${info.growth.toFixed(2)}`;
   const artN = `stadium${lv}`;
-  const artStyle = k === 'stadium' ? artBg(artN, 'linear-gradient(180deg,rgba(6,16,11,0) 40%,rgba(22,50,34,.95) 100%)') : '';
+  const artStyle = k === 'stadium' ? artBg(artN, 'linear-gradient(180deg,rgba(14, 22, 48,0) 40%,rgba(22,50,34,.95) 100%)') : '';
   return `<div class="bld">
     <div class="bld-art ${k !== 'stadium' ? 'spr' : ''} ${b ? 'building' : ''}" style="${artStyle}">${k !== 'stadium' ? `<img class="bld-spr" src="${buildingSprite(k, Math.max(1, Math.min(5, lv)))}" alt="">` : ''}${b ? `<span class="bld-tag">🏗️ Lv.${b.to} 증축 중</span>${constructionFx(b)}` : ''}</div>
     <div class="bld-h">
@@ -206,7 +206,7 @@ function buildingCard(t, k) {
       ${built.map(([sk, s]) => {
         const sl = subLv(t, sk);
         const sb = t.subs[sk]?.build;
-        return `<button class="slot on ${sb ? 'building' : ''}" data-act="subSheet" data-k="${sk}">${sb ? '<img class="slot-crane" src="img/ui/c_crane.webp" alt="">' : ''}<span class="si">${s.icon}</span><b>${s.ko}</b><small>${sb ? `🏗️ ${sb.weeks}주` : `Lv.${sl} · ${s.fmt(s.levels[sl - 1].val)}`}</small></button>`;
+        return `<button class="slot on ${sb ? 'building' : ''}" data-act="subSheet" data-k="${sk}">${sb ? '<span class="slot-crane bemo">🏗️</span>' : ''}<span class="si">${s.icon}</span><b>${s.ko}</b><small>${sb ? `🏗️ ${sb.weeks}주` : `Lv.${sl} · ${s.fmt(s.levels[sl - 1].val)}`}</small></button>`;
       }).join('')}
       ${Array.from({ length: Math.max(0, total - used) }, () => `<button class="slot empty" data-act="slotSheet" data-k="${k}"><span class="si">＋</span><b>빈 칸</b><small>시설 짓기</small></button>`).join('')}
       ${next ? `<div class="slot locked"><span class="si">🔒</span><b>+${next.slots - total}칸</b><small>Lv.${lv + 1}에서</small></div>` : ''}
@@ -628,14 +628,11 @@ function spotInfo(t, k) {
 }
 const CAMPUS_BUILD = { stadium: [72, 9], clubhouse: [1, 27], futures: [40, 56] };
 function mapView(t) {
-  // 3D 구단 섬: 실제 그림은 render 뒤 syncIsland()가 #island-slot에 붙여요
-  const quick = [['facility', '🏟️', `홈 구장 Lv.${bLv(t, 'stadium')}`], ['staff', '🧢', '클럽하우스·코치'], ['front', '🏢', '프런트·이사회'], ['sponsor', '🤝', '스폰서'], ['market', '✈️', '외국인·FA'], ['museum', '🏛️', '역사관']];
-  return `<section class="island-wrap"><div id="island-slot" class="island-slot"><div class="island-loading">🏝️ 섬을 불러오는 중…</div></div>
-    <p class="island-hint">건물을 누르면 메뉴가 열려요 · 한 손가락으로 이동 · 두 손가락으로 확대·회전</p>
-    <div class="island-quick">${quick.map(([k, ico, ko]) => { const inf = spotInfo(t, k); return `<button class="iq ${inf.alert ? 'alert' : ''}" data-act="clubView" data-v="${k}"><span>${ico}</span>${ko}${inf.sub && k !== 'facility' ? `<small>${inf.sub}</small>` : ''}</button>`; }).join('')}</div>
-  </section>
+  // 3D 섬은 홈 화면 전체에 있어요. 구단 탭은 블록 메뉴판
+  const tiles = [['facility', '🏟️', '홈 구장', `Lv.${bLv(t, 'stadium')}`], ['staff', '🧢', '클럽하우스', '감독·코치'], ['front', '🏢', '프런트', '이사회·부서'], ['sponsor', '🤝', '스폰서', ''], ['market', '✈️', '외국인·FA', ''], ['museum', '🏛️', '역사관', '명예의 전당']];
+  return `<section class="sec"><div class="bmenu">${tiles.map(([k, ico, ko, sub]) => { const inf = spotInfo(t, k); return `<button class="bm ${inf.alert ? 'alert' : ''} ${inf.cls || ''}" data-act="clubView" data-v="${k}"><span class="bm-i">${ico}</span><b>${ko}</b><small>${inf.sub || sub}</small></button>`; }).join('')}</div></section>
   <div class="campus-more">
-    ${(() => { const R = ensureRegion(state); return `<button class="btn sm cm-region" data-act="clubView" data-v="region"><img src="img/region/r_city.webp" alt=""><span><b>🏛️ 지역 상생 · 시청</b><small>신뢰 ${Math.round(R.trust)} · 시청 ${Math.round(R.city)} · 파트너 ${R.partners.length}곳${R.ap > 0 && state.phase === 'regular' ? ' · 이번 주 활동 가능' : ''}</small></span></button>`; })()}
+    ${(() => { const R = ensureRegion(state); return `<button class="btn sm cm-region" data-act="clubView" data-v="region"><span class="bemo">🏛️</span><span><b>🏛️ 지역 상생 · 시청</b><small>신뢰 ${Math.round(R.trust)} · 시청 ${Math.round(R.city)} · 파트너 ${R.partners.length}곳${R.ap > 0 && state.phase === 'regular' ? ' · 이번 주 활동 가능' : ''}</small></span></button>`; })()}
     <button class="btn sm" data-act="clubView" data-v="biz">${icon('fans', 22)}관중·수익</button>
     <button class="btn sm" data-act="clubView" data-v="finance">${icon('money', 22)}재정·설정</button>
     <button class="btn sm" data-act="clubView" data-v="trade">${icon('roster', 22)}트레이드</button>

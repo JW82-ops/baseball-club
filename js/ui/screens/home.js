@@ -134,7 +134,7 @@ function missionCard() {
   if (m) {
     const pctv = Math.min(100, Math.round((m.progress / m.target) * 100));
     return `<section class="sec"><div class="mcard active">
-      <div class="mc-art" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(6,18,12,.85)),url(${missionImg(m)})"><img class="mc-logo" src="${sponsorLogo(m.sponsor)}" alt=""><span class="mc-sp">${esc(m.sponsor)} 스폰서 미션</span></div>
+      <div class="mc-art" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(14, 22, 48,.85)),url(${missionImg(m)})"><img class="mc-logo" src="${sponsorLogo(m.sponsor)}" alt=""><span class="mc-sp">${esc(m.sponsor)} 스폰서 미션</span></div>
       <div class="mc-body"><b>${esc(m.title)}</b>
         <div class="mc-prog"><div class="bar"><i style="width:${pctv}%"></i></div><b class="disp amber">${m.progress}/${m.target}</b></div>
         <span class="tiny muted">성공 보상 ${formatMoney(m.reward)} · 이번 주가 끝나면 정산돼요</span></div>
@@ -144,7 +144,7 @@ function missionCard() {
   if (!offers.length) return '';
   return `<section class="sec"><div class="sec-h"><h2>이번 주 스폰서 미션</h2><span class="sub">하나만 고를 수 있어요</span></div>
     <div class="mlist">${offers.map((o) => `<div class="mcard">
-      <div class="mc-art" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(6,18,12,.85)),url(${missionImg(o)})"><img class="mc-logo" src="${sponsorLogo(o.sponsor)}" alt=""><span class="mc-sp">${esc(o.sponsor)}</span><span class="mc-rw">${formatMoney(o.reward)}</span></div>
+      <div class="mc-art" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(14, 22, 48,.85)),url(${missionImg(o)})"><img class="mc-logo" src="${sponsorLogo(o.sponsor)}" alt=""><span class="mc-sp">${esc(o.sponsor)}</span><span class="mc-rw">${formatMoney(o.reward)}</span></div>
       <div class="mc-body row gap"><b class="grow">${esc(o.title)}</b><button class="btn sm primary" data-act="acceptMission" data-id="${o.id}">수락</button></div>
     </div>`).join('')}</div></section>`;
 }
@@ -265,6 +265,7 @@ function lobby(sg, title, opts = {}) {
   const news = state.news.slice(0, 6).map((n) => esc(n.text)).join('<i>⚾</i>');
   const bubbleAttrs = line.act ? `data-act="${line.act}"${line.tab ? ` data-tab="${line.tab}"` : ''} role="button"` : '';
   return `<section class="lobby">
+    <div id="island-slot" class="island-bg"></div>
     <div class="lb-top">
       ${sg ? lobbyMatch(sg, title) : `<div class="lb-match"><div class="lb-mh"><span>${title}</span></div><p class="lb-off">오늘은 경기가 없어요.</p></div>`}
       <div class="lb-rail">

@@ -54,7 +54,7 @@ export function teamSheet(tid) {
   const ms = t.staff?.manager?.style && MANAGER_STYLES[t.staff.manager.style];
   const row = (p) => `<button class="tsp" data-act="openPlayer" data-pid="${p.id}">${avatar(p, t.color, 34)}<span class="grow"><b>${esc(p.name)}</b><small>${p.type === 'P' ? (p.pos === 'SP' ? '선발' : '불펜') : p.pos} · OVR ${calcOvr(p)}</small></span></button>`;
   return `<div class="tsheet">
-    <div class="ts-hero" style="${artBg(stadiumArt(t, tid === user.id), 'linear-gradient(180deg,rgba(6,16,11,.2),rgba(6,16,11,.92))')}">${emblem(t, 64)}<div><h2 class="disp">${esc(t.name)}</h2><p class="small">${me ? `${me.rank}위 · ${t.w}승 ${t.l}패${t.t ? ` ${t.t}무` : ''}` : ''} · 전력 ${teamOvr(state, t)}</p></div></div>
+    <div class="ts-hero" style="${artBg(stadiumArt(t, tid === user.id), 'linear-gradient(180deg,rgba(14, 22, 48,.2),rgba(14, 22, 48,.92))')}">${emblem(t, 64)}<div><h2 class="disp">${esc(t.name)}</h2><p class="small">${me ? `${me.rank}위 · ${t.w}승 ${t.l}패${t.t ? ` ${t.t}무` : ''}` : ''} · 전력 ${teamOvr(state, t)}</p></div></div>
     <div class="kv mt">
       <div><span>득점 / 실점</span><b>${t.rs || 0} / ${t.ra || 0}</b></div>
       <div><span>최근 10경기</span><b class="l10">${dots(t) || '-'}</b></div>
