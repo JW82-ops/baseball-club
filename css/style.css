@@ -1841,3 +1841,5 @@ img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0
 .cm-sheet .sec, .cm-sheet .fchips, .cm-sheet .bld { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .cm-sheet .scrollseg { max-width: 100%; overflow-x: auto; }
 .fchip { min-width: 0; }
+.cm-sheet.tall { overflow-x: clip; }
+.cm-sheet { display: block !important; grid-template-columns: none !important; }
