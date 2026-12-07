@@ -628,11 +628,11 @@ function spotInfo(t, k) {
 }
 const CAMPUS_BUILD = { stadium: [72, 9], clubhouse: [1, 27], futures: [40, 56] };
 function mapView(t) {
-  const lv = campusLevels(t);
-  const sprites = Object.entries(LOTS).sort((a, b) => a[1][2] - b[1][2]).map(([k, [pre, x, y, w]]) => `<img class="cb cb-${k}" src="img/campus/${pre}${lv[k]}.webp" alt="" style="left:${x}%;top:${y}%;width:${w}%">`).join('');
-  const cranes = Object.entries(CAMPUS_BUILD).filter(([k]) => t.buildings?.[k]?.build).map(([, [x, y]]) => `<div class="map-cons" style="left:${x}%;top:${y}%"><img class="c-crane" src="img/ui/c_crane.webp" alt=""><img class="c-worker" src="img/ui/c_worker.webp" alt=""></div>`).join('');
-  return `<section class="campus" style="background-image:url(img/campus/base.webp)">${sprites}${cranes}
-    ${SPOTS.map(([k, ico, ko, x, y]) => { const inf = spotInfo(t, k); return `<button class="hot ${inf.cls || ''} ${inf.alert ? 'alert' : ''}" style="left:${x}%;top:${y}%" ${k === 'develop' ? 'data-act="tab" data-tab="develop"' : `data-act="clubView" data-v="${k}"`}>${icon(ico, 28)}${ko}${inf.sub ? `<small>${inf.sub}</small>` : ''}</button>`; }).join('')}
+  // 3D 구단 섬: 실제 그림은 render 뒤 syncIsland()가 #island-slot에 붙여요
+  const quick = [['facility', '🏟️', `홈 구장 Lv.${bLv(t, 'stadium')}`], ['staff', '🧢', '클럽하우스·코치'], ['front', '🏢', '프런트·이사회'], ['sponsor', '🤝', '스폰서'], ['market', '✈️', '외국인·FA'], ['museum', '🏛️', '역사관']];
+  return `<section class="island-wrap"><div id="island-slot" class="island-slot"><div class="island-loading">🏝️ 섬을 불러오는 중…</div></div>
+    <p class="island-hint">건물을 누르면 메뉴가 열려요 · 한 손가락으로 이동 · 두 손가락으로 확대·회전</p>
+    <div class="island-quick">${quick.map(([k, ico, ko]) => { const inf = spotInfo(t, k); return `<button class="iq ${inf.alert ? 'alert' : ''}" data-act="clubView" data-v="${k}"><span>${ico}</span>${ko}${inf.sub && k !== 'facility' ? `<small>${inf.sub}</small>` : ''}</button>`; }).join('')}</div>
   </section>
   <div class="campus-more">
     ${(() => { const R = ensureRegion(state); return `<button class="btn sm cm-region" data-act="clubView" data-v="region"><img src="img/region/r_city.webp" alt=""><span><b>🏛️ 지역 상생 · 시청</b><small>신뢰 ${Math.round(R.trust)} · 시청 ${Math.round(R.city)} · 파트너 ${R.partners.length}곳${R.ap > 0 && state.phase === 'regular' ? ' · 이번 주 활동 가능' : ''}</small></span></button>`; })()}
