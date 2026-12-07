@@ -34,13 +34,17 @@
   .links a { color: var(--navy); background: #fff; border-radius: 99px; padding: 6px 11px; font-size: 12px; font-weight: 800; text-decoration: none; }
   body.sheet .bottom, body.sheet .top { opacity: 0; pointer-events: none; }
   body.sheet .top .ctrl, body.sheet .top .btn { pointer-events: none; }
-  #toast { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.7); opacity: 0; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--navy); border-radius: 14px; padding: 10px 16px; font-weight: 900; font-size: 16px; white-space: nowrap; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; z-index: 5; }
+  #toast { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -50%) scale(.7); opacity: 0; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--navy); border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 13px; white-space: nowrap; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; z-index: 5; }
   #toast.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 
   .row2 { display: flex; gap: 6px; }
   .pill { background: rgba(255, 255, 255, .92); border: 2px solid var(--navy); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
   .pill.score { background: var(--gold); }
   .ctrl .links a { font-size: 11px; padding: 4px 9px; border: 2px solid var(--navy); }
+  .dev { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; background: rgba(14, 22, 48, .78); padding: 8px; border-radius: 12px; }
+  .dev[hidden] { display: none; }
+  body.far .lbl .nm, body.far .lbl em:not(.bd) { display: none; }
+  body.far .lbl { padding: 2px 5px; }
   .bottom { flex-direction: column; align-items: center; gap: 6px; }
   #tseg button { font-size: 12px; padding: 7px 9px; }
   /* 건물 패널 */
@@ -90,18 +94,21 @@
 <div id="labels"></div>
 <div class="top">
   <div class="left">
-    <div class="tag">🏝️ 시안 v5 · 홈구장 섬 + 선수단 섬<small>건물 · 선수 · 바다의 예정지를 눌러 보세요</small></div>
-    <button class="btn money" id="bMoney">💰 320억</button>
-    <div class="pill" id="clock">🌅 07:00 · 아침 훈련</div>
+    <div class="tag">🏝️ 시안 v6 · 국내 리그판<small>건물 7개 · 해외는 V2 확장팩</small></div>
+    <div class="row2"><button class="btn money" id="bMoney">💰 320억</button><div class="pill" id="clock">🌅 07:00 · 아침 훈련</div></div>
     <div class="pill score" id="score" hidden></div>
   </div>
   <div class="ctrl">
-    <div class="seg" id="seg"><button data-l="1">창단</button><button data-l="2">5년차</button><button data-l="3">10년차</button></div>
-    <div class="row2"><button class="btn" id="bSeason">🌸 봄</button><button class="btn" id="bPlay">⏸</button></div>
-    <div class="links"><a href="./voxel.html">⚾ 경기 시안</a><a href="../">게임으로</a></div>
+    <button class="btn" id="bDev">⚙️ 시안 설정</button>
+    <div class="dev" id="dev" hidden>
+      <div class="seg" id="seg"><button data-l="1">창단</button><button data-l="2">5년차</button><button data-l="3">10년차</button></div>
+      <div class="seg" id="tseg"><button data-h="7">🌅</button><button data-h="13">☀️</button><button data-h="16.9">⚾</button><button data-h="23">🌙</button></div>
+      <div class="row2"><button class="btn" id="bSeason">🌸 봄</button><button class="btn" id="bPlay">⏸</button></div>
+      <div class="links"><a href="./voxel.html">⚾ 경기 시안</a><a href="../">게임으로</a></div>
+    </div>
   </div>
 </div>
-<div class="bottom"><div class="seg" id="iseg"><button data-i="all">🗺️ 전체</button><button data-i="home">🏟️ 홈구장 섬</button><button data-i="team">🏕️ 선수단 섬</button></div><div class="seg" id="tseg"><button data-h="7">🌅 아침</button><button data-h="13">☀️ 낮</button><button data-h="16.9">⚾ 경기날</button><button data-h="23">🌙 밤</button></div></div>
+<div class="bottom"><div class="seg" id="iseg"><button data-i="all">🗺️ 전체</button><button data-i="home">🏟️ 홈구장 섬</button><button data-i="team">🏕️ 선수단 섬</button></div></div>
 <div id="sheet"></div>
 <div id="toast"></div>
 
@@ -133,8 +140,8 @@ controls.minPolarAngle = 0.4; controls.maxPolarAngle = 1.15;
 const HOME_T = new THREE.Vector3(0, 0, 2);
 controls.target.copy(HOME_T);
 const openCount = () => ZONES.filter((z) => z.open).length;
-const homeZoom = () => { const pt = innerWidth < innerHeight, t = ZB.team.open, r = ZB.resort.open; return pt ? (r ? 0.66 : t ? 0.74 : 1.22) : (r ? 0.58 : t ? 0.66 : 0.95); };
-const homeTarget = () => (ZB.resort.open ? new THREE.Vector3(12, 0, 10) : ZB.team.open ? new THREE.Vector3(30, 0, 17) : HOME_T);
+const homeZoom = () => { const pt = innerWidth < innerHeight; return ZB.team.open ? (pt ? 0.84 : 0.72) : (pt ? 1.3 : 1.0); };
+const homeTarget = () => (ZB.team.open ? new THREE.Vector3(28, 0, 15) : HOME_T);
 cam.zoom = innerWidth < innerHeight ? 1.22 : 0.95;
 function frame() {
   const w = innerWidth, h = innerHeight, a = w / h;
@@ -216,35 +223,25 @@ function windowsAround(b, W, D, y, xs, sides = 'fsl') {
 }
 
 // ───────── 건물 정의: 메뉴 = 건물 ─────────
-const RX = 38, RZ = 31;
+const RX = 34, RZ = 27;
 const inIsland = (x, z) => { const nx = x / RX, nz = z / RZ; const jag = (Math.sin(x * 1.3) + Math.cos(z * 1.7)) * 0.03; return nx ** 4 + nz ** 4 < 1 + jag; };
 const PLAZA = new THREE.Vector3(0, 0, 6);
 const BUILDINGS = [
-  // 🏟️ 홈구장 섬 — 팬 · 비즈니스
-  { id: 'stadium', icon: '🏟️', name: '가디언즈 파크', sub: '홈구장 · 경기 · 라커룸', x: 0, z: -15, w: 30, d: 23, base: 30, fn: stadium, rect: [-16, 16, -24, -1], door: [0, -1], lz: -13, sc: [0, 10, 14, 6] },
-  { id: 'front', icon: '🏢', name: '프런트', sub: '메일 · 재정 · 구단 운영', x: -21, z: -2, w: 8, d: 8, base: 12, fn: front },
-  { id: 'scout', icon: '🔭', name: '스카우트실', sub: '유망주 · 드래프트', x: -22, z: 12, w: 6, d: 6, base: 8, fn: scout },
-  { id: 'camp', icon: '📦', name: '임시 훈련장', sub: '컨테이너 라커룸 · 간이 훈련', x: -21, z: -15, w: 10, d: 10, base: 0, fn: camp, fixed: true },
-  { id: 'shop', icon: '🛍️', name: '팬샵', sub: '팬덤 · 굿즈', x: 0, z: 18, w: 8, d: 5, base: 6, fn: shop },
-  { id: 'sponsor', icon: '🤝', name: '스폰서 광장', sub: '스폰서 계약', x: 20, z: -6, w: 7, d: 7, base: 8, fn: sponsor, req: ['front', 2] },
-  { id: 'food', icon: '🍢', name: '먹거리 골목', sub: '푸드트럭 · 경기날 매출', x: 21, z: 9, w: 9, d: 7, base: 18, fn: food },
-  { id: 'park', icon: '🧒', name: '야구 체험존', sub: '어린이 팬', x: 11, z: 18, w: 9, d: 7, base: 22, fn: park },
-  { id: 'hof', icon: '🏛️', name: '역사관', sub: '명예의 전당', x: -10, z: 17, w: 8, d: 6, base: 25, fn: hof, req: ['stadium', 3] },
-  { id: 'airport', icon: '✈️', name: '구단 공항', sub: '외국인 · FA · 원정', x: 0, z: 26, w: 15, d: 6, base: 40, fn: airport, req: ['front', 3] },
-  // 🏕️ 선수단 섬 — 육성 · 생활
-  { id: 'club', icon: '🧢', name: '선수단 본관', sub: '로스터 · 감독 · 코치', x: 52, z: 27, w: 14, d: 7, base: 15, fn: clubhouse, sc: [1.5, 0, 12, 6.4], zone: 'team' },
-  { id: 'train', icon: '💪', name: '훈련장', sub: '선수 육성', x: 68, z: 26, w: 10, d: 8, base: 10, fn: training, zone: 'team' },
-  { id: 'med', icon: '🩹', name: '의무실', sub: '부상 · 컨디션', x: 48, z: 37, w: 7, d: 6, base: 8, fn: medical, zone: 'team' },
-  { id: 'lab', icon: '🔬', name: '스포츠 과학 센터', sub: '데이터 · 부상 예방', x: 54, z: 45, w: 7, d: 7, base: 40, fn: lab, zone: 'team', req: ['med', 2] },
-  { id: 'dorm', icon: '🛏️', name: '선수 숙소', sub: '사기 · 생활', x: 65, z: 45, w: 9, d: 6, base: 10, fn: dorm, zone: 'team', req: ['club', 2] },
-  { id: 'farm', icon: '🌱', name: '2군 구장', sub: '퓨처스 육성', x: 75, z: 36, w: 10, d: 10, base: 20, fn: farm, zone: 'team', req: ['club', 2] },
-  { id: 'academy', icon: '🎒', name: '유소년 아카데미', sub: '유망주 직접 키우기', x: 77, z: 47, w: 8, d: 8, base: 35, fn: academy, zone: 'team', req: ['farm', 2] },
-  { id: 'hotel', icon: '🏨', name: '구단 호텔', sub: '원정 팬 · 관광 수입', x: -52, z: -8, w: 8, d: 8, base: 60, fn: hotel, zone: 'resort' },
+  // 🏟️ 홈구장 섬 — 팬 · 비즈니스 (팬샵·먹거리는 구장 레벨 따라 주변에 생김)
+  { id: 'stadium', icon: '🏟️', name: '가디언즈 파크', sub: '홈구장 · 경기 · 팬샵 · 먹거리', x: 0, z: -13, w: 30, d: 23, base: 30, fn: stadium, rect: [-16, 16, -22, 0], door: [0, 0.5], lz: -11, sc: [0, 10, 14, 6] },
+  { id: 'front', icon: '🏢', name: '프런트', sub: '운영 · 스카우트 · 스폰서', x: -18, z: 5, w: 8, d: 8, base: 12, fn: front },
+  { id: 'hof', icon: '🏛️', name: '역사관', sub: '명예의 전당', x: 17, z: 6, w: 8, d: 6, base: 25, fn: hof, req: ['stadium', 3] },
+  { id: 'camp', icon: '📦', name: '임시 훈련장', sub: '컨테이너 라커룸 · 간이 훈련', x: -22, z: -10, w: 10, d: 10, base: 0, fn: camp, fixed: true },
+  // 🏕️ 선수단 섬 — 육성 · 생활 (의무실·과학센터는 본관, 아카데미는 2군 구장 안으로)
+  { id: 'club', icon: '🧢', name: '선수단 본관', sub: '로스터 · 코치 · 의무실', x: 48, z: 28, w: 14, d: 7, base: 15, fn: clubhouse, sc: [1.5, 0, 12, 6.4], zone: 'team' },
+  { id: 'train', icon: '💪', name: '훈련장', sub: '선수 육성', x: 66, z: 26, w: 10, d: 8, base: 10, fn: training, zone: 'team' },
+  { id: 'dorm', icon: '🛏️', name: '선수 숙소', sub: '사기 · 생활', x: 60, z: 42, w: 9, d: 6, base: 10, fn: dorm, zone: 'team', req: ['club', 2] },
+  { id: 'farm', icon: '🌱', name: '2군 구장', sub: '퓨처스 · 아카데미', x: 71, z: 37, w: 10, d: 10, base: 20, fn: farm, zone: 'team', req: ['club', 2] },
 ];
+const FAN_STREET = [[-13, -3, 10.5, 18], [3, 13, 9.5, 19]];
 // 확장 지역: 바다 매립 · 다리로 잇는 섬
 const ZONES = [
-  { id: 'team', icon: '🏕️', name: '선수단 섬', sub: '훈련 · 숙소 · 2군 — 선수들의 집', cx: 62, cz: 35, rx: 24, rz: 19, plaza: [62, 36], entry: [41.5, 23.5], via: [[34, 19]], bridge: [34, 19, 41.5, 23.5], cost: 300, weeks: 8, req: ['stadium', 2] },
-  { id: 'resort', icon: '🏨', name: '리조트 섬', sub: '구단 호텔', cx: -51, cz: -8, rx: 10, rz: 8, entry: [-42.5, -8], via: [[-12, 1], [-14, -8], [-37.5, -8]], bridge: [-37.5, -8, -42.5, -8], cost: 800, weeks: 10, req: ['front', 4] },
+  { id: 'team', icon: '🏕️', name: '선수단 섬', sub: '훈련 · 숙소 · 2군 — 선수들의 집', cx: 58, cz: 33, rx: 22, rz: 17, plaza: [58, 33], entry: [38.5, 22], via: [[31, 17.5]], bridge: [31, 17.5, 38.5, 22], cost: 300, weeks: 8, req: ['stadium', 2] },
 ];
 const ZB = Object.fromEntries(ZONES.map((z) => [z.id, z]));
 const jit = (a) => (rnd() - 0.5) * a;
@@ -292,7 +289,7 @@ for (let x = -RX - 1; x <= RX + 1; x++) {
       const depth = 4 + Math.floor((Math.sin(x * 0.9) + Math.cos(z * 1.1) + 2) * 1.1);
       for (let y = -2; y >= -depth; y--) tiles.push([x, y, z, 1, 1, 1, y > -3 ? ((y & 1) ? C.soil : C.soil2) : ((y & 1) ? C.rock : C.rock2)]);
     }
-    if (kind === 'grass' && !BUILDINGS.some((b) => inRect(x, z, b.rect, 0.5))) free.push([x, z]);
+    if (kind === 'grass' && !BUILDINGS.some((b) => inRect(x, z, b.rect, 0.5)) && !FAN_STREET.some((r) => inRect(x, z, r, 0.5))) free.push([x, z]);
   }
 }
 const tilesMesh = inst(tiles, solidMat, true);
@@ -321,7 +318,7 @@ for (const z of ZONES) {
   }
   z.treeSpots = [];
   for (const [x, q] of zfree.sort(() => rnd() - 0.5)) {
-    if (z.treeSpots.length > 26) break;
+    if (z.treeSpots.length > 18) break;
     if (z.treeSpots.some((t) => Math.hypot(t.x - x, t.z - q) < 2.6)) continue;
     const r = rnd();
     z.treeSpots.push({ x, z: q, kind: r < 0.62 ? 'tree' : r < 0.85 ? 'bush' : 'flower', h: 1.2 + rnd() * 0.9, s: 0.8 + rnd() * 0.5, k: (rnd() * 3) | 0, fl: [0, 1, 2].map(() => [jit(1.4), jit(1.4), pick([0xff8fb1, 0xffe066, 0xffffff, 0xb59bff])]) });
@@ -352,7 +349,7 @@ const treeSpots = [];
 {
   const spots = free.slice().sort(() => rnd() - 0.5), used = [];
   for (const [x, z] of spots) {
-    if (used.length > 64) break;
+    if (used.length > 40) break;
     if (used.some(([a, c]) => Math.hypot(a - x, c - z) < 2.6)) continue;
     used.push([x, z]);
     const r = rnd();
@@ -722,6 +719,9 @@ function decor() {
       b.box(x, 0, z, 0.2, 2.2, 0.2, C.dark); b.lamp(x, 2.2, z, 0.5, 0.45, 0.5);
     }
   }
+  const off = (dx, dz) => ({ box: (x, y, z, ...r) => b.box(x + dx, y, z + dz, ...r), win: (x, y, z, ...r) => b.win(x + dx, y, z + dz, ...r), lamp: (x, y, z, ...r) => b.lamp(x + dx, y, z + dz, ...r), flag: (x, y, z) => b.flag(x + dx, y, z + dz) });
+  if (lv.stadium >= 2) shop(off(-8, 14), [0, 0, 1, 2, 4, 5][lv.stadium]);
+  if (lv.stadium >= 3) food(off(8, 14), [0, 0, 0, 2, 4, 5][lv.stadium]);
   if (lv.stadium >= 3) {
     for (const [x, z, w, d] of [[0, 4.2, 4.4, 0.6], [0, 7.8, 4.4, 0.6], [-1.9, 6, 0.6, 3], [1.9, 6, 0.6, 3]]) b.box(x, 0, z, w, 0.7, d, C.plaza2);
     b.box(0, 0, 6, 3.2, 0.5, 3.0, C.sky);
@@ -749,6 +749,7 @@ let money = 320, decorG = null, npcs = [];
 const reqOk = (b) => !b.req || lv[b.req[0]] >= b.req[1];
 const won = (n) => `${n.toLocaleString()}억`;
 const bMoney = document.getElementById('bMoney');
+document.getElementById('bDev').onclick = () => { const d = document.getElementById('dev'); d.hidden = !d.hidden; };
 const setMoney = (m) => { money = m; bMoney.textContent = `💰 ${won(money)}`; };
 const labels = document.getElementById('labels');
 for (const b of BUILDINGS) {
@@ -777,17 +778,17 @@ function rebuild(b) {
 function label(b) {
   const L = lv[b.id], w = works[b.id];
   b.lbl.style.display = b.group.visible ? '' : 'none';
-  if (b.fixed) { b.lbl.classList.remove('lock'); b.lbl.innerHTML = `${b.icon} ${b.name}`; return; }
+  if (b.fixed) { b.lbl.classList.remove('lock'); b.lbl.innerHTML = `${b.icon}<span class="nm"> ${b.name}</span>`; return; }
   b.lbl.classList.toggle('lock', L === 0 && !w);
-  if (w) b.lbl.innerHTML = `${L ? b.icon : '🏗️'} ${b.name}<em class="bd">🏗️ ${w.left}주</em>`;
-  else if (L === 0) b.lbl.innerHTML = `${reqOk(b) ? '＋' : '🔒'} ${b.name}`;
-  else b.lbl.innerHTML = `${b.icon} ${b.name}<em>${L}</em>`;
+  if (w) b.lbl.innerHTML = `${L ? b.icon : '🏗️'}<span class="nm"> ${b.name}</span><em class="bd">🏗️ ${w.left}주</em>`;
+  else if (L === 0) b.lbl.innerHTML = `${reqOk(b) ? '＋' : '🔒'}<span class="nm"> ${b.name}</span>`;
+  else b.lbl.innerHTML = `${b.icon}<span class="nm"> ${b.name}</span><em>${L}</em>`;
 }
 function refreshDecor() { if (decorG) disposeGroup(decorG); decorG = decor(); scene.add(decorG); }
 const PRESET = {
-  1: { lv: { stadium: 1, front: 1, scout: 1, camp: 1 }, zones: [], money: 320 },
-  2: { lv: { stadium: 3, front: 3, scout: 2, camp: 1, shop: 2, sponsor: 2, food: 2, park: 1, club: 3, train: 2, med: 2, dorm: 1, farm: 1 }, zones: ['team'], money: 900 },
-  3: { lv: { stadium: 5, front: 5, scout: 4, camp: 1, shop: 5, sponsor: 5, food: 4, park: 3, hof: 3, airport: 3, club: 5, train: 5, med: 4, lab: 2, dorm: 4, farm: 4, academy: 3, hotel: 3 }, zones: ['team', 'resort'], money: 3000 },
+  1: { lv: { stadium: 1, front: 1, camp: 1 }, zones: [], money: 320 },
+  2: { lv: { stadium: 3, front: 3, camp: 1, club: 3, train: 2, dorm: 1, farm: 1 }, zones: ['team'], money: 900 },
+  3: { lv: { stadium: 5, front: 5, hof: 3, camp: 1, club: 5, train: 5, dorm: 4, farm: 4 }, zones: ['team'], money: 3000 },
 };
 function setPreset(n) {
   if (current || curZone || curPlayer) close();
@@ -800,7 +801,7 @@ function setPreset(n) {
   setMoney(PRESET[n].money);
   npcs.forEach((q) => disposeGroup(q.g)); npcs = [];
   const count = 4 + Math.round(Object.values(lv).reduce((a, c) => a + c, 0) / 3);
-  for (let i = 0; i < Math.min(18, count); i++) {
+  for (let i = 0; i < Math.min(10, count); i++) {
     const g = makeNpc(); scene.add(g);
     const q = { g, sp: 1.6 + rnd() * 1.2, seed: rnd() * 9, path: [], at: null };
     q.go = () => {
@@ -822,9 +823,9 @@ document.querySelectorAll('#iseg button').forEach((x) => {
     if (current || curZone || curPlayer) close();
     const k = x.dataset.i, pt = innerWidth < innerHeight;
     if (k === 'all') flyTo(homeTarget(), homeZoom());
-    else if (k === 'home') flyTo(new THREE.Vector3(0, 0, 2), pt ? 1.22 : 0.95);
+    else if (k === 'home') flyTo(new THREE.Vector3(0, 0, 2), pt ? 1.6 : 1.2);
     else if (!ZB.team.open) openZone(ZB.team);
-    else flyTo(new THREE.Vector3(62, 0, 36), pt ? 1.55 : 1.15);
+    else flyTo(new THREE.Vector3(58, 0, 33), pt ? 1.6 : 1.2);
   };
 });
 // ───────── 섬 확장 ─────────
@@ -835,7 +836,7 @@ for (const z of ZONES) {
 }
 function zoneLabel(z) {
   z.lbl.style.display = z.open ? 'none' : '';
-  z.lbl.innerHTML = z.work ? `🏗️ ${z.name}<em class="bd">${z.work.left}주</em>` : `${z.icon} ${z.name} · 예정지`;
+  z.lbl.innerHTML = z.work ? `🏗️<span class="nm"> ${z.name}</span><em class="bd">${z.work.left}주</em>` : `${z.icon} ${z.name} · 예정지`;
 }
 let curZone = null;
 function openZone(z) {
@@ -876,7 +877,7 @@ function finishZone(z) {
 }
 function zoneDone(z) {
   z.rise = undefined; z.g.position.y = 0;
-  if (z.id === 'team') for (const id of ['club', 'train', 'med']) lv[id] = Math.max(1, lv[id]);
+  if (z.id === 'team') for (const id of ['club', 'train']) lv[id] = Math.max(1, lv[id]);
   for (const b of BUILDINGS.filter((q) => q.zone === z.id || q.id === 'camp')) rebuild(b);
   fireworks(z.cx, 2, z.cz);
   if (z.id === 'team') { toast('🏕️ 선수단 독립! 선수들이 이사해요'); players.forEach((p) => { route(p); p.wait = rnd() * 3; }); }
@@ -981,10 +982,10 @@ bPlay.onclick = () => { playing = !playing; bPlay.textContent = playing ? '⏸' 
 
 // ───────── 계절 ─────────
 const SEASONS = [
-  { n: '봄', i: '🌸', grass: [0x86cc60, 0x7cc35c], leaf: [0xffb7d5, 0xff9ec4, 0x6cc04a], bush: 0x6cc04a, flowers: true, p: { c: 0xffb7d5, n: 260, speed: 1.2, sway: 1.6 } },
+  { n: '봄', i: '🌸', grass: [0x86cc60, 0x7cc35c], leaf: [0xffb7d5, 0xff9ec4, 0x6cc04a], bush: 0x6cc04a, flowers: true, p: { c: 0xffb7d5, n: 140, speed: 1.2, sway: 1.6 } },
   { n: '여름', i: '🌳', grass: [0x7cc35c, 0x72b955], leaf: [C.leaf, C.leaf2], bush: C.leaf2, flowers: true, p: null },
-  { n: '가을', i: '🍁', grass: [0xb3b05a, 0xa6a24f], leaf: [0xe8873a, 0xd4542f, 0xf2c14e], bush: 0xc77a35, flowers: false, p: { c: 0xe8873a, n: 170, speed: 1.4, sway: 1.3 } },
-  { n: '겨울', i: '⛄', grass: [0xf2f6f8, 0xe2eaef], leaf: [0xe8f1f5, 0x2f6b3c, 0xdfe9ee], bush: 0xdfe9ee, flowers: false, p: { c: 0xffffff, n: 450, speed: 2.4, sway: 0.5 } },
+  { n: '가을', i: '🍁', grass: [0xb3b05a, 0xa6a24f], leaf: [0xe8873a, 0xd4542f, 0xf2c14e], bush: 0xc77a35, flowers: false, p: { c: 0xe8873a, n: 110, speed: 1.4, sway: 1.3 } },
+  { n: '겨울', i: '⛄', grass: [0xf2f6f8, 0xe2eaef], leaf: [0xe8f1f5, 0x2f6b3c, 0xdfe9ee], bush: 0xdfe9ee, flowers: false, p: { c: 0xffffff, n: 260, speed: 2.4, sway: 0.5 } },
 ];
 let season = 0, treesG = null;
 function treeBuilder(spots, se) {
@@ -1075,9 +1076,9 @@ function destFor(p) {
   const ph = phaseKey(), d = p.d;
   let ids;
   if (!teamOpen()) ids = ph === 'match' ? ['stadium'] : ph === 'night' || d.inj ? ['camp'] : ['camp', 'camp', 'stadium'];
-  else if (d.inj) ids = ph === 'night' ? ['dorm', 'club'] : ['med'];
-  else if (ph === 'morning') ids = /투수/.test(d.pos) ? ['train', 'lab'] : ['train', 'train', 'stadium', 'academy'];
-  else if (ph === 'day') ids = ['club', 'club', 'train', 'shop', 'front', 'sponsor', 'food', 'park', 'hotel'];
+  else if (d.inj) ids = ph === 'night' ? ['dorm', 'club'] : ['club'];
+  else if (ph === 'morning') ids = /투수/.test(d.pos) ? ['train'] : ['train', 'train', 'farm'];
+  else if (ph === 'day') ids = ['club', 'club', 'train', 'dorm'];
   else if (ph === 'match') ids = d.pos.includes('신인') ? ['farm', 'train'] : ['stadium'];
   else ids = ['dorm', 'club'];
   const ok = ids.filter(has);
@@ -1116,7 +1117,7 @@ function updatePlayer(p, dt, t) {
 
 // ───────── 경기날: 관중 입장 · 실시간 스코어 ─────────
 const fans = []; let fanAcc = 0;
-const FAN_SRC = () => pick([BY.airport.door, BY.shop.door, [-30, 16], [30, 14], [-14, 26], [16, 26], [-31, -8], [31, -10]]);
+const FAN_SRC = () => pick([[-14, 20], [14, 20], [0, 22], [-26, 8], [26, -4], [-8, 16], [8, 17]]);
 function spawnFan(leaving) {
   if (fans.length > 70) return;
   const g = makeNpc(); scene.add(g);
@@ -1156,7 +1157,7 @@ const bar = (p, cls = '') => `<div class="bar ${cls}"><i style="width:${p}%"></i
 const ROOMS = [0, 40, 90, 160, 280, 420];
 const EFFECT = {
   stadium: (n) => `수용 인원 ${CAP[n - 1].toLocaleString()} → ${CAP[n].toLocaleString()}석 · ${STADIUM_STAGE[n]}`,
-  front: () => '운영 부서 +1 · 예산 한도가 늘어요',
+  front: () => '부서 +1 (운영 · 스카우트 · 스폰서) · 예산 한도 ↑',
   club: (n) => (n === 4 ? '2층 증축 · 코치 자리 +1' : n === 5 ? '라운지 별관 · 팀 분위기 회복이 빨라져요' : '팀 분위기 회복 속도 +10%'),
   train: () => '선수 성장 속도 +8%',
   scout: (n) => (n === 4 ? '전망대 · 해외 유망주도 보여요' : '유망주 정보가 더 정확해져요'),
@@ -1164,7 +1165,7 @@ const EFFECT = {
   shop: () => '굿즈 매출 · 팬덤 성장이 빨라져요',
   dorm: () => '선수 사기 ↑ · FA 잔류 확률 ↑',
   sponsor: (n) => (n <= 4 ? `스폰서 자리 ${n - 1} → ${n}개` : 'LED 타워 · 스폰서 단가 +30%'),
-  farm: () => '2군 유망주 성장 ↑',
+  farm: (n) => (n === 3 ? '유소년 아카데미 개설' : '2군 유망주 성장 ↑'),
   hof: () => '레전드 헌액 자리 ↑ · 팬 충성도 ↑',
   airport: (n) => `외국인 영입 후보 ${n} → ${n + 1}명`,
   food: () => '가게가 늘어 경기날 매출 ↑',
@@ -1176,18 +1177,21 @@ const EFFECT = {
 function info(b, L) {
   switch (b.id) {
     case 'stadium': return `<div class="stats"><div class="stat"><b>${CAP[L].toLocaleString()}석</b><span>수용 인원</span></div><div class="stat"><b>${STADIUM_STAGE[L]}</b><span>시설</span></div></div>
-      <div class="card"><h4>다음 경기</h4><div class="vs"><span class="away">붉은여우</span><em>VS</em><span>가디언즈</span></div><p class="muted" style="text-align:center">토요일 18:30 · 예상 관중 ${Math.round(CAP[L] * 0.82).toLocaleString()}명</p><a class="cta sub" href="./voxel.html">⚾ 경기 보기</a></div>`;
+      <div class="card"><h4>다음 경기</h4><div class="vs"><span class="away">붉은여우</span><em>VS</em><span>가디언즈</span></div><p class="muted" style="text-align:center">토요일 18:30 · 예상 관중 ${Math.round(CAP[L] * 0.82).toLocaleString()}명</p><a class="cta sub" href="./voxel.html">⚾ 경기 보기</a></div>
+      <p class="muted">구장 주변: ${['', '아직 없음', '팬샵 매대', '팬샵 · 먹거리 골목', '팬샵 · 먹거리 골목 확장', '굿즈 스토어 · 먹거리 골목'][L]}</p>`;
     case 'club': return `<div class="card"><h4>1군 주축</h4>${[['투수', '한도윤', 78], ['포수', '서지호', 71], ['유격수', '민태건', 82], ['중견수', '오세찬', 75]].map(([p, n, o]) => `<div class="row"><span class="pos">${p}</span><span class="nm">${n}</span><span class="chip">${o + (L - 1) * 2}</span></div>`).join('')}</div>
-      <div class="card"><h4>팀 분위기</h4>${bar([0, 60, 66, 72, 78, 85][L])}<p class="muted">감독 박철웅: “불펜이 좀 지쳐 있어요. 이번 주는 선발을 길게 가죠.”</p></div>`;
+      <div class="card"><h4>팀 분위기</h4>${bar([0, 60, 66, 72, 78, 85][L])}<p class="muted">감독 박철웅: “불펜이 좀 지쳐 있어요. 이번 주는 선발을 길게 가죠.”</p></div>
+      <div class="card"><h4>🩹 의무실</h4><div class="row"><span class="nm">오세찬 · 햄스트링</span><span class="chip r">복귀 D-${7 - L}</span></div><p class="muted">평균 컨디션 ${80 + L * 2} · 본관 Lv.4부터 스포츠 과학실</p></div>`;
     case 'front': return `<div class="stats"><div class="stat"><b>${['', '42억', '90억', '186억', '320억', '520억'][L]}</b><span>올해 예산</span></div><div class="stat"><b>3통</b><span>안 읽은 메일</span></div></div>
-      <div class="card"><h4>메일함</h4>${['붉은여우 단장 · 트레이드 제안', '방송사 · 중계권 재계약', '팬클럽 · 사인회 요청'].map((t) => `<div class="row"><span class="nm">✉️ ${t}</span></div>`).join('')}</div>`;
+      <div class="card"><h4>메일함</h4>${['붉은여우 단장 · 트레이드 제안', '방송사 · 중계권 재계약', '팬클럽 · 사인회 요청'].map((t) => `<div class="row"><span class="nm">✉️ ${t}</span></div>`).join('')}</div>
+      <div class="card"><h4>🔭 스카우트 · 🤝 스폰서</h4><div class="row"><span class="nm">고3 우투 강하람</span><span class="chip g">잠재 A</span></div><div class="row"><span class="nm">스폰서 ${Math.min(4, L)}곳 · 연 ${L * 12}억</span></div></div>`;
     case 'train': return `<div class="card"><h4>이번 주 훈련</h4>${[['타격', 70], ['투구', 55], ['수비', 40], ['주루', 30]].map(([t, p]) => `<div class="row"><span class="nm">${t}</span><span style="width:55%">${bar(p)}</span></div>`).join('')}<p class="muted">시설 보너스 · 성장 속도 +${(L - 1) * 8}%</p></div>`;
     case 'scout': return `<div class="card"><h4>지켜보는 유망주</h4>${[['고3 · 우투', '강하람', 'A'], ['대학 · 포수', '윤시우', 'B+'], ['독립리그 · 외야', '정바다', 'B']].map(([p, n, g]) => `<div class="row"><span class="pos" style="width:84px">${p}</span><span class="nm">${n}</span><span class="chip g">잠재 ${g}</span></div>`).join('')}</div>`;
     case 'med': return `<div class="stats"><div class="stat"><b>${80 + L * 2}</b><span>평균 컨디션</span></div><div class="stat"><b>1명</b><span>부상자</span></div></div><div class="card"><h4>재활 중</h4><div class="row"><span class="nm">오세찬 · 햄스트링</span><span class="chip r">복귀 D-${7 - L}</span></div></div>`;
     case 'shop': return `<div class="stats"><div class="stat"><b>Lv.${L * 3}</b><span>팬덤 레벨</span></div><div class="stat"><b>${(L * L * 0.8).toFixed(1)}억</b><span>이번 달 굿즈 매출</span></div></div><div class="card"><h4>인기 굿즈</h4><div class="row"><span class="nm">🧢 홈 유니폼 모자</span></div><div class="row"><span class="nm">🦊 여우 잡는 응원봉</span></div></div>`;
     case 'dorm': return `<div class="card"><h4>숙소 만족도</h4>${bar(55 + L * 8)}<p class="muted">식단 · 휴게실이 선수 사기에 영향을 줘요</p></div>`;
     case 'sponsor': return `<div class="card"><h4>스폰서 ${Math.min(4, L)}곳 · 연 ${L * 12}억</h4>${['푸른바다 식품', '번개 통신', '초록숲 건설', '빨강 자동차'].slice(0, Math.min(4, L)).map((t) => `<div class="row"><span class="nm">🤝 ${t}</span></div>`).join('')}</div>`;
-    case 'farm': return `<div class="card"><h4>퓨처스 유망주</h4><div class="row"><span class="nm">강하람 · 투수</span><span class="chip">${58 + L}</span></div><div class="row"><span class="nm">정바다 · 외야</span><span class="chip">${55 + L}</span></div></div>`;
+    case 'farm': return `<div class="card"><h4>퓨처스 유망주</h4><div class="row"><span class="nm">강하람 · 투수</span><span class="chip">${58 + L}</span></div><div class="row"><span class="nm">정바다 · 외야</span><span class="chip">${55 + L}</span></div>${L >= 3 ? `<div class="row"><span class="nm">🎒 아카데미 · 중3 유격수 한별</span><span class="chip g">잠재 A</span></div>` : '<p class="muted">2군 구장 Lv.3부터 유소년 아카데미</p>'}</div>`;
     case 'hof': return `<div class="card"><h4>명예의 전당 · ${L * 2}자리</h4><div class="row"><span class="nm">“철벽” 문기태 · 통산 210승</span><span class="chip">헌액</span></div><div class="row"><span class="nm">“홈런왕” 배윤호 · 통산 412홈런</span><span class="chip">후보</span></div></div>`;
     case 'food': return `<div class="stats"><div class="stat"><b>${L * 3}곳</b><span>가게</span></div><div class="stat"><b>${(L * 1.6).toFixed(1)}억</b><span>경기날 매출</span></div></div><div class="card"><h4>인기 메뉴</h4><div class="row"><span class="nm">🍗 가디언즈 치킨</span></div><div class="row"><span class="nm">🌭 홈런 핫도그</span></div></div>`;
     case 'park': return `<div class="card"><h4>어린이 팬 ${L * 300}명 / 주</h4>${bar(40 + L * 10)}<p class="muted">어린이 팬이 늘면 10년 뒤 팬덤이 커져요</p></div>`;
@@ -1357,6 +1361,7 @@ renderer.setAnimationLoop(() => {
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
   controls.update();
+  document.body.classList.toggle('far', cam.zoom < 1.45);
   renderer.render(scene, cam);
   for (const b of BUILDINGS) {
     v3.set(b.x, b.h + 1.2, b.lz ?? b.z).project(cam);
