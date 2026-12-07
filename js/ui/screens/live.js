@@ -417,11 +417,13 @@ async function playOne() {
   const g = ui.live;
   if (!g || g.over || anim.busy) return;
   if (anim.playing && !g.noClutch && state.settings.clutch !== false && isClutch(state, g) && window.__showClutch) {
-    anim.playing = false;
+    anim.playing = false; anim.busy = true;
     updateLiveDom();
     anim.stad?.camCut?.('clutch');
     sfx.cheer?.(0.04, 1);
     await new Promise((r) => setTimeout(r, 900));
+    anim.busy = false;
+    if (ui.live !== g) return;
     window.__showClutch(g, () => { buildScene(); updateLiveDom(); if (ui.live && !ui.live.over) { anim.playing = true; anim.token++; loop(); updateLiveDom(); } });
     return;
   }

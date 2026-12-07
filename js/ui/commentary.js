@@ -39,6 +39,7 @@ export function bcLine(e, mine, team, key) {
     case 'steal':
       return mine ? C([`뜁니다! 세이프! 발이 빠릅니다!`]) : A([`도루를 허용했지만 투수 탓만은 아니에요.`]);
     case 'out':
+      if (e.cs) return mine ? A([`도루는 무리였어요. 상대 배터리가 잘 준비했습니다.`, `아쉽지만 도전은 좋았어요.`]) : C([`잡았습니다! 도루 저지! 우리 ${team}, 든든해요!`, `완벽한 송구! 주자 아웃입니다!`]);
       if (e.dp) {
         return mine
           ? A([`아… 병살입니다. 정말 운이 없었어요.`, `타구는 좋았는데 야수 정면이었죠.`])

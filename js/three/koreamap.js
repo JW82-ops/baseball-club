@@ -340,7 +340,7 @@ return {
   resize: frame,
   pause() { if (running) { running = false; renderer.setAnimationLoop(null); } },
   resume() { if (!running) { running = true; clock.getDelta(); renderer.setAnimationLoop(loop); frame(); } },
-  dispose() { running = false; renderer.setAnimationLoop(null); ro?.disconnect(); renderer.dispose(); root.innerHTML = ''; root.classList.remove('isl', 'kmap'); },
+  dispose() { running = false; renderer.setAnimationLoop(null); ro?.disconnect(); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; root.classList.remove('isl', 'kmap'); },
   focus, home,
 };
 }

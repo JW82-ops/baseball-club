@@ -593,6 +593,7 @@ function plot(b, w, d, canBuild) {
   b.box(0, 0, hd + 0.2, 0.2, 1.4, 0.2, C.wood); b.box(0, 1.1, hd + 0.2, 1.8, 0.9, 0.15, canBuild ? C.gold : C.gray);
 }
 // 공사장: 비계 + 크레인 + 오르내리는 훅
+const CREW_M = { v: new THREE.MeshLambertMaterial({ color: 0xff7a2f }), h: new THREE.MeshLambertMaterial({ color: 0xffd23f }), s: new THREE.MeshLambertMaterial({ color: 0xf2c28f }), p: new THREE.MeshLambertMaterial({ color: 0x1d2b53 }), t: new THREE.MeshLambertMaterial({ color: 0x8c93a3 }), w: new THREE.MeshLambertMaterial({ color: 0x9a6a3f }) };
 function scaffold(bd, h0) {
   const [cx, cz, w, d] = bd.sc ?? [0, 0, Math.min(bd.w, 12) - 1, bd.d - 1];
   const H = Math.max(3, h0 + 1.6), sb = Builder();
@@ -623,7 +624,7 @@ function scaffold(bd, h0) {
   g.add(hook);
   bd.hook = hook;
   bd.crew = [];
-  const MV = new THREE.MeshLambertMaterial({ color: C.orange }), MH = new THREE.MeshLambertMaterial({ color: 0xffd23f }), MS = new THREE.MeshLambertMaterial({ color: C.skin }), MP = new THREE.MeshLambertMaterial({ color: C.navy }), MT = new THREE.MeshLambertMaterial({ color: 0x8c93a3 });
+  const MV = CREW_M.v, MH = CREW_M.h, MS = CREW_M.s, MP = CREW_M.p, MT = CREW_M.t;
   const part = (m, sx, sy, sz, x, y, z, par) => { const o = new THREE.Mesh(boxGeo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
   const worker = (x, y, z, kind, ph) => {
     const wg = new THREE.Group(); wg.position.set(x, y, z); wg.scale.setScalar(1.7);
@@ -631,7 +632,7 @@ function scaffold(bd, h0) {
     const mkArm = (sx) => { const a = new THREE.Group(); a.position.set(sx, 0.95, 0); part(MV, 0.15, 0.5, 0.15, 0, -0.2, 0, a); wg.add(a); return a; };
     const arm = mkArm(0.33), arm2 = mkArm(-0.33);
     if (kind === 'hammer') part(MT, 0.2, 0.14, 0.3, 0, -0.5, 0.1, arm);
-    if (kind === 'carry') { arm.rotation.x = -2.4; arm2.rotation.x = -2.4; part(new THREE.MeshLambertMaterial({ color: C.plank }), 0.22, 0.14, 1.8, 0, -0.5, 0.2, arm); }
+    if (kind === 'carry') { arm.rotation.x = -2.4; arm2.rotation.x = -2.4; part(CREW_M.w, 0.22, 0.14, 1.8, 0, -0.5, 0.2, arm); }
     g.add(wg); bd.crew.push({ g: wg, arm, arm2, kind, ph, x, z, y });
   };
   worker(cx - w * 0.22, 1.46, z1 + 0.05, 'hammer', 0);
@@ -1334,7 +1335,7 @@ return {
   home: () => flyTo(homeTarget(), homeZoom()),
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },
-  dispose: () => { renderer.setAnimationLoop(null); offs.forEach((f) => f()); renderer.dispose(); root.innerHTML = ''; },
+  dispose: () => { renderer.setAnimationLoop(null); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
   debug: __dbg,
 };
 }

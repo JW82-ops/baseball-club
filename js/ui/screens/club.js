@@ -220,7 +220,7 @@ function progress(label, b) {
 }
 const FAC_FOCUS = (t, k) => (k === 'stadium' ? 'stadium' : k === 'clubhouse' ? (bLv(t, 'clubhouse') >= 2 ? 'club' : 'camp') : (bLv(t, 'clubhouse') >= 2 ? 'train' : 'camp'));
 const VIEW_FOCUS = (t, view) => {
-  if (view === 'facility') { const k = facSel(); const building = t.buildings[k]?.build || Object.entries(t.subs || {}).some(([sk, v]) => v?.build && SUBS[sk].b === k); return `data-focus="${FAC_FOCUS(t, k)}" data-shift="${building ? 1.0 : k === 'stadium' ? 0.8 : 1.25}" data-zoom="${building ? 1.9 : 1.35}"`; }
+  if (view === 'facility') { const k = facSel(); const open = bLv(t, 'clubhouse') >= 2; const drawn = k === 'stadium' || (open && (k === 'clubhouse' || k === 'futures')); const building = drawn && (t.buildings[k]?.build || Object.entries(t.subs || {}).some(([sk, v]) => v?.build && SUBS[sk]?.b === k)); return `data-focus="${FAC_FOCUS(t, k)}" data-shift="${building ? 1.0 : k === 'stadium' ? 0.8 : 1.25}" data-zoom="${building ? 1.9 : 1.35}"`; }
   const f = { staff: bLv(t, 'clubhouse') >= 2 ? 'club' : 'camp', front: 'front', museum: 'hof', sponsor: 'stadium' }[view];
   return f ? `data-focus="${f}" data-shift="1.25" data-zoom="1.3"` : '';
 };

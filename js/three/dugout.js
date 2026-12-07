@@ -8,6 +8,7 @@ const spec = (jersey, cap) => ({
   frontTex: (g) => { px(g, 0, 0, jersey, 16, 14); px(g, 6, 0, cap, 4, 1); px(g, 7, 1, cap, 2, 1); px(g, 8, 2, cap, 1, 12); },
   backTex: (g) => { px(g, 0, 0, jersey, 16, 14); px(g, 5, 0, cap, 6, 1); },
 });
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const M = (c) => new THREE.MeshLambertMaterial({ color: c });
 const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
 
@@ -16,10 +17,11 @@ export function createDugout(root, api) {
   root.classList.add('dgt');
   root.innerHTML = '<div class="dgt-cv"></div><div class="dgt-lb"></div>';
   const cvHost = root.querySelector('.dgt-cv'), lbHost = root.querySelector('.dgt-lb');
-  const W = () => root.clientWidth || innerWidth, H = () => root.clientHeight || 230;
+  let cw = 390, ch = 230;
+  const W = () => cw, H = () => ch;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(0x6fc1ee, 1);
   cvHost.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
@@ -61,7 +63,7 @@ export function createDugout(root, api) {
       scene.add(c);
       const lb = document.createElement('button');
       lb.className = 'dgt-l' + (p.inj ? ' inj' : ''); lb.dataset.id = p.id;
-      lb.innerHTML = `<i>${p.num}</i><b>${p.n}</b><em>${p.o}</em>`;
+      lb.innerHTML = `<i>${esc(p.num)}</i><b>${esc(p.n)}</b><em>${esc(p.o)}</em>`;
       lb.setAttribute('aria-label', `${p.n} ${p.pos}`);
       lbHost.appendChild(lb);
       chars.push({ c, lb, p, hop: 0 });
@@ -86,7 +88,8 @@ export function createDugout(root, api) {
   });
 
   function frame() {
-    const w = W(), h = H(), a = w / h;
+    cw = root.clientWidth || innerWidth; ch = root.clientHeight || 230;
+    const w = cw, h = ch, a = w / h;
     const vw = 11.5, vh = vw / a;
     cam.left = -vw / 2; cam.right = vw / 2; cam.top = vh * 0.4; cam.bottom = -vh * 0.6;
     cam.updateProjectionMatrix();
@@ -104,7 +107,7 @@ export function createDugout(root, api) {
       else p = pose('idle', t, x.c.userData.ph);
       apply(x.c, p, dt);
       tmp.set(x.c.position.x, x.c.position.y + 2.9, x.c.position.z).project(cam);
-      x.lb.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * W()}px, ${(-tmp.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`;
+      x.lb.style.transform = `translate3d(${(tmp.x * 0.5 + 0.5) * cw}px, ${(-tmp.y * 0.5 + 0.5) * ch}px, 0) translate(-50%, -100%)`;
     }
     renderer.render(scene, cam);
   }
@@ -113,6 +116,11 @@ export function createDugout(root, api) {
     resize: frame,
     pause: () => renderer.setAnimationLoop(null),
     resume: () => { clock.getDelta(); frame(); renderer.setAnimationLoop(loop); },
-    dispose: () => { renderer.setAnimationLoop(null); removeEventListener('resize', frame); renderer.dispose(); root.innerHTML = ''; },
+    refresh: (list) => { for (const q of list) { const x = chars.find((c) => c.p.id === q.id); if (!x) continue; const e = x.lb.querySelector('em'); if (e && e.textContent !== String(q.o)) e.textContent = q.o; x.lb.classList.toggle('inj', !!q.inj); setExpr(x.c, q.inj ? 'sad' : 'normal'); } },
+    dispose: () => {
+      renderer.setAnimationLoop(null); removeEventListener('resize', frame);
+      scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) [].concat(m).forEach((q) => { q.map?.dispose(); q.dispose(); }); });
+      renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = '';
+    },
   };
 }

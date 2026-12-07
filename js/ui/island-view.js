@@ -79,6 +79,7 @@ export async function syncIsland() {
     let mod;
     try { mod = await loading; } catch { slot.classList.add('island-fail'); return; }
     if (inst) return syncIsland();
+    if (!slot.isConnected) return;
     const st = islandState(t);
     sig = JSON.stringify(st);
     inst = mod.createIsland(host, {
@@ -88,7 +89,7 @@ export async function syncIsland() {
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
-    lastFocus = slot.dataset.focus || ''; if (lastFocus) setTimeout(() => inst?.focus(lastFocus, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
+    lastFocus = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; const fid0 = slot.dataset.focus; if (fid0) setTimeout(() => inst?.focus(fid0, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
   }
   inst.resize(); inst.resume();
@@ -96,7 +97,7 @@ export async function syncIsland() {
   if (s2 !== sig) { sig = s2; inst.apply(st); }
   const se = SEASON_I[gameDate(state).season] ?? 0;
   if (se !== lastSeason) { lastSeason = se; inst.setSeason(se); }
-  { const f = slot.dataset.focus || ''; if (f !== lastFocus) { lastFocus = f; f ? inst.focus(f, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
+  { const f = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; if (f !== lastFocus) { lastFocus = f; const fid = slot.dataset.focus; f ? inst.focus(fid, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
 }
 export function islandDebug() { return inst; }
 
@@ -162,14 +163,15 @@ export async function syncDugout() {
   const slot = document.getElementById('dugout-slot');
   if (!slot) { dInst?.pause(); return; }
   if (!state) return;
-  const d = dugoutData(), sg = JSON.stringify(d);
+  const d = dugoutData(), sg = d.players.map((p) => p.id).join(',');
   if (dInst && sg !== dSig) { dInst.dispose(); dInst = null; dHost = null; }
+  if (dInst) dInst.refresh?.(d.players);
   if (!dHost) { dHost = document.createElement('div'); dHost.className = 'island-host'; }
   slot.appendChild(dHost);
   if (!dInst) {
     if (!dLoading) dLoading = import('../three/dugout.js');
     let mod; try { mod = await dLoading; } catch { slot.classList.add('island-fail'); return; }
-    if (dInst) return;
+    if (dInst || !slot.isConnected) return;
     dSig = sg;
     dInst = mod.createDugout(dHost, { ...d, onTap: (id) => runAction('openPlayer', { pid: id }) });
     return;

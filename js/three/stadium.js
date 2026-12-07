@@ -456,6 +456,6 @@ return {
   cast(tone, text) { castSay(tone, text); },
   camToggle() { setCam(camMode + 1); },
   resetFinal() { state.done = false; cast.final = null; for (const sd of ['home', 'away']) Object.assign(mood[sd], { hype: 0, boo: 0, gone: 0 }); },
-  dispose() { ro?.disconnect(); renderer.dispose(); pipR.dispose(); root.innerHTML = ''; root.classList.remove('stad'); },
+  dispose() { ro?.disconnect(); renderer.dispose(); renderer.forceContextLoss?.(); pipR.dispose(); root.innerHTML = ''; root.classList.remove('stad'); },
 };
 }
