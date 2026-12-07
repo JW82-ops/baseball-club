@@ -346,6 +346,7 @@ async function animatePA(ev, outsBefore) {
     const chase = kind === 'hr' ? at(ev.dir.angle, 0.97) : land;
     tween(near, { x: near.x + (chase.x - near.x) * 0.85, y: near.y + (chase.y - near.y) * 0.85 }, flightDur * 0.95);
     if (kind === 'hr') { sc.cheer = true; sfx.homerun(); }
+    anim.stad?.camCut?.(kind === 'hr' ? 'hr' : kind === 'gb' ? 'gb' : 'hit');
     const runnersDone = animateRunners(ev, flightDur);
     await tween(sc.ball, { x: land.x, y: land.y }, flightDur, { arc, linear: kind === 'gb' });
     if (kind === 'hr') {

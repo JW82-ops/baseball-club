@@ -296,6 +296,32 @@ const ball = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.M
 ball.castShadow = true; scene.add(ball);
 const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.35, 8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })); ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
 
+// 공 궤적 꼬리 (최근 위치를 작은 큐브로 남김)
+const TRAIL_N = 9, trail = [];
+for (let i = 0; i < TRAIL_N; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); m.visible = false; scene.add(m); trail.push(m); }
+let trailT = 0, trailK = 0;
+// 중계 카메라 컷: 타구/홈런 때 공 쪽으로 줌 → 서서히 복귀 (+살짝 흔들림)
+let cut = null; // {k, t, dur, z, shake}
+function camCut(kind) {
+  cut = kind === 'hr' ? { k: kind, t: 0, dur: 2.6, z: 0.42, shake: 0.5 } : kind === 'hit' ? { k: kind, t: 0, dur: 1.2, z: 0.22, shake: 0 } : { k: kind, t: 0, dur: 0.8, z: 0.14, shake: 0 };
+}
+const _look = new THREE.Vector3(), _t0 = new THREE.Vector3();
+function applyCut(dt) {
+  if (!cut) return;
+  const c = CAMS[camMode];
+  cut.t += dt;
+  const u = Math.min(1, cut.t / cut.dur);
+  const w = u < 0.25 ? u / 0.25 : 1 - (u - 0.25) / 0.75; // 빠르게 들어가고 천천히 복귀
+  const e = w * w * (3 - 2 * w);
+  _t0.set(...c.t); _look.copy(_t0);
+  if (ball.visible) _look.lerp(ball.position, 0.55 * e);
+  cam.position.set(...c.p).add(_look).sub(_t0);
+  if (cut.k === 'hr') cam.position.y += cut.shake * (1 - u) * Math.sin(cut.t * 60);
+  cam.zoom = c.z * (1 + cut.z * e);
+  cam.lookAt(_look); cam.updateProjectionMatrix();
+  if (u >= 1) { cut = null; setCam(camMode); }
+}
+
 // ───────── 중계석 (캐스터·해설) ─────────
 const booth = new THREE.Scene();
 booth.background = new THREE.Color(0x22315e);
@@ -411,6 +437,12 @@ function update(sc, ctx = {}) {
     if (!win) mood[userSide()].gone = Math.min(1, mood[userSide()].gone + dt / 6);
   }
   if (sc.cheer) { const sd = ctx.offIsHome ? 'home' : 'away'; mood[sd].hype = Math.max(mood[sd].hype, 0.8); }
+  if (ball.visible) {
+    trailT += dt;
+    if (trailT > 0.03) { trailT = 0; const m = trail[trailK++ % TRAIL_N]; m.position.copy(ball.position); m.userData.life = 1; m.visible = true; }
+  }
+  for (const m of trail) if (m.visible) { m.userData.life -= dt * 3.2; m.material.opacity = Math.max(0, m.userData.life) * 0.55; m.scale.setScalar(0.5 + m.userData.life * 0.6); if (m.userData.life <= 0) m.visible = false; }
+  applyCut(dt);
   updateCrowd(t); updateFloats(dt); updateSparks(dt); boothStep(dt);
   water.position.y = -3.6 + Math.sin(t * 0.8) * 0.04;
   renderer.render(scene, cam);
@@ -419,7 +451,7 @@ function update(sc, ctx = {}) {
 resize(); setCam(0);
 return {
   update, resize, setTeams, board, final, react, firework, setNight,
-  pitch() { pitchT = 0; }, swing() { swingT = 0; },
+  camCut, pitch() { pitchT = 0; }, swing() { swingT = 0; },
   cast(tone, text) { castSay(tone, text); },
   camToggle() { setCam(camMode + 1); },
   resetFinal() { state.done = false; cast.final = null; for (const sd of ['home', 'away']) Object.assign(mood[sd], { hype: 0, boo: 0, gone: 0 }); },
