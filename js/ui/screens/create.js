@@ -65,7 +65,7 @@ export function renderCreate() {
     <div class="field">
       <label>난이도</label>
       <div class="seg">${[['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']].map(([k, l]) => `<button class="${draft.difficulty === k ? 'on' : ''}" data-act="cPick" data-k="difficulty" data-v="${k}">${l}</button>`).join('')}</div>
-      <p class="tiny faint mt">${{ easy: '시작 전력 +3, 자금 ×1.3, 수입 ×1.2. AI 구단 투자 소극적.', normal: '기본 밸런스.', hard: '시작 전력 -2, 자금 ×0.8, 수입 ×0.85. AI 구단 투자 적극적.' }[draft.difficulty]}</p>
+      <p class="tiny faint mt">${{ easy: '시작 전력 +3, 자금 ×1.3, 수입 ×1.2. AI 구단 투자 소극적. 파산해도 매각 없이 모기업이 구해줘요.', normal: '기본 밸런스.', hard: '시작 전력 -2, 자금 ×0.8, 수입 ×0.85. AI 구단 투자 적극적.' }[draft.difficulty]}</p>
     </div>
     <div class="field">
       <label>도전 시나리오</label>

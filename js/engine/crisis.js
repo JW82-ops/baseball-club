@@ -98,7 +98,14 @@ function strike(state, kind, out, n) {
   if (kind === 'relocate' && t.region) { t.region.city = Math.max(0, t.region.city - 25); t.region.grantCut = 1; }
   if (kind === 'board' && state.board) state.board.sat = clamp(state.board.sat - 10, 5, 100);
   out.push({ t: 'bad', text: `❌ ${CRISES[kind].icon} ${CRISES[kind].ko} 극복 실패 — 경고 ${state.strikes.length}/2${n > 1 ? ' (약속을 어겨 경고 2회)' : ''}` });
-  if (state.strikes.length >= 2) {
+  if (state.strikes.length >= 2 && state.settings?.difficulty === 'easy') {
+    // 쉬움: 매각 없음 — 모기업이 긴급 자금을 넣어주고 경고를 지운다
+    const help = 100000;
+    t.cash = Math.max(t.cash, 0) + help; t.ledger.income += help;
+    state.strikes = [];
+    if (state.board) state.board.sat = Math.max(state.board.sat, 40);
+    out.push({ t: 'big', text: `🏢 쉬운 모드: 모기업이 긴급 자금 ${formatMoney(help)}을 지원해줬어요. 경고가 초기화됐어요` });
+  } else if (state.strikes.length >= 2) {
     state.ending = { kind: 'sold', season: state.season, day: state.day, why: CRISES[kind].ko };
     out.push({ t: 'bad', text: '🔚 모기업이 구단 매각을 결정했어요…' });
   }
