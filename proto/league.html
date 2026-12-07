@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>시안 · 리그 바다 지도</title>
+<style>
+  :root { --navy: #1d2b53; --gold: #ffd23f; --cream: #fff8e7; --line: #0e1630; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; color: var(--navy); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: #2f8fc4; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; touch-action: none; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; font: inherit; font-weight: 800; font-size: 11px; color: var(--navy); background: #fff; border: 2px solid var(--navy); box-shadow: 0 2px 0 var(--navy); border-radius: 8px; padding: 2px 6px; white-space: nowrap; cursor: pointer; }
+  .lbl em { font-style: normal; font-size: 10px; font-weight: 900; background: var(--gold); border-radius: 5px; padding: 0 4px; margin-left: 3px; }
+  .lbl.me { background: var(--gold); }
+  .lbl.me em { background: var(--navy); color: var(--gold); }
+  body.far .lbl .nm { display: none; }
+  body.sheet .lbl:not(.on) { opacity: 0; pointer-events: none; }
+  .top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+  .tag { background: rgba(29, 43, 83, .9); color: var(--cream); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 10px; padding: 7px 11px; font-weight: 800; font-size: 13px; line-height: 1.35; }
+  .tag small { display: block; font-weight: 600; font-size: 11px; color: #c9d4ff; }
+  .btn { font: inherit; font-weight: 800; font-size: 12px; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 10px; padding: 6px 10px; box-shadow: 0 3px 0 var(--navy); cursor: pointer; pointer-events: auto; text-decoration: none; }
+  .btn:active, .seg button:active, .lbl:active { transform: translateY(2px); }
+  .bottom { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; right: 10px; display: flex; justify-content: center; }
+  .seg { display: flex; background: var(--navy); border: 2px solid var(--line); border-radius: 10px; padding: 2px; box-shadow: 0 3px 0 var(--line); }
+  .seg button { font: inherit; font-weight: 800; font-size: 12px; color: #fff; background: none; border: 0; border-radius: 7px; padding: 7px 9px; cursor: pointer; }
+  body.sheet .bottom, body.sheet .top { opacity: 0; pointer-events: none; }
+  #toast { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -50%) scale(.7); opacity: 0; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--navy); border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 13px; white-space: nowrap; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; z-index: 5; max-width: 94vw; }
+  #toast.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 58vh; overflow: auto; background: var(--cream); border-top: 4px solid var(--navy); border-radius: 20px 20px 0 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 24px)); transition: transform .32s cubic-bezier(.2, .9, .3, 1.15); max-width: 560px; margin: 0 auto; }
+  #sheet.open { transform: translateY(0); }
+  .sh-head { position: sticky; top: 0; background: var(--cream); display: flex; align-items: center; gap: 10px; padding: 14px 0 10px; z-index: 1; }
+  .sh-ico { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; border: 2px solid var(--navy); border-radius: 10px; box-shadow: 0 3px 0 var(--navy); }
+  .sh-t { flex: 1; }
+  .sh-t b { display: block; font-size: 18px; font-weight: 900; }
+  .sh-t span { font-size: 12px; font-weight: 700; color: #5b6276; }
+  .x { font: inherit; width: 38px; height: 38px; border-radius: 10px; border: 2px solid var(--navy); background: #fff; box-shadow: 0 3px 0 var(--navy); font-size: 18px; font-weight: 900; color: var(--navy); cursor: pointer; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .stat { background: #fff; border: 2px solid var(--navy); border-radius: 10px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 18px; font-weight: 900; }
+  .stat span { font-size: 11px; font-weight: 700; color: #5b6276; }
+  .card { background: #fff; border: 2px solid var(--navy); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .card h4 { font-size: 13px; font-weight: 900; margin-bottom: 6px; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed #cfd5e6; font-size: 13px; font-weight: 700; }
+  .row:first-of-type { border-top: 0; }
+  .row .nm { flex: 1; }
+  .row.me { background: #fff6cf; border-radius: 6px; padding-left: 4px; }
+  .chip { font-size: 12px; font-weight: 900; padding: 2px 7px; border-radius: 6px; background: var(--navy); color: var(--gold); }
+  .chip.r { background: #d9473b; color: #fff; }
+  .muted { font-size: 12px; color: #5b6276; font-weight: 600; margin-top: 4px; }
+  .cta { display: block; width: 100%; font: inherit; text-align: center; font-weight: 900; font-size: 15px; color: var(--navy); background: var(--gold); border: 2px solid var(--navy); box-shadow: 0 4px 0 var(--navy); border-radius: 12px; padding: 12px; text-decoration: none; margin: 8px 0 4px; }
+  .rk { width: 22px; font-weight: 900; text-align: center; }
+</style>
+<script type="importmap">{ "imports": { "three": "../lib/three/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div class="top">
+  <div class="tag">🌊 리그 바다 · 10개 구단<small>섬을 누르면 구단 정보가 열려요</small></div>
+  <a class="btn" href="./campus.html">🏝️ 우리 섬</a>
+</div>
+<div class="bottom"><div class="seg" id="act"><button data-a="table">📊 순위</button><button data-a="fa">🚢 FA 이적</button><button data-a="foreign">🌏 외국인 입단</button><button data-a="all">🗺️ 전체</button></div></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '../lib/three/OrbitControls.js';
+
+let seed = 4207;
+const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const pick = (a) => a[(rnd() * a.length) | 0];
+const jit = (a) => (rnd() - 0.5) * a;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
+
+// ───────── 무대 ─────────
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000, 0);
+document.getElementById('stage').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -400, 600);
+cam.position.set(80, 110, 60);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.minZoom = 0.6; controls.maxZoom = 5; controls.minPolarAngle = 0.4; controls.maxPolarAngle = 1.1;
+const HOME = new THREE.Vector3(0, 0, 0);
+controls.target.copy(HOME);
+const homeZoom = () => (innerWidth < innerHeight ? 1.0 : 0.9);
+cam.zoom = homeZoom();
+function frame() {
+  const w = innerWidth, h = innerHeight, a = w / h, v = a < 1 ? 62 / a : Math.max(48, 62 / a);
+  cam.left = -v * a; cam.right = v * a; cam.top = v; cam.bottom = -v; cam.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+addEventListener('resize', frame);
+scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a3a, 1.2));
+const sun = new THREE.DirectionalLight(0xfff0d2, 2.0);
+sun.position.set(-60, 100, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
+Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 320 });
+scene.add(sun);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: 0x3aa7d8, transparent: true, opacity: 0.93 }));
+water.rotation.x = -Math.PI / 2; water.position.y = -2.3; scene.add(water);
+
+const C = {
+  navy: 0x1d2b53, gold: 0xffd23f, white: 0xf4f2ea, sand: 0xecdca8, sand2: 0xe3d29c, soil: 0x8a5a33, soil2: 0x74492a, rock: 0x737885, rock2: 0x5f6370,
+  dirt: 0xc98a4b, field: 0x4fae4a, field2: 0x60c257, gray: 0x9aa3b5, gray2: 0x7d879b, dark: 0x2a3350, trunk: 0x7a4b2a, leaf: 0x2f8a3c, leaf2: 0x45a84d, wood: 0x9a6a3f, wood2: 0x7d5230,
+};
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const solidMat = new THREE.MeshLambertMaterial();
+const lampMat = new THREE.MeshLambertMaterial({ color: 0xfff3c2, emissive: 0xffd27a, emissiveIntensity: 0.9 });
+const lavaMat = new THREE.MeshLambertMaterial({ color: 0xff6a2a, emissive: 0xff4a1a, emissiveIntensity: 1.2 });
+const m4 = new THREE.Matrix4(), col = new THREE.Color();
+function inst(list, material, colored, shadow = true) {
+  const im = new THREE.InstancedMesh(boxGeo, material, list.length);
+  list.forEach((q, i) => { m4.makeScale(q[3], q[4], q[5]); m4.setPosition(q[0], q[1] + q[4] / 2, q[2]); im.setMatrixAt(i, m4); if (colored) im.setColorAt(i, col.setHex(q[6])); });
+  im.castShadow = shadow; im.receiveShadow = true; return im;
+}
+function Builder() {
+  const s = [], l = [], v = [], extra = [];
+  return {
+    box: (x, y, z, W, H, D, c) => s.push([x, y, z, W, H, D, c]),
+    lamp: (x, y, z, W, H, D) => l.push([x, y, z, W, H, D]),
+    lava: (x, y, z, W, H, D) => v.push([x, y, z, W, H, D]),
+    add: (m) => extra.push(m),
+    build() { const g = new THREE.Group(); if (s.length) g.add(inst(s, solidMat, true)); if (l.length) g.add(inst(l, lampMat, false, false)); if (v.length) g.add(inst(v, lavaMat, false, false)); extra.forEach((e) => g.add(e)); return g; },
+  };
+}
+
+// ───────── 10개 구단 (가상 리그) ─────────
+const TEAMS = [
+  { id: 'guard', name: '가디언즈', icon: '🛡️', island: '우리 섬', c1: 0x1d2b53, c2: 0xffd23f, theme: 'home', style: '우리 구단', me: true },
+  { id: 'fox', name: '붉은여우', icon: '🦊', island: '단풍숲 섬', c1: 0xe8662f, c2: 0xfff1dc, theme: 'maple', style: '영원한 라이벌 · 발 빠른 주루 야구' },
+  { id: 'whale', name: '블루웨일즈', icon: '🐋', island: '항구 섬', c1: 0x2f7fd6, c2: 0xffffff, theme: 'harbor', style: '거포 군단 · 팀 홈런 1위' },
+  { id: 'phoenix', name: '피닉스', icon: '🔥', island: '화산 섬', c1: 0xe0442f, c2: 0x222222, theme: 'volcano', style: '강속구 투수 왕국' },
+  { id: 'wolf', name: '아이스울브즈', icon: '🐺', island: '설산 섬', c1: 0x8fcbe8, c2: 0xc0c6cf, theme: 'snow', style: '철벽 수비 · 짠물 야구' },
+  { id: 'beaver', name: '아이언비버즈', icon: '🦫', island: '공업 섬', c1: 0x7d879b, c2: 0xff7a2f, theme: 'industry', style: '끈질긴 근성 · 역전승 1위' },
+  { id: 'toucan', name: '투칸즈', icon: '🦜', island: '정글 섬', c1: 0x2f9a4c, c2: 0xffd23f, theme: 'jungle', style: '젊은 유망주 팜' },
+  { id: 'scorp', name: '듄스콜피온즈', icon: '🦂', island: '모래 섬', c1: 0xc9a25a, c2: 0x7b4fb5, theme: 'desert', style: '외국인 선수 의존' },
+  { id: 'bunny', name: '블로섬버니즈', icon: '🐰', island: '꽃정원 섬', c1: 0xff8fb1, c2: 0xffffff, theme: 'flower', style: '인기 1위 · 성적은 약체' },
+  { id: 'owl', name: '미드나잇아울즈', icon: '🦉', island: '별빛 섬', c1: 0x3b3a78, c2: 0xc0c6cf, theme: 'night', style: '데이터 야구 · 수비 시프트' },
+];
+const TB = Object.fromEntries(TEAMS.map((t) => [t.id, t]));
+TEAMS.forEach((t, i) => {
+  if (t.me) { t.x = 0; t.z = 0; return; }
+  const a = ((i - 1) / 9) * Math.PI * 2 + 0.35, r = 44 + (i % 2) * 6;
+  t.x = Math.round(Math.cos(a) * r); t.z = Math.round(Math.sin(a) * r * 0.9);
+});
+const WINS = { guard: 74, fox: 77, whale: 71, phoenix: 80, wolf: 68, beaver: 66, toucan: 60, scorp: 63, bunny: 55, owl: 70 };
+const H2H = { fox: [7, 9], whale: [9, 7], phoenix: [6, 10], wolf: [10, 6], beaver: [8, 8], toucan: [11, 5], scorp: [9, 7], bunny: [12, 4], owl: [8, 8] };
+TEAMS.forEach((t) => { t.w = WINS[t.id]; t.l = 144 - t.w - 2; });
+TEAMS.slice().sort((a, b) => b.w - a.w).forEach((t, i) => { t.rank = i + 1; });
+const alumni = { whale: [{ n: '박하준', how: '3년 전 FA 이적', pos: '1루수' }], fox: [{ n: '최경민', how: '트레이드', pos: '투수' }] };
+
+// ───────── 섬 모양 ─────────
+const THEME = {
+  home: { g: [0x7cc35c, 0x72b955], edge: [C.sand, C.sand2] },
+  maple: { g: [0x8bbf55, 0x7fb24c], edge: [C.sand, C.sand2] },
+  harbor: { g: [0x7cc35c, 0x6fb752], edge: [C.sand, C.sand2] },
+  volcano: { g: [0x4a4246, 0x3d363a], edge: [0x2c2629, 0x3a3135] },
+  snow: { g: [0xf2f6f8, 0xe2eaef], edge: [0xd8e6ee, 0xc9dbe6] },
+  industry: { g: [0x9ba1ab, 0x8d939e], edge: [0x7d838e, 0x737985] },
+  jungle: { g: [0x3f9a3c, 0x358d34], edge: [C.sand, C.sand2] },
+  desert: { g: [0xe8cf8f, 0xdfc27c], edge: [0xe8d6a2, 0xdccb92] },
+  flower: { g: [0x86cc60, 0x7cc35c], edge: [C.sand, C.sand2] },
+  night: { g: [0x4b4a7a, 0x42416e], edge: [0x34335a, 0x2c2b4e] },
+};
+const smokes = [], flags = [];
+function tree(b, x, z, leaf, leaf2, s = 1) { b.box(x, 0, z, 0.5, 1.2 * s, 0.5, C.trunk); b.box(x, 1.2 * s, z, 1.9 * s, 1.4 * s, 1.9 * s, leaf); b.box(x + 0.2, 2.4 * s, z - 0.1, 1.1 * s, 0.9 * s, 1.1 * s, leaf2); }
+function palm(b, x, z) { for (let i = 0; i < 4; i++) b.box(x + i * 0.08, i * 0.55, z, 0.3, 0.55, 0.3, C.trunk); b.box(x + 0.3, 2.2, z, 2.2, 0.18, 0.5, C.leaf2); b.box(x + 0.3, 2.2, z, 0.5, 0.18, 2.2, C.leaf2); }
+function makeIsland(t) {
+  const b = Builder(), th = THEME[t.theme], RX = t.me ? 11 : 9, RZ = t.me ? 9 : 8;
+  const inI = (x, z) => (x / RX) ** 4 + (z / RZ) ** 4 < 1 + (Math.sin(x * 1.3 + t.x) + Math.cos(z * 1.7 + t.z)) * 0.04;
+  for (let x = -RX - 1; x <= RX + 1; x++) for (let z = -RZ - 1; z <= RZ + 1; z++) {
+    if (!inI(x, z)) continue;
+    const e = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => !inI(x + a, z + c));
+    const e2 = !e && [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, c]) => !inI(x + a, z + c));
+    b.box(x, -1, z, 1, 1, 1, (e || e2) ? th.edge[(x + z) & 1] : th.g[(x + z) & 1]);
+    if (e) for (let y = -2; y >= -4; y--) b.box(x, y, z, 1, 1, 1, y > -3 ? ((y & 1) ? C.soil : C.soil2) : C.rock);
+  }
+  const HZ = 2.5, R = 4.2;
+  for (let x = -5; x <= 5; x++) for (let z = -3; z <= 4; z++) {
+    const dz = z - HZ, d = Math.hypot(x, dz), ang = Math.atan2(x, -dz);
+    if (Math.abs(ang) <= Math.PI / 4 + 0.08 && d < R) b.box(x, 0, z, 1, 0.14, 1, d > 1.4 && d < 2.8 ? C.dirt : ((x + z) & 1 ? C.field : C.field2));
+    if (Math.abs(ang) <= Math.PI / 4 + 0.08 && d >= R && d < R + 1) { b.box(x, 0, z, 1, 0.8, 1, t.c1); b.box(x, 0.8, z, 1, 0.2, 1, t.c2); }
+  }
+  for (let r = 0; r < 2; r++) for (let x = -3; x <= 3; x++) { b.box(x, 0, HZ + 1.6 + r, 1, 0.6 * (r + 1), 1, r ? t.c1 : t.c2); if (rnd() < 0.7) b.box(x, 0.6 * (r + 1), HZ + 1.6 + r, 0.5, 0.5, 0.5, pick([t.c1, t.c2, C.white])); }
+  b.box(-RX + 3, 0, -RZ + 3, 0.15, 4.2, 0.15, C.white);
+  const fg = new THREE.BoxGeometry(1.6, 1, 0.08); fg.translate(0.8, 0, 0);
+  const fm = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ color: t.c1 })); fm.position.set(-RX + 3.05, 3.6, -RZ + 3); fm.castShadow = true; b.add(fm); flags.push(fm);
+  switch (t.theme) {
+    case 'home':
+      b.box(6, 0, -3, 3, 2.2, 2.4, 0xf3ead6); b.box(6, 2.2, -3, 3.3, 0.3, 2.7, C.navy); b.box(-6.5, 0, -2, 2.4, 3.2, 2.4, 0x6f9fd0); b.box(-6.5, 3.2, -2, 1, 1, 1, C.gold);
+      for (const [x, z] of [[-7, 4], [7, 4], [8, 1]]) tree(b, x, z, C.leaf, C.leaf2);
+      break;
+    case 'maple': for (const [x, z] of [[-6, -3], [6, -2], [-6, 4], [6, 4], [3, -6], [-3, -6]]) tree(b, x, z, pick([0xe8662f, 0xd4542f, 0xf2a13e]), 0xf2c14e); break;
+    case 'harbor':
+      for (let i = 0; i < 6; i++) b.box(-RX - 0.5 - i, -0.3, 2, 1, 0.3, 1.6, C.wood);
+      for (let i = 0; i < 4; i++) b.box(6, i * 1.2, -3, 1.1, 1.2, 1.1, i & 1 ? 0xd9473b : C.white);
+      b.lamp(6, 4.8, -3, 0.9, 0.7, 0.9); b.box(6, 5.5, -3, 1.2, 0.3, 1.2, C.dark);
+      b.box(-6, 0, -4, 0.4, 4.5, 0.4, 0xffd23f); b.box(-4.5, 4.5, -4, 3.4, 0.35, 0.35, 0xffd23f);
+      b.box(4.5, 0, 4, 2.2, 1, 1.4, 0x2f7fd6); b.box(-5, 0, 4, 2.2, 1, 1.4, 0xd9473b);
+      break;
+    case 'volcano':
+      for (let i = 0; i < 5; i++) { const sz = 5 - i; b.box(5.5, i * 1.1, -3.5, sz, 1.1, sz, i < 4 ? (i & 1 ? 0x3d363a : 0x4a4246) : 0x2c2629); }
+      b.lava(5.5, 5.4, -3.5, 1, 0.3, 1); b.lava(4.2, 0.1, -1.2, 0.6, 0.08, 2.4); smokes.push({ x: t.x + 5.5, y: 6, z: t.z - 3.5, c: 0x6b6368 });
+      for (const [x, z] of [[-6, 3], [-6, -4]]) b.box(x, 0, z, 1.2, 0.9, 1.2, 0x2c2629);
+      break;
+    case 'snow':
+      for (let i = 0; i < 4; i++) { const sz = 6 - i * 1.4; b.box(-5.5, i * 1.3, -3, sz, 1.3, sz, i < 2 ? 0xb9c6d2 : C.white); }
+      for (const [x, z] of [[6, -3], [7, 2], [-6, 4], [5, -6]]) { b.box(x, 0, z, 0.4, 0.8, 0.4, C.trunk); b.box(x, 0.8, z, 1.6, 0.9, 1.6, 0x2f6b3c); b.box(x, 1.7, z, 1.1, 0.8, 1.1, 0x2f6b3c); b.box(x, 2.5, z, 0.6, 0.6, 0.6, C.white); }
+      break;
+    case 'industry':
+      b.box(5.5, 0, -3, 4, 2.6, 3, 0x8d939e); b.box(5.5, 2.6, -3, 4.2, 0.3, 3.2, 0xff7a2f);
+      for (const [x, z] of [[4.5, -4.2], [6.8, -4.2]]) { b.box(x, 0, z, 0.8, 6, 0.8, 0x737985); b.box(x, 5.4, z, 0.9, 0.3, 0.9, 0xd9473b); smokes.push({ x: t.x + x, y: 6.2, z: t.z + z, c: 0xbfc4cc }); }
+      b.box(-6, 0, -3, 2.4, 1.6, 2.4, 0xff7a2f); b.box(-6, 1.6, -3, 2.4, 1.6, 2.4, 0x2f7fd6); b.box(-6, 0, 3.5, 2.4, 1.6, 1.4, 0x6fae4f);
+      break;
+    case 'jungle': for (const [x, z] of [[-6, -3], [6, -2], [-6, 4], [6, 4], [3, -6], [-3, -6], [7, 0]]) (rnd() < 0.5 ? palm(b, x, z) : tree(b, x, z, 0x1f7a33, 0x2f9a4c, 1.25)); break;
+    case 'desert':
+      for (const [x, z, w] of [[-5.5, -3, 4], [6, -2, 3], [5, 5, 2.5]]) { b.box(x, 0, z, w, 0.6, w * 0.7, 0xdcc27c); b.box(x, 0.6, z, w * 0.6, 0.5, w * 0.4, 0xd3b46a); }
+      for (const [x, z] of [[-6, 4], [7, 2], [-3, -6]]) { b.box(x, 0, z, 0.5, 2, 0.5, 0x4f8a35); b.box(x + 0.5, 0.9, z, 0.6, 0.3, 0.3, 0x4f8a35); b.box(x + 0.7, 0.9, z, 0.3, 0.8, 0.3, 0x4f8a35); }
+      break;
+    case 'flower':
+      for (const [x, z] of [[-6, -3], [6, -2], [-6, 4], [6, 4], [3, -6], [-3, -6]]) tree(b, x, z, 0xffb7d5, 0xff9ec4);
+      for (let i = 0; i < 14; i++) b.box(jit(16), 0, jit(14), 0.3, 0.3, 0.3, pick([0xff8fb1, 0xffe066, 0xffffff, 0xb59bff]));
+      break;
+    case 'night':
+      b.box(-5.5, 0, -3, 3, 2, 3, 0xc0c6cf); b.box(-5.5, 2, -3, 2.4, 1, 2.4, 0xc0c6cf); b.box(-5.5, 3, -3, 1.4, 0.7, 1.4, 0xc0c6cf); b.box(-4.6, 2.6, -3, 1.6, 0.25, 0.25, C.dark);
+      for (const [x, z] of [[6, -3], [7, 2], [-6, 4], [5, 5], [1, -6]]) { b.box(x, 0, z, 0.15, 2.2, 0.15, C.dark); b.lamp(x, 2.2, z, 0.45, 0.45, 0.45); }
+      break;
+  }
+  const g = b.build(); g.position.set(t.x, 0, t.z); g.userData.tid = t.id;
+  scene.add(g); t.g = g; t.h = new THREE.Box3().setFromObject(g).max.y;
+}
+TEAMS.forEach(makeIsland);
+
+const smokeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), smokes.length * 8);
+smokeMesh.frustumCulled = false; scene.add(smokeMesh);
+const puffs = smokes.flatMap((s) => Array.from({ length: 8 }, (_, k) => ({ s, t: k / 8 })));
+puffs.forEach((p, i) => smokeMesh.setColorAt(i, col.setHex(p.s.c)));
+
+// ───────── 배 ─────────
+function makeBoat(c1, c2, cargo) {
+  const b = Builder();
+  b.box(0, -0.2, 0, 1.6, 0.7, 3.6, C.white); b.box(0, -0.25, 0, 1.64, 0.25, 3.64, c1); b.box(0, 0.5, -0.5, 1.2, 0.9, 1.6, c2 === 0xffffff ? 0xeef2f6 : c2);
+  b.box(0, 0.5, 1.5, 0.6, 0.6, 0.6, c1);
+  if (cargo) { b.box(0.2, 0.5, 0.9, 0.5, 0.6, 0.4, C.white); b.box(0.2, 1.1, 0.9, 0.45, 0.45, 0.45, 0xf2c28f); b.box(0.2, 1.5, 0.9, 0.5, 0.15, 0.5, cargo); }
+  b.box(0, 1.4, -0.5, 0.08, 1, 0.08, C.white); b.box(0.35, 1.9, -0.5, 0.7, 0.4, 0.05, c1);
+  return b.build();
+}
+const ferries = [];
+for (let i = 0; i < 5; i++) {
+  const t = TEAMS[1 + (i * 2) % 9], g = makeBoat(t.c1, t.c2); scene.add(g);
+  const f = { g, path: [] }; ferries.push(f);
+  f.next = () => { const a = pick(TEAMS), z = pick(TEAMS.filter((q) => q !== a)); g.position.set(a.x + jit(6), -2, a.z + jit(6)); f.path = [[z.x + jit(6), z.z + jit(6)]]; };
+  f.next(); g.position.x += jit(30);
+}
+function sail(o, dt, t, sp) {
+  const [tx, tz] = o.path[0], g = o.g, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz), st = sp * dt;
+  if (d < st) { g.position.x = tx; g.position.z = tz; o.path.shift(); }
+  else { g.position.x += (dx / d) * st; g.position.z += (dz / d) * st; g.rotation.y = Math.atan2(dx, dz); }
+  g.position.y = -2 + Math.sin(t * 2.2 + g.position.x) * 0.12; g.rotation.z = Math.sin(t * 1.7 + g.position.z) * 0.05;
+}
+
+// ───────── 이벤트: FA 이적 · 외국인 입단 ─────────
+const toastEl = document.getElementById('toast');
+let toastT = 0;
+function toast(m, s = 2.4) { toastEl.textContent = m; toastEl.classList.add('show'); toastT = s; }
+let story = null;
+const FA_POOL = [{ n: '정민혁', pos: '우익수', money: '4년 72억' }, { n: '배태양', pos: '마무리 투수', money: '3년 45억' }, { n: '김도현', pos: '3루수', money: '4년 60억' }];
+const FOREIGN = [{ n: '루카스 페냐', pos: '외야수', from: '도미니카' }, { n: '켄지 오노', pos: '선발 투수', from: '일본 독립리그' }, { n: '마테오 리베라', pos: '포수', from: '베네수엘라' }];
+function playFA() {
+  close();
+  const who = pick(FA_POOL), to = pick(TEAMS.filter((t) => !t.me && t.id !== 'fox'));
+  const me = TB.guard, g = makeBoat(to.c1, to.c2, C.navy); scene.add(g);
+  g.position.set(me.x + 4, -2, me.z + 9);
+  story = { g, path: [[me.x + 8, me.z + 12], [to.x, to.z + 10]], done: () => { toast(`${to.icon} ${who.n}, ${to.name} 섬 도착 · 보상선수 1명 + 보상금 받아요`, 3.2); (alumni[to.id] ||= []).push({ n: who.n, how: 'FA 이적 (방금)', pos: who.pos }); } };
+  toast(`😢 ${who.n}(${who.pos}) FA → ${to.name} · ${who.money}`, 3);
+}
+function playForeign() {
+  close();
+  const who = pick(FOREIGN), me = TB.guard, g = makeBoat(C.white, 0x7d879b, 0xd9473b); scene.add(g);
+  g.position.set(-130, -2, 70);
+  story = { g, path: [[me.x - 10, me.z + 12], [me.x - 2, me.z + 10]], done: () => { toast(`🎉 ${who.n} 입단! 가디언즈 섬에 도착했어요`, 3); burst(me.x, 3, me.z + 6); } };
+  toast(`🌏 ${who.from}에서 ${who.n}(${who.pos}) 출발 · 외국인 선수 2/3`, 3);
+}
+const sparks = [], sparkGeo = new THREE.BoxGeometry(0.35, 0.35, 0.35), sparkMats = {};
+function burst(x, y, z) {
+  for (let k = 0; k < 3; k++) {
+    const hx = pick([C.gold, 0xd9473b, 0x5fb3ff, 0xffffff]), mat = (sparkMats[hx] ??= new THREE.MeshBasicMaterial({ color: hx }));
+    const cx = x + jit(6), cy = y + 5 + rnd() * 3, cz = z + jit(6);
+    for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(sparkGeo, mat), th = rnd() * 6.28, ph = Math.acos(2 * rnd() - 1), sp = 5 + rnd() * 3; m.position.set(cx, cy, cz); m.visible = false; scene.add(m); sparks.push({ m, v: new THREE.Vector3(Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp), life: 1.4, delay: k * 0.35 }); }
+  }
+}
+
+// ───────── 패널 ─────────
+const sheet = document.getElementById('sheet');
+const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+let current = null;
+function teamBody(t) {
+  const h = H2H[t.id], al = alumni[t.id] || [];
+  return `<div class="stats"><div class="stat"><b>${t.rank}위</b><span>정규시즌</span></div><div class="stat"><b>${t.w}승 ${t.l}패</b><span>2무 · 144경기</span></div></div>
+    <div class="card"><h4>팀 성격</h4><p style="font-weight:700">${t.style}</p></div>
+    ${t.me ? `<a class="cta" href="./campus.html">🏝️ 우리 섬으로 가기</a>` : `<div class="card"><h4>우리와 상대전적</h4><p style="font-weight:800;font-size:15px">${h[0]}승 ${h[1]}패${t.id === 'fox' ? ' · 🔥 라이벌' : ''}</p></div>
+    <div class="card"><h4>우리 출신 선수</h4>${al.length ? al.map((a) => `<div class="row"><span class="nm">${a.n} · ${a.pos}</span><span class="chip r">${a.how}</span></div>`).join('') : '<p class="muted">아직 없어요</p>'}</div>`}`;
+}
+function openTeam(t) {
+  current = t;
+  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico" style="background:${hex(t.c1)}">${t.icon}</div><div class="sh-t"><b>${t.name}</b><span>${t.island}</span></div><button class="x" aria-label="닫기">✕</button></div>${teamBody(t)}`;
+  sheet.classList.add('open'); document.body.classList.add('sheet');
+  TEAMS.forEach((q) => q.lbl.classList.toggle('on', q === t));
+  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);
+  flyTo(new THREE.Vector3(t.x, 1, t.z).addScaledVector(down, (cam.top / 2.6) * 0.4), 2.6);
+}
+function openTable() {
+  current = 'table';
+  const rows = TEAMS.slice().sort((a, b) => a.rank - b.rank).map((t) => `<div class="row ${t.me ? 'me' : ''}"><span class="rk">${t.rank}</span><span class="nm">${t.icon} ${t.name}</span><span>${t.w}-${t.l}</span></div>`).join('');
+  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico" style="background:#ffd23f">📊</div><div class="sh-t"><b>정규시즌 순위</b><span>10개 구단 · 144경기</span></div><button class="x" aria-label="닫기">✕</button></div><div class="card">${rows}</div><p class="muted">1~5위 가을야구 진출</p>`;
+  sheet.classList.add('open'); document.body.classList.add('sheet');
+}
+function close() {
+  if (!current) return;
+  current = null; sheet.classList.remove('open'); document.body.classList.remove('sheet');
+  flyTo(HOME, homeZoom());
+}
+sheet.addEventListener('click', (e) => { if (e.target.closest('.x')) close(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+document.querySelectorAll('#act button').forEach((x) => {
+  x.onclick = () => { const a = x.dataset.a; if (a === 'table') openTable(); else if (a === 'fa') playFA(); else if (a === 'foreign') playForeign(); else { close(); story = null; flyTo(HOME, homeZoom()); } };
+});
+let fly = null;
+function flyTo(t, z) { fly = { t: 0, ft: controls.target.clone(), tt: t.clone(), fz: cam.zoom, tz: z, off: cam.position.clone().sub(controls.target) }; }
+
+const labels = document.getElementById('labels');
+TEAMS.forEach((t) => {
+  t.lbl = document.createElement('button'); t.lbl.className = `lbl${t.me ? ' me' : ''}`;
+  t.lbl.innerHTML = `${t.icon}<span class="nm"> ${t.name}</span><em>${t.rank}위</em>`;
+  t.lbl.onclick = (e) => { e.stopPropagation(); openTeam(t); };
+  labels.appendChild(t.lbl);
+});
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let press = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!press) return;
+  const tap = Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8 && performance.now() - press.t < 450; press = null;
+  if (!tap) return;
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
+  const hits = ray.intersectObjects(TEAMS.map((t) => t.g), true);
+  if (hits.length) { let o = hits[0].object; while (o && !o.userData.tid) o = o.parent; if (o) return openTeam(TB[o.userData.tid]); }
+  close();
+});
+
+// ───────── 루프 ─────────
+frame();
+const clock = new THREE.Clock(), v3 = new THREE.Vector3();
+window.__ready = true; Object.assign(window, { __fa: playFA, __foreign: playForeign, __team: (id) => openTeam(TB[id]), __table: openTable });
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  if (fly) { fly.t = Math.min(1, fly.t + dt / 0.8); const e = ease(fly.t); controls.target.lerpVectors(fly.ft, fly.tt, e); cam.position.copy(controls.target).add(fly.off); cam.zoom = lerp(fly.fz, fly.tz, e); cam.updateProjectionMatrix(); if (fly.t >= 1) fly = null; }
+  for (const f of ferries) { if (!f.path.length) f.next(); sail(f, dt, t, 5); }
+  if (story) {
+    sail(story, dt, t, story.g.position.x < -60 ? 22 : 9);
+    if (!fly) { const off = cam.position.clone().sub(controls.target); controls.target.lerp(new THREE.Vector3(story.g.position.x, 0, story.g.position.z), 0.06); cam.position.copy(controls.target).add(off); cam.zoom = lerp(cam.zoom, 1.7, 0.03); cam.updateProjectionMatrix(); }
+    if (!story.path.length) { story.done(); const g = story.g; story = null; setTimeout(() => { scene.remove(g); }, 4000); }
+  }
+  puffs.forEach((p, i) => { p.t = (p.t + dt * 0.25) % 1; const s = p.s, k = 0.5 + p.t * 1.4; m4.makeScale(k, k, k); m4.setPosition(s.x + Math.sin(p.t * 6 + i) * 0.4 + p.t * 2, s.y + p.t * 6, s.z); smokeMesh.setMatrixAt(i, m4); });
+  smokeMesh.instanceMatrix.needsUpdate = true;
+  flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; if (s.delay > 0) { s.delay -= dt; continue; } s.m.visible = true; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.life -= dt; s.m.scale.setScalar(Math.max(0.01, s.life / 1.4)); if (s.life <= 0) { scene.remove(s.m); sparks.splice(i, 1); } }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.classList.remove('show'); }
+  water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
+  controls.update();
+  document.body.classList.toggle('far', cam.zoom < 1.6);
+  renderer.render(scene, cam);
+  for (const tm of TEAMS) { v3.set(tm.x, tm.h + 1.4, tm.z).project(cam); tm.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }
+});
+</script>
+</body>
+</html>

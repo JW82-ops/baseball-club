@@ -108,7 +108,7 @@
     </div>
   </div>
 </div>
-<div class="bottom"><div class="seg" id="iseg"><button data-i="all">🗺️ 전체</button><button data-i="home">🏟️ 홈구장 섬</button><button data-i="team">🏕️ 선수단 섬</button></div></div>
+<div class="bottom"><div class="seg" id="iseg"><button data-i="all">🗺️ 전체</button><button data-i="home">🏟️ 홈구장</button><button data-i="team">🏕️ 선수단</button><button data-i="league">🌊 리그</button></div></div>
 <div id="sheet"></div>
 <div id="toast"></div>
 
@@ -712,6 +712,11 @@ function scaffold(bd, h0) {
 // 광장 · 가로등
 function decor() {
   const b = Builder();
+  // 선착장: 외국인 · FA 선수가 배로 오가요
+  for (let z = 23; z <= 31; z++) b.box(-8, -0.3, z, 2.2, 0.3, 1, C.wood);
+  for (const z of [25, 28, 31]) for (const sx of [-1, 1]) b.box(-8 + sx, -3, z, 0.3, 2.8, 0.3, C.wood2);
+  b.box(-5.9, -2.3, 29.5, 1.6, 0.7, 3.6, C.white); b.box(-5.9, -2.35, 29.5, 1.64, 0.25, 3.64, C.navy); b.box(-5.9, -1.6, 29, 1.2, 0.9, 1.6, 0xeef2f6); b.box(-5.9, -0.7, 29, 0.08, 1, 0.08, C.white); b.box(-5.55, -0.2, 29, 0.7, 0.4, 0.05, C.gold);
+  b.box(-9.4, 0, 23.5, 0.15, 2, 0.15, C.white); b.lamp(-9.4, 2, 23.5, 0.4, 0.4, 0.4);
   for (const [ax, az, bx, bz] of segs) {
     const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
     for (let t = 5.5, i = 0; t < len - 2; t += 5.5, i++) {
@@ -822,6 +827,7 @@ document.querySelectorAll('#iseg button').forEach((x) => {
   x.onclick = () => {
     if (current || curZone || curPlayer) close();
     const k = x.dataset.i, pt = innerWidth < innerHeight;
+    if (k === 'league') { location.href = './league.html'; return; }
     if (k === 'all') flyTo(homeTarget(), homeZoom());
     else if (k === 'home') flyTo(new THREE.Vector3(0, 0, 2), pt ? 1.6 : 1.2);
     else if (!ZB.team.open) openZone(ZB.team);
