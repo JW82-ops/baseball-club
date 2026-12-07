@@ -10,7 +10,7 @@ import { ensureMil } from './military.js';
 import { emptyBat, emptyPit } from './player.js';
 import { natOf } from '../data/nations.js';
 import { ensureFront } from './front.js';
-import { KBO_TEAMS, OLD_KBO_MAP } from '../data/teams.js';
+import { KBO_TEAMS, OLD_KBO_MAP, fixClashes } from '../data/teams.js';
 
 // 구버전 세이브를 현재 구조로 올림 (불러오기 직후 호출)
 export function upgradeSave(state) {
@@ -110,6 +110,18 @@ export function upgradeSave(state) {
       Object.assign(t, { name: to.name, short: to.short, city: to.city, color: to.color, color2: to.color2, emblem: to.emblem, motto: to.motto });
     }
     state.version = 8;
+  }
+  if (state.version < 9) {
+    // v9: 엠블럼 다듬기 + 우리 구단과 이름이 겹치는 AI 구단은 다른 이름으로
+    if ((state.league || 'KBO') === 'KBO') {
+      const NEW = Object.fromEntries(KBO_TEAMS.map((t) => [t.id, t]));
+      for (const tid of state.teamOrder) {
+        const t = state.teams[tid], d = NEW[tid] || NEW[OLD_KBO_MAP[tid]];
+        if (t && !t.isUser && d) { t.emblem = d.emblem; t.name = d.name; t.short = d.short; }
+      }
+      fixClashes(state);
+    }
+    state.version = 9;
   }
   ensureClub(user);
   state.version = Math.max(state.version, SAVE_VERSION);

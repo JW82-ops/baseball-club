@@ -1,17 +1,35 @@
 // 국내 리그 AI 구단 (가상 구단 — 나중에 라이선스를 받으면 실제 구단으로 바꿀 수 있게 id·도시만 맞춰 둠)
 // strength = 목표 전력, style = 운영 성향, motto = 팀 컬러 한 줄
 export const KBO_TEAMS = [
-  { id: 'phoenix', city: '대구', name: '대구 피닉스', short: '피닉스', color: '#d9342b', color2: '#222222', emblem: 'flame', strength: 72, style: 'win', motto: '폭염 분지 · 강속구 투수 왕국' },
-  { id: 'fox', city: '광주', name: '광주 붉은여우', short: '붉은여우', color: '#e8662f', color2: '#fff1dc', emblem: 'star', strength: 72, style: 'balanced', motto: '영원한 라이벌 · 발 빠른 주루' },
-  { id: 'whale', city: '부산', name: '부산 블루웨일즈', short: '웨일즈', color: '#2f7fd6', color2: '#ffffff', emblem: 'anchor', strength: 71, style: 'win', motto: '거포 군단 · 팬 열기 최고' },
-  { id: 'owl', city: '수원', name: '수원 미드나잇아울즈', short: '아울즈', color: '#3b3a78', color2: '#c0c6cf', emblem: 'crown', strength: 70, style: 'develop', motto: 'IT 도시 · 데이터 야구' },
-  { id: 'wolf', city: '춘천', name: '춘천 아이스울브즈', short: '울브즈', color: '#5aa9d6', color2: '#c0c6cf', emblem: 'shield', strength: 70, style: 'balanced', motto: '설산의 짠물 야구 · 철벽 수비' },
-  { id: 'beaver', city: '인천', name: '인천 아이언비버즈', short: '비버즈', color: '#7d879b', color2: '#ff7a2f', emblem: 'wings', strength: 69, style: 'balanced', motto: '항만의 근성 · 역전승 1위' },
-  { id: 'rocket', city: '대전', name: '대전 로켓츠', short: '로켓츠', color: '#16a3a8', color2: '#ffffff', emblem: 'bolt', strength: 69, style: 'develop', motto: '과학도시 · 분석 야구' },
-  { id: 'tanger', city: '제주', name: '제주 탠저린즈', short: '탠저린즈', color: '#ff9a1f', color2: '#2f8a3c', emblem: 'ball', strength: 68, style: 'develop', motto: '섬 원정 · 체력 관리가 관건' },
-  { id: 'bunny', city: '창원', name: '창원 블로섬버니즈', short: '버니즈', color: '#ff8fb1', color2: '#ffffff', emblem: 'dino', strength: 68, style: 'balanced', motto: '벚꽃 인기 구단 · 성적은 롤러코스터' },
+  { id: 'phoenix', city: '대구', name: '대구 피닉스', short: '피닉스', color: '#d9342b', color2: '#222222', alt: ['대구 썬더버즈', '썬더버즈'], emblem: 'flame', strength: 72, style: 'win', motto: '폭염 분지 · 강속구 투수 왕국' },
+  { id: 'fox', city: '광주', name: '광주 붉은여우', short: '붉은여우', color: '#e8662f', color2: '#fff1dc', alt: ['광주 레드테일즈', '레드테일즈'], emblem: 'star', strength: 72, style: 'balanced', motto: '영원한 라이벌 · 발 빠른 주루' },
+  { id: 'whale', city: '부산', name: '부산 블루웨일즈', short: '웨일즈', color: '#2f7fd6', color2: '#ffffff', alt: ['부산 마린즈', '마린즈'], emblem: 'wave', strength: 71, style: 'win', motto: '거포 군단 · 팬 열기 최고' },
+  { id: 'owl', city: '수원', name: '수원 미드나잇아울즈', short: '아울즈', color: '#3b3a78', color2: '#c0c6cf', alt: ['수원 나이트호크스', '나이트호크스'], emblem: 'moon', strength: 70, style: 'develop', motto: 'IT 도시 · 데이터 야구' },
+  { id: 'wolf', city: '춘천', name: '춘천 아이스울브즈', short: '울브즈', color: '#5aa9d6', color2: '#c0c6cf', alt: ['춘천 아이스베어즈', '베어즈'], emblem: 'shield', strength: 70, style: 'balanced', motto: '설산의 짠물 야구 · 철벽 수비' },
+  { id: 'beaver', city: '인천', name: '인천 아이언비버즈', short: '비버즈', color: '#7d879b', color2: '#ff7a2f', alt: ['인천 하버스', '하버스'], emblem: 'anchor', strength: 69, style: 'balanced', motto: '항만의 근성 · 역전승 1위' },
+  { id: 'rocket', city: '대전', name: '대전 로켓츠', short: '로켓츠', color: '#16a3a8', color2: '#ffffff', alt: ['대전 스타게이저스', '스타게이저'], emblem: 'bolt', strength: 69, style: 'develop', motto: '과학도시 · 분석 야구' },
+  { id: 'tanger', city: '제주', name: '제주 탠저린즈', short: '탠저린즈', color: '#ff9a1f', color2: '#2f8a3c', alt: ['제주 감귤즈', '감귤즈'], emblem: 'ball', strength: 68, style: 'develop', motto: '섬 원정 · 체력 관리가 관건' },
+  { id: 'bunny', city: '창원', name: '창원 블로섬버니즈', short: '버니즈', color: '#ff8fb1', color2: '#ffffff', alt: ['창원 체리즈', '체리즈'], emblem: 'heart', strength: 68, style: 'balanced', motto: '벚꽃 인기 구단 · 성적은 롤러코스터' },
 ];
 // 예전 세이브(실제 구단 패러디 이름)를 가상 구단으로 바꿀 때 쓰는 짝 — 같은 연고 도시끼리 짝지음
+// 유저가 지은 구단 이름이 AI 구단과 겹치면, 그 AI 구단은 다른 이름(alt)을 써요
+const norm = (x) => String(x || '').replace(/\s/g, '');
+export function clashes(userName, t) {
+  const u = norm(userName).replace(/^(서울|인천|수원|대전|대구|광주|부산|창원|울산|청주|전주|제주|포항|춘천)/, '');
+  if (!u) return false;
+  const a = norm(t.short), b = norm(t.name);
+  return a === u || b.endsWith(u) || u.endsWith(a) || (u.length >= 3 && b.includes(u));
+}
+export function fixClashes(state) {
+  const user = state.teams[state.userTeamId];
+  const defs = Object.fromEntries(KBO_TEAMS.map((d) => [d.id, d]));
+  for (const tid of state.teamOrder) {
+    const t = state.teams[tid];
+    const d = defs[tid] || defs[OLD_KBO_MAP[tid]];
+    if (!t || t.isUser || !d) continue;
+    if (clashes(user.name, d)) { t.name = d.alt[0]; t.short = d.alt[1]; }
+  }
+}
 export const OLD_KBO_MAP = { kia: 'fox', samsung: 'phoenix', ssg: 'beaver', hanwha: 'rocket', kt: 'owl', lotte: 'whale', nc: 'bunny', lg: 'wolf', doosan: 'tanger' };
 
 export const CLUB_COLORS = [
@@ -34,6 +52,9 @@ export const EMBLEMS = {
   wings: 'M2 10c3-4 7-6 10-6s7 2 10 6c-2 1-4 1.5-6 1.5L12 20 8 11.5c-2 0-4-.5-6-1.5z',
   anchor: 'M12 2a3 3 0 011 5.83V10h3v2h-3v7.9A7 7 0 0019 13h2a9 9 0 01-18 0h2a7 7 0 006 6.9V12H8v-2h3V7.83A3 3 0 0112 2z',
   dino: 'M4 20l2-6-3-3 4-1 2-5 3 3 4-2 1 4 4 1-3 3 2 6h-3l-2-4h-4l-2 4H4z',
+  wave: 'M12 2.5c3 3.2 5 5.4 5 7.8a5 5 0 01-10 0c0-2.4 2-4.6 5-7.8zM2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2v3c-2.5 0-2.5-2-5-2s-2.5 2-5 2-2.5-2-5-2-2.5 2-5 2z',
+  moon: 'M20 15.5A8.5 8.5 0 118.5 4a7 7 0 0011.5 11.5z',
+  heart: 'M12 21s-8.5-5.3-8.5-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018.5 2.8C20.5 15.7 12 21 12 21z',
   ball: 'M12 2a10 10 0 100 20 10 10 0 000-20zm-5.5 4.2c1.4 1.6 2.2 3.6 2.2 5.8s-.8 4.2-2.2 5.8M17.5 6.2c-1.4 1.6-2.2 3.6-2.2 5.8s.8 4.2 2.2 5.8',
 };
 
