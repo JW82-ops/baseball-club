@@ -1,0 +1,85 @@
+// 구단 탭의 3D 섬: 게임 데이터(시설 레벨·공사·선수단)를 섬에 그려 주고, 건물을 누르면 해당 메뉴를 열어요
+import { state } from '../core/store.js';
+import { runAction } from './dom.js';
+import { calcOvr } from '../engine/player.js';
+import { gameDate } from '../engine/calendar.js';
+
+let inst = null, host = null, sig = '', loading = null, lastSeason = null;
+const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
+const POS = { C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자', SP: '선발 투수', RP: '불펜 투수' };
+const SEASON_I = { spring: 0, summer: 1, fall: 2, autumn: 2, winter: 3 };
+const LINES = ['오늘 컨디션 좋아요!', '훈련 한 번 더 하고 올게요.', '팬들 응원 덕분에 힘이 나요.', '이번 주는 꼭 이기고 싶어요.', '감독님 믿어 주세요!', '숙소 밥이 맛있어요.'];
+
+const lvOf = (t, k) => Math.max(1, Math.min(5, t.buildings?.[k]?.lv || 1));
+// 게임 데이터 → 섬 상태
+function islandState(t) {
+  const st = lvOf(t, 'stadium'), ch = lvOf(t, 'clubhouse'), fu = lvOf(t, 'futures');
+  const deptSum = Object.values(t.front || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  const hofN = (state.hof || []).length;
+  // 클럽하우스가 Lv.2가 되는 순간 선수단이 자기 섬으로 '독립'해요 (그 전엔 구장 옆 컨테이너 훈련장)
+  const open = ch >= 2;
+  const lv = {
+    stadium: st, camp: 1,
+    front: Math.max(1, Math.min(5, 1 + Math.floor(Math.max(0, deptSum - 4) / 3))),
+    hof: st >= 3 || hofN ? Math.max(1, Math.min(5, 1 + Math.floor(hofN / 2))) : 0,
+    club: open ? ch : 0, train: open ? fu : 0, dorm: open ? Math.max(1, ch - 1) : 0, farm: open && fu >= 2 ? fu - 1 : 0,
+  };
+  const works = {}, zoneWork = {};
+  const b = (k) => t.buildings?.[k]?.build;
+  const wk = (x) => ({ left: Math.max(1, x.weeks || 1), total: Math.max(1, x.total || x.weeks || 1) });
+  if (b('stadium')) works.stadium = wk(b('stadium'));
+  if (b('clubhouse')) { if (open) works.club = wk(b('clubhouse')); else zoneWork.team = wk(b('clubhouse')); }
+  if (b('futures') && open) works.train = wk(b('futures'));
+  return { lv, zones: open ? ['team'] : [], works, zoneWork };
+}
+function roster(t) {
+  const ps = t.roster.map((id) => state.players[id]).filter(Boolean);
+  const first = ps.filter((p) => p.level === 1).sort((a, b) => calcOvr(b) - calcOvr(a)).slice(0, 9);
+  const rookie = ps.filter((p) => p.level === 2 && p.age <= 21).sort((a, b) => calcOvr(b) - calcOvr(a))[0];
+  return [...first, ...(rookie ? [rookie] : [])].map((p, i) => ({
+    id: p.id, n: p.name, num: p.num ?? i + 1, o: calcOvr(p), inj: !!p.injury,
+    pos: `${POS[p.pos] || (p.type === 'P' ? '투수' : '야수')}${p === rookie ? ' · 신인' : ''}`,
+    q: LINES[i % LINES.length],
+  }));
+}
+function onTap(id) {
+  if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
+  const go = { stadium: 'facility', front: 'front', hof: 'museum', camp: 'staff', club: 'staff', dorm: 'staff', 'zone:team': 'facility' }[id];
+  if (go) return runAction('clubView', { v: go });
+  if (id === 'train' || id === 'farm') return runAction('tab', { tab: 'develop' });
+  if (id === 'league') return runAction('tab', { tab: 'league' });
+}
+
+// render() 뒤에 불러요: 화면에 #island-slot이 있으면 섬을 붙이고, 없으면 멈춰 둬요
+export async function syncIsland() {
+  const slot = document.getElementById('island-slot');
+  if (!slot || !state) { inst?.pause(); return; }
+  const t = state.teams[state.userTeamId];
+  if (!host) {
+    host = document.createElement('div');
+    host.className = 'island-host';
+  }
+  slot.appendChild(host);
+  if (!inst) {
+    if (!loading) loading = import('../three/island.js');
+    let mod;
+    try { mod = await loading; } catch { slot.classList.add('island-fail'); return; }
+    if (inst) return syncIsland();
+    const st = islandState(t);
+    sig = JSON.stringify(st);
+    inst = mod.createIsland(host, {
+      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`,
+      colors: [hex(t.color2), hex(t.color)],
+      season: SEASON_I[gameDate(state).season] ?? 0,
+      hour: state.phase === 'regular' ? 9 : 13,
+    });
+    lastSeason = SEASON_I[gameDate(state).season] ?? 0;
+    return;
+  }
+  inst.resize(); inst.resume();
+  const st = islandState(t), s2 = JSON.stringify(st);
+  if (s2 !== sig) { sig = s2; inst.apply(st); }
+  const se = SEASON_I[gameDate(state).season] ?? 0;
+  if (se !== lastSeason) { lastSeason = se; inst.setSeason(se); }
+}
+export function islandDebug() { return inst; }

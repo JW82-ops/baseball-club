@@ -1433,3 +1433,27 @@ select { background: rgba(0, 0, 0, .3); color: var(--chalk); border: 1px solid v
 .dby-rank li.me { background: rgba(255,197,61,.16); border: 1px solid rgba(255,197,61,.5); }
 .dby-rank small { color: var(--muted); font-size: 11px; }
 .derby > .row.between { padding-right: 46px; }
+
+/* ───────── 3D 구단 섬 ───────── */
+.island-wrap { padding: 0 12px; }
+.island-slot { position: relative; height: min(64vh, 600px); border-radius: 18px; overflow: hidden; border: 3px solid rgba(255,255,255,.18); box-shadow: 0 6px 18px rgba(0,0,0,.35); background: #3aa7d8; }
+.island-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; }
+.island-host { position: absolute; inset: 0; }
+.island-hint { text-align: center; font-size: 11px; color: rgba(255,255,255,.6); margin: 6px 0 8px; }
+.island-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.island-quick .iq { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; font: inherit; font-size: 12px; font-weight: 800; color: #fff; background: rgba(15, 30, 24, .78); border: 1.5px solid rgba(255,255,255,.14); border-radius: 12px; padding: 8px 4px; cursor: pointer; }
+.island-quick .iq span { font-size: 20px; line-height: 1.1; }
+.island-quick .iq small { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.55); }
+.island-quick .iq.alert::after { content: '!'; position: absolute; top: -5px; right: -3px; width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; }
+.isl { --navy: #1d2b53; --gold: #ffd23f; position: absolute; inset: 0; overflow: hidden; color: var(--navy); -webkit-user-select: none; user-select: none; }
+.isl #stage { position: absolute; inset: 0; }
+.isl #stage canvas { display: block; touch-action: none; }
+.isl #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.isl .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; font: inherit; font-weight: 800; font-size: 11px; color: var(--navy); background: #fff; border: 2px solid var(--navy); box-shadow: 0 2px 0 var(--navy); border-radius: 8px; padding: 2px 6px; white-space: nowrap; cursor: pointer; transition: opacity .25s; }
+.isl .lbl em { font-style: normal; font-size: 10px; font-weight: 900; background: var(--gold); border-radius: 5px; padding: 0 4px; margin-left: 3px; }
+.isl .lbl em.bd { background: #ff7a2f; color: #fff; }
+.isl .lbl.lock { background: #e9e4d4; color: #5b6276; border-color: #5b6276; box-shadow: 0 2px 0 #5b6276; }
+.isl.far .lbl .nm, .isl.far .lbl em:not(.bd) { display: none; }
+.isl.far .lbl { padding: 2px 5px; }
+.isl #toast { position: absolute; left: 50%; top: 14%; transform: translate(-50%, -50%) scale(.7); opacity: 0; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--navy); border-radius: 12px; padding: 6px 12px; font-weight: 900; font-size: 13px; white-space: nowrap; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; z-index: 5; }
+.isl #toast.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }

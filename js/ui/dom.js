@@ -4,6 +4,8 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // 클릭 액션 위임: data-act="name" data-*="..."
 const actions = {};
 export function registerActions(map) { Object.assign(actions, map); }
+// 코드에서 직접 액션 실행 (3D 섬에서 건물을 눌렀을 때 등)
+export function runAction(name, data = {}) { const fn = actions[name]; if (fn) fn(data, null, null); }
 // iOS 사파리에서 :active 눌림 효과가 보이게
 document.addEventListener('touchstart', () => {}, { passive: true });
 export function initActions() {
