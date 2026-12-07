@@ -55,6 +55,9 @@
   .muted { font-size: 12px; color: #5b6276; font-weight: 600; margin-top: 4px; }
   .cta { display: block; width: 100%; font: inherit; text-align: center; font-weight: 900; font-size: 15px; color: var(--navy); background: var(--gold); border: 2px solid var(--navy); box-shadow: 0 4px 0 var(--navy); border-radius: 12px; padding: 12px; text-decoration: none; margin: 8px 0 4px; }
   .rk { width: 22px; font-weight: 900; text-align: center; }
+  .vchip { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 11px; font-weight: 900; background: #fff; border: 2px solid var(--navy); border-radius: 99px; padding: 0 5px; line-height: 16px; white-space: nowrap; }
+  .vchip.me { background: var(--gold); }
+  body.sheet .vchip { opacity: 0; }
 </style>
 <script type="importmap">{ "imports": { "three": "../lib/three/three.module.min.js" } }</script>
 </head>
@@ -294,7 +297,7 @@ function cityPath(from, to) {
 }
 // 상시 운행 KTX
 const trains = [];
-for (let i = 0; i < 3; i++) {
+for (let i = 0; i < 1; i++) {
   const g = makeTrain(); scene.add(g);
   const tr = { g, legs: [], t: 0 }; trains.push(tr);
   tr.next = () => { const land = Object.keys(CITIES).filter((c) => c !== 'jeju'); const a = pick(land), b = pick(land.filter((c) => c !== a)); tr.legs = cityPath(a, b); tr.t = 0; };
@@ -313,6 +316,79 @@ function stepVehicle(v, dt, speed) {
   v.g.position.set(x, y, z); v.g.rotation.y = r;
   if (v.boat && v.boat.visible !== (leg.kind === 'ferry')) { v.boat.visible = leg.kind === 'ferry'; v.train.visible = leg.kind !== 'ferry'; }
 }
+
+// ───────── 원정 이동 (실시간 3연전) ─────────
+function makeTeamBus(t) {
+  const b = Builder();
+  b.box(0, 0.25, 0, 1.1, 0.9, 2.0, t.c1); b.box(0, 1.15, 0, 1.12, 0.16, 2.02, t.c2 === 0xffffff ? 0xeef2f6 : t.c2);
+  for (const sx of [-0.56, 0.56]) b.box(sx, 0.62, 0.05, 0.03, 0.34, 1.5, 0xbfe3ff);
+  b.box(0, 0.62, 1.01, 0.86, 0.38, 0.03, 0xbfe3ff); b.lamp(-0.35, 0.35, 1.02, 0.18, 0.12, 0.03); b.lamp(0.35, 0.35, 1.02, 0.18, 0.12, 0.03);
+  for (const sx of [-0.5, 0.5]) for (const sz of [-0.6, 0.6]) b.box(sx, 0, sz, 0.22, 0.42, 0.42, C.dark);
+  b.box(0, 1.3, -0.8, 0.06, 0.6, 0.06, C.white); b.box(0.22, 1.72, -0.8, 0.42, 0.26, 0.03, t.c2 === 0xffffff ? t.c1 : t.c2);
+  return b.build();
+}
+function makeTeamPlane(t) {
+  const b = Builder();
+  b.box(0, 0, 0, 0.6, 0.6, 2.6, C.white); b.box(0, 0.05, 0, 0.62, 0.14, 2.62, t.c1); b.box(0, 0, 0.15, 3, 0.1, 0.7, C.white);
+  b.box(0, 0.5, -1.05, 0.1, 0.8, 0.5, t.c1); b.box(0, 0.05, -1.05, 1.2, 0.08, 0.35, C.white); b.box(0, 0.12, 1.32, 0.4, 0.25, 0.06, 0xbfe3ff);
+  return b.build();
+}
+const chipsEl = document.getElementById('labels');
+for (const t of TEAMS) {
+  t.bus = makeTeamBus(t); t.plane = makeTeamPlane(t); t.bus.visible = t.plane.visible = false; scene.add(t.bus, t.plane);
+  t.bus.scale.setScalar(1.5); t.plane.scale.setScalar(1.7);
+  t.at = t.city; t.trip = null;
+  t.chip = document.createElement('div'); t.chip.className = `vchip${t.me ? ' me' : ''}`; t.chip.textContent = t.me ? `${t.icon} 우리` : t.icon; t.chip.style.display = 'none'; chipsEl.appendChild(t.chip);
+}
+const ROUND_SEC = 26;
+let round = 0, roundT = ROUND_SEC - 1.5, pairs = [];
+const park = (city) => { const c = CITIES[city]; return [c.x + 4.4, c.z + 1.6]; };
+const homeSpot = (t) => [t.x, t.z];
+function startTrip(t, toCity, toXY) {
+  const from = t.trip ? [t.vehPos[0], t.vehPos[1]] : t.at === t.city ? homeSpot(t) : park(t.at);
+  const air = toCity === 'jeju' || t.at === 'jeju';
+  if (t.at === toCity && !t.trip) return null;
+  t.trip = { a: from, b: toXY, u: 0, len: Math.hypot(toXY[0] - from[0], toXY[1] - from[1]) || 1, air, toCity, home: toCity === t.city };
+  t.bus.visible = !air; t.plane.visible = air; t.chip.style.display = '';
+  return air;
+}
+function startRound() {
+  round++; roundT = 0;
+  const order = TEAMS.slice().sort(() => rnd() - 0.5);
+  pairs = []; for (let i = 0; i < 10; i += 2) pairs.push({ home: order[i], away: order[i + 1] });
+  let mine = null;
+  for (const p of pairs) {
+    const ah = startTrip(p.away, p.home.city, park(p.home.city));
+    if (p.home.at !== p.home.city || p.home.trip) startTrip(p.home, p.home.city, homeSpot(p.home));
+    if (p.away.me) mine = `${ah ? '✈️' : '🚌'} 가디언즈 원정 출발 → ${CITIES[p.home.city].ko} ${p.home.name}전`;
+    if (p.home.me) mine = `🏟️ 이번엔 홈 3연전 · ${p.away.icon} ${p.away.name}가 ${p.away.trip?.air ? '비행기로' : '버스로'} 와요`;
+  }
+  toast(mine || `📅 ${round}번째 3연전 시작 · 원정팀 이동 중`, 3);
+  if (current === 'table') openTable();
+}
+function stepTrips(dt, t) {
+  for (const tm of TEAMS) {
+    const tr = tm.trip;
+    if (!tr) continue;
+    tr.u = Math.min(1, tr.u + ((tr.air ? 13 : 6.5) * dt) / tr.len);
+    const x = lerp(tr.a[0], tr.b[0], tr.u), z = lerp(tr.a[1], tr.b[1], tr.u), dx = tr.b[0] - tr.a[0], dz = tr.b[1] - tr.a[1];
+    tm.vehPos = [x, z];
+    if (tr.air) {
+      const g = tm.plane, gr = Math.max(0, groundAt(x, z));
+      g.position.set(x, gr + 0.6 + Math.sin(Math.PI * tr.u) * 12, z); g.rotation.set(Math.cos(Math.PI * tr.u) * -0.25, Math.atan2(dx, dz), 0, 'YXZ');
+    } else {
+      const g = tm.bus;
+      g.position.set(x, Math.max(0, groundAt(x, z)) + 0.12 + Math.abs(Math.sin(t * 12 + tm.w)) * 0.12, z); g.rotation.set(0, Math.atan2(dx, dz), 0);
+    }
+    if (tr.u >= 1) {
+      tm.at = tr.toCity; tm.trip = null;
+      if (tr.home) { tm.bus.visible = tm.plane.visible = false; tm.chip.style.display = 'none'; }
+      else { tm.plane.visible = false; tm.bus.visible = true; const [px, pz] = tr.b; tm.bus.position.set(px, Math.max(0, groundAt(px, pz)) + 0.12, pz); tm.vehPos = [px, pz]; tm.chip.style.display = 'none'; }
+      if (tm.me) toast(tr.home ? '🏠 가디언즈 연고지 도착' : `🏟️ 가디언즈, ${CITIES[tr.toCity].ko} 도착 · 내일 경기`, 2.4);
+    }
+  }
+}
+const statusOf = (t) => (t.trip ? (t.trip.air ? '✈️ 비행 중' : '🚌 이동 중') : '⚾ 경기 중');
 
 // ───────── 이벤트 ─────────
 const toastEl = document.getElementById('toast');
@@ -373,7 +449,8 @@ function openTeam(t) {
 function openTable() {
   current = 'table';
   const rows = TEAMS.slice().sort((a, b) => a.rank - b.rank).map((t) => `<div class="row ${t.me ? 'me' : ''}"><span class="rk">${t.rank}</span><span class="nm">${t.icon} ${CITIES[t.city].ko} ${t.name}</span><span>${t.w}-${t.l}</span></div>`).join('');
-  openSheet(`<div class="card">${rows}</div><p class="muted">1~5위 가을야구 진출</p>`, '📊', '정규시즌 순위', '10개 구단 · 144경기', '#ffd23f');
+  const games = pairs.map((p) => `<div class="row ${p.home.me || p.away.me ? 'me' : ''}"><span class="nm">${p.away.icon} ${p.away.name} <span class="muted">@</span> ${p.home.icon} ${CITIES[p.home.city].ko}</span><span class="chip ${p.away.trip ? 'r' : 'g'}">${statusOf(p.away)}</span></div>`).join('');
+  openSheet(`${pairs.length ? `<div class="card"><h4>📅 ${round}번째 3연전 · 원정 이동</h4>${games}</div>` : ''}<div class="card">${rows}</div><p class="muted">1~5위 가을야구 진출</p>`, '📊', '정규시즌 순위', '10개 구단 · 144경기', '#ffd23f');
 }
 function openCities() {
   current = 'city';
@@ -384,7 +461,8 @@ function openCities() {
   openSheet(`<div class="card">${rows}</div><p class="muted">창단할 때 고르는 연고지예요. 이미 구단이 있는 도시를 고르면 같은 도시 더비가 생겨요 · 팬은 나눠 갖지만 라이벌 열기가 올라가요</p>`, '📍', '연고지 고르기', '창단 시 선택', '#ffd23f');
 }
 function moveHome(k) {
-  me().city = k; placeTeams(); close(true);
+  const wasHome = me().at === me().city && !me().trip;
+  me().city = k; placeTeams(); if (wasHome) me().at = k; close(true);
   const t = me(); flyTo(new THREE.Vector3(t.x, 1, t.z), 2.6);
   burst(t.x, t.h, t.z);
   toast(`📍 ${CITIES[k].ko} 연고로 창단!${t.derby ? ' · ⚔️ 같은 도시 더비 탄생' : ''}`, 3);
@@ -430,11 +508,14 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 frame();
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
 const follow = (x, z, zoom) => { const off = cam.position.clone().sub(controls.target); controls.target.lerp(new THREE.Vector3(x, 0, z), 0.06); cam.position.copy(controls.target).add(off); cam.zoom = lerp(cam.zoom, zoom, 0.03); cam.updateProjectionMatrix(); };
-window.__ready = true; Object.assign(window, { __fa: playFA, __foreign: playForeign, __team: (id) => openTeam(TB[id]), __table: openTable, __cities: openCities, __home: moveHome });
+window.__ready = true; Object.assign(window, { __round: startRound, __fa: playFA, __foreign: playForeign, __team: (id) => openTeam(TB[id]), __table: openTable, __cities: openCities, __home: moveHome });
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   if (fly) { fly.t = Math.min(1, fly.t + dt / 0.8); const e = ease(fly.t); controls.target.lerpVectors(fly.ft, fly.tt, e); cam.position.copy(controls.target).add(fly.off); cam.zoom = lerp(fly.fz, fly.tz, e); cam.updateProjectionMatrix(); if (fly.t >= 1) fly = null; }
   for (const tr of trains) { if (!tr.legs.length) tr.next(); stepVehicle(tr, dt, 6); }
+  roundT += dt; if (roundT >= ROUND_SEC) startRound();
+  stepTrips(dt, t);
+  if (current === 'table' && Math.floor(t * 2) !== Math.floor((t - dt) * 2)) { const st = sheet.scrollTop; openTable(); sheet.scrollTop = st; }
   if (story) {
     if (story.plane) {
       const p = story.plane, g = p.g, dx = p.to[0] - g.position.x, dz = p.to[1] - g.position.z, d = Math.hypot(dx, dz);
@@ -454,6 +535,7 @@ renderer.setAnimationLoop(() => {
   document.body.classList.toggle('far', cam.zoom < 1.8);
   renderer.render(scene, cam);
   for (const tm of TEAMS) { v3.set(tm.x, tm.h, tm.z).project(cam); tm.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }
+  for (const tm of TEAMS) if (tm.trip) { const g = tm.trip.air ? tm.plane : tm.bus; v3.set(g.position.x, g.position.y + 1.6, g.position.z).project(cam); tm.chip.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }
   for (const s of SEAS) { v3.set(s.x, 0, s.z).project(cam); s.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -50%)`; }
 });
 </script>
