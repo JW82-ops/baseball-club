@@ -16,6 +16,7 @@ import { formIcon } from '../../engine/form.js';
 import { pick } from '../../core/rng.js';
 import { batterZones } from '../../engine/pitch.js';
 import { playerImg } from '../portraits.js';
+import { bcLine, hashKey } from '../commentary.js';
 import { createStadium, analystLine } from '../../three/stadium.js';
 
 // 홈런·끝내기 컷인: 화면 전체에 선수와 큰 글자 (누르면 넘어가요)
@@ -701,8 +702,16 @@ export function updateLiveDom() {
     ${!anim.playing && anim.lastPA && (anim.lastPA.ev.type === 'hr' || anim.lastPA.ev.runs) ? '<button class="btn sm" data-act="lvReplay">⏪</button>' : `<button class="btn sm" data-act="lvStep" ${anim.playing ? 'disabled' : ''}>한 타석</button>`}
     <button class="btn sm ghost" data-act="lvSkip" data-m="half">이닝⏭</button>
     <button class="btn sm ghost" data-act="lvSkip" data-m="end">끝⏭</button>`);
+  const uid = state.userTeamId, tname = state.teams[uid]?.name || '우리 팀';
   const feed = g.log.slice(-16).reverse().filter((e) => e.type !== 'info').slice(0, 8)
-    .map((e) => `<div class="ev ${e.type} ${e.runs ? 'run' : ''}">${['half', 'end', 'walkoff'].includes(e.type) ? '' : `<span class="in">${e.inn}${e.top ? '초' : '말'}</span>`}<span>${esc(e.text)}</span></div>`).join('');
+    .map((e) => {
+      const meta = ['half', 'end', 'walkoff'].includes(e.type);
+      const mine = (e.top ? g.awayId : g.homeId) === uid;
+      const bc = meta ? null : bcLine(e, mine, tname, hashKey(`${e.inn}${e.top}${e.text}${e.score}`));
+      return `<div class="ev ${e.type} ${e.runs ? 'run' : ''} ${bc ? 'bc' : ''}">${meta ? '' : `<span class="in">${e.inn}${e.top ? '초' : '말'}</span>`}${bc
+        ? `<span class="bcb"><b class="who ${bc.who === '해설' ? 'an' : 'ca'}">${bc.who}</b><span class="bl">${esc(bc.line)}</span><small>${esc(e.text)}</small></span>`
+        : `<span>${esc(e.text)}</span>`}</div>`;
+    }).join('');
   setOverlay('#lv-feed', feed);
 }
 
