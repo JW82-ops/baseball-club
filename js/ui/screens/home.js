@@ -228,19 +228,18 @@ function lobbyMatch(sg, title) {
   const user = userTeam(state);
   const home = state.teams[sg.home], away = state.teams[sg.away];
   const atHome = home.id === user.id;
-  const rival = user.rivalId && (sg.home === user.rivalId || sg.away === user.rivalId);
-  return `<div class="lb-match">
-    <div class="lb-mh"><span>${title}</span><span>${rival ? '<b class="amber">⚔️ 라이벌전</b>' : atHome ? '<b class="gold">홈</b>' : `<b>원정</b> · ${esc(home.city || '')}`}</span></div>
-    <button class="lb-vs" data-act="watchGame" aria-label="경기 보기">
-      <span class="t">${emblem(away, 62)}<b>${esc(away.short || away.name)}</b><small>${recordStr(away)}</small></span>
-      <span class="x">VS</span>
-      <span class="t">${emblem(home, 62)}<b>${esc(home.short || home.name)}</b><small>${recordStr(home)}</small></span>
-    </button>
-    <div class="lb-sps">${spBlock(probable(away), 'l')}${spBlock(probable(home), 'r')}</div>
-  </div>`;
+  const opp = atHome ? away : home;
+  const mine = atHome ? home : away;
+  const rival = user.rivalId && opp.id === user.rivalId;
+  const sp1 = probable(mine), sp2 = probable(opp);
+  return `<button class="lb-match pill" data-act="watchGame" aria-label="경기 보기">
+    <span class="mp-t">${emblem(mine, 38)}<i>VS</i>${emblem(opp, 38)}</span>
+    <span class="mp-x"><b>${esc(opp.short || opp.name)}${rival ? ' ⚔️' : ''}</b><small>${atHome ? '홈' : '원정'} · ${esc(title)}</small><small class="sp">${sp1 ? esc(sp1.name) : '-'} vs ${sp2 ? esc(sp2.name) : '-'}</small></span>
+    <span class="mp-go">▶<small>중계</small></span>
+  </button>`;
 }
 function railBtn(act, ico, label, dot, extra = '') {
-  return `<button class="lb-r" data-act="${act}" ${extra}><span class="ibtn">${icon(ico, 34)}${dot ? `<em>${dot}</em>` : ''}</span>${label}</button>`;
+  return `<button class="lb-r" data-act="${act}" ${extra} aria-label="${label}"><span class="ibtn">${icon(ico, 28)}${dot ? `<em>${dot}</em>` : ''}</span></button>`;
 }
 function coachLine(sg) {
   const user = userTeam(state);
@@ -292,12 +291,12 @@ function lobby(sg, title, opts = {}) {
     <div class="lb-bottom">
       <div class="lb-coach">
         <img src="${mgr ? staffImg({ ...mgr, role: 'manager' }) : ownerImg(user.owner || 0)}" alt="" loading="lazy">
-        <div class="lb-bubble ${line.act ? 'tap' : ''}" ${bubbleAttrs}>${line.html}${line.cta ? `<span class="cta">${line.cta}</span>` : ''}<small>${mgr ? `${esc(mgr.name)} 감독${ms ? ` · ${ms.icon} ${ms.ko}` : ''}` : '구단주'}${line.guide ? ' · <button class="linkish" data-act="guideSkip">가이드 끄기</button>' : ''}</small></div>
+        <div class="lb-bubble ${line.act ? 'tap' : ''}" ${bubbleAttrs}>${line.html}${line.cta ? `<span class="cta">${line.cta}</span>` : ''}${line.guide ? ' <button class="linkish" data-act="guideSkip">가이드 끄기</button>' : ''}</div>
       </div>
       <div class="lb-quick">
-        ${opts.quick || `<button class="qbtn" data-act="simGame">${icon('quick', 30)}결과만</button>
-        <button class="qbtn" data-act="simDays" data-n="6">${icon('week', 30)}1주 진행</button>
-        <button class="qbtn sm" data-act="lobbyFast">⏩ 더 빨리</button>`}
+        ${opts.quick || `<button class="qbtn" data-act="simGame">${icon('quick', 22)}결과만</button>
+        <button class="qbtn" data-act="simDays" data-n="6">${icon('week', 22)}1주</button>
+        <button class="qbtn sm" data-act="lobbyFast">⏩</button>`}
       </div>
     </div>
     ${news ? `<div class="lb-ticker" aria-label="구단 소식"><div><span>${news}</span><span aria-hidden="true">${news}</span></div></div>` : ''}
