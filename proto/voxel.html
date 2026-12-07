@@ -32,13 +32,13 @@
 <div class="top">
   <div class="tag">⚾ 시안 v0 · 블록 야구장 디오라마<small>코드로 만든 3D · 그림체 확인용</small></div>
   <div class="btns">
-    <button id="bPx">픽셀 효과 켬</button>
+    <button id="bPx" class="off">픽셀 효과 끔</button>
     <button id="bCam" class="off">중계 시점</button>
     <button id="bNext">다음 타석 ▶</button>
   </div>
 </div>
 <div id="pop"></div>
-<div class="bottom"><span class="hint">한 손가락: 돌리기 · 두 손가락: 확대</span><a class="back" href="../">게임으로</a></div>
+<div class="bottom"><span class="hint">한 손가락: 돌리기 · 두 손가락: 확대</span><a class="back" href="./campus.html">🏝️ 구단 섬</a></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -46,16 +46,15 @@ import { OrbitControls } from '../lib/three/OrbitControls.js';
 
 // ───────── 기본 무대 ─────────
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setClearColor(0x000000, 0);
 stage.appendChild(renderer.domElement);
-stage.classList.add('px');
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc9ecff, 120, 220);
-let PX = 2; // 픽셀 크기 (1이면 매끈하게)
+let PX = 1; // 픽셀 크기 (1이면 매끈하게)
 const VIEW = 58;
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
 cam.position.set(46, 50, 74);
