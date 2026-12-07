@@ -14,7 +14,18 @@ export const artUrl = (n) => `img/art/${n}.webp`;
 const ART_HUE = { champion: ['#ffd23f', '#c99a10'], awards: ['#ffd23f', '#c99a10'], camp: ['#8fd3ff', '#4fae4a'], draft: ['#c9b6ff', '#5f4bb6'], contract: ['#ffe2a8', '#c98a4b'], crowd: ['#ff9f7a', '#d9473b'] };
 export function artBg(n) {
   const [a, b] = ART_HUE[n] || ['#8fd3ff', '#4fae4a'];
-  return `background:linear-gradient(180deg,${a} 0 58%,${b} 58% 70%,#9b6a3c 70% 100%);background-image:linear-gradient(90deg,rgba(255,255,255,.12) 50%,transparent 50%),linear-gradient(180deg,${a} 0 58%,${b} 58% 70%,#9b6a3c 70% 100%);background-size:24px 24px,100% 100%`;
+  const cloud = 'rgba(255,255,255,.85)';
+  // 위에서부터: 구름 블록 · 해 큐브 · 잔디 블록 윗면 하이라이트 · 블록 격자 · 하늘 → 잔디 → 흙
+  return 'background:' + [
+    `linear-gradient(${cloud},${cloud}) 12% 18%/46px 12px no-repeat`,
+    `linear-gradient(${cloud},${cloud}) calc(12% + 10px) calc(18% - 12px)/26px 12px no-repeat`,
+    `linear-gradient(${cloud},${cloud}) 62% 30%/58px 12px no-repeat`,
+    `linear-gradient(${cloud},${cloud}) calc(62% + 14px) calc(30% - 12px)/30px 12px no-repeat`,
+    `linear-gradient(#fff4b0,#fff4b0) 84% 12%/26px 26px no-repeat`,
+    `linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) 0 58%/100% 4px no-repeat`,
+    `repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 2px,transparent 2px 28px) 0 58%/100% 42% no-repeat`,
+    `linear-gradient(180deg,${a} 0 58%,${b} 58% 72%,#9b6a3c 72% 100%)`
+  ].join(',');
 }
 // 공사 중 연출: 크레인·인부·레미콘이 움직이고 남은 기간 테이프
 export function constructionFx(b, size = '') {
