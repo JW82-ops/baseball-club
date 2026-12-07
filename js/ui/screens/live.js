@@ -530,19 +530,21 @@ function showEnd() {
   if (res === 'win') { sfx.win(); anim.scene.cheer = true; fireworks(W / 2, 90, ['#ffb627', state.teams[uid].color, '#f2efe6']); }
   else if (res === 'loss') sfx.loss();
   if (res !== 'tie') anim.stad?.final(res === 'win' ? 'win' : 'lose');
-  const mvp = gameMvp(g, mine);
+  const top = gameTop(g, mine, 3), mvp = top[0], others = top.slice(1).filter((t) => t.v > 1.5);
   const el = $('#lv-end');
   if (!el) return;
   el.innerHTML = `<div class="lv-end-box">
     <h2 class="${res}">${res === 'win' ? '승리!' : res === 'loss' ? '패배' : '무승부'}</h2>
     <p class="disp">${mine.runs} : ${theirs.runs}</p>
-    ${mvp ? `<div class="mvp"><span>오늘의 MVP</span><b>${esc(mvp.p.name)}</b><small>${esc(mvp.line)}</small></div>` : ''}
+    ${mvp ? `<div class="mvp mvp-card"><div class="mvp-ph"><img src="${playerImg(mvp.p)}" alt=""></div><div><span>⭐ 오늘의 MVP</span><b>${esc(mvp.p.name)}</b><small>${esc(mvp.line)}</small></div></div>` : ''}
+    ${others.length ? `<div class="mvp-sub">${others.map((o) => `<div><b>${esc(o.p.name)}</b><small>${esc(o.line)}</small></div>`).join('')}</div>` : ''}
     <button class="btn primary block" data-act="liveFinish">결과 반영하기</button></div>`;
   el.hidden = false;
 }
 
-export function gameMvp(g, sd) {
-  let best = null;
+export function gameMvp(g, sd) { return gameTop(g, sd, 1)[0] || null; }
+export function gameTop(g, sd, n = 3) {
+  const list = [];
   const ids = [...sd.lineup.map((l) => l.pid), ...sd.used, ...(g.removed || [])];
   for (const id of new Set(ids)) {
     const s = g.stats[id];
@@ -559,9 +561,9 @@ export function gameMvp(g, sd) {
       const pv = (q.outs / 3) * 1.4 + q.so * 0.5 - q.er * 2 - q.h * 0.3 + (q.w ? 2 : 0) + (q.sv ? 2 : 0);
       if (pv > v) { v = pv; line = `${Math.floor(q.outs / 3)}${q.outs % 3 ? '.' + (q.outs % 3) : ''}이닝 ${q.er}자책 ${q.so}삼진`; }
     }
-    if (!best || v > best.v) best = { v, p, line };
+    if (v > -99) list.push({ v, p, line });
   }
-  return best;
+  return list.sort((a, b) => b.v - a.v).slice(0, n);
 }
 
 // ───────── DOM ─────────

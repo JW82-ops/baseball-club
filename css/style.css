@@ -1717,3 +1717,12 @@ body[data-tab="home"] #seasonfx { opacity: 1; transition: opacity .3s; }
 img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; image-rendering: pixelated; margin: 0 .05em; pointer-events: none; -webkit-user-drag: none; }
 .bemo img.pxe { width: 1em; height: 1em; vertical-align: 0; margin: 0; }
 #tabs .tabico img.pxe { width: 1em; height: 1em; }
+
+/* 경기 후 요약 카드 */
+.mvp-card { display: flex; gap: 12px; align-items: center; text-align: left; animation: mvpIn .5s cubic-bezier(.2,1.4,.4,1) both .25s; }
+.mvp-ph { width: 64px; height: 64px; flex: none; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.08); border: 2px solid var(--amber); }
+.mvp-ph img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+.mvp-sub { display: flex; gap: 8px; margin: -6px 0 14px; }
+.mvp-sub > div { flex: 1; background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px; text-align: left; }
+.mvp-sub b { display: block; font-size: 13px; } .mvp-sub small { color: var(--muted); font-size: 11px; }
+@keyframes mvpIn { from { transform: translateY(14px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
