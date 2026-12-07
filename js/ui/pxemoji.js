@@ -1,6 +1,6 @@
 // 화면의 모든 이모지를 16칸 도트 스프라이트(외곽선 포함)로 바꿔서 기기마다 달라 보이는 문제를 없애요.
 // 기기의 이모지 폰트로 한 번 그린 뒤 → 작게 줄이고 → 색을 줄이고 → 짙은 외곽선을 둘러요. 결과는 이모지별로 캐시해요.
-const EMOJI = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️)(?:‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*[\u{1F3FB}-\u{1F3FF}]?/gu;
+const EMOJI = /(?![\u{1F1E6}-\u{1F1FF}])(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️)(?:‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*[\u{1F3FB}-\u{1F3FF}]?/gu;
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'OPTION', 'SELECT', 'TITLE', 'CANVAS', 'NOSCRIPT']);
 const N = 16;            // 스프라이트 해상도
 const EDGE = [14, 22, 48]; // 외곽선 색(#0e1630)
