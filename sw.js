@@ -1,7 +1,7 @@
 // 오프라인 플레이용 서비스 워커
 // 코드(html·js·css)는 네트워크 우선: 새 버전이 바로 반영되고, 인터넷이 없으면 저장본으로 실행
 // 그림(webp·png·svg)은 저장본 우선: 한 번 본 그림은 빠르게, 오프라인에서도 보여요
-const CACHE = 'bc-v11';
+const CACHE = 'bc-v12';
 const SHELL = ['./', './index.html', './manifest.json', './css/style.css', './js/main.js', './img/icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -23,7 +23,8 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  e.respondWith(fetch(req).then((res) => {
+  // cache: 'no-cache' — 브라우저가 들고 있는 옛 파일(최대 10분) 대신 서버에 새 버전이 있는지 꼭 확인해요
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))));
