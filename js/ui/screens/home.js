@@ -1,6 +1,6 @@
 import { state, save } from '../../core/store.js';
 import { makeGoals, goalStatus, backGoal } from '../../engine/goals.js';
-import { CAMP_LOCS, CAMP_THEMES, campPlan, campCost } from '../../engine/camp.js';
+import { CAMP_LOCS, CAMP_THEMES, campPlan, campCost, FALL_LOCS, FALL_WHO, fallPlan, fallCost } from '../../engine/camp.js';
 import { CRISES, crisisProgress, strikeCount } from '../../engine/crisis.js';
 import '../screens/recap.js';
 import { derbyOpen } from './derby.js';
@@ -299,6 +299,7 @@ registerActions({
   lobbyEvent: () => openModal(eventCard()),
   lobbyMission: () => openModal(missionCard() || '<div class="panel empty">지금은 스폰서 미션이 없어요.</div>'),
   campSet: (d) => { campPlan(state)[d.f] = d.v; save(); rerender(); },
+  fallSet: (d) => { fallPlan(state)[d.f] = d.v; save(); rerender(); },
   meetAns: (d) => { const r = answerMeeting(state, d.id, d.y === '1'); if (r.msg) toast(r.msg, r.ok ? 'good' : 'bad'); save(); rerender(); if (document.querySelector('#modal:not([hidden]) .meetc')) openModal(meetingCard() || '<div class="panel empty">이번 주 건의를 모두 처리했어요.</div>', { sheet: true, keepScroll: true }); },
   backGoal: (d) => { const g = backGoal(state, d.pid); if (!g) return; toast(`${state.players[d.pid]?.name}의 목표를 공개 응원했어요 📣`, 'good'); save(); rerender(); },
   lobbyBrief3: () => openModal(crisisCard(), { sheet: true }),
@@ -396,6 +397,16 @@ function secondDraftSection() {
     ${sd.picks.length ? `<p class="small good mt">지명: ${sd.picks.map((x) => esc(state.players[x.pid]?.name || '')).join(', ')}</p>` : ''}
     <div class="panel plist mt">${sd.picks.length >= 3 ? '<div class="empty">3명을 모두 지명했어요.</div>' : pool.map((p) => `<div class="prow">${avatar(p, state.teams[p.team]?.color || '#5f6f66', 36)}<div class="grow"><button class="nm" data-act="openPlayer" data-pid="${p.id}" style="text-align:left">${esc(p.name)}</button><div class="meta">${esc(state.teams[p.team]?.short || '')} · ${posShort(p)} · ${p.age}세 · OVR ${calcOvr(p)}</div></div><button class="btn sm primary" data-act="secondPick" data-pid="${p.id}">지명 ${formatMoney(SECOND_FEES[sd.picks.length])}</button></div>`).join('')}</div></section>`;
 }
+function fallSection() {
+  const f = fallPlan(state);
+  const opt = (field, k, icon, ko, desc, extra = '') => `<button class="campopt ${f[field] === k ? 'on' : ''}" data-act="fallSet" data-f="${field}" data-v="${k}"><b>${icon} ${ko}</b><small>${desc}</small>${extra}</button>`;
+  return `<section class="sec mt-l"><div class="sec-h"><h2>🍂 마무리 캠프</h2><span class="sub">협상 마감 때 진행</span></div>
+    <p class="tiny faint">시즌이 끝난 가을, 약점을 보완하는 훈련이에요. 어린 선수일수록 많이 늘어요. 봄에는 개막 전 스프링캠프(전지훈련)가 따로 있어요.</p>
+    <div class="campopts">${Object.entries(FALL_LOCS).map(([k, L]) => opt('loc', k, L.icon, L.ko, L.desc, `<em>${L.cost ? formatMoney(Math.round(L.cost * LEAGUES[state.league || 'KBO'].ticketMult / 100) * 100) : '무료'}</em>`)).join('')}</div>
+    ${f.loc === 'skip' ? '' : `<div class="campopts mt">${Object.entries(FALL_WHO).map(([k, W]) => opt('who', k, k === 'young' ? '🌱' : '👥', W.ko, W.desc)).join('')}</div>
+    <div class="campopts mt">${Object.entries(CAMP_THEMES).map(([k, T]) => opt('theme', k, T.icon, T.ko, T.desc)).join('')}</div>`}
+    <p class="tiny faint mt">비용 ${formatMoney(fallCost(state))}</p></section>`;
+}
 function winterSection() {
   const user = userTeam(state);
   const sent = state.winterLeague || [];
@@ -418,7 +429,7 @@ function campView() {
   const user = userTeam(state);
   return `
   <section class="sec">
-    ${artHero('camp', `<span class="k">${CAMP_WEEKS}주 합숙 훈련</span><h2>${state.season + 1} 스프링캠프</h2><p>새 시즌을 준비하는 시간이에요.</p>`)}
+    ${artHero('camp', `<span class="k">${CAMP_WEEKS}주 합숙 훈련</span><h2>${state.season + 1} 스프링캠프</h2><p>개막을 앞둔 전지훈련이에요. 장소와 훈련 테마를 골라요.</p>`)}
     <div class="panel">
       <p class="small muted">캠프 동안 모든 선수가 ${CAMP_WEEKS}주 훈련해요. 강도가 높을수록 성장은 빠르지만 부상 위험도 커져요. 개인별 훈련 포인트는 선수 카드에서 바꿀 수 있어요.</p>
       <div class="seg mt">${Object.entries(INTENSITY).map(([k, v]) => `<button class="${state.settings.intensity === k ? 'on' : ''}" data-act="setIntensity" data-v="${k}">${v.ko}</button>`).join('')}</div>
@@ -465,6 +476,7 @@ function contractsView() {
     ${items.some((x) => x.kind === 'stay' && x.status === 'pending') ? '<button class="btn sm block mt" data-act="negoAll" data-m="stay">FA 잔류 희망자 요구 조건 전원 수용</button>' : ''}
     <div class="mt">${sorted.map(row).join('') || '<div class="panel empty">이번 오프시즌엔 협상할 선수가 없어요.</div>'}</div>
     ${enlistSection()}
+    ${fallSection()}
     ${winterSection()}
     ${secondDraftSection()}
     <button class="btn primary block mt-l" data-act="proceedDraft">협상 마감 → FA 시장 · 드래프트</button>

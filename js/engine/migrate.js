@@ -10,6 +10,7 @@ import { ensureMil } from './military.js';
 import { emptyBat, emptyPit } from './player.js';
 import { natOf } from '../data/nations.js';
 import { ensureFront } from './front.js';
+import { KBO_TEAMS, OLD_KBO_MAP } from '../data/teams.js';
 
 // 구버전 세이브를 현재 구조로 올림 (불러오기 직후 호출)
 export function upgradeSave(state) {
@@ -99,6 +100,16 @@ export function upgradeSave(state) {
       }
     }
     state.version = 7;
+  }
+  if (state.version < 8) {
+    // v8: 실제 구단 패러디 이름 → 가상 구단 (id는 그대로 두고 이름·연고·색만 바꿔요)
+    const NEW = Object.fromEntries(KBO_TEAMS.map((t) => [t.id, t]));
+    for (const tid of state.teamOrder) {
+      const t = state.teams[tid], to = NEW[OLD_KBO_MAP[tid]];
+      if (!t || tid === state.userTeamId || !to) continue;
+      Object.assign(t, { name: to.name, short: to.short, city: to.city, color: to.color, color2: to.color2, emblem: to.emblem, motto: to.motto });
+    }
+    state.version = 8;
   }
   ensureClub(user);
   state.version = Math.max(state.version, SAVE_VERSION);

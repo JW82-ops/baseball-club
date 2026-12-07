@@ -126,6 +126,15 @@ function newBoard(state, sat) {
   // 지난 시즌 순위 비율로 기대치 설정 (0 = 꼴찌, 1 = 1위)
   const last = state.history?.length ? state.history[state.history.length - 1] : null;
   const strength = last ? 1 - (last.userRank - 1) / Math.max(1, state.teamOrder.length - 1) : 0.35;
+  // 창단 첫해: 이기기 어려우니 해낼 수 있는 목표로 (몇 승 · 관중 · 유망주 1명)
+  if (!last && t.isUser) {
+    const need = Math.round((state.settings?.seasonLength || 72) * 0.3);
+    return { sat, goals: [
+      { id: 'wins', ko: `${need}승 이상`, need, done: null },
+      { id: 'fans', ko: GOALS.fans.ko, done: null },
+      { id: 'youth1', ko: '24세 이하 주전 1명 키우기', done: null },
+    ], season: state.season, fans0: t.fans, support: null, history: state.board?.history || [], first: true };
+  }
   const pool = Object.keys(GOALS).filter((k) => GOALS[k].w(strength) > 0);
   const goals = [];
   while (goals.length < 3 && pool.length) {
@@ -147,6 +156,8 @@ export function goalProgress(state, g) {
   const ps = t.roster.map((id) => state.players[id]);
   switch (g.id) {
     case 'win': { const n = t.w + t.l; return n ? `${(t.w / n).toFixed(3).replace(/^0/, '')}` : '-'; }
+    case 'wins': return `${t.w}/${g.need}승`;
+    case 'youth1': return `${ps.filter((p) => p.age <= 24 && ((p.cur?.bat?.pa || 0) >= 200 || (p.cur?.pit?.outs || 0) >= 180)).length}/1`;
     case 'fans': return `${Math.round(((t.fans - b.fans0) / Math.max(1, b.fans0)) * 100)}%`;
     case 'profit': { const v = (t.ledger.income || 0) - (t.ledger.expense || 0); return `${v >= 0 ? '+' : ''}${Math.round(v / 10000)}억`; }
     case 'youth': return `${ps.filter((p) => p.age <= 24 && ((p.cur?.bat?.pa || 0) >= 200 || (p.cur?.pit?.outs || 0) >= 180)).length}/2`;
@@ -164,7 +175,10 @@ export function evaluateBoard(state, rank, madePost, champion) {
     profit: (t.ledger.income || 0) - (t.ledger.expense || 0) >= 0,
     fans: t.fans >= b.fans0 * 1.1,
     youth: ps.filter((p) => p.age <= 24 && ((p.cur?.bat?.pa || 0) >= 200 || (p.cur?.pit?.outs || 0) >= 180)).length >= 2,
+    youth1: ps.filter((p) => p.age <= 24 && ((p.cur?.bat?.pa || 0) >= 200 || (p.cur?.pit?.outs || 0) >= 180)).length >= 1,
   };
+  const wNeed = b.goals.find((g) => g.id === 'wins')?.need;
+  if (wNeed != null) res.wins = t.w >= wNeed;
   let d = 0;
   for (const g of b.goals) { g.done = !!res[g.id]; d += g.done ? 12 : -9; }
   if (champion) d += 10;

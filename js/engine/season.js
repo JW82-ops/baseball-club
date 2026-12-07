@@ -45,7 +45,7 @@ import { snapshotOvr, recordMoment, buildRecap } from './recap.js';
 import { finishTrip } from './trips.js';
 import { rivalsWeek, rivalGame, rivalFA, rivalsSeasonEnd } from './rivals.js';
 import { homecomingStory, checkTitles, cheerEff, cheerWeekly } from './fandom.js';
-import { CAMP_LOCS, campGrow, payCamp, finishCampPlan, markHomegrown, checkFranchise } from './camp.js';
+import { CAMP_LOCS, campGrow, payCamp, finishCampPlan, markHomegrown, checkFranchise, runFallCamp } from './camp.js';
 import { mentorWeek, injuryWeek, deadlineWeek, makeMeeting } from './clubhouse.js';
 import { managerWeek, managerOffseason, managerContractEnd, offseasonReq, closeOffReq } from './manager.js';
 
@@ -367,6 +367,23 @@ function aiOffseason(state) {
     else if (o < target - 1 && chance(0.6)) t.aiInvest = Math.min(4, (t.aiInvest || 0) + 1);
     const rank = st.indexOf(tid) + 1;
     t.mode = rank <= 3 ? 'contend' : rank >= 8 ? 'rebuild' : 'neutral';
+    // 리그 순환: 잘나가던 팀은 연봉 부담·노쇠로 조금씩 내려오고, 바닥 팀은 리빌딩 성과로 올라와요
+    if (t.base == null) t.base = t.strength;
+    const n = state.teamOrder.length;
+    const drift = rank <= 2 ? -1.3 : rank <= 3 ? -0.6 : rank >= n - 1 ? 1.3 : rank >= n - 2 ? 0.6 : 0;
+    t.strength = clamp(Math.round((t.strength + drift + gauss(0, 0.7) - (t.strength - t.base) * 0.2) * 10) / 10, t.base - 4, t.base + 3);
+  }
+  // 우승팀 스타의 FA 이적: 독주를 막는 가장 큰 변수 (실제 리그처럼)
+  const tops = st.slice(0, 3).map((id) => state.teams[id]).filter((t) => t && !t.isUser).slice(0, 2);
+  for (const champ of tops) {
+    const star = teamPlayers(state, champ).filter((p) => !p.foreign && p.age >= 29 && calcOvr(p) >= 74 && !p.injury).sort((x, y) => calcOvr(y) - calcOvr(x))[0];
+    const lows = state.teamOrder.filter((id) => !state.teams[id].isUser && state.teams[id].mode !== 'contend');
+    if (star && lows.length && chance(0.75)) {
+      const to = state.teams[pick(lows)];
+      champ.roster = champ.roster.filter((x) => x !== star.id); to.roster.push(star.id); star.team = to.id; star.level = 1;
+      assignNumber(state, to, star);
+      addNews(state, `✍️ FA 대어 이동: ${champ.short}의 ${star.name}(${calcOvr(star)})이(가) ${to.short}와 계약했어요`, 'info');
+    }
   }
   const cont = state.teamOrder.filter((id) => state.teams[id].mode === 'contend');
   const reb = state.teamOrder.filter((id) => state.teams[id].mode === 'rebuild');
@@ -698,6 +715,7 @@ export function runOffseasonStart(state) {
 // 계약 협상 마감 → FA 시장 개장 + 드래프트
 export function proceedToDraft(state) {
   if (state.phase !== 'contracts') return;
+  { const n = runFallCamp(state); if (n) addNews(state, n, 'good'); }
   if (secondDraftYear(state)) {
     const sd = finishSecondDraft(state);
     if (sd.picks.length || sd.lost.length) addNews(state, `🔀 2차 드래프트: 영입 ${sd.picks.length}명${sd.lost.length ? ` · 유출 ${sd.lost.map((x) => x.name).join(', ')}` : ''}`, 'info');
@@ -791,12 +809,16 @@ function setupDraft(state) {
   decayScout(state, ['hs', 'college'], 0.45);
   // 하위 팀부터 지명 (정규시즌 역순)
   const order = state.finalStandings.slice().reverse();
-  state.draft = { year: state.season + 1, pool, order, round: 1, pickIdx: 0, picks: [] };
+  // 신생팀 우선지명: 창단 첫 드래프트에서는 1라운드 전에 2명을 먼저 뽑아요
+  const priority = (state.history || []).length <= 1 && (state.league || 'KBO') === 'KBO' && !state.priorityUsed ? 2 : 0;
+  if (priority) state.priorityUsed = true;
+  state.draft = { year: state.season + 1, pool, order, round: 1, pickIdx: 0, picks: [], priority };
 }
 
 export function draftOnClock(state) {
   const d = state.draft;
   if (!d || d.round > DRAFT_ROUNDS) return null;
+  if (d.priority > 0) return state.userTeamId;
   return d.order[d.pickIdx];
 }
 
@@ -805,13 +827,14 @@ export function draftPick(state, pid) {
   const tid = draftOnClock(state);
   if (!tid) return;
   const team = state.teams[tid];
+  const pri = d.priority > 0;
   if (pid) {
     const p = state.players[pid];
     d.pool = d.pool.filter((x) => x !== pid);
     p.team = tid;
     p.level = 2;
     p.amateur = false;
-    p.draft = { year: d.year, round: d.round, pick: d.pickIdx + 1, team: tid };
+    p.draft = pri ? { year: d.year, round: 0, pick: 3 - d.priority, team: tid, priority: true } : { year: d.year, round: d.round, pick: d.pickIdx + 1, team: tid };
     p.salary = 3000;
     resetSeasonStats(p);
     team.roster.push(pid);
@@ -819,11 +842,12 @@ export function draftPick(state, pid) {
     p.service = 0;
     p.contract = { years: 1, type: 'annual' };
     if (team.isUser) relNewcomer(state, team, p);
-    d.picks.push({ round: d.round, pick: d.pickIdx + 1, team: tid, pid, name: p.name });
-    if (team.isUser) addNews(state, `📝 ${d.round}라운드 ${d.pickIdx + 1}순위로 ${p.name}(${p.age}세, ${p.origin}) 지명!`, 'good');
+    d.picks.push({ round: pri ? 0 : d.round, pick: pri ? 3 - d.priority : d.pickIdx + 1, team: tid, pid, name: p.name });
+    if (team.isUser) addNews(state, pri ? `🎟️ 신생팀 우선지명으로 ${p.name}(${p.age}세, ${p.origin}) 영입!` : `📝 ${d.round}라운드 ${d.pickIdx + 1}순위로 ${p.name}(${p.age}세, ${p.origin}) 지명!`, 'good');
   } else {
     d.picks.push({ round: d.round, pick: d.pickIdx + 1, team: tid, pid: null, name: '지명 포기' });
   }
+  if (pri) { d.priority--; return; }
   d.pickIdx++;
   if (d.pickIdx >= d.order.length) { d.pickIdx = 0; d.round++; }
 }

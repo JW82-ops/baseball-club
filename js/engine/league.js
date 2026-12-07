@@ -120,7 +120,7 @@ export function createNewGame(opts) {
   };
   const user = {
     id: 'user', isUser: true,
-    city: opts.city, name: `${opts.city} ${opts.name}`, short: opts.name.slice(0, 3),
+    city: opts.city, name: `${opts.city} ${opts.name}`, short: opts.name.length <= 5 ? opts.name : opts.name.slice(0, 4),
     color: color.primary, color2: color.secondary, emblem: opts.emblem || 'flame', emblemImg: opts.emblemImg || null, owner: opts.owner ?? 0,
     philosophy: opts.philosophy || 'balanced', style: opts.philosophy || 'balanced',
     roster: [], w: 0, l: 0, t: 0, rs: 0, ra: 0, streak: 0, last10: [],
@@ -140,6 +140,7 @@ export function createNewGame(opts) {
     state.teamOrder.push(t.id);
     generateRoster(state, team, t.strength, t.style, 'KBO');
   }
+  state.expansion = expansionDraft(state, user);
   for (const id of state.teamOrder) autoAssignLevels(state, state.teams[id]);
   ensureClub(user);
   user.capacity = bInfo(user, 'stadium').cap;
@@ -160,7 +161,29 @@ export function createNewGame(opts) {
   offerMissions(state);
   genSponsorOffers(state);
   addNews(state, `${user.name} 창단! ${state.season} 시즌 KBO 리그에 참가합니다.`, 'big');
+  if (state.expansion.length) addNews(state, `🎟️ 신생팀 특별지명: 기존 구단에서 ${state.expansion.length}명을 데려왔어요 (${state.expansion.slice(0, 3).map((x) => x.name).join('·')} 외)`, 'good');
   return state;
+}
+
+// ───────── 신생팀 특별지명 ─────────
+// 실제 KBO 신생팀 제도처럼, 기존 구단마다 보호선수 20명 밖에서 1명씩 데려와요
+export function expansionDraft(state, user) {
+  const picks = [];
+  for (const tid of state.teamOrder) {
+    if (tid === user.id) continue;
+    const t = state.teams[tid];
+    const ps = t.roster.map((id) => state.players[id]).filter((p) => p && !p.foreign).sort((a, b) => calcOvr(b) - calcOvr(a));
+    const val = (p) => calcOvr(p) + Math.max(0, (p.pot || 0) - calcOvr(p)) * 0.35 - Math.max(0, p.age - 30) * 1.5;
+    const cand = ps.slice(20).filter((p) => p.age <= 33).sort((a, b) => val(b) - val(a))[0];
+    if (!cand) continue;
+    t.roster = t.roster.filter((x) => x !== cand.id);
+    cand.team = user.id;
+    user.roster.push(cand.id);
+    assignNumber(state, user, cand);
+    cand.special = { year: state.season, from: tid };
+    picks.push({ id: cand.id, name: cand.name, from: tid, ovr: calcOvr(cand) });
+  }
+  return picks;
 }
 
 // ───────── 일정 (라운드 로빈) ─────────

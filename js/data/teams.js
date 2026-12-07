@@ -1,15 +1,18 @@
-// KBO AI 구단 (패러디 명칭). strength = 목표 전력, style = 운영 성향
+// 국내 리그 AI 구단 (가상 구단 — 나중에 라이선스를 받으면 실제 구단으로 바꿀 수 있게 id·도시만 맞춰 둠)
+// strength = 목표 전력, style = 운영 성향, motto = 팀 컬러 한 줄
 export const KBO_TEAMS = [
-  { id: 'lg', city: '서울', name: 'LG 트윈쓰', short: 'LG', color: '#c30452', color2: '#1f1f1f', emblem: 'star', strength: 72, style: 'balanced' },
-  { id: 'kia', city: '광주', name: '기아 타이거쓰', short: 'KIA', color: '#ea0029', color2: '#111827', emblem: 'flame', strength: 72, style: 'win' },
-  { id: 'samsung', city: '대구', name: '삼성 라이온쓰', short: '삼성', color: '#074ca1', color2: '#e5e7eb', emblem: 'crown', strength: 70, style: 'develop' },
-  { id: 'doosan', city: '서울', name: '두산 베어쓰', short: '두산', color: '#1a2744', color2: '#e11d48', emblem: 'shield', strength: 70, style: 'develop' },
-  { id: 'ssg', city: '인천', name: 'SSG 랜더쓰', short: 'SSG', color: '#ce0e2d', color2: '#fbbf24', emblem: 'bolt', strength: 70, style: 'win' },
-  { id: 'hanwha', city: '대전', name: '한화 이글쓰', short: '한화', color: '#f37321', color2: '#111827', emblem: 'wings', strength: 69, style: 'develop' },
-  { id: 'kt', city: '수원', name: 'KT 위쓰', short: 'KT', color: '#334155', color2: '#ef4444', emblem: 'bolt', strength: 69, style: 'balanced' },
-  { id: 'lotte', city: '부산', name: '롯데 자이언쓰', short: '롯데', color: '#041e42', color2: '#ef4444', emblem: 'anchor', strength: 68, style: 'balanced' },
-  { id: 'nc', city: '창원', name: 'NC 다이노쓰', short: 'NC', color: '#315288', color2: '#c7a84f', emblem: 'dino', strength: 68, style: 'develop' },
+  { id: 'phoenix', city: '대구', name: '대구 피닉스', short: '피닉스', color: '#d9342b', color2: '#222222', emblem: 'flame', strength: 72, style: 'win', motto: '폭염 분지 · 강속구 투수 왕국' },
+  { id: 'fox', city: '광주', name: '광주 붉은여우', short: '붉은여우', color: '#e8662f', color2: '#fff1dc', emblem: 'star', strength: 72, style: 'balanced', motto: '영원한 라이벌 · 발 빠른 주루' },
+  { id: 'whale', city: '부산', name: '부산 블루웨일즈', short: '웨일즈', color: '#2f7fd6', color2: '#ffffff', emblem: 'anchor', strength: 71, style: 'win', motto: '거포 군단 · 팬 열기 최고' },
+  { id: 'owl', city: '수원', name: '수원 미드나잇아울즈', short: '아울즈', color: '#3b3a78', color2: '#c0c6cf', emblem: 'crown', strength: 70, style: 'develop', motto: 'IT 도시 · 데이터 야구' },
+  { id: 'wolf', city: '춘천', name: '춘천 아이스울브즈', short: '울브즈', color: '#5aa9d6', color2: '#c0c6cf', emblem: 'shield', strength: 70, style: 'balanced', motto: '설산의 짠물 야구 · 철벽 수비' },
+  { id: 'beaver', city: '인천', name: '인천 아이언비버즈', short: '비버즈', color: '#7d879b', color2: '#ff7a2f', emblem: 'wings', strength: 69, style: 'balanced', motto: '항만의 근성 · 역전승 1위' },
+  { id: 'rocket', city: '대전', name: '대전 로켓츠', short: '로켓츠', color: '#16a3a8', color2: '#ffffff', emblem: 'bolt', strength: 69, style: 'develop', motto: '과학도시 · 분석 야구' },
+  { id: 'tanger', city: '제주', name: '제주 탠저린즈', short: '탠저린즈', color: '#ff9a1f', color2: '#2f8a3c', emblem: 'ball', strength: 68, style: 'develop', motto: '섬 원정 · 체력 관리가 관건' },
+  { id: 'bunny', city: '창원', name: '창원 블로섬버니즈', short: '버니즈', color: '#ff8fb1', color2: '#ffffff', emblem: 'dino', strength: 68, style: 'balanced', motto: '벚꽃 인기 구단 · 성적은 롤러코스터' },
 ];
+// 예전 세이브(실제 구단 패러디 이름)를 가상 구단으로 바꿀 때 쓰는 짝 — 같은 연고 도시끼리 짝지음
+export const OLD_KBO_MAP = { kia: 'fox', samsung: 'phoenix', ssg: 'beaver', hanwha: 'rocket', kt: 'owl', lotte: 'whale', nc: 'bunny', lg: 'wolf', doosan: 'tanger' };
 
 export const CLUB_COLORS = [
   { name: '크림슨 레드', primary: '#ef4444', secondary: '#450a0a' },
