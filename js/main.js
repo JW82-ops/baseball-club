@@ -751,6 +751,8 @@ registerActions({
     render(); window.scrollTo(0, 0);
   },
   guideSkip: () => confirmBox('가이드를 끝낼까요? 구단 → 재정·설정에서 다시 볼 수 있어요.', '끝내기', () => { state.guide.on = false; commit('가이드를 껐어요'); }),
+  introNext: (d) => openModal(introModal(Number(d.i))),
+  introClose: () => closeModal(),
   guideRestart: () => { startGuide(state); ui.tab = 'home'; commit('📘 첫 시즌 가이드를 다시 시작해요', 'good'); window.scrollTo(0, 0); },
   backupFile: () => backupToFile(),
   restoreFile: () => confirmBox('백업 파일로 지금 슬롯을 덮어쓸까요? 지금 진행은 사라져요.', '불러오기', () => restoreFromFile(() => { upgradeSave(state); fillUserFirstTeam(state); save(); closeModal(); ui.tab = 'home'; render(); window.scrollTo(0, 0); })),
@@ -891,6 +893,20 @@ function boxModal() {
 initActions();
 initPWA(() => toast('🆕 새 버전으로 업데이트됐어요', 'good'));
 document.addEventListener('pwa-ready', () => { if (!state) render(); });
+// 새 구단 첫 화면: 3장짜리 환영 카드 (핵심 순환을 30초 안에)
+const INTRO = [
+  { icon: '⚾', t: '이기고, 키우고', d: '매일 경기를 치르고, 어린 선수를 훈련시켜 스타로 키워요. 이기면 팬이 늘어요.' },
+  { icon: '💰', t: '돈이 되고, 커지고', d: '팬이 늘면 관중·스폰서 수입이 늘어요. 그 돈으로 구장과 시설을 키우고 좋은 선수를 데려와요.' },
+  { icon: '🏆', t: '전설이 되어요', d: '우승하면 앨범에 기록이 남고, 은퇴한 스타는 영구결번과 명예의 전당에 올라요. 첫 안내를 따라가 보세요!' },
+];
+function introModal(i = 0) {
+  const c = INTRO[i];
+  const last = i === INTRO.length - 1;
+  return `<div class="intro"><div class="in-ic bemo">${c.icon}</div><h2 class="disp">${c.t}</h2><p>${c.d}</p>
+    <div class="in-dots">${INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <button class="btn primary block" data-act="${last ? 'introClose' : 'introNext'}" data-i="${i + 1}">${last ? '시작하기' : '다음'}</button>
+    ${last ? '' : '<button class="btn ghost sm block mt" data-act="introClose">건너뛰기</button>'}</div>`;
+}
 initCreateActions(render, (opts) => {
   setSlot(title.slot);
   wipe();
@@ -903,6 +919,7 @@ initCreateActions(render, (opts) => {
   ui.tab = 'home';
   commit(`${s.teams.user.name} 창단!`, 'big');
   window.scrollTo(0, 0);
+  openModal(introModal(0));
 });
 render();
 
