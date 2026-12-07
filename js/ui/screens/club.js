@@ -221,7 +221,7 @@ function progress(label, b) {
 const FAC_FOCUS = (t, k) => (k === 'stadium' ? 'stadium' : k === 'clubhouse' ? (bLv(t, 'clubhouse') >= 2 ? 'club' : 'camp') : (bLv(t, 'clubhouse') >= 2 ? 'train' : 'camp'));
 const VIEW_FOCUS = (t, view) => {
   if (view === 'facility') { const k = facSel(); const building = t.buildings[k]?.build || Object.entries(t.subs || {}).some(([sk, v]) => v?.build && SUBS[sk].b === k); return `data-focus="${FAC_FOCUS(t, k)}" data-shift="${building ? 1.0 : k === 'stadium' ? 0.8 : 1.25}" data-zoom="${building ? 1.9 : 1.35}"`; }
-  const f = { staff: bLv(t, 'clubhouse') >= 2 ? 'club' : 'camp', front: 'front', museum: 'hof' }[view];
+  const f = { staff: bLv(t, 'clubhouse') >= 2 ? 'club' : 'camp', front: 'front', museum: 'hof', sponsor: 'stadium' }[view];
   return f ? `data-focus="${f}" data-shift="1.25" data-zoom="1.3"` : '';
 };
 const facSel = () => (BUILDINGS[ui.facSel] ? ui.facSel : 'stadium');
@@ -660,7 +660,7 @@ export function renderClub() {
   const head = `<div class="panel row gap card-accent clubhead"><span class="ownerav"><img src="${ownerImg(t.owner)}" alt="구단주"></span>${emblem(t, 54)}<div class="grow"><h2 class="disp" style="font-size:20px">${esc(t.name)}</h2>${TITLES[state.ownerTitle || 'founder'] ? `<button class="otitle" data-act="titleSheet">${TITLES[state.ownerTitle || 'founder'].icon} ${TITLES[state.ownerTitle || 'founder'].ko} <small>칭호 ${(state.titles || ['founder']).length}/${Object.keys(TITLES).length}</small></button>` : ''}${scenarioLabel(state) ? `<div class="tiny amber">${scenarioLabel(state)}</div>` : ''}<p class="small muted">${phil.icon} ${phil.ko} · ${LEAGUES[state.league || 'KBO'].flag} ${state.history.length + 1}년차 · 우승 ${titles}회 · 자금 <b class="amber">${formatMoney(t.cash)}</b></p></div></div>`;
   if (view === 'map') return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet"><div class="cm-grab"><span></span></div><div class="cm-hd">${emblem(t, 30)}<b>${esc(t.name)}</b><small>${esc(phil?.ko || '')}</small></div>${mapView(t)}</div></section>`;
   const body = { museum: museumView, biz: bizView, front: frontView, facility: facilityView, staff: staffView, sponsor: sponsorView, region: regionView, market: marketView, trade: tradeView, hof: hofView, achv: achvView, finance: financeView }[view](t);
-  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg" ${VIEW_FOCUS(t, view)}></div><div class="cm-sheet tall ${['facility', 'staff', 'front', 'museum'].includes(view) ? 'fac' : ''}"><div class="cm-grab"><span></span></div><div class="sec">
+  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg" ${VIEW_FOCUS(t, view)}></div><div class="cm-sheet tall ${['facility', 'staff', 'front', 'museum', 'sponsor'].includes(view) ? 'fac' : ''}"><div class="cm-grab"><span></span></div><div class="sec">
     <div class="row gap"><button class="btn sm ghost backmap" data-act="clubView" data-v="map">${icon('club', 22)}캠퍼스</button><h2 class="disp grow" style="font-size:19px">${TABS.find(([k]) => k === view)?.[1] || ''}</h2></div>
     <div class="seg scrollseg icoseg mt">${TABS.map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-act="clubView" data-v="${k}">${icon(TAB_ICO[k], 22)}${l}${k === 'museum' && (state.hofCandidates || []).length ? ' •' : ''}</button>`).join('')}</div>
     <div class="mt">${body}</div>
