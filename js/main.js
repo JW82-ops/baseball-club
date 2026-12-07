@@ -797,7 +797,7 @@ function negStart(pid, mode) {
 function doOffer(fromCounter) {
   const n = ui.neg;
   const p = state.players[n.pid];
-  const sal = n.sal, yrs = n.yrs;
+  const sal = n.sal, yrs = n.yrs, wasFa = n.mode === 'fa';
   n.log.push({ who: 'me', text: `연봉 ${formatMoney(sal)} · ${yrs}년${n.inc ? ' · 성적 옵션 포함' : ''}${n.starter ? ' · 주전 보장' : ''}${fromCounter ? ' (역제안 수락)' : ''}` });
   const r = n.mode === 'fa' ? faMarketOffer(state, n.pid, sal, yrs, { incentive: n.inc, starter: n.starter }) : multiOffer(state, n.pid, sal, yrs, { incentive: n.inc, starter: n.starter });
   if (r.ok) {
@@ -829,6 +829,7 @@ function doOffer(fromCounter) {
     openModal(offerSheet(), { keepScroll: true });
   }
   commit(r.msg, r.ok ? 'good' : 'bad');
+  if (r.ok && wasFa) showReveal(p, { title: 'FA 영입 성공', sub: `${formatMoney(sal)} · ${yrs}년 계약` });
 }
 function offerSheet() {
   const n = ui.neg;
