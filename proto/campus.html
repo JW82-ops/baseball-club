@@ -90,7 +90,7 @@
 <div id="labels"></div>
 <div class="top">
   <div class="left">
-    <div class="tag">🏝️ 시안 v3 · 살아있는 섬<small>건물도, 선수도 눌러 보세요</small></div>
+    <div class="tag">🏝️ 시안 v4 · 섬 확장<small>바다의 예정지를 눌러 보세요</small></div>
     <button class="btn money" id="bMoney">💰 320억</button>
     <div class="pill" id="clock">🌅 07:00 · 아침 훈련</div>
     <div class="pill score" id="score" hidden></div>
@@ -132,8 +132,10 @@ controls.minZoom = 0.8; controls.maxZoom = 5;
 controls.minPolarAngle = 0.4; controls.maxPolarAngle = 1.15;
 const HOME_T = new THREE.Vector3(0, 0, 2);
 controls.target.copy(HOME_T);
-const homeZoom = () => (innerWidth < innerHeight ? 1.22 : 0.95);
-cam.zoom = homeZoom();
+const openCount = () => ZONES.filter((z) => z.open).length;
+const homeZoom = () => (innerWidth < innerHeight ? [1.22, 1.02, 0.86, 0.78] : [0.95, 0.85, 0.75, 0.68])[openCount()];
+const homeTarget = () => (openCount() ? new THREE.Vector3(4, 0, -10) : HOME_T);
+cam.zoom = innerWidth < innerHeight ? 1.22 : 0.95;
 function frame() {
   const w = innerWidth, h = innerHeight, a = w / h;
   const v = a < 1 ? 45 / a : Math.max(34, 45 / a);
@@ -150,7 +152,7 @@ sun.position.set(-50, 80, 40);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0006;
-Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 280 });
+Object.assign(sun.shadow.camera, { left: -74, right: 74, top: 74, bottom: -74, near: 1, far: 300 });
 scene.add(sun);
 
 const C = {
@@ -230,10 +232,31 @@ const BUILDINGS = [
   { id: 'farm', icon: '🌱', name: '2군 구장', sub: '퓨처스 육성', x: -21, z: -15, w: 10, d: 10, base: 20, fn: farm, req: ['club', 2] },
   { id: 'hof', icon: '🏛️', name: '역사관', sub: '명예의 전당', x: -32, z: 3, w: 8, d: 6, base: 25, fn: hof, req: ['stadium', 3] },
   { id: 'airport', icon: '✈️', name: '구단 공항', sub: '외국인 · FA', x: 0, z: 26, w: 15, d: 6, base: 40, fn: airport, req: ['front', 3] },
+  { id: 'food', icon: '🍢', name: '먹거리 골목', sub: '푸드트럭 · 경기날 매출', x: 44, z: -7, w: 9, d: 7, base: 18, fn: food, zone: 'east' },
+  { id: 'park', icon: '🧒', name: '야구 체험존', sub: '어린이 팬', x: 47, z: 5, w: 9, d: 7, base: 22, fn: park, zone: 'east' },
+  { id: 'academy', icon: '🎒', name: '유소년 아카데미', sub: '유망주 직접 키우기', x: 9, z: -47, w: 8, d: 8, base: 35, fn: academy, zone: 'north' },
+  { id: 'lab', icon: '🔬', name: '스포츠 과학 센터', sub: '데이터 · 부상 예방', x: 23, z: -47, w: 7, d: 7, base: 40, fn: lab, zone: 'north' },
+  { id: 'hotel', icon: '🏨', name: '구단 호텔', sub: '원정 팬 · 관광 수입', x: -52, z: -8, w: 8, d: 8, base: 60, fn: hotel, zone: 'resort' },
 ];
+// 확장 지역: 바다 매립 · 다리로 잇는 섬
+const ZONES = [
+  { id: 'east', icon: '🌊', name: '동쪽 매립지', sub: '팬 거리', cx: 47, cz: -1, rx: 10, rz: 13, entry: [39, 9], via: [[24, 2.4], [30, 6.2], [39, 9]], bridge: null, cost: 200, weeks: 6, req: ['stadium', 3] },
+  { id: 'north', icon: '🏝️', name: '북쪽 섬', sub: '퓨처스 파크', cx: 16, cz: -47, rx: 14, rz: 9, entry: [16, -38.5], via: [[15.7, -7], [19, -24], [16, -30.5]], bridge: [16, -30.5, 16, -38.5], cost: 400, weeks: 8, req: ['club', 3] },
+  { id: 'resort', icon: '🏨', name: '리조트 섬', sub: '구단 호텔', cx: -51, cz: -8, rx: 10, rz: 8, entry: [-42.5, -8], via: [[-12, 1], [-14, -8], [-37.5, -8]], bridge: [-37.5, -8, -42.5, -8], cost: 800, weeks: 10, req: ['front', 4] },
+];
+const ZB = Object.fromEntries(ZONES.map((z) => [z.id, z]));
+const jit = (a) => (rnd() - 0.5) * a;
+function pathTo(b) {
+  const start = [[PLAZA.x + jit(4), PLAZA.z + jit(4)]];
+  if (!b.zone) return [...start, [b.door[0] + jit(2.4), b.door[1] + jit(2.4)]];
+  const z = ZB[b.zone];
+  return [...start, ...z.via, ...(z.bridge ? [[z.bridge[2], z.bridge[3]]] : []), [b.door[0] + jit(1.4), b.door[1] + jit(1.4)]];
+}
+function backPath(zid) { const z = ZB[zid]; return [...(z.bridge ? [[z.bridge[2], z.bridge[3]]] : []), ...z.via.slice().reverse()]; }
 const BY = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 for (const b of BUILDINGS) {
-  const dx = PLAZA.x - b.x, dz = PLAZA.z - b.z;
+  const ref = b.zone ? ZB[b.zone].entry : [PLAZA.x, PLAZA.z];
+  const dx = ref[0] - b.x, dz = ref[1] - b.z;
   if (b.id === 'stadium') b.rot = 0;
   else if (Math.abs(dx) > Math.abs(dz)) b.rot = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
   else b.rot = dz > 0 ? 0 : Math.PI;
@@ -246,7 +269,8 @@ const cost = (b, n) => Math.round(b.base * n ** 1.5);
 const weeksFor = (n) => 2 + n;
 
 // ───────── 섬 지형 ─────────
-const segs = BUILDINGS.map((b) => [PLAZA.x, PLAZA.z, b.door[0], b.door[1]]);
+const segs = BUILDINGS.filter((b) => !b.zone).map((b) => [PLAZA.x, PLAZA.z, b.door[0], b.door[1]]);
+for (const z of ZONES) { const pts = [[PLAZA.x, PLAZA.z], ...z.via]; for (let i = 0; i < pts.length - 1; i++) segs.push([...pts[i], ...pts[i + 1]]); }
 const segDist = (px, pz, [ax, az, bx, bz]) => { const vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz))); return Math.hypot(px - ax - vx * t, pz - az - vz * t); };
 const inRect = (x, z, r, m = 0) => x >= r[0] - m && x <= r[1] + m && z >= r[2] - m && z <= r[3] + m;
 const tiles = [], free = [], grassIdx = [];
@@ -270,6 +294,44 @@ for (let x = -RX - 1; x <= RX + 1; x++) {
 }
 const tilesMesh = inst(tiles, solidMat, true);
 scene.add(tilesMesh);
+const zoneLand = (z, x, q) => { const nx = (x - z.cx) / z.rx, nz = (q - z.cz) / z.rz; return nx ** 4 + nz ** 4 < 1 + (Math.sin(x * 1.1) + Math.cos(q * 1.4)) * 0.03 && !inIsland(x, q); };
+for (const z of ZONES) {
+  const solid = (x, q) => zoneLand(z, x, q) || inIsland(x, q);
+  const zb = BUILDINGS.filter((b) => b.zone === z.id);
+  const zsegs = [];
+  const pts = [[PLAZA.x, PLAZA.z], ...z.via]; for (let i = 0; i < pts.length - 1; i++) zsegs.push([...pts[i], ...pts[i + 1]]);
+  for (const b of zb) zsegs.push([...z.entry, ...b.door]);
+  const zt = []; z.grassIdx = [];
+  for (let x = Math.floor(z.cx - z.rx - 1); x <= z.cx + z.rx + 1; x++) for (let q = Math.floor(z.cz - z.rz - 1); q <= z.cz + z.rz + 1; q++) {
+    if (!zoneLand(z, x, q)) continue;
+    const e1 = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => !solid(x + a, q + c));
+    const e2 = !e1 && [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, c]) => !solid(x + a, q + c));
+    let c = ((x + q) & 1) ? C.grass1 : C.grass2, grass = true;
+    if (e1 || e2) { c = ((x * 3 + q) & 1) ? C.sand : 0xe3d29c; grass = false; }
+    else if (zsegs.some((sg) => segDist(x, q, sg) < 1.05)) { c = ((x * 5 + q * 3) % 4) ? C.path : C.path2; grass = false; }
+    if (grass) z.grassIdx.push([zt.length, (x + q) & 1]);
+    zt.push([x, -1, q, 1, 1, 1, c]);
+    if (e1) { const depth = 4 + ((x + q) & 1); for (let y = -2; y >= -depth; y--) zt.push([x, y, q, 1, 1, 1, y > -3 ? ((y & 1) ? C.soil : C.soil2) : ((y & 1) ? C.rock : C.rock2)]); }
+  }
+  z.g = new THREE.Group();
+  z.mesh = inst(zt, solidMat, true); z.g.add(z.mesh);
+  if (z.bridge) {
+    const bb = Builder(), [x0, q0, x1, q1] = z.bridge, ax = q0 === q1, len = Math.hypot(x1 - x0, q1 - q0) + 1.4, mx = (x0 + x1) / 2, mz = (q0 + q1) / 2;
+    bb.box(mx, -0.3, mz, ax ? len : 2.6, 0.3, ax ? 2.6 : len, C.wood);
+    for (let i = -len / 2; i <= len / 2 + 0.01; i += 1) for (const sd of [-1.2, 1.2]) bb.box(mx + (ax ? i : sd), 0, mz + (ax ? sd : i), 0.18, 0.9, 0.18, C.wood2);
+    for (const sd of [-1.2, 1.2]) bb.box(mx + (ax ? 0 : sd), 0.8, mz + (ax ? sd : 0), ax ? len : 0.14, 0.14, ax ? 0.14 : len, C.white);
+    for (const t of [-0.3, 0.3]) bb.box(mx + (ax ? t * len : 0), -3, mz + (ax ? 0 : t * len), 0.8, 2.7, 0.8, C.rock);
+    z.g.add(bb.build());
+  }
+  scene.add(z.g);
+  const bu = Builder();
+  for (let a = 0; a < Math.PI * 2; a += 0.22) {
+    const ca = Math.cos(a), sa = Math.sin(a), x = z.cx + Math.sign(ca) * Math.abs(ca) ** 0.5 * z.rx * 1.06, q = z.cz + Math.sign(sa) * Math.abs(sa) ** 0.5 * z.rz * 1.06;
+    if (inIsland(Math.round(x), Math.round(q))) continue;
+    bu.box(x, -2.4, q, 0.6, 0.6, 0.6, C.orange); bu.box(x, -1.8, q, 0.12, 0.55, 0.12, C.white);
+  }
+  z.buoys = bu.build(); scene.add(z.buoys);
+}
 const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: C.water, transparent: true, opacity: 0.93 }));
 water.rotation.x = -Math.PI / 2; water.position.y = -2.3; water.receiveShadow = false; scene.add(water);
 const treeSpots = [];
@@ -510,6 +572,81 @@ function airport(b, L) {
   if (L === 5) for (let x = -7; x <= 7; x += 2) for (const z of [-0.3, 2.3]) b.lamp(x, 0.1, z, 0.25, 0.15, 0.25);
   if (L >= 2) { b.box(-6.8, 0, 2.9, 0.1, 1.8, 0.1, C.white); b.box(-6.5, 1.5, 2.9, 0.6, 0.3, 0.3, C.orange); }
 }
+function food(b, L) {
+  for (let x = -4; x <= 4; x++) for (let z = -3; z <= 3; z++) b.box(x, 0, z, 1, 0.1, 1, ((x + z) & 1) ? C.plaza : C.plaza2);
+  const cols = [C.red, C.gold, C.sky, 0x7dc95e, 0xff8fb1];
+  for (let i = 0; i < [0, 2, 3, 4, 5, 5][L]; i++) {
+    const x = -3.6 + i * 1.8;
+    b.box(x, 0, -2.1, 1.5, 1, 1.1, C.wood); b.box(x - 0.65, 0, -2.6, 0.15, 2.3, 0.15, C.wood2); b.box(x + 0.65, 0, -2.6, 0.15, 2.3, 0.15, C.wood2);
+    b.box(x, 2.3, -2, 1.7, 0.25, 1.6, cols[i]); b.box(x, 1, -2.1, 0.5, 0.3, 0.5, pick([C.white, C.orange, C.gold]));
+  }
+  if (L >= 2) for (const x of [-2.5, 0, 2.5].slice(0, Math.min(3, L))) { b.box(x, 0, -0.1, 0.9, 0.7, 0.9, C.white); b.box(x, 0.7, -0.1, 0.12, 1.1, 0.12, C.white); b.box(x, 1.8, -0.1, 1.7, 0.15, 1.7, cols[(x + 3) % 5 | 0]); }
+  if (L >= 3) for (let i = 0; i < L - 2; i++) {
+    const x = -2.6 + i * 3, c = cols[(i + 2) % 5];
+    b.box(x, 0.3, 1.9, 2.6, 1.5, 1.3, c); b.box(x + 1.1, 0.3, 1.9, 0.6, 1.1, 1.3, C.white); b.win(x - 0.2, 0.9, 2.56, 1.4, 0.6, 0.06);
+    for (const wx of [-0.8, 0.8]) { b.box(x + wx, 0, 2.6, 0.5, 0.45, 0.2, C.dark); b.box(x + wx, 0, 1.2, 0.5, 0.45, 0.2, C.dark); }
+  }
+  if (L >= 4) { for (const x of [-4.2, 4.2]) b.box(x, 0, 0.9, 0.15, 3.2, 0.15, C.dark); for (let x = -4; x <= 4.01; x += 0.8) b.lamp(x, 3 - Math.abs(x) * 0.08, 0.9, 0.25, 0.25, 0.25); }
+  if (L === 5) { for (const x of [-3.9, 3.9]) b.box(x, 0, 3.3, 0.4, 3.8, 0.4, C.navy); b.box(0, 3.8, 3.3, 8.2, 0.9, 0.4, C.navy); b.lamp(0, 3.95, 3.52, 6, 0.6, 0.06); }
+}
+function park(b, L) {
+  for (let x = -4; x <= 4; x++) for (let z = -3; z <= 3; z++) b.box(x, 0, z, 1, 0.1, 1, ((x + z) & 1) ? 0x8fd16a : 0x84c860);
+  for (let x = -3; x <= 0; x++) for (let z = -1; z <= 2; z++) if (Math.abs(x + 1.5) + Math.abs(z - 0.5) <= 2.2) b.box(x, 0.1, z, 1, 0.05, 1, C.sand);
+  for (const [x, z] of [[-1.5, 2.3], [0.3, 0.5], [-1.5, -1.3], [-3.3, 0.5]]) b.box(x, 0.15, z, 0.4, 0.08, 0.4, C.white);
+  for (let i = -4.4; i <= 4.4; i += 1.1) { b.box(i, 0, 3.4, 0.15, 0.6, 0.15, C.white); }
+  if (L >= 2) { for (let i = 0; i < 4; i++) b.box(2.2, i * 0.45, -2 + i * 0.5, 1, 0.45, 0.5, C.sky); b.box(3.2, 1.8, -0.3, 1, 0.3, 1, C.red); for (let i = 0; i < 4; i++) b.box(3.2, 1.6 - i * 0.42, 0.5 + i * 0.55, 1, 0.2, 0.6, C.gold); }
+  if (L >= 3) { for (const x of [1.4, 3.2]) for (const z of [1.6, 3]) b.box(x, 0, z, 0.15, 2, 0.15, C.dark); b.box(2.3, 2, 2.3, 2, 0.12, 1.6, C.dark); b.box(2.3, 0.1, 2.3, 1.6, 0.05, 1.2, C.dirt); }
+  if (L >= 4) { b.box(-3.6, 0, -2.5, 1.2, 2.2, 1, C.navy); b.lamp(-3.6, 1.1, -1.98, 0.9, 0.6, 0.06); b.box(-3.6, 2.2, -2.5, 1.4, 0.3, 1.2, C.gold); }
+  if (L === 5) {
+    b.box(-0.6, 0, -2.4, 2.6, 0.4, 1.6, C.plaza2); b.box(-0.6, 0.4, -2.4, 2.2, 2.2, 0.8, 0xa0602c);
+    for (let i = 0; i < 4; i++) b.box(-1.35 + i * 0.5, 2.6, -2.4, 0.4, 0.9, 0.7, 0xa0602c);
+    b.box(0.75, 1.6, -2.4, 0.5, 0.9, 0.7, 0xa0602c); b.box(-0.6, 1.4, -1.9, 0.9, 0.9, 0.9, C.white); b.box(-0.6, 1.6, -1.44, 0.6, 0.08, 0.02, C.red);
+  }
+}
+function academy(b, L) {
+  const W = 7, D = 4.6, floors = [0, 1, 1, 2, 2, 3][L], H = floors * 2.6, z0 = -1.6;
+  b.box(0, 0, z0, W + 1, 0.2, D + 1, C.plaza2);
+  b.box(0, 0.2, z0, W, H, D, 0xf1e3c4);
+  for (let f = 0; f < floors; f++) for (const x of [-2.6, -1.3, 1.3, 2.6]) b.win(x, 0.2 + f * 2.6 + 0.9, z0 + D / 2, 0.9, 1, 0.14);
+  b.box(0, 0.2, z0 + D / 2 + 0.03, 1.4, 1.9, 0.12, C.navy);
+  b.box(0, 0.2 + H, z0, W + 0.4, 0.35, D + 0.4, 0x2f6b3c); b.box(0, 0.55 + H, z0, W - 1.2, 0.5, D - 1.4, 0x2f6b3c);
+  for (let x = -3; x <= 3; x++) for (let z = 1.6; z <= 3.6; z++) b.box(x, 0, z, 1, 0.1, 1, ((x + z) & 1) ? C.field1 : C.field2);
+  if (L >= 2) for (const x of [-2, 0, 2]) b.box(x, 0.1, 2.6, 0.5, 0.06, 0.5, C.white);
+  if (L >= 4) { b.box(W / 2 + 0.7, 0, z0 - 1, 1.1, H + 3, 1.1, 0xf1e3c4); b.box(W / 2 + 0.7, H + 3, z0 - 1, 1.4, 0.8, 1.4, 0x2f6b3c); b.lamp(W / 2 + 0.7, H + 1.8, z0 - 0.44, 0.7, 0.7, 0.06); }
+  if (L === 5) { b.box(-W / 2 + 0.3, H + 0.55, z0, 0.12, 2.2, 0.12, C.white); b.flag(-W / 2 + 0.35, H + 2.3, z0); }
+}
+function lab(b, L) {
+  const W = 6, D = 6;
+  b.box(0, 0, 0, W + 1, 0.2, D + 1, C.white);
+  b.box(0, 0.2, 0, W, 2.6, D, C.white);
+  b.win(0, 0.6, D / 2, W - 1, 1.6, 0.14); b.win(W / 2, 0.6, 0, 0.14, 1.6, D - 1); b.win(-W / 2, 0.6, 0, 0.14, 1.6, D - 1);
+  let y = 2.8;
+  for (let i = 0; i < Math.min(L, 4); i++) { const sz = W - 1.2 - i * 1.2; b.box(0, y, 0, sz, 0.7, sz, (i & 1) ? C.glass : 0xcfd6e3); y += 0.7; }
+  if (L >= 3) { b.box(2.2, 2.8, -2.2, 0.12, 2.8, 0.12, C.gray); b.box(2.2, 5.6, -2.2, 0.9, 0.12, 0.9, C.gray); }
+  if (L === 5) b.lamp(0, y, 0, 1.2, 0.8, 1.2);
+  b.box(0, 0.2, D / 2 + 0.03, 1.4, 1.9, 0.12, C.sky);
+}
+function hotel(b, L) {
+  const W = 6, D = 4.4, floors = [0, 2, 3, 4, 6, 8][L], H = floors * 1.4 + 0.8, z0 = -1.4;
+  b.box(0, 0, 0, W + 2, 0.2, D + 3.4, C.plaza);
+  b.box(0, 0.2, z0, W, H, D, C.white);
+  for (let f = 0; f < floors; f++) {
+    const y = 0.9 + f * 1.4;
+    for (const x of [-2.1, -0.7, 0.7, 2.1]) b.win(x, y, z0 + D / 2, 0.9, 0.8, 0.12);
+    for (const q of [-1.2, 0, 1.2]) { b.win(W / 2, y, z0 + q, 0.12, 0.8, 0.8); b.win(-W / 2, y, z0 + q, 0.12, 0.8, 0.8); }
+    if (f > 0) b.box(0, y - 0.25, z0 + D / 2 + 0.3, W - 0.4, 0.12, 0.6, C.gold);
+  }
+  b.box(0, 0.2, z0 + D / 2 + 0.03, 1.6, 1.4, 0.12, C.gold);
+  b.box(0, 0.2 + H, z0, W + 0.3, 0.3, D + 0.3, C.navy);
+  if (L >= 2) { b.box(1.8, 0.2, 2.6, 3.4, 0.2, 2.2, C.white); b.box(1.8, 0.3, 2.6, 3, 0.15, 1.8, 0x4fd0f0); }
+  if (L >= 3) for (const x of [-1.6, -2.9]) { b.box(x, 0.2, 2.6, 0.1, 1.4, 0.1, C.white); b.box(x, 1.6, 2.6, 1.1, 0.15, 1.1, x < -2 ? C.red : C.gold); }
+  if (L >= 4) b.lamp(0, H - 0.5, z0 + D / 2 + 0.07, 3.2, 0.45, 0.06);
+  if (L === 5) { b.box(0, 0.5 + H, z0, 3, 0.08, 3, C.dark); b.box(0, 0.58 + H, z0, 1.6, 0.04, 0.25, C.white); b.lamp(1.8, 0.5 + H, z0 - 1.8, 0.3, 0.3, 0.3); }
+  for (const [x, z] of [[-W / 2 - 0.5, 2.6], [W / 2 + 0.5, -3]]) {
+    for (let i = 0; i < 5; i++) b.box(x + i * 0.08, i * 0.6, z, 0.35, 0.6, 0.35, C.trunk);
+    b.box(x + 0.4, 3, z, 2.6, 0.2, 0.6, C.leaf2); b.box(x + 0.4, 3, z, 0.6, 0.2, 2.6, C.leaf2); b.box(x + 0.4, 3.2, z, 0.7, 0.4, 0.7, C.leaf);
+  }
+}
 function plot(b, w, d, canBuild) {
   const hw = Math.floor(w / 2), hd = Math.floor(d / 2);
   for (let x = -hw; x <= hw; x++) for (let z = -hd; z <= hd; z++) b.box(x, 0, z, 1, 0.1, 1, rnd() < 0.5 ? C.dirt : C.dirt2);
@@ -603,6 +740,7 @@ function rebuild(b) {
   b.group.rotation.y = b.rot;
   b.group.position.set(b.x, 0, b.z);
   b.group.userData.bid = b.id;
+  b.group.visible = !b.zone || (ZB[b.zone].open && ZB[b.zone].rise === undefined);
   scene.add(b.group);
   b.group.updateMatrixWorld(true);
   const h0 = new THREE.Box3().setFromObject(b.group).max.y;
@@ -612,6 +750,7 @@ function rebuild(b) {
 }
 function label(b) {
   const L = lv[b.id], w = works[b.id];
+  b.lbl.style.display = b.group.visible ? '' : 'none';
   b.lbl.classList.toggle('lock', L === 0 && !w);
   if (w) b.lbl.innerHTML = `${L ? b.icon : '🏗️'} ${b.name}<em class="bd">🏗️ ${w.left}주</em>`;
   else if (L === 0) b.lbl.innerHTML = `${reqOk(b) ? '＋' : '🔒'} ${b.name}`;
@@ -619,14 +758,15 @@ function label(b) {
 }
 function refreshDecor() { if (decorG) disposeGroup(decorG); decorG = decor(); scene.add(decorG); }
 const PRESET = {
-  1: { lv: { stadium: 1, front: 1, club: 1, train: 1, scout: 1, med: 1 }, money: 320 },
-  2: { lv: { stadium: 3, front: 3, club: 3, train: 2, scout: 2, med: 2, shop: 2, dorm: 1, sponsor: 2, farm: 1 }, money: 900 },
-  3: { lv: { stadium: 5, front: 5, club: 5, train: 5, scout: 4, med: 4, shop: 5, dorm: 4, sponsor: 5, farm: 4, hof: 3, airport: 3 }, money: 3000 },
+  1: { lv: { stadium: 1, front: 1, club: 1, train: 1, scout: 1, med: 1 }, zones: [], money: 320 },
+  2: { lv: { stadium: 3, front: 3, club: 3, train: 2, scout: 2, med: 2, shop: 2, dorm: 1, sponsor: 2, farm: 1, food: 2, park: 1 }, zones: ['east'], money: 900 },
+  3: { lv: { stadium: 5, front: 5, club: 5, train: 5, scout: 4, med: 4, shop: 5, dorm: 4, sponsor: 5, farm: 4, hof: 3, airport: 3, food: 4, park: 3, academy: 3, lab: 2, hotel: 3 }, zones: ['east', 'north', 'resort'], money: 3000 },
 };
 function setPreset(n) {
-  if (current) close();
+  if (current || curZone || curPlayer) close();
   for (const k of Object.keys(works)) delete works[k];
   flags = [];
+  for (const z of ZONES) { z.open = PRESET[n].zones.includes(z.id); z.work = null; z.rise = undefined; z.g.visible = z.open; z.g.position.y = 0; z.buoys.visible = !z.open; zoneLabel(z); }
   for (const b of BUILDINGS) lv[b.id] = PRESET[n].lv[b.id] || 0;
   for (const b of BUILDINGS) rebuild(b);
   refreshDecor();
@@ -635,14 +775,82 @@ function setPreset(n) {
   const count = 4 + Math.round(Object.values(lv).reduce((a, c) => a + c, 0) / 3);
   for (let i = 0; i < Math.min(18, count); i++) {
     const g = makeNpc(); scene.add(g);
-    const q = { g, t: 0, spd: 0.06 + rnd() * 0.05 };
-    q.go = () => { const tgt = pick(BUILDINGS.filter((b) => lv[b.id] > 0)); const pz = [PLAZA.x + (rnd() - 0.5) * 6, PLAZA.z + (rnd() - 0.5) * 6]; const toB = rnd() < 0.5; q.a = toB ? pz : tgt.door; q.b = toB ? tgt.door : pz; q.len = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]); q.t = 0; };
-    q.go(); q.t = rnd(); npcs.push(q);
+    const q = { g, sp: 1.6 + rnd() * 1.2, seed: rnd() * 9, path: [], at: null };
+    q.go = () => {
+      if (q.at) { q.path = [...(q.at.zone ? backPath(q.at.zone) : []), [PLAZA.x + jit(6), PLAZA.z + jit(6)]]; q.at = null; }
+      else { const tgt = pick(BUILDINGS.filter((b) => lv[b.id] > 0 && b.group.visible)); q.path = pathTo(tgt); q.at = tgt; }
+    };
+    g.position.set(PLAZA.x + jit(8), 0, PLAZA.z + jit(8)); npcs.push(q);
   }
   document.querySelectorAll('#seg button').forEach((x) => x.classList.toggle('on', +x.dataset.l === n));
+  if (players.length) players.forEach((p) => { p.dest = null; route(p); });
+  flyTo(homeTarget(), homeZoom());
 }
 document.querySelectorAll('#seg button').forEach((x) => { x.onclick = () => setPreset(+x.dataset.l); });
-bMoney.onclick = () => { setMoney(money + 100); toast('💰 시안용 자금 +100억'); if (current) render(); };
+bMoney.onclick = () => { setMoney(money + 100); toast('💰 시안용 자금 +100억'); if (current) render(); if (curZone) renderZone(); };
+
+// ───────── 섬 확장 ─────────
+for (const z of ZONES) {
+  z.lbl = document.createElement('button'); z.lbl.className = 'lbl lock';
+  z.lbl.onclick = (e) => { e.stopPropagation(); openZone(z); };
+  labels.appendChild(z.lbl);
+}
+function zoneLabel(z) {
+  z.lbl.style.display = z.open ? 'none' : '';
+  z.lbl.innerHTML = z.work ? `🏗️ ${z.name}<em class="bd">${z.work.left}주</em>` : `${z.icon} ${z.name} · 예정지`;
+}
+let curZone = null;
+function openZone(z) {
+  current = null; curPlayer = null; curZone = z; renderZone();
+  sheet.classList.add('open'); document.body.classList.add('sheet');
+  BUILDINGS.forEach((q) => q.lbl.classList.remove('on')); ZONES.forEach((q) => q.lbl.classList.toggle('on', q === z));
+  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);
+  flyTo(new THREE.Vector3(z.cx, 0, z.cz).addScaledVector(down, (cam.top / 1.7) * 0.4), 1.7);
+}
+function renderZone() {
+  const z = curZone; if (!z) return;
+  const r = BY[z.req[0]], ok = lv[z.req[0]] >= z.req[1];
+  let up;
+  if (z.open) up = `<div class="card up"><h4>✨ 완성된 지역</h4></div>`;
+  else if (z.work) up = `<div class="card up"><h4>🏗️ ${z.bridge ? '섬 조성 · 다리 공사' : '매립 공사'} 중</h4>${bar(Math.round((1 - z.work.left / z.work.total) * 100), 'build')}<p class="muted">${z.work.left}주 남았어요 · 시안에서는 1초가 1주예요</p><button class="cta sub" data-zrush>⏩ 바로 완공 (시안용)</button></div>`;
+  else {
+    const btn = !ok ? `<button class="cta" disabled>🔒 ${r.name} Lv.${z.req[1]} 필요</button>` : money < z.cost ? `<button class="cta" disabled>💰 자금이 부족해요 (${won(z.cost)})</button>` : `<button class="cta" data-zup>🏗️ 공사 시작 · ${won(z.cost)} · ${z.weeks}주</button>`;
+    up = `<div class="card up"><h4>${z.bridge ? '새 섬 만들기 + 다리 놓기' : '바다 매립'}</h4><p class="muted">조건: ${r.name} Lv.${z.req[1]} ${ok ? '✅' : '❌'}</p>${btn}</div>`;
+  }
+  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico">${z.icon}</div><div class="sh-t"><b>${z.name}</b><span>${z.sub}</span></div><button class="x" aria-label="닫기">✕</button></div>${up}
+    <div class="card"><h4>이 땅에 생기는 것</h4>${BUILDINGS.filter((b) => b.zone === z.id).map((b) => `<div class="row"><span class="nm">${b.icon} ${b.name}</span><span class="muted" style="margin:0">${b.sub}</span></div>`).join('')}</div>`;
+}
+function startZone(z) {
+  if (z.open || z.work || money < z.cost || lv[z.req[0]] < z.req[1]) return;
+  setMoney(money - z.cost);
+  z.work = { left: z.weeks, total: z.weeks };
+  zoneLabel(z); renderZone();
+  toast(`🏗️ ${z.name} 공사 시작!`);
+}
+function finishZone(z) {
+  z.work = null; z.open = true; z.rise = 0;
+  z.g.visible = true; z.g.position.y = -9; z.buoys.visible = false;
+  zoneLabel(z);
+  curZone = null; current = null; curPlayer = null;
+  sheet.classList.remove('open'); document.body.classList.remove('sheet');
+  flyTo(new THREE.Vector3(z.cx, 0, z.cz), 1.5);
+  toast(`${z.icon} 땅이 솟아올라요!`);
+}
+function zoneDone(z) {
+  z.rise = undefined; z.g.position.y = 0;
+  for (const b of BUILDINGS.filter((q) => q.zone === z.id)) rebuild(b);
+  fireworks(z.cx, 2, z.cz);
+  toast(`🎉 ${z.name} 완성! 새 건물을 지을 수 있어요`);
+}
+const easeBack = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
+function splash(z) {
+  const a = rnd() * Math.PI * 2, x = z.cx + Math.cos(a) * z.rx, q = z.cz + Math.sin(a) * z.rz;
+  const mat = (sparkMats[0xffffff] ??= new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(sparkGeo, mat); m.position.set(x, -2, q); scene.add(m);
+    sparks.push({ m, v: new THREE.Vector3(Math.cos(a) * (1 + rnd() * 2) + jit(2), 4 + rnd() * 4, Math.sin(a) * (1 + rnd() * 2) + jit(2)), life: 1, delay: 0 });
+  }
+}
 
 // ───────── 증축 ─────────
 function startWork(b) {
@@ -760,6 +968,7 @@ function applySeason(i) {
   season = i; const se = SEASONS[i];
   for (const [idx, par] of grassIdx) tilesMesh.setColorAt(idx, col.setHex(se.grass[par]));
   tilesMesh.instanceColor.needsUpdate = true;
+  for (const z of ZONES) { for (const [idx, par] of z.grassIdx) z.mesh.setColorAt(idx, col.setHex(se.grass[par])); z.mesh.instanceColor.needsUpdate = true; }
   buildTrees(se);
   particles.material.color.setHex(se.p?.c ?? 0xffffff); particles.count = se.p ? se.p.n : 0;
   bSeason.textContent = `${se.i} ${se.n}`;
@@ -795,13 +1004,13 @@ function makePlayer(d) {
   return g;
 }
 const players = [];
-const has = (id) => lv[id] > 0;
+const has = (id) => lv[id] > 0 && BY[id].group.visible;
 function destFor(p) {
   const ph = phaseKey(), d = p.d;
   let ids;
   if (d.inj) ids = ph === 'night' ? ['dorm', 'club'] : ['med'];
-  else if (ph === 'morning') ids = /투수/.test(d.pos) ? ['train'] : ['train', 'train', 'stadium'];
-  else if (ph === 'day') ids = ['club', 'club', 'train', 'shop', 'front', 'sponsor'];
+  else if (ph === 'morning') ids = /투수/.test(d.pos) ? ['train', 'lab'] : ['train', 'train', 'stadium', 'academy'];
+  else if (ph === 'day') ids = ['club', 'club', 'train', 'shop', 'front', 'sponsor', 'food', 'park', 'hotel'];
   else if (ph === 'match') ids = d.pos.includes('신인') ? ['farm', 'train'] : ['stadium'];
   else ids = ['dorm', 'club'];
   const ok = ids.filter(has);
@@ -809,11 +1018,11 @@ function destFor(p) {
 }
 function route(p) {
   const b = destFor(p), pp = p.g.position;
+  const back = p.dest?.zone ? backPath(p.dest.zone) : [];
   p.dest = b; p.hidden = false; p.g.visible = true;
-  const pts = [];
-  if (Math.hypot(pp.x - PLAZA.x, pp.z - PLAZA.z) > 5) pts.push([PLAZA.x + (rnd() - 0.5) * 4, PLAZA.z + (rnd() - 0.5) * 4]);
-  pts.push([b.door[0] + (rnd() - 0.5) * 2.4, b.door[1] + (rnd() - 0.5) * 2.4]);
-  p.path = pts;
+  const to = pathTo(b);
+  if (!back.length && Math.hypot(pp.x - PLAZA.x, pp.z - PLAZA.z) < 5) to.shift();
+  p.path = [...back, ...to];
 }
 function walk(o, dt, t, speed) {
   const [tx, tz] = o.path[0], g = o.g, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz), st = speed * dt;
@@ -875,6 +1084,7 @@ const sheet = document.getElementById('sheet');
 const CAP = [0, 1200, 5000, 9800, 16000, 24000];
 const STADIUM_STAGE = ['', '나무 관중석', '1층 스탠드', '2층 스탠드', '조명탑', '지붕 · 대형 전광판'];
 const bar = (p, cls = '') => `<div class="bar ${cls}"><i style="width:${p}%"></i></div>`;
+const ROOMS = [0, 40, 90, 160, 280, 420];
 const EFFECT = {
   stadium: (n) => `수용 인원 ${CAP[n - 1].toLocaleString()} → ${CAP[n].toLocaleString()}석 · ${STADIUM_STAGE[n]}`,
   front: () => '운영 부서 +1 · 예산 한도가 늘어요',
@@ -888,6 +1098,11 @@ const EFFECT = {
   farm: () => '2군 유망주 성장 ↑',
   hof: () => '레전드 헌액 자리 ↑ · 팬 충성도 ↑',
   airport: (n) => `외국인 영입 후보 ${n} → ${n + 1}명`,
+  food: () => '가게가 늘어 경기날 매출 ↑',
+  park: () => '어린이 팬이 늘어 미래 팬덤 ↑',
+  academy: () => '아카데미 유망주 +4명',
+  lab: () => '부상 확률 −6% · 훈련 효율 +3%',
+  hotel: (n) => `객실 ${ROOMS[n - 1]} → ${ROOMS[n]}실`,
 };
 function info(b, L) {
   switch (b.id) {
@@ -905,6 +1120,11 @@ function info(b, L) {
     case 'sponsor': return `<div class="card"><h4>스폰서 ${Math.min(4, L)}곳 · 연 ${L * 12}억</h4>${['푸른바다 식품', '번개 통신', '초록숲 건설', '빨강 자동차'].slice(0, Math.min(4, L)).map((t) => `<div class="row"><span class="nm">🤝 ${t}</span></div>`).join('')}</div>`;
     case 'farm': return `<div class="card"><h4>퓨처스 유망주</h4><div class="row"><span class="nm">강하람 · 투수</span><span class="chip">${58 + L}</span></div><div class="row"><span class="nm">정바다 · 외야</span><span class="chip">${55 + L}</span></div></div>`;
     case 'hof': return `<div class="card"><h4>명예의 전당 · ${L * 2}자리</h4><div class="row"><span class="nm">“철벽” 문기태 · 통산 210승</span><span class="chip">헌액</span></div><div class="row"><span class="nm">“홈런왕” 배윤호 · 통산 412홈런</span><span class="chip">후보</span></div></div>`;
+    case 'food': return `<div class="stats"><div class="stat"><b>${L * 3}곳</b><span>가게</span></div><div class="stat"><b>${(L * 1.6).toFixed(1)}억</b><span>경기날 매출</span></div></div><div class="card"><h4>인기 메뉴</h4><div class="row"><span class="nm">🍗 가디언즈 치킨</span></div><div class="row"><span class="nm">🌭 홈런 핫도그</span></div></div>`;
+    case 'park': return `<div class="card"><h4>어린이 팬 ${L * 300}명 / 주</h4>${bar(40 + L * 10)}<p class="muted">어린이 팬이 늘면 10년 뒤 팬덤이 커져요</p></div>`;
+    case 'academy': return `<div class="card"><h4>아카데미 유망주 ${L * 4}명</h4><div class="row"><span class="nm">중3 · 유격수 · 한별</span><span class="chip g">잠재 A</span></div><div class="row"><span class="nm">고1 · 투수 · 서우진</span><span class="chip g">잠재 B+</span></div><p class="muted">아카데미 출신은 연고 우선 지명으로 데려올 수 있어요</p></div>`;
+    case 'lab': return `<div class="stats"><div class="stat"><b>−${L * 6}%</b><span>부상 확률</span></div><div class="stat"><b>+${L * 3}%</b><span>훈련 효율</span></div></div>`;
+    case 'hotel': return `<div class="stats"><div class="stat"><b>${ROOMS[L]}실</b><span>객실</span></div><div class="stat"><b>${70 + L * 4}%</b><span>경기날 점유율</span></div></div><div class="card"><h4>원정 팬 패키지</h4><div class="row"><span class="nm">🏨 숙박 + 경기 티켓</span><span class="chip">인기</span></div></div>`;
     case 'airport': return `<div class="card"><h4>외국인 후보 ${L + 1}명</h4><div class="row"><span class="nm">루카스 페냐 · 외야 · 도미니카</span><span class="chip g">A</span></div><div class="row"><span class="nm">켄지 오노 · 투수 · 일본</span><span class="chip g">B+</span></div></div>`;
   }
   return '';
@@ -928,6 +1148,7 @@ function render() {
 }
 sheet.addEventListener('click', (e) => {
   if (e.target.closest('.x')) return close();
+  if (curZone) { if (e.target.closest('[data-zup]')) startZone(curZone); else if (e.target.closest('[data-zrush]')) finishZone(curZone); return; }
   if (!current) return;
   if (e.target.closest('[data-up]')) startWork(current);
   else if (e.target.closest('[data-rush]')) finish(current);
@@ -941,6 +1162,7 @@ function focusFor(b) {
 }
 function open(id) {
   const b = BY[id];
+  curZone = null; curPlayer = null; ZONES.forEach((q) => q.lbl.classList.remove('on'));
   current = b; render();
   sheet.classList.add('open'); document.body.classList.add('sheet');
   BUILDINGS.forEach((q) => q.lbl.classList.toggle('on', q === b));
@@ -949,7 +1171,7 @@ function open(id) {
 }
 let curPlayer = null;
 function openPlayer(i) {
-  const p = players[i]; current = null; curPlayer = p;
+  const p = players[i]; current = null; curZone = null; curPlayer = p;
   const where = p.hidden ? '경기에 나가 있어요' : p.path.length ? `${p.dest.name}(으)로 가는 중` : `${p.dest.name}에 있어요`;
   sheet.innerHTML = `<div class="sh-head"><div class="sh-ico" style="font-size:17px;font-weight:900">${p.d.num}</div><div class="sh-t"><b>${p.d.n}</b><span>${p.d.pos} · 가디언즈</span></div><button class="x" aria-label="닫기">✕</button></div>
     <div class="stats"><div class="stat"><b>${p.d.o}</b><span>능력치</span></div><div class="stat"><b>${p.d.inj ? '재활 중' : 78 + (p.d.num % 17)}</b><span>${p.d.inj ? '상태' : '컨디션'}</span></div></div>
@@ -960,10 +1182,10 @@ function openPlayer(i) {
   flyTo(new THREE.Vector3(p.g.position.x, 1, p.g.position.z).addScaledVector(down, (cam.top / 3.6) * 0.4), 3.6);
 }
 function close() {
-  if (!current && !curPlayer) return;
-  current = null; curPlayer = null;
+  if (!current && !curPlayer && !curZone) return;
+  current = null; curPlayer = null; curZone = null;
   sheet.classList.remove('open'); document.body.classList.remove('sheet');
-  flyTo(HOME_T, homeZoom());
+  flyTo(homeTarget(), homeZoom());
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 let fly = null;
@@ -979,7 +1201,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!tap) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, cam);
-  const hits = ray.intersectObjects([...BUILDINGS.map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g)], true);
+  const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g)], true);
   if (hits.length) {
     let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined) o = o.parent;
     if (o?.userData.pid !== undefined) { openPlayer(o.userData.pid); return; }
@@ -1000,7 +1222,7 @@ applySeason(0);
 applyTime();
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
 window.__ready = true;
-Object.assign(window, { __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]) });
+Object.assign(window, { __zone: (id) => openZone(ZB[id]), __zfinish: (id) => finishZone(ZB[id]), __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]) });
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   if (fly) {
@@ -1020,6 +1242,7 @@ renderer.setAnimationLoop(() => {
       w.left -= 1;
       if (w.left <= 0) finish(b); else { label(b); if (current === b) render(); }
     }
+    for (const z of ZONES) if (z.work) { z.work.left -= 1; if (z.work.left <= 0) finishZone(z); else { zoneLabel(z); if (curZone === z) renderZone(); } }
   }
   for (const b of BUILDINGS) if (b.hook) {
     const u = b.hook.userData, y = u.base + 0.6 + (Math.sin(t * 1.3 + b.x) + 1) * 0.5 * (u.top - u.base - 1.6);
@@ -1052,11 +1275,11 @@ renderer.setAnimationLoop(() => {
     }
     particles.instanceMatrix.needsUpdate = true;
   }
-  for (const n of npcs) {
-    n.t += (n.spd * dt * 10) / Math.max(4, n.len);
-    if (n.t >= 1) n.go();
-    n.g.position.set(lerp(n.a[0], n.b[0], n.t), Math.abs(Math.sin(t * 9 + n.spd * 50)) * 0.1, lerp(n.a[1], n.b[1], n.t));
-    n.g.rotation.y = Math.atan2(n.b[0] - n.a[0], n.b[1] - n.a[1]);
+  for (const n of npcs) { if (!n.path.length) n.go(); else walk(n, dt, t, n.sp); }
+  for (const z of ZONES) {
+    if (z.rise !== undefined) { z.rise = Math.min(1, z.rise + dt / 2.6); z.g.position.y = lerp(-9, 0, easeBack(z.rise)); if (rnd() < 0.6) splash(z); if (z.rise >= 1) zoneDone(z); }
+    z.buoys.position.y = Math.sin(t * 2 + z.cx) * 0.12;
+    if (!z.open) { v3.set(z.cx, 0.5, z.cz).project(cam); z.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }
   }
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
