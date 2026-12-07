@@ -69,11 +69,14 @@ export function teamSheet(tid) {
 }
 registerActions({ openTeam: (d) => openModal(teamSheet(d.id)) });
 
-function standingsView() {
+function mapView() {
+  return `<div id="kmap-slot" class="kmap-slot"></div><p class="tiny faint mt center">구단을 누르면 전력·상대전적·핵심 선수를 볼 수 있어요 · 한 손가락으로 끌고, 두 손가락으로 확대해요.</p>${standingsView(true)}`;
+}
+function standingsView(compact) {
   const user = userTeam(state);
   const st = standings(state);
   const maxP = Math.max(0.001, ...st.map((x) => pct(x.team)));
-  return `${rankChart()}<div class="stlist mt">${st.map((x) => {
+  return `${compact ? '' : rankChart()}<div class="stlist mt">${st.map((x) => {
     const t = x.team;
     const sk = t.streak > 0 ? `<span class="sk w">${t.streak}연승</span>` : t.streak < 0 ? `<span class="sk l">${-t.streak}연패</span>` : '';
     return `${x.rank === 6 ? '<div class="cutline"><span>가을야구 커트라인</span></div>' : ''}<button class="strow ${t.id === user.id ? 'me' : ''}" data-act="openTeam" data-id="${t.id}">
@@ -193,7 +196,7 @@ function rivalsView() {
 export function renderLeague() {
   return `
   <section class="sec">
-    <div class="seg scrollseg">${[['standings', '순위'], ['rivals', '라이벌'], ['leaders', '개인기록'], ['learn', '야구 교실'], ['schedule', '일정'], ['paper', '신문'], ['records', '기록실'], ['history', '역대']].map(([k, l]) => `<button class="${ui.leagueView === k ? 'on' : ''}" data-act="leagueView" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="mt">${{ standings: standingsView, rivals: rivalsView, leaders: leadersView, learn: learnView, schedule: scheduleView, history: historyView, paper: paperView, records: recordsView }[ui.leagueView]()}</div>
+    <div class="seg scrollseg">${[['map', '지도'], ['standings', '순위'], ['rivals', '라이벌'], ['leaders', '개인기록'], ['learn', '야구 교실'], ['schedule', '일정'], ['paper', '신문'], ['records', '기록실'], ['history', '역대']].map(([k, l]) => `<button class="${ui.leagueView === k ? 'on' : ''}" data-act="leagueView" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="mt">${{ map: mapView, standings: () => standingsView(),  rivals: rivalsView, leaders: leadersView, learn: learnView, schedule: scheduleView, history: historyView, paper: paperView, records: recordsView }[ui.leagueView]()}</div>
   </section>`;
 }

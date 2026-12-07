@@ -1565,3 +1565,17 @@ img[src^="data:image"] { image-rendering: pixelated; }
 .title-hero h1 { color: var(--amber) !important; -webkit-text-stroke: 2px var(--edge); text-shadow: 0 5px 0 var(--edge) !important; }
 .title-hero p { color: #fff !important; font-weight: 800; text-shadow: 0 2px 0 var(--edge) !important; background: rgba(14, 22, 48, .55); border-radius: 8px; padding: 6px 10px; }
 .lb-coach img { height: 130px !important; }
+
+/* v7 리그 3D 지도 */
+.kmap-slot { position: relative; height: min(66vh, 560px); border-radius: 18px; overflow: hidden; border: 3px solid #0e1630; box-shadow: 0 4px 0 #0e1630; background: #3aa7d8; }
+.kmap-slot .island-host { position: absolute; inset: 0; }
+.kmap .km-stage { position: absolute; inset: 0; }
+.kmap .km-stage canvas { display: block; touch-action: none; }
+.kmap .km-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.kmap .lbl.me { background: #ffd23f; }
+.kmap .lbl.me em { background: #1d2b53; color: #ffd23f; }
+.kmap.far .lbl .nm { display: none; }
+.kmap .sea { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 800; color: rgba(255,255,255,.75); letter-spacing: 3px; white-space: nowrap; pointer-events: none; }
+.kmap .sea.sm { font-size: 10px; letter-spacing: 0; color: rgba(255,255,255,.85); }
+.kmap .vchip { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 11px; font-weight: 900; color: #1d2b53; background: #fff; border: 2px solid #1d2b53; border-radius: 99px; padding: 0 5px; line-height: 16px; white-space: nowrap; }
+.kmap .vchip.me { background: #ffd23f; }

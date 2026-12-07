@@ -1,4 +1,4 @@
-import { syncIsland } from './ui/island-view.js';
+import { syncIsland, syncKoreaMap } from './ui/island-view.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
 import { ui, setRenderer, rerender } from './ui/ui-state.js';
@@ -94,7 +94,7 @@ function renderHud() {
 }
 
 function render() {
-  Promise.resolve().then(syncIsland); // 구단 탭이면 3D 섬을 붙이고, 아니면 멈춰요
+  Promise.resolve().then(syncIsland); Promise.resolve().then(syncKoreaMap); // 구단 탭이면 3D 섬을 붙이고, 아니면 멈춰요
   const main = $('#main');
   if (!state) {
     $('#hud').hidden = true;

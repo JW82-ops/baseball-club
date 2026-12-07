@@ -3,6 +3,8 @@ import { state } from '../core/store.js';
 import { runAction } from './dom.js';
 import { calcOvr } from '../engine/player.js';
 import { gameDate } from '../engine/calendar.js';
+import { standings } from '../engine/league.js';
+import { EMBLEM_EMO } from '../data/teams.js';
 
 let inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
@@ -102,3 +104,36 @@ async function titleIsland(slot) {
   }
   inst.resize(); inst.resume();
 }
+
+// 리그 탭: 3D 대한민국 지도 (연고지·순위·오늘 원정 이동)
+let kInst = null, kHost = null, kLoading = null, kSig = '';
+const AI_ICON = { phoenix: '🔥', fox: '🦊', whale: '🐋', owl: '🦉', wolf: '🐺', beaver: '🦫', rocket: '🚀', tanger: '🍊', bunny: '🐰' };
+function mapData() {
+  const rk = Object.fromEntries(standings(state).map((x) => [x.team.id, x.rank]));
+  const teams = state.teamOrder.map((id) => {
+    const t = state.teams[id];
+    return { id, city: t.city, short: t.short, color: t.color, color2: t.color2, rank: rk[id] || 0, w: t.w, l: t.l, me: id === state.userTeamId, icon: (t.isUser || id === state.userTeamId) ? (EMBLEM_EMO[t.emblemImg] || '⚾') : (AI_ICON[id] || '⚾') };
+  });
+  const day = state.schedule?.[state.day] || [];
+  const games = state.phase === 'regular' ? day.filter((g) => !g.played).map((g) => ({ home: g.home, away: g.away })) : [];
+  return { teams, games };
+}
+export async function syncKoreaMap() {
+  const slot = document.getElementById('kmap-slot');
+  if (!slot) { kInst?.pause(); return; }
+  if (!state) return;
+  if (!kHost) { kHost = document.createElement('div'); kHost.className = 'island-host'; }
+  slot.appendChild(kHost);
+  const d = mapData(), sg = JSON.stringify(d);
+  const tap = (tid) => runAction('openTeam', { id: tid });
+  if (!kInst) {
+    if (!kLoading) kLoading = import('../three/koreamap.js');
+    let mod; try { mod = await kLoading; } catch { slot.classList.add('island-fail'); return; }
+    if (kInst) return syncKoreaMap();
+    kSig = sg; kInst = mod.createKoreaMap(kHost, { ...d, onTap: tap });
+    return;
+  }
+  kInst.resize(); kInst.resume();
+  if (sg !== kSig) { kSig = sg; kInst.apply(d.teams, d.games); }
+}
+export function koreaMapDebug() { return kInst; }
