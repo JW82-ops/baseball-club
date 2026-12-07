@@ -1712,3 +1712,8 @@ body[data-tab="home"] #seasonfx { opacity: 1; transition: opacity .3s; }
 @keyframes rvSweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes rvGold { from { box-shadow: 0 0 0 3px #ffd23f, 0 0 24px 4px rgba(255,210,63,.5); } to { box-shadow: 0 0 0 3px #fff1a8, 0 0 46px 12px rgba(255,210,63,.85); } }
 @media (prefers-reduced-motion: reduce) { .rv-front::after, .rv .rv-card { animation: none !important; } }
+
+/* 도트 이모지: 글자 높이에 맞춰 또렷하게 확대 */
+img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; image-rendering: pixelated; margin: 0 .05em; pointer-events: none; -webkit-user-drag: none; }
+.bemo img.pxe { width: 1em; height: 1em; vertical-align: 0; margin: 0; }
+#tabs .tabico img.pxe { width: 1em; height: 1em; }

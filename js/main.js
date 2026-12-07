@@ -28,6 +28,7 @@ import { slotSheetHtml, subSheetHtml, staffMarketHtml, petitionSheetHtml, titleS
 import { upgradeCheer, makeSong } from './engine/fandom.js';
 import { notifCount } from './ui/screens/notify.js';
 import { initPWA, promptInstall } from './ui/pwa.js';
+import { initPxEmoji } from './ui/pxemoji.js';
 import { endingHtml } from './ui/screens/ending.js';
 import { applyScenario } from './engine/scenario.js';
 import { snapshotOvr } from './engine/recap.js';
@@ -906,6 +907,7 @@ function boxModal() {
 // ───────── 부팅 ─────────
 initActions();
 initPWA(() => toast('🆕 새 버전으로 업데이트됐어요', 'good'));
+initPxEmoji();
 document.addEventListener('pwa-ready', () => { if (!state) render(); });
 // 새 구단 첫 화면: 3장짜리 환영 카드 (핵심 순환을 30초 안에)
 const INTRO = [
