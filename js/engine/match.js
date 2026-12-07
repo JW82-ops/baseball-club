@@ -1,6 +1,6 @@
 import { prepFor, prepEffect } from './analysis.js';
 import { simPitches } from './pitch.js';
-import { rng, chance, pick, randInt } from '../core/rng.js';
+import { rng, chance, pick, randInt, gauss } from '../core/rng.js';
 import { clamp } from '../core/util.js';
 import { hasTrait } from '../data/traits.js';
 import { POS_DEF_WEIGHT } from '../data/constants.js';
@@ -49,6 +49,7 @@ function pickStarter(state, team) {
   return pit[0].id;
 }
 
+const DAY_SD = 8;
 function side(state, team) {
   const lineup = gameLineup(state, team);
   const starter = pickStarter(state, team);
@@ -64,6 +65,8 @@ function side(state, team) {
     prep: team.isUser ? prepFor(state) : null,
     prepFx: team.isUser && prepFor(state) ? prepEffect(team, prepFor(state)) : null,
     homeAdv: 0,
+    // 그날의 팀 컨디션: 야구는 강팀도 질 수 있는 스포츠 — 경기마다 팀 전체가 조금씩 들쭉날쭉해요
+    day: gauss(0, DAY_SD),
     teamId: team.id,
     lineup,
     idx: 0,
@@ -145,7 +148,7 @@ function batterEff(state, g, b, pit, slotIdx = 0) {
   if (o.syn.includes('tableSetter') && slotIdx <= 1) eAdj += 3;
   if (o.syn.includes('homegrown')) cAdj += 1;
   if (risp) adj += o.tac;
-  adj += o.homeAdv + o.chem * 0.25;
+  adj += o.homeAdv + o.chem * 0.25 + o.day;
   if (o.style === 'bigball') pAdj += 2;
   if (o.style === 'smallball') cAdj += 1;
   if (risp && hasTrait(b, 'clutch')) adj += 6;
@@ -184,7 +187,7 @@ function pitcherEff(state, g, p, sd) {
   if (sd.syn.includes('battery')) adj += 2;
   if (sd.syn.includes('bullpen') && sd.pitcher !== sd.starter && g.inning >= 7) adj += 3;
   if (risp) adj += sd.tac * 0.7;
-  adj += sd.homeAdv + sd.chem * 0.2;
+  adj += sd.homeAdv + sd.chem * 0.2 + sd.day;
   if (sd.pitcher !== sd.starter) adj += sd.pitMgmt;
   if (sd.style === 'pitching') adj += 1.5;
   adj += formAdj(p);

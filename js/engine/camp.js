@@ -64,6 +64,53 @@ export function finishCampPlan(state, before) {
   return out;
 }
 
+// ═════════ 마무리 캠프 (가을, 시즌 끝나고 FA 협상 기간) ═════════
+// 젊은 선수 위주로 약점을 보완하는 훈련. 고참까지 데려가면 효과는 크지만 불만이 생겨요
+export const FALL_LOCS = {
+  home: { ko: '국내 (이천·마산)', icon: '🇰🇷', cost: 0, grow: 1, desc: '돈이 안 들어요. 기본 훈련' },
+  miyazaki: { ko: '일본 미야자키 교육리그', icon: '🇯🇵', cost: 2500, grow: 1.15, desc: '실전 경기 위주. 성장 +15%' },
+  skip: { ko: '캠프 없이 휴식', icon: '🛌', cost: 0, grow: 0, desc: '성장은 없지만 모두 푹 쉬어 기분이 좋아져요' },
+};
+export const FALL_WHO = {
+  young: { ko: '25세 이하·2군만', desc: '고참은 쉬고, 어린 선수 위주' },
+  all: { ko: '1군 주전까지 전원', desc: '모두 성장하지만 30세 이상은 불만이 생겨요' },
+};
+export function fallPlan(state) {
+  if (!state.fallPlan || state.fallPlan.season !== state.season) state.fallPlan = { season: state.season, loc: 'home', theme: 'skill', who: 'young', done: false };
+  return state.fallPlan;
+}
+export const fallCost = (state) => Math.round(FALL_LOCS[fallPlan(state).loc].cost * LEAGUES[state.league || 'KBO'].ticketMult / 100) * 100;
+export function runFallCamp(state) {
+  const plan = fallPlan(state);
+  if (plan.done) return null;
+  plan.done = true;
+  const t = U(state);
+  const L = FALL_LOCS[plan.loc], T = CAMP_THEMES[plan.theme] || CAMP_THEMES.skill;
+  const ps = teamPlayers(state, t).filter((p) => !p.injury);
+  if (plan.loc === 'skip') {
+    for (const p of ps) addMoodEvent(p, '푹 쉰 겨울', 4, 6);
+    state.fallResult = { season: state.season, skip: true };
+    return '🛌 마무리 캠프 없이 선수단에게 휴식을 줬어요';
+  }
+  let c = fallCost(state);
+  if (c > t.cash) { plan.loc = 'home'; c = 0; }
+  t.cash -= c; t.ledger.expense += c; t.ledger.camp = (t.ledger.camp || 0) + c;
+  const go = ps.filter((p) => plan.who === 'all' || p.age <= 25 || p.level === 2);
+  const before = Object.fromEntries(go.map((p) => [p.id, calcOvr(p)]));
+  for (const p of go) {
+    const young = p.age <= 25 ? 1.25 : p.age >= 31 ? 0.6 : 1;
+    const keys = T.attrs.length ? T.attrs : ['contact', 'eye', 'control', 'fielding'];
+    for (const k of keys) if (p.r[k] != null) p.r[k] = Math.min(p.cap[k], p.r[k] + (0.4 + Math.random() * 0.8) * L.grow * young);
+    if (plan.who === 'all' && p.age >= 30) addMoodEvent(p, '쉬지도 못한 가을', -4, 6);
+  }
+  if (plan.theme === 'team') { for (const p of go) addMoodEvent(p, '마무리 캠프 단합', 4, 5); }
+  if (plan.who === 'young') for (const p of ps.filter((x) => !go.includes(x))) addMoodEvent(p, '고참 휴식 배려', 2, 5);
+  const best = go.map((p) => ({ p, d: calcOvr(p) - before[p.id] })).sort((a, b) => b.d - a.d)[0];
+  if (best && best.d >= 1) { addStory(state, best.p, '🍂', `${state.season} 마무리 캠프 MVP`); addMoodEvent(best.p, '마무리 캠프 MVP', 6, 5); }
+  state.fallResult = { season: state.season, loc: plan.loc, n: go.length, mvp: best && best.d >= 1 ? { pid: best.p.id, d: best.d } : null };
+  return `🍂 ${L.icon} ${L.ko} 마무리 캠프 종료 — ${go.length}명 참가${best && best.d >= 1 ? ` · MVP ${best.p.name}` : ''}`;
+}
+
 // ═════════ 프랜차이즈 스타 ═════════
 // 우리 구단이 뽑았거나 창단 멤버인 선수 → '우리 선수'. 오래 뛰며 잘하면 프랜차이즈 스타
 export function markHomegrown(state) {

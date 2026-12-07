@@ -26,7 +26,7 @@ export function constructionFx(b, size = '') {
   </div>`;
 }
 export function artHero(n, inner, cls = '') { return `<div class="art-hero ${cls}" style="${artBg(n)}">${inner}</div>`; }
-const AWAY_ST = new Set(['lg', 'kia', 'samsung', 'doosan', 'ssg', 'hanwha', 'kt', 'lotte', 'nc', 'hawks', 'tigers', 'giants', 'buffaloes', 'swallows', 'baystars', 'carp', 'fighters', 'marines', 'dodgers', 'yankees', 'braves', 'phillies', 'astros', 'padres', 'orioles', 'rangers', 'cubs']);
+const AWAY_ST = new Set(['hawks', 'tigers', 'giants', 'buffaloes', 'swallows', 'baystars', 'carp', 'fighters', 'marines', 'dodgers', 'yankees', 'braves', 'phillies', 'astros', 'padres', 'orioles', 'rangers', 'cubs']);
 export function stadiumArt(team, isUser) {
   const lv = team?.buildings?.stadium?.lv;
   if (!isUser && team?.id && AWAY_ST.has(team.id)) return `st_${team.id}`;

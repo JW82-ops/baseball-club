@@ -24,7 +24,7 @@ export function renderDraft() {
   pool.sort((a, b) => potentialEstimate(b, lv).hi + potentialEstimate(b, lv).lo - potentialEstimate(a, lv).hi - potentialEstimate(a, lv).lo);
   return `
   <section class="sec">
-    ${artHero('draft', `<span class="k">${d.year} 신인 드래프트 · 소속 ${user.roster.length}/${ROSTER.TOTAL_MAX}</span><h2 class="amber">${d.round}라운드 ${d.pickIdx + 1}순위</h2><p>우리 차례예요. 구단의 미래를 지명하세요.</p>`)}
+    ${artHero('draft', `<span class="k">${d.year} 신인 드래프트 · 소속 ${user.roster.length}/${ROSTER.TOTAL_MAX}</span><h2 class="amber">${d.priority > 0 ? `신생팀 우선지명 ${3 - d.priority}/2` : `${d.round}라운드 ${d.pickIdx + 1}순위`}</h2><p>${d.priority > 0 ? '1라운드 전에 원하는 선수를 먼저 뽑을 수 있어요.' : '우리 차례예요. 구단의 미래를 지명하세요.'}</p>`)}
     ${full ? `<div class="bar-note">정원이 꽉 찼어요. 선수단에서 방출하거나 이번 지명을 건너뛰세요.</div>` : ''}
     <div class="row gap mt">
       <div class="seg grow">${[['all', '전체'], ['B', '타자'], ['P', '투수']].map(([k, l]) => `<button class="${ui.draftType === k ? 'on' : ''}" data-act="draftType" data-v="${k}">${l}</button>`).join('')}</div>
@@ -44,5 +44,5 @@ export function renderDraft() {
 function pickList() {
   const mine = state.draft ? state.draft.picks.filter((p) => p.team === state.userTeamId) : [];
   if (!mine.length) return '';
-  return `<section class="sec"><div class="sec-h"><h2>우리 지명 선수</h2></div><div class="panel"><table class="tbl">${mine.map((x) => `<tr><td>${x.round}R ${x.pick}순위</td><td>${esc(x.name)}</td></tr>`).join('')}</table></div></section>`;
+  return `<section class="sec"><div class="sec-h"><h2>우리 지명 선수</h2></div><div class="panel"><table class="tbl">${mine.map((x) => `<tr><td>${x.round ? `${x.round}R ${x.pick}순위` : `우선지명 ${x.pick}`}</td><td>${esc(x.name)}</td></tr>`).join('')}</table></div></section>`;
 }
