@@ -606,6 +606,7 @@ export function stepPA(state, g) {
     if (hasTrait(batter, 'slugger')) pHR *= 1.2;
     if (hasTrait(batter, 'freeSwinger')) pHR *= 1.2;
     if (hasTrait(pitcher, 'groundball')) pHR *= 0.78;
+    if (pHR > 0.055) pHR = 0.055 + (pHR - 0.055) * 0.45; // 초거포도 시즌 50개 안팎에서 멈추게 소프트캡
     pHR = clamp(pHR, 0.003, 0.16);
     let babip = 0.298 + 0.034 * z(B.contact) - 0.025 * stuffZ + 0.012 * z(B.speed) - 0.025 * z(defense);
     if (hasTrait(batter, 'hitMachine')) babip += 0.018;
