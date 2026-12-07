@@ -2,7 +2,7 @@
 // 호출: js/main.js의 doDraft() (이후 FA·영입에서도 재사용)
 import { state } from '../../core/store.js';
 import { esc, gradeTag, posShort } from '../components.js';
-import { calcOvr, potentialEstimate } from '../../engine/player.js';
+import { calcOvr, potentialEstimate, batLine } from '../../engine/player.js';
 import { scoutLevelOf } from '../../engine/club.js';
 import { playerImg, bodyHtml } from '../portraits.js';
 import { openModal, closeModal, registerActions } from '../dom.js';
@@ -70,4 +70,38 @@ registerActions({
     closeModal();
     if (cb) setTimeout(cb, 60);
   },
+});
+
+// 은퇴 세레모니: 스포트라이트 아래 통산 기록·한마디·영구결번을 차례로 보여줘요
+function retireLine(e) {
+  const c = e.car || {};
+  if (e.type === 'P') return c.pit?.outs ? `통산 ${c.pit.w}승 ${c.pit.l}패${c.pit.sv ? ` ${c.pit.sv}세이브` : ''}` : '';
+  return c.bat?.pa ? `통산 ${c.bat.h}안타 ${c.bat.hr}홈런 · 타율 ${batLine(c.bat).avg.toFixed(3).replace(/^0/, '')}` : '';
+}
+export function showRetireCeremony(list, onDone) {
+  const q = (list || []).slice();
+  const next = () => {
+    const e = q.shift();
+    if (!e) { if (onDone) onDone(); return; }
+    const team = state.teams[state.userTeamId];
+    const color = team?.color || '#2f7fd6';
+    const numRet = e.num != null && (team?.retiredNums || []).some((r) => r.num === e.num);
+    window.__retireNext = next;
+    openModal(`<div class="rt" style="--tc:${color}">
+      <div class="rt-beam"></div>
+      <b class="rt-t">🎗️ 은퇴식</b>
+      <div class="rt-stage">${bodyHtml(playerImg({ ...e, age: 36 }), color, 'rt-body')}</div>
+      <h2 class="disp rt-name">${esc(e.name)}${e.num != null ? ` <span class="num">#${e.num}</span>` : ''}</h2>
+      <p class="rt-sub">우리 팀에서 ${e.userSeasons}시즌 · ${e.age}세${e.awards?.length ? ` · 수상 ${e.awards.length}회` : ''}</p>
+      ${retireLine(e) ? `<p class="rt-stat">${retireLine(e)}</p>` : ''}
+      <p class="rt-q">“${esc(e.quote || '고마웠습니다.')}”</p>
+      ${numRet ? `<p class="rt-num">🔢 ${e.num}번 영구결번</p>` : ''}
+      <button class="btn primary block" data-act="retireNext">${q.length ? `다음 은퇴 선수 (${q.length}명 남음)` : '고마웠어요'}</button>
+    </div>`, { sheet: false });
+    setTimeout(() => sfx.levelup(), 300);
+  };
+  next();
+}
+registerActions({
+  retireNext: () => { const n = window.__retireNext; window.__retireNext = null; closeModal(); if (n) setTimeout(n, 80); },
 });

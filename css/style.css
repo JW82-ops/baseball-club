@@ -1670,3 +1670,17 @@ img[src^="data:image"] { image-rendering: pixelated; }
 .in-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
 .in-dots i { width: 10px; height: 10px; background: var(--board-3); border: 2px solid var(--edge); }
 .in-dots i.on { background: var(--amber); }
+
+/* 은퇴 세레모니 */
+.rt { position: relative; text-align: center; padding: 6px 4px 4px; overflow: hidden; }
+.rt-beam { position: absolute; left: 50%; top: -20px; width: 240px; height: 300px; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255,244,176,.55), rgba(255,244,176,0)); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); pointer-events: none; animation: rtBeam 1.4s ease-out both; }
+@keyframes rtBeam { from { opacity: 0; } to { opacity: 1; } }
+.rt-t { position: relative; font-size: 15px; color: var(--amber); }
+.rt-stage { position: relative; display: flex; justify-content: center; margin: 10px 0 4px; }
+.rt-body { width: 120px; animation: rtIn .8s ease-out both; }
+@keyframes rtIn { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rt-name { position: relative; font-size: 24px; margin: 4px 0 2px; }
+.rt-sub, .rt-stat { position: relative; font-size: 13px; color: rgba(242,239,230,.85); }
+.rt-stat { margin-top: 4px; font-weight: 700; color: #fff; }
+.rt-q { position: relative; margin: 12px 8px; font-size: 14px; line-height: 1.6; color: var(--amber); }
+.rt-num { position: relative; display: inline-block; margin-bottom: 10px; padding: 4px 12px; background: var(--amber); color: var(--edge); font-weight: 800; border: 2px solid var(--edge); }
