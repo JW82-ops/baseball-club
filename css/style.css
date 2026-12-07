@@ -1687,3 +1687,16 @@ img[src^="data:image"] { image-rendering: pixelated; }
 
 .aw .aw-title { position: relative; font-size: 26px; color: #fff; -webkit-text-stroke: 1px var(--edge); text-shadow: 0 3px 0 var(--edge); margin: 8px 0 0; }
 .aw.mine .rt-beam { background: linear-gradient(180deg, rgba(255,210,63,.75), rgba(255,210,63,0)); }
+
+/* ───── 1단계: 가독성·잘림·장식 정리 ───── */
+body:not([data-tab="home"]) #seasonfx { opacity: 0; transition: opacity .3s; }
+body[data-tab="home"] #seasonfx { opacity: 1; transition: opacity .3s; }
+#hud.mini .hud-meta, #hud.mini .hud-syn, #hud.mini .hud-name small { display: none; }
+#hud.mini { padding-top: calc(env(safe-area-inset-top, 0px) + 4px); padding-bottom: 4px; }
+.art-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(14,22,48,0) 25%, rgba(14,22,48,.78) 100%); }
+.art-hero > * { position: relative; z-index: 1; }
+.dh-spr { right: 3%; bottom: 6%; height: 78%; }
+.dh-spr.bemo { font-size: 52px; }
+.lv-ctrl { flex-wrap: wrap; row-gap: 6px; }
+.lv-3d .st-pip { width: 28%; max-width: 112px; opacity: .94; }
+.lv-stage.is3d .lv-zone { transform: scale(.72); transform-origin: right bottom; opacity: .9; bottom: 44px; right: 6px; }
