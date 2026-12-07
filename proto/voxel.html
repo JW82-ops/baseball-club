@@ -23,26 +23,47 @@
   #pop.hr { color: var(--gold); font-size: 54px; }
   .bottom { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .hint { background: rgba(255, 255, 255, .8); color: #24304f; border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
-  a.back { color: var(--navy); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 800; text-decoration: none; }
+  a.back { color: var(--navy); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 800; text-decoration: none; text-align: center; }
+  #cast { position: fixed; left: 8px; right: 8px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 6px; align-items: stretch; pointer-events: none; }
+  #pip { flex: 0 0 132px; height: 108px; border-radius: 12px; position: relative; overflow: hidden; border: 3px solid #0e1630; box-shadow: 0 3px 0 #0e1630; }
+  #pip canvas { display: block; }
+  #pip span { position: absolute; left: 6px; top: 5px; background: #e8452c; color: #fff; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 4px; letter-spacing: .5px; z-index: 2; }
+  .lines { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; background: rgba(15, 22, 48, .9); border: 2px solid #0e1630; border-radius: 12px; padding: 8px 10px; box-shadow: 0 3px 0 #0e1630; }
+  .lines p { font-size: 13px; font-weight: 700; line-height: 1.35; color: #fff; opacity: .35; transition: opacity .25s; }
+  .lines p.on { opacity: 1; }
+  .lines b { display: block; font-size: 11px; color: var(--gold); }
+  #la b { color: #8fd3ff; }
+  .fl { position: fixed; transform: translate(-50%, -50%); font-size: 13px; font-weight: 900; color: #fff; -webkit-text-stroke: 1px #1d2b53; pointer-events: none; white-space: nowrap; }
+  .fl.boo { color: #ffb3a8; }
 </style>
 <script type="importmap">{ "imports": { "three": "../lib/three/three.module.min.js" } }</script>
 </head>
 <body>
 <div id="stage"></div>
 <div class="top">
-  <div class="tag">⚾ 시안 v0 · 블록 야구장 디오라마<small>코드로 만든 3D · 그림체 확인용</small></div>
+  <div class="tag">📺 하이라이트 중계 · 붉은여우 vs 가디언즈<small id="inn">1회초</small></div>
   <div class="btns">
-    <button id="bPx" class="off">픽셀 효과 끔</button>
+    <button id="bNext">다음 ▶</button>
+    <button id="bWin" class="off">🎉 승리</button>
+    <button id="bLose" class="off">😞 패배</button>
     <button id="bCam" class="off">중계 시점</button>
-    <button id="bNext">다음 타석 ▶</button>
+    <a class="back" href="./campus.html">🏝️ 구단 섬</a>
   </div>
 </div>
 <div id="pop"></div>
-<div class="bottom"><span class="hint">한 손가락: 돌리기 · 두 손가락: 확대</span><a class="back" href="./campus.html">🏝️ 구단 섬</a></div>
+<div id="floats"></div>
+<div id="cast">
+  <div id="pip"><span>LIVE</span></div>
+  <div class="lines">
+    <p id="lc"><b>🎙️ 캐스터</b><span></span></p>
+    <p id="la"><b>💬 해설</b><span></span></p>
+  </div>
+</div>
 
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
+import { makeChar, setExpr, pose, apply, SPECS } from './blockchar.js';
 
 // ───────── 기본 무대 ─────────
 const stage = document.getElementById('stage');
@@ -136,7 +157,7 @@ for (let x = -30; x <= 30; x++) {
       if (fd >= 3.5 && d >= 5 && d <= 25 && !(z > HOME.y + 2 && Math.abs(x) < 8)) {
         const tier = Math.min(6, Math.floor((fd - 3.5) / 1.3) + 1);
         for (let y = 1; y <= tier; y++) V(x, y, z, (y % 2) ? C.stand : C.stand2);
-        if (Math.random() < 0.72) crowd.push({ x, y: tier + 0.85, z, seed: Math.random() * 6.28 });
+        if (Math.random() < 0.72) crowd.push({ x, y: tier + 0.85, z, seed: Math.random() * 6.28, side: x > 0 ? 'home' : 'away', leave: Math.random() });
         top = C.stand2;
       }
     }
@@ -189,7 +210,8 @@ flat(0.9, 0.18, MOUND.x, MOUND.y, 0, 1.03);
 // 전광판 (가상 구단)
 const sbCanvas = document.createElement('canvas'); sbCanvas.width = 128; sbCanvas.height = 64;
 const sbTex = new THREE.CanvasTexture(sbCanvas); sbTex.magFilter = THREE.NearestFilter; sbTex.minFilter = THREE.NearestFilter;
-const score = { home: 0, away: 0, b: 0, s: 0, o: 0 };
+const score = { home: 0, away: 0, b: 0, s: 0, o: 0, inn: 1, top: true, final: null };
+const innText = () => `${score.inn}회${score.top ? '초' : '말'}`;
 function drawBoard() {
   const g = sbCanvas.getContext('2d');
   g.fillStyle = '#0b1020'; g.fillRect(0, 0, 128, 64);
@@ -198,9 +220,8 @@ function drawBoard() {
   g.fillStyle = '#ffd23f'; g.fillText('가디언즈', 6, 23);
   g.fillStyle = '#fff'; g.font = 'bold 15px monospace';
   g.fillText(String(score.away), 104, 4); g.fillText(String(score.home), 104, 22);
-  g.fillStyle = '#9fb0e0'; g.font = 'bold 9px monospace'; g.fillText('B', 6, 45); g.fillText('S', 48, 45); g.fillText('O', 90, 45);
-  for (let i = 0; i < 3; i++) { g.fillStyle = i < score.b ? '#5ee08f' : '#2a3350'; g.fillRect(16 + i * 8, 46, 6, 6); }
-  for (let i = 0; i < 2; i++) { g.fillStyle = i < score.s ? '#ffd23f' : '#2a3350'; g.fillRect(58 + i * 8, 46, 6, 6); }
+  g.fillStyle = '#9fb0e0'; g.font = 'bold 11px sans-serif'; g.fillText(score.final ? '경기 종료' : innText(), 6, 43);
+  g.font = 'bold 9px monospace'; g.fillText('O', 90, 45);
   for (let i = 0; i < 2; i++) { g.fillStyle = i < score.o ? '#ff5a5a' : '#2a3350'; g.fillRect(100 + i * 8, 46, 6, 6); }
   sbTex.needsUpdate = true;
 }
@@ -244,16 +265,76 @@ for (let i = 0; i < 40; i++) {
 
 // 관중
 const crowdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.7, 0.62), new THREE.MeshLambertMaterial(), crowd.length);
-const CROWD_COLS = [0x1d2b53, 0xffd23f, 0xffffff, 0x1d2b53, 0xff7a59, 0x5fb3ff, 0xffd23f];
-crowd.forEach((c, i) => { crowdMesh.setColorAt(i, col.setHex(CROWD_COLS[i % CROWD_COLS.length])); });
+const CROWD_COLS = { home: [0x1d2b53, 0xffd23f, 0xffffff, 0x1d2b53, 0x5fb3ff], away: [0xd94b3d, 0xffffff, 0x8c1f17, 0xd94b3d, 0xffb199] };
+crowd.forEach((c, i) => { const cs = CROWD_COLS[c.side]; crowdMesh.setColorAt(i, col.setHex(cs[i % cs.length])); });
 crowdMesh.castShadow = true; scene.add(crowdMesh);
-let cheer = 0;
+// 관중 기분: hype = 환호(점프·파도타기), boo = 야유(주저앉고 고개 숙임), gone = 일찍 자리 뜨는 비율
+const mood = { home: { hype: 0, boo: 0, gone: 0 }, away: { hype: 0, boo: 0, gone: 0 } };
+const OTHER = { home: 'away', away: 'home' };
+const sc4 = new THREE.Matrix4();
 function updateCrowd(t) {
   crowd.forEach((c, i) => {
-    const j = Math.max(0, Math.sin(t * (6 + cheer * 6) + c.seed)) * (0.08 + cheer * 0.55);
-    m4.makeTranslation(c.x, c.y + j, c.z); crowdMesh.setMatrixAt(i, m4);
+    const md = mood[c.side];
+    const wave = Math.max(0, Math.sin(t * 7 - c.x * 0.35 * Math.sign(c.x) + c.seed * 0.3));
+    let y = c.y + Math.max(0, Math.sin(t * 5 + c.seed)) * 0.07;
+    y += md.hype * (0.25 + wave * 0.85);
+    y -= md.boo * 0.28;
+    const xj = md.boo * Math.sin(t * 22 + c.seed) * 0.06;
+    let s = 1;
+    if (c.leave < md.gone * 0.45) s = 0; // 자리를 떠난 관중
+    m4.makeTranslation(c.x + xj, y, c.z); sc4.makeScale(s, s, s); m4.multiply(sc4); crowdMesh.setMatrixAt(i, m4);
   });
   crowdMesh.instanceMatrix.needsUpdate = true;
+}
+// 관중석 위로 떠오르는 말(환호 🎉 / 야유 👎)
+const floats = [];
+const fv = new THREE.Vector3();
+function burst(side, kind, n) {
+  const pool = crowd.filter((c) => c.side === side);
+  const words = kind === 'boo' ? ['👎', '우~', '우우~', '에이~', '👎'] : ['🎉', '와아!', '📣', '최고!', '👏'];
+  for (let i = 0; i < n; i++) {
+    const c = pool[Math.floor(Math.random() * pool.length)];
+    const el = document.createElement('div'); el.className = `fl ${kind}`; el.textContent = words[i % words.length];
+    document.getElementById('floats').appendChild(el);
+    floats.push({ el, x: c.x, y: c.y + 1.2, z: c.z, t: -i * 0.12 });
+  }
+}
+function clearFloats() { for (const f of floats) f.el.remove(); floats.length = 0; }
+function updateFloats(dt) {
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.t += dt;
+    if (f.t > 1.8) { f.el.remove(); floats.splice(i, 1); continue; }
+    fv.set(f.x, f.y + Math.max(0, f.t) * 1.6, f.z).project(cam);
+    f.el.style.left = `${(fv.x * 0.5 + 0.5) * innerWidth}px`; f.el.style.top = `${(-fv.y * 0.5 + 0.5) * innerHeight}px`;
+    f.el.style.opacity = f.t < 0 ? 0 : Math.min(1, (1.8 - f.t) * 2);
+  }
+}
+// side 팀에 좋은 일이 생겼어요 → 그쪽은 환호, 반대쪽은 야유
+function react(side, power) {
+  mood[side].hype = Math.max(mood[side].hype, power);
+  mood[side].boo = 0;
+  burst(side, 'cheer', Math.round(power * 5));
+  if (power >= 0.45) { mood[OTHER[side]].boo = Math.max(mood[OTHER[side]].boo, power * 0.9); mood[OTHER[side]].hype = 0; burst(OTHER[side], 'boo', Math.round(power * 4)); }
+}
+// 불꽃놀이 (우리 홈런·승리)
+const sparks = [];
+const sparkGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+function firework(x, y, z) {
+  const c = [0xffd23f, 0xff7a59, 0x8fd3ff, 0xffffff, 0x9cff8f][Math.floor(Math.random() * 5)];
+  const m = new THREE.MeshBasicMaterial({ color: c });
+  for (let i = 0; i < 22; i++) {
+    const s = new THREE.Mesh(sparkGeo, m); s.position.set(x, y, z);
+    const a = Math.random() * Math.PI * 2, b = (Math.random() - 0.3) * Math.PI, v = 5 + Math.random() * 4;
+    s.userData = { v: new THREE.Vector3(Math.cos(a) * Math.cos(b) * v, Math.sin(b) * v + 3, Math.sin(a) * Math.cos(b) * v), t: 0 };
+    scene.add(s); sparks.push(s);
+  }
+}
+function updateSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i], u = s.userData; u.t += dt;
+    u.v.y -= 9 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0, 1 - u.t / 1.5));
+    if (u.t > 1.5) { scene.remove(s); sparks.splice(i, 1); }
+  }
 }
 
 // ───────── 블록 선수 (SD 비율) ─────────
@@ -289,22 +370,31 @@ function player({ jersey, cap, pants = 0xf4f1e6, skin = 0xf2c28f, num = true }) 
 }
 const HOMEC = { jersey: 0xf4f1e6, cap: 0x1d2b53 };
 const AWAYC = { jersey: 0xd94b3d, cap: 0x8c1f17 };
-const people = {};
+let people = {};
+let bat, batPivot, ump;
 function place(key, team, x, z, face = 0) { const p = player(team); p.position.set(x, 0.5, z); p.rotation.y = face; scene.add(p); people[key] = p; return p; }
 const toHome = (x, z) => Math.atan2(HOME.x - x, HOME.y - z);
-place('P', HOMEC, MOUND.x, MOUND.y, toHome(MOUND.x, MOUND.y + 0.01));
-people.P.position.y = 1.0;
-place('C', HOMEC, 0, HOME.y + 1.4, Math.PI);
 const FIELD = { '1B': [7.6, HOME.y - 8], '2B': [3.2, HOME.y - 12.5], SS: [-3.4, HOME.y - 12], '3B': [-7.4, HOME.y - 8], LF: [-11, HOME.y - 21], CF: [0, HOME.y - 24], RF: [11, HOME.y - 21] };
-for (const [k, [x, z]] of Object.entries(FIELD)) place(k, HOMEC, x, z, toHome(x, z));
-const bat = place('B', AWAYC, -1.25, HOME.y + 0.1, Math.PI / 2);
+let homeBats = false;
+function buildPeople(hb) {
+homeBats = hb;
+for (const p of Object.values(people)) scene.remove(p);
+people = {};
+const DEF = hb ? AWAYC : HOMEC, OFF = hb ? HOMEC : AWAYC;
+place('P', DEF, MOUND.x, MOUND.y, toHome(MOUND.x, MOUND.y + 0.01));
+people.P.position.y = 1.0;
+place('C', DEF, 0, HOME.y + 1.4, Math.PI);
+for (const [k, [x, z]] of Object.entries(FIELD)) place(k, DEF, x, z, toHome(x, z));
+bat = place('B', OFF, -1.25, HOME.y + 0.1, Math.PI / 2);
 const batStick = part(0.16, 1.6, 0.16, 0xc8915a, 0, 0.75, 0); batStick.rotation.z = 0.4;
-const batPivot = new THREE.Group(); batPivot.add(batStick); batPivot.position.set(0, -0.62, 0);
+batPivot = new THREE.Group(); batPivot.add(batStick); batPivot.position.set(0, -0.62, 0);
 bat.userData.armR.add(batPivot);
 people.C.userData.body.position.y = 0.55; people.C.userData.legL.rotation.x = -1.2; people.C.userData.legR.rotation.x = -1.2;
 for (const k of ['P', 'C', ...Object.keys(FIELD)]) people[k].userData.armL.add(part(0.42, 0.42, 0.2, 0x8a4b2a, 0, -0.75, 0.1));
-const ump = place('U', { jersey: 0x222831, cap: 0x222831, pants: 0x555b66, num: false }, 0, HOME.y + 2.6, Math.PI);
+ump = place('U', { jersey: 0x222831, cap: 0x222831, pants: 0x555b66, num: false }, 0, HOME.y + 2.6, Math.PI);
 ump.userData.body.position.y = 0.7;
+}
+buildPeople(false);
 
 // 공 + 그림자
 const ball = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x666666 }));
@@ -321,9 +411,23 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 const ease = (t) => t * t * (3 - 2 * t);
 let ab = null;
 function resetPose(p) { const u = p.userData; u.legL.rotation.x = 0; u.legR.rotation.x = 0; u.armL.rotation.x = 0; u.armR.rotation.x = 0; u.body.rotation.set(0, 0, 0); }
-function newAtBat(force) {
+let hlNo = 0, half = -1;
+function newAtBat(force, side) {
+  if (score.final) endFinal();
+  clearFloats();
+  // 다음 하이라이트: 이닝을 넘기고 공격팀을 정해요 (초 = 붉은여우, 말 = 가디언즈)
+  hlNo += 1;
+  const hb = side ? side === 'home' : Math.random() < 0.55;
+  // 반 이닝 번호(0 = 1회초)를 앞으로 넘기되, 공격팀 순서에 맞춰요
+  half += 1; if ((half % 2 === 1) !== hb) half += 1; if (Math.random() < 0.35) half += 2;
+  while (half > 17) half -= 2;
+  score.inn = Math.floor(half / 2) + 1; score.top = half % 2 === 0; score.o = Math.floor(Math.random() * 3);
+  buildPeople(hb);
+  document.getElementById('inn').textContent = `하이라이트 ${hlNo} · ${innText()} ${hb ? '가디언즈' : '붉은여우'} 공격`;
+  drawBoard();
+  castSay(hb ? `${innText()}, 가디언즈 공격입니다!` : `${innText()}, 붉은여우 공격. 수비 집중!`, null, 'talk');
   const r = Math.random();
-  const outcome = force || (r < 0.3 ? 'strike' : r < 0.52 ? 'ball' : r < 0.82 ? 'hit' : 'hr');
+  const outcome = force || (r < 0.3 ? 'so' : r < 0.7 ? 'hit' : 'hr');
   const a = (Math.random() - 0.5) * 1.15;
   const dist = outcome === 'hr' ? FENCE + 9 : 16 + Math.random() * 7;
   const land = new THREE.Vector3(Math.sin(a) * dist, 0.6, HOME.y - Math.cos(a) * dist);
@@ -332,12 +436,12 @@ function newAtBat(force) {
   ab = { t: 0, outcome, land, fielder, f0: new THREE.Vector3(...[FIELD[fielder][0], 0.5, FIELD[fielder][1]]), said: false };
   bat.position.set(-1.25, 0.5, HOME.y + 0.1); bat.rotation.y = Math.PI / 2; resetPose(bat);
   for (const [k, [x, z]] of Object.entries(FIELD)) { people[k].position.set(x, 0.5, z); people[k].rotation.y = toHome(x, z); resetPose(people[k]); }
-  if (score.s >= 2 && outcome === 'strike') { /* 삼진 처리 아래 */ }
-  cheer = 0;
+  ab.run = outcome === 'hit' && Math.random() < 0.5;
 }
 const HAND = new THREE.Vector3(MOUND.x + 0.6, 3.1, MOUND.y + 0.5);
 const PLATE = new THREE.Vector3(0, 1.3, HOME.y);
 function step(dt) {
+  if (score.final) { finalStep(dt); return; }
   if (!ab) newAtBat();
   ab.t += dt;
   const t = ab.t;
@@ -354,7 +458,7 @@ function step(dt) {
   else if (!hitBall || t < 1.45) {
     ball.visible = true;
     const miss = !hitBall;
-    const endX = PLATE.x + (ab.outcome === 'ball' ? 1.3 : 0);
+    const endX = PLATE.x;
     const endZ = PLATE.z + (miss ? 1.3 : 0);
     ball.position.set(lerp(HAND.x, endX, pt), lerp(HAND.y, PLATE.y, pt) + Math.sin(pt * Math.PI) * 0.5, lerp(HAND.z, endZ, pt));
     if (miss && pt >= 1) ball.visible = t < 2.2;
@@ -371,15 +475,19 @@ function step(dt) {
   // 결과 표시
   if (t > 1.47 && !ab.said) {
     ab.said = true;
-    if (ab.outcome === 'strike') {
-      score.s += 1;
-      if (score.s >= 3) { score.s = 0; score.b = 0; score.o = (score.o + 1) % 3; say('삼진!'); }
-      else say('스트라이크!');
-    } else if (ab.outcome === 'ball') {
-      score.b += 1;
-      if (score.b >= 4) { score.b = 0; score.s = 0; say('볼넷'); } else say('볼');
-    } else if (ab.outcome === 'hit') { say('안타!'); score.b = score.s = 0; }
-    else { say('홈런!!', 'hr'); cheer = 1; score.b = score.s = 0; score.away += 1; }
+    const off = homeBats ? 'home' : 'away', def = OTHER[off], key = homeBats ? 'home' : 'away';
+    if (ab.outcome === 'so') {
+      score.o = Math.min(2, score.o + 1); say('삼진!');
+      react(def, 0.55); castEvent(homeBats ? 'so_them' : 'so_us');
+    } else if (ab.outcome === 'hit') {
+      if (ab.run) { score[key] += 1; say('적시타! +1', homeBats ? 'hr' : ''); react(off, 0.7); castEvent(homeBats ? 'run_us' : 'run_them'); }
+      else { say('안타!'); react(off, 0.35); castEvent(homeBats ? 'hit_us' : 'hit_them'); }
+    } else {
+      const runs = 1 + (Math.random() < 0.35) + (Math.random() < 0.12);
+      score[key] += runs; say(runs > 1 ? `${runs}점 홈런!!` : '홈런!!', 'hr'); react(off, 1);
+      castEvent(homeBats ? 'hr_us' : 'hr_them');
+      if (homeBats) for (let i = 0; i < 3; i++) setTimeout(() => firework(-14 + Math.random() * 28, 14 + Math.random() * 5, -8 + Math.random() * 6), 300 + i * 450);
+    }
     drawBoard();
   }
   // 타구
@@ -420,13 +528,12 @@ function step(dt) {
     }
   } else batPivot.visible = true;
   ballShadow.position.set(ball.position.x, 0.57, ball.position.z); ballShadow.visible = ball.visible;
-  const end = ab.outcome === 'hr' ? 6.6 : ab.outcome === 'hit' ? 4.4 : 2.6;
-  if (t > end) newAtBat();
+  const end = ab.outcome === 'hr' ? 7.2 : ab.outcome === 'hit' ? 5.4 : 4.2;
+  if (t > end && !score.final) newAtBat();
 }
 
 // ───────── 버튼 ─────────
-const bPx = document.getElementById('bPx'), bCam = document.getElementById('bCam');
-bPx.onclick = () => { PX = PX === 1 ? 2 : 1; stage.classList.toggle('px', PX !== 1); bPx.textContent = PX === 1 ? '픽셀 효과 끔' : '픽셀 효과 켬'; bPx.classList.toggle('off', PX === 1); resize(); };
+const bCam = document.getElementById('bCam');
 let tv = false;
 bCam.onclick = () => {
   tv = !tv; bCam.classList.toggle('off', !tv);
@@ -434,7 +541,144 @@ bCam.onclick = () => {
   else { cam.position.set(46, 50, 74); controls.target.set(0, 0, 4); cam.zoom = innerWidth < innerHeight ? 1.75 : 1.15; }
   cam.updateProjectionMatrix(); controls.update();
 };
-document.getElementById('bNext').onclick = () => newAtBat(Math.random() < 0.5 ? 'hr' : 'hit');
+document.getElementById('bNext').onclick = () => newAtBat();
+document.getElementById('bWin').onclick = () => startFinal('win');
+document.getElementById('bLose').onclick = () => startFinal('lose');
+
+// ───────── 중계석 (캐스터·해설) ─────────
+// 화면 아래 작은 창에 블록 인물 두 명을 따로 그려요 (같은 캔버스, 영역만 잘라서)
+const booth = new THREE.Scene();
+booth.background = new THREE.Color(0x22315e);
+booth.add(new THREE.HemisphereLight(0xeef7ff, 0x40486a, 1.6));
+const bLight = new THREE.DirectionalLight(0xfff3d6, 1.6); bLight.position.set(2, 5, 6); booth.add(bLight);
+const bBox = (w, h, d, c, x, y, z, basic) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); booth.add(m); return m; };
+bBox(9, 6, 0.3, 0x2b3c70, 0, 2.5, -1.6);             // 뒷벽
+bBox(5.6, 1.5, 0.1, 0x8fd3ff, 0, 2.7, -1.4, true);    // 창밖 하늘
+bBox(5.6, 0.55, 0.1, 0x4fae4a, 0, 1.8, -1.38, true);  // 창밖 잔디
+bBox(5.8, 0.18, 0.2, 0x1d2b53, 0, 3.5, -1.35); bBox(5.8, 0.18, 0.2, 0x1d2b53, 0, 1.5, -1.35);
+bBox(4.6, 1.1, 1.1, 0x1d2b53, 0, 0.55, 0.95);         // 책상
+bBox(4.65, 0.12, 1.15, 0xffc531, 0, 1.12, 0.95);
+ // 모니터
+const bCaster = makeChar(SPECS.caster), bAnalyst = makeChar(SPECS.analyst);
+bCaster.position.set(-1.05, 0, 0); bCaster.rotation.y = 0.18; booth.add(bCaster);
+bAnalyst.position.set(1.05, 0, 0); bAnalyst.rotation.y = -0.18; booth.add(bAnalyst);
+const boothCam = new THREE.PerspectiveCamera(24, 132 / 104, 0.1, 50);
+boothCam.position.set(0, 2.4, 7.8); boothCam.lookAt(0, 2.0, 0);
+// 작은 창은 따로 그려요 (중계 화면 속 화면)
+const pipEl = document.getElementById('pip');
+const pipR = new THREE.WebGLRenderer({ antialias: true });
+pipR.setPixelRatio(Math.min(2, devicePixelRatio));
+pipEl.appendChild(pipR.domElement);
+let pipW = 0, pipH = 0;
+function renderBooth() {
+  const w = pipEl.clientWidth, h = pipEl.clientHeight;
+  if (w !== pipW || h !== pipH) { pipW = w; pipH = h; pipR.setSize(w, h); boothCam.aspect = w / h; boothCam.updateProjectionMatrix(); }
+  pipR.render(booth, boothCam);
+}
+
+// 멘트: _us = 우리(가디언즈)에게 좋은 일, _them = 상대에게 좋은 일 — 홈 중계라 우리 편이에요
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const CL = {
+  hr_us: ['넘어갑니다! 가디언즈 홈런!', '담장 밖으로! 말이 필요 없습니다!', '관중석이 들썩입니다! 홈런!'],
+  hr_them: ['아… 넘어갑니다.', '이건 큽니다… 상대 홈런이에요.', '홈런을 허용합니다.'],
+  run_us: ['주자 홈인! 점수 납니다!', '적시타! 귀중한 득점!', '빠졌습니다! 주자 들어옵니다!'],
+  run_them: ['아, 실점합니다…', '적시타를 맞습니다.', '주자가 들어오네요…'],
+  hit_us: ['깨끗한 안타!', '코스 좋습니다!', '정확하게 받아쳤어요!'],
+  hit_them: ['안타를 맞습니다.', '빠지는 타구…', '아, 잘 맞았네요.'],
+  so_us: ['삼진! 헛방망이!', '꼼짝 못 하고 서서 당합니다!', '삼진! 위기 탈출!'],
+  so_them: ['아, 삼진입니다.', '헛스윙 삼진…', '방망이가 따라가지 못합니다.'],
+  win: ['경기 끝! 가디언즈 승리!', '오늘의 승자는 가디언즈!'],
+  lose: ['경기 종료… 오늘은 졌습니다.', '아쉽게 패합니다.'],
+};
+const AL = {
+  hr_us: ['완벽한 타이밍이었어요!', '실투를 놓치지 않았네요.', '이게 4번 타자죠!'],
+  hr_them: ['높게 몰렸어요. 아쉬운 공입니다.', '저건 투수 실투예요.'],
+  run_us: ['이런 게 클러치 능력이죠!', '주자가 판단을 잘했어요.'],
+  run_them: ['수비 위치가 아쉬웠습니다.', '볼카운트 싸움에서 졌어요.'],
+  hit_us: ['밀어치기가 좋았어요.', '노림수가 통했네요.'],
+  hit_them: ['코스는 나쁘지 않았는데요.', '잘 친 타구예요.'],
+  so_us: ['결정구 슬라이더가 기가 막혔네요.', '직구 힘이 살아 있어요.'],
+  so_them: ['유인구에 방망이가 나갔어요.', '오늘 저 투수 공이 좋네요.'],
+  win: ['선수들 모두 잘해 줬어요!', '팬들 응원이 큰 힘이 됐죠!'],
+  lose: ['내일 다시 하면 됩니다.', '찬스 때 한 방이 아쉬웠어요.'],
+};
+const lcEl = document.querySelector('#lc span'), laEl = document.querySelector('#la span');
+const cast = { tone: 'talk', cT: 0, aT: 0, aAt: 0, aLine: null, bt: 0, blink: 2 };
+function castSay(cLine, aLine, tone) {
+  lcEl.textContent = cLine; document.getElementById('lc').classList.add('on');
+  document.getElementById('la').classList.remove('on');
+  cast.tone = tone; cast.cT = 1.6; cast.aLine = aLine; cast.aAt = performance.now() + 1300; cast.aT = 0;
+}
+function castEvent(key) {
+  const good = key.endsWith('_us') || key === 'win';
+  castSay(pick(CL[key]), pick(AL[key]), good ? 'good' : 'bad');
+}
+function boothStep(dt) {
+  cast.bt += dt; cast.cT -= dt;
+  // 해설은 캐스터 다음에 1.3초 뒤 (실제 시간 기준)
+  if (cast.aLine && performance.now() >= cast.aAt) { laEl.textContent = cast.aLine; document.getElementById('la').classList.add('on'); cast.aT = 1.8; cast.aLine = null; }
+  else cast.aT -= dt;
+  cast.blink -= dt; if (cast.blink <= 0) cast.blink = 2.4 + Math.random() * 2;
+  const blink = cast.blink < 0.12;
+  const flap = Math.floor(cast.bt * 8) % 2 === 0;
+  const face = (speaking, tone) => {
+    if (tone === 'good') return speaking ? (flap ? 'cheertalk' : 'cheer') : 'cheer';
+    if (tone === 'bad') return speaking ? (flap ? 'sadtalk' : 'sad') : 'sad';
+    return speaking ? (flap ? 'talk' : 'normal') : (blink ? 'blink' : 'normal');
+  };
+  const tone = score.final === 'win' ? 'good' : score.final === 'lose' ? 'bad' : cast.tone === 'talk' ? 'neutral' : cast.tone;
+  const cSpeak = cast.cT > 0, aSpeak = cast.aT > 0;
+  const kind = (speaking) => (tone === 'good' ? (speaking ? 'talkhype' : 'cheer') : tone === 'bad' ? (speaking ? 'talk' : 'sad') : speaking ? 'talk' : 'idle');
+  const pc = pose(kind(cSpeak), cast.bt, 0), pa = pose(kind(aSpeak), cast.bt + 0.7, 1);
+  // 앉아 있으니 점프는 작게
+  pc.rootY *= 0.25; pa.rootY *= 0.25;
+  apply(bCaster, pc, dt); apply(bAnalyst, pa, dt);
+  setExpr(bCaster, face(cSpeak, tone)); setExpr(bAnalyst, face(aSpeak, tone));
+}
+
+// ───────── 경기 종료 장면 (승리 환호 / 패배 야유) ─────────
+let finT = 0, finTick = 0;
+function startFinal(kind) {
+  score.final = kind; ab = null; finT = 0; finTick = 0; clearFloats();
+  if (kind === 'win' && score.home <= score.away) score.home = score.away + 1 + Math.floor(Math.random() * 3);
+  if (kind === 'lose' && score.away <= score.home) score.away = score.home + 1 + Math.floor(Math.random() * 3);
+  score.inn = 9; score.top = kind === 'win'; score.o = 2;
+  buildPeople(false); bat.visible = false; ball.visible = false; ballShadow.visible = false;
+  for (const sd of ['home', 'away']) Object.assign(mood[sd], { hype: 0, boo: 0, gone: 0 });
+  if (kind === 'win') { mood.home.hype = 1; mood.away.boo = 0.7; burst('home', 'cheer', 6); burst('away', 'boo', 3); }
+  else { mood.home.boo = 1; mood.away.hype = 1; burst('home', 'boo', 6); burst('away', 'cheer', 4); }
+  say(kind === 'win' ? '승리!!' : '패배…', kind === 'win' ? 'hr' : '');
+  document.getElementById('inn').textContent = `경기 종료 · 가디언즈 ${score.home} : ${score.away} 붉은여우`;
+  document.getElementById('bWin').classList.toggle('off', kind !== 'win');
+  document.getElementById('bLose').classList.toggle('off', kind !== 'lose');
+  castEvent(kind); drawBoard();
+}
+function finalStep(dt) {
+  finT += dt; finTick -= dt;
+  const win = score.final === 'win';
+  Object.entries(people).forEach(([k, p], i) => {
+    if (k === 'B' || k === 'U') return;
+    const u = p.userData, by = k === 'P' ? 1.0 : 0.5;
+    if (win) {
+      p.position.y = by + Math.abs(Math.sin(finT * 6 + i)) * 1.1;
+      u.armL.rotation.x = -2.8; u.armR.rotation.x = -2.8 + Math.sin(finT * 12 + i) * 0.2; u.body.rotation.x = 0;
+    } else {
+      p.position.y = by; u.body.rotation.x = 0.45; u.armL.rotation.x = 0.1; u.armR.rotation.x = 0.1;
+    }
+  });
+  if (win) {
+    mood.home.hype = 1;
+    if (finTick <= 0) { finTick = 0.8; firework(-16 + Math.random() * 32, 15 + Math.random() * 6, -10 + Math.random() * 10); burst('home', 'cheer', 2); if (Math.random() < 0.3) burst('away', 'boo', 1); }
+  } else {
+    mood.home.boo = 1; mood.home.gone = Math.min(1, finT / 6);
+    if (finTick <= 0) { finTick = 1.1; burst('home', 'boo', 2); if (Math.random() < 0.4) burst('away', 'cheer', 1); }
+  }
+}
+function endFinal() {
+  score.final = null; score.home = 0; score.away = 0; hlNo = 0; half = -1;
+  for (const sd of ['home', 'away']) Object.assign(mood[sd], { hype: 0, boo: 0, gone: 0 });
+  document.getElementById('bWin').classList.add('off'); document.getElementById('bLose').classList.add('off');
+}
 
 // ───────── 루프 ─────────
 resize();
@@ -444,12 +688,13 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
   step(dt);
-  updateCrowd(t);
-  cheer = Math.max(0, cheer - dt * 0.3);
+  updateCrowd(t); updateFloats(dt); updateSparks(dt); boothStep(dt);
+  for (const sd of ['home', 'away']) { const md = mood[sd]; if (!score.final) { md.hype = Math.max(0, md.hype - dt * 0.22); md.boo = Math.max(0, md.boo - dt * 0.18); } }
   if (popT > 0) { popT -= dt; if (popT <= 0) pop.className = ''; }
   water.position.y = -3.6 + Math.sin(t * 0.8) * 0.05;
   controls.update();
   renderer.render(scene, cam);
+  renderBooth();
 });
 </script>
 </body>
