@@ -1796,3 +1796,24 @@ img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0
 .lb-ticker { margin-top: 6px !important; height: 28px !important; }
 .lb-bubble img, .lb-bubble .pxe { height: 1.25em !important; width: auto !important; max-width: 1.4em; display: inline-block; vertical-align: -0.2em; position: static !important; }
 .lb-bubble { max-height: 3.6em; }
+
+/* v8 구단 탭: 섬 + 하단 시트 */
+.clubmap { justify-content: flex-end; }
+.cm-sheet { position: relative; margin: auto -14px 0; padding: 8px 14px 12px; background: var(--board); border-top: 3px solid var(--edge); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 0 rgba(14, 22, 48, .35); }
+.cm-grab { display: flex; justify-content: center; padding: 2px 0 6px; } .cm-grab span { width: 40px; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, .3); }
+.cm-hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .cm-hd b { font-size: 15px; flex: 1; } .cm-hd small { color: var(--muted); font-size: 11px; }
+.cm-sheet .bm { padding: 8px 4px 6px; border-radius: 12px; } .cm-sheet .bm .bm-i { font-size: 24px; } .cm-sheet .bm b { font-size: 12.5px; } .cm-sheet .bm small { font-size: 10px; }
+.cm-sheet .bmenu { gap: 8px; }
+.cm-sheet .campus-more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.cm-sheet .campus-more .btn { padding: 6px 2px; font-size: 11px; min-height: 0; flex-direction: column; gap: 2px; text-align: center; }
+.cm-sheet .campus-more .cm-region { grid-column: 1 / -1; flex-direction: row; text-align: left; }
+.cm-sheet .campus-more .cm-region small { display: block; font-size: 10px; }
+.cm-sheet .bm { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 7px 8px; text-align: left; }
+.cm-sheet .bm .bm-i { font-size: 20px; flex: none; }
+.cm-sheet .bm b, .cm-sheet .bm small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-sheet .bm > :not(.bm-i) { min-width: 0; }
+.cm-sheet .bm::after { top: -7px; right: -3px; }
+.cm-sheet .campus-more { display: flex !important; gap: 6px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; }
+.cm-sheet .campus-more .btn { flex: none; flex-direction: row !important; padding: 6px 10px !important; font-size: 12px !important; white-space: nowrap; }
+.cm-sheet .campus-more .cm-region small, .cm-sheet .campus-more .cm-region .bemo { display: none !important; }
+.cm-hd { margin-bottom: 6px; }

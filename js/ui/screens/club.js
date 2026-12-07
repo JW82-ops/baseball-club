@@ -633,7 +633,7 @@ const CAMPUS_BUILD = { stadium: [72, 9], clubhouse: [1, 27], futures: [40, 56] }
 function mapView(t) {
   // 3D 섬은 홈 화면 전체에 있어요. 구단 탭은 블록 메뉴판
   const tiles = [['facility', '🏟️', '홈 구장', `Lv.${bLv(t, 'stadium')}`], ['staff', '🧢', '클럽하우스', '감독·코치'], ['front', '🏢', '프런트', '이사회·부서'], ['sponsor', '🤝', '스폰서', ''], ['market', '✈️', '외국인·FA', ''], ['museum', '🏛️', '역사관', '명예의 전당']];
-  return `<section class="sec"><div class="bmenu">${tiles.map(([k, ico, ko, sub]) => { const inf = spotInfo(t, k); return `<button class="bm ${inf.alert ? 'alert' : ''} ${inf.cls || ''}" data-act="clubView" data-v="${k}"><span class="bm-i">${ico}</span><b>${ko}</b><small>${inf.sub || sub}</small></button>`; }).join('')}</div></section>
+  return `<div class="bmenu">${tiles.map(([k, ico, ko, sub]) => { const inf = spotInfo(t, k); return `<button class="bm ${inf.alert ? 'alert' : ''} ${inf.cls || ''}" data-act="clubView" data-v="${k}"><span class="bm-i">${ico}</span><span><b>${ko}</b><small>${inf.sub || sub}</small></span></button>`; }).join('')}</div>
   <div class="campus-more">
     ${(() => { const R = ensureRegion(state); return `<button class="btn sm cm-region" data-act="clubView" data-v="region"><span class="bemo">🏛️</span><span><b>🏛️ 지역 상생 · 시청</b><small>신뢰 ${Math.round(R.trust)} · 시청 ${Math.round(R.city)} · 파트너 ${R.partners.length}곳${R.ap > 0 && state.phase === 'regular' ? ' · 이번 주 활동 가능' : ''}</small></span></button>`; })()}
     <button class="btn sm" data-act="clubView" data-v="biz">${icon('fans', 22)}관중·수익</button>
@@ -649,7 +649,7 @@ export function renderClub() {
   const titles = state.history.filter((h) => h.champion === t.id).length;
   const view = ui.clubView || 'map';
   const head = `<div class="panel row gap card-accent clubhead"><span class="ownerav"><img src="${ownerImg(t.owner)}" alt="구단주"></span>${emblem(t, 54)}<div class="grow"><h2 class="disp" style="font-size:20px">${esc(t.name)}</h2>${TITLES[state.ownerTitle || 'founder'] ? `<button class="otitle" data-act="titleSheet">${TITLES[state.ownerTitle || 'founder'].icon} ${TITLES[state.ownerTitle || 'founder'].ko} <small>칭호 ${(state.titles || ['founder']).length}/${Object.keys(TITLES).length}</small></button>` : ''}${scenarioLabel(state) ? `<div class="tiny amber">${scenarioLabel(state)}</div>` : ''}<p class="small muted">${phil.icon} ${phil.ko} · ${LEAGUES[state.league || 'KBO'].flag} ${state.history.length + 1}년차 · 우승 ${titles}회 · 자금 <b class="amber">${formatMoney(t.cash)}</b></p></div></div>`;
-  if (view === 'map') return `<section class="sec">${head}</section>${mapView(t)}`;
+  if (view === 'map') return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet"><div class="cm-grab"><span></span></div><div class="cm-hd">${emblem(t, 30)}<b>${esc(t.name)}</b><small>${esc(phil?.ko || '')}</small></div>${mapView(t)}</div></section>`;
   const body = { museum: museumView, biz: bizView, front: frontView, facility: facilityView, staff: staffView, sponsor: sponsorView, region: regionView, market: marketView, trade: tradeView, hof: hofView, achv: achvView, finance: financeView }[view](t);
   return `
   <section class="sec">
