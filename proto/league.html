@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>시안 · 리그 바다 지도</title>
+<title>시안 · 리그 지도 (대한민국)</title>
 <style>
   :root { --navy: #1d2b53; --gold: #ffd23f; --cream: #fff8e7; --line: #0e1630; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -15,20 +15,22 @@
   .lbl em { font-style: normal; font-size: 10px; font-weight: 900; background: var(--gold); border-radius: 5px; padding: 0 4px; margin-left: 3px; }
   .lbl.me { background: var(--gold); }
   .lbl.me em { background: var(--navy); color: var(--gold); }
+  .sea { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, .75); letter-spacing: 3px; white-space: nowrap; }
+  .sea.sm { font-size: 10px; letter-spacing: 0; color: rgba(255, 255, 255, .85); }
   body.far .lbl .nm { display: none; }
-  body.sheet .lbl:not(.on) { opacity: 0; pointer-events: none; }
+  body.sheet .lbl:not(.on), body.sheet .sea { opacity: 0; pointer-events: none; }
   .top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
   .tag { background: rgba(29, 43, 83, .9); color: var(--cream); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 10px; padding: 7px 11px; font-weight: 800; font-size: 13px; line-height: 1.35; }
   .tag small { display: block; font-weight: 600; font-size: 11px; color: #c9d4ff; }
   .btn { font: inherit; font-weight: 800; font-size: 12px; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 10px; padding: 6px 10px; box-shadow: 0 3px 0 var(--navy); cursor: pointer; pointer-events: auto; text-decoration: none; }
   .btn:active, .seg button:active, .lbl:active { transform: translateY(2px); }
-  .bottom { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; right: 10px; display: flex; justify-content: center; }
+  .bottom { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 8px; right: 8px; display: flex; justify-content: center; }
   .seg { display: flex; background: var(--navy); border: 2px solid var(--line); border-radius: 10px; padding: 2px; box-shadow: 0 3px 0 var(--line); }
-  .seg button { font: inherit; font-weight: 800; font-size: 12px; color: #fff; background: none; border: 0; border-radius: 7px; padding: 7px 9px; cursor: pointer; }
+  .seg button { font: inherit; font-weight: 800; font-size: 12px; color: #fff; background: none; border: 0; border-radius: 7px; padding: 7px 8px; cursor: pointer; white-space: nowrap; }
   body.sheet .bottom, body.sheet .top { opacity: 0; pointer-events: none; }
   #toast { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -50%) scale(.7); opacity: 0; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--navy); border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 13px; white-space: nowrap; pointer-events: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; z-index: 5; max-width: 94vw; }
   #toast.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  #sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 58vh; overflow: auto; background: var(--cream); border-top: 4px solid var(--navy); border-radius: 20px 20px 0 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 24px)); transition: transform .32s cubic-bezier(.2, .9, .3, 1.15); max-width: 560px; margin: 0 auto; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow: auto; background: var(--cream); border-top: 4px solid var(--navy); border-radius: 20px 20px 0 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 24px)); transition: transform .32s cubic-bezier(.2, .9, .3, 1.15); max-width: 560px; margin: 0 auto; }
   #sheet.open { transform: translateY(0); }
   .sh-head { position: sticky; top: 0; background: var(--cream); display: flex; align-items: center; gap: 10px; padding: 14px 0 10px; z-index: 1; }
   .sh-ico { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; border: 2px solid var(--navy); border-radius: 10px; box-shadow: 0 3px 0 var(--navy); }
@@ -42,12 +44,14 @@
   .stat span { font-size: 11px; font-weight: 700; color: #5b6276; }
   .card { background: #fff; border: 2px solid var(--navy); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .card h4 { font-size: 13px; font-weight: 900; margin-bottom: 6px; }
-  .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed #cfd5e6; font-size: 13px; font-weight: 700; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px dashed #cfd5e6; font-size: 13px; font-weight: 700; }
   .row:first-of-type { border-top: 0; }
   .row .nm { flex: 1; }
   .row.me { background: #fff6cf; border-radius: 6px; padding-left: 4px; }
+  button.row { width: 100%; font: inherit; color: inherit; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; cursor: pointer; }
   .chip { font-size: 12px; font-weight: 900; padding: 2px 7px; border-radius: 6px; background: var(--navy); color: var(--gold); }
   .chip.r { background: #d9473b; color: #fff; }
+  .chip.g { background: #2f8a3c; color: #fff; }
   .muted { font-size: 12px; color: #5b6276; font-weight: 600; margin-top: 4px; }
   .cta { display: block; width: 100%; font: inherit; text-align: center; font-weight: 900; font-size: 15px; color: var(--navy); background: var(--gold); border: 2px solid var(--navy); box-shadow: 0 4px 0 var(--navy); border-radius: 12px; padding: 12px; text-decoration: none; margin: 8px 0 4px; }
   .rk { width: 22px; font-weight: 900; text-align: center; }
@@ -58,10 +62,10 @@
 <div id="stage"></div>
 <div id="labels"></div>
 <div class="top">
-  <div class="tag">🌊 리그 바다 · 10개 구단<small>섬을 누르면 구단 정보가 열려요</small></div>
-  <a class="btn" href="./campus.html">🏝️ 우리 섬</a>
+  <div class="tag">🇰🇷 리그 지도 · 10개 구단<small>연고 도시를 누르면 구단 정보가 열려요</small></div>
+  <a class="btn" href="./campus.html">🏝️ 우리 구단</a>
 </div>
-<div class="bottom"><div class="seg" id="act"><button data-a="table">📊 순위</button><button data-a="fa">🚢 FA 이적</button><button data-a="foreign">🌏 외국인 입단</button><button data-a="all">🗺️ 전체</button></div></div>
+<div class="bottom"><div class="seg" id="act"><button data-a="city">📍 연고지</button><button data-a="table">📊 순위</button><button data-a="fa">🚄 FA 이적</button><button data-a="foreign">✈️ 외국인</button><button data-a="all">🗺️</button></div></div>
 <div id="sheet"></div>
 <div id="toast"></div>
 
@@ -69,7 +73,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/three/OrbitControls.js';
 
-let seed = 4207;
+let seed = 1945;
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (a) => a[(rnd() * a.length) | 0];
 const jit = (a) => (rnd() - 0.5) * a;
@@ -84,36 +88,36 @@ renderer.setClearColor(0x000000, 0);
 document.getElementById('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -400, 600);
-cam.position.set(80, 110, 60);
+cam.position.set(21, 120, 78);
 const controls = new OrbitControls(cam, renderer.domElement);
-controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.12;
-controls.minZoom = 0.6; controls.maxZoom = 5; controls.minPolarAngle = 0.4; controls.maxPolarAngle = 1.1;
-const HOME = new THREE.Vector3(0, 0, 0);
+controls.enablePan = true; controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.minZoom = 0.6; controls.maxZoom = 6; controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.1;
+const HOME = new THREE.Vector3(21, 0, 2);
 controls.target.copy(HOME);
-const homeZoom = () => (innerWidth < innerHeight ? 1.0 : 0.9);
+const homeZoom = () => (innerWidth < innerHeight ? 1.0 : 0.95);
 cam.zoom = homeZoom();
 function frame() {
-  const w = innerWidth, h = innerHeight, a = w / h, v = a < 1 ? 62 / a : Math.max(48, 62 / a);
+  const w = innerWidth, h = innerHeight, a = w / h, v = a < 1 ? 49 / a : Math.max(60, 49 / a);
   cam.left = -v * a; cam.right = v * a; cam.top = v; cam.bottom = -v; cam.updateProjectionMatrix();
   renderer.setSize(w, h);
 }
 addEventListener('resize', frame);
 scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a3a, 1.2));
 const sun = new THREE.DirectionalLight(0xfff0d2, 2.0);
-sun.position.set(-60, 100, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
-Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 320 });
+sun.position.set(-70, 110, 40); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
+Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 360 });
 scene.add(sun);
 const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: 0x3aa7d8, transparent: true, opacity: 0.93 }));
 water.rotation.x = -Math.PI / 2; water.position.y = -2.3; scene.add(water);
 
 const C = {
-  navy: 0x1d2b53, gold: 0xffd23f, white: 0xf4f2ea, sand: 0xecdca8, sand2: 0xe3d29c, soil: 0x8a5a33, soil2: 0x74492a, rock: 0x737885, rock2: 0x5f6370,
-  dirt: 0xc98a4b, field: 0x4fae4a, field2: 0x60c257, gray: 0x9aa3b5, gray2: 0x7d879b, dark: 0x2a3350, trunk: 0x7a4b2a, leaf: 0x2f8a3c, leaf2: 0x45a84d, wood: 0x9a6a3f, wood2: 0x7d5230,
+  navy: 0x1d2b53, gold: 0xffd23f, white: 0xf4f2ea, sand: 0xecdca8, sand2: 0xe3d29c, soil: 0x8a5a33, rock: 0x737885,
+  field: 0x4fae4a, field2: 0x60c257, gray: 0x9aa3b5, gray2: 0x7d879b, dark: 0x2a3350, trunk: 0x7a4b2a, leaf: 0x2f8a3c, leaf2: 0x45a84d,
+  g0: 0x86c95f, g0b: 0x7cbf57, g1: 0x62ad4b, g2: 0x4a9440, g3: 0x6f8063, g4: 0xe9eff3, river: 0x4ab0e0, city: 0xcfd3da, city2: 0xbfc5ce,
 };
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 const solidMat = new THREE.MeshLambertMaterial();
 const lampMat = new THREE.MeshLambertMaterial({ color: 0xfff3c2, emissive: 0xffd27a, emissiveIntensity: 0.9 });
-const lavaMat = new THREE.MeshLambertMaterial({ color: 0xff6a2a, emissive: 0xff4a1a, emissiveIntensity: 1.2 });
 const m4 = new THREE.Matrix4(), col = new THREE.Color();
 function inst(list, material, colored, shadow = true) {
   const im = new THREE.InstancedMesh(boxGeo, material, list.length);
@@ -121,179 +125,228 @@ function inst(list, material, colored, shadow = true) {
   im.castShadow = shadow; im.receiveShadow = true; return im;
 }
 function Builder() {
-  const s = [], l = [], v = [], extra = [];
+  const s = [], l = [], extra = [];
   return {
     box: (x, y, z, W, H, D, c) => s.push([x, y, z, W, H, D, c]),
     lamp: (x, y, z, W, H, D) => l.push([x, y, z, W, H, D]),
-    lava: (x, y, z, W, H, D) => v.push([x, y, z, W, H, D]),
     add: (m) => extra.push(m),
-    build() { const g = new THREE.Group(); if (s.length) g.add(inst(s, solidMat, true)); if (l.length) g.add(inst(l, lampMat, false, false)); if (v.length) g.add(inst(v, lavaMat, false, false)); extra.forEach((e) => g.add(e)); return g; },
+    build() { const g = new THREE.Group(); if (s.length) g.add(inst(s, solidMat, true)); if (l.length) g.add(inst(l, lampMat, false, false)); extra.forEach((e) => g.add(e)); return g; },
   };
 }
 
-// ───────── 10개 구단 (가상 리그) ─────────
+// ───────── 대한민국 블록 지형 ─────────
+const K = 20, LX = 0.81 * K; // 위도 36° 기준 경도 축척
+const P = (lon, lat) => [(lon - 127.8) * LX, (36.0 - lat) * K];
+const LL = (x, z) => [x / LX + 127.8, 36.0 - z / K];
+const KOREA = [[126.10, 37.70], [126.68, 37.95], [127.10, 38.30], [127.60, 38.33], [128.10, 38.32], [128.36, 38.62], [128.55, 38.30], [128.90, 37.85], [129.20, 37.45], [129.35, 37.00], [129.45, 36.50], [129.45, 36.05], [129.58, 36.00], [129.40, 35.60], [129.25, 35.30], [129.10, 35.10], [128.75, 35.05], [128.50, 34.90], [128.30, 34.85], [127.90, 34.80], [127.60, 34.70], [127.30, 34.50], [126.90, 34.40], [126.55, 34.30], [126.35, 34.50], [126.25, 34.80], [126.40, 35.10], [126.50, 35.50], [126.60, 35.90], [126.50, 36.20], [126.40, 36.40], [126.15, 36.70], [126.30, 36.85], [126.55, 36.90], [126.65, 37.10], [126.70, 37.40], [126.55, 37.60]].map(([a, b]) => P(a, b));
+const pip = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+const ELL = [ // [lon, lat, rx(칸), rz(칸)] 제주 · 울릉도 · 독도 · 작은 섬
+  [126.55, 33.38, 6.6, 3.4, 'jeju'], [130.87, 37.50, 1.4, 1.2, 'ulleung'], [131.86, 37.24, 0.7, 0.7, 'dokdo'], [131.90, 37.245, 0.6, 0.6, 'dokdo'],
+  [126.10, 34.70, 1.2, 1, ''], [126.30, 34.15, 1.3, 1, ''], [127.05, 34.30, 1, 0.9, ''], [128.05, 34.65, 1.1, 0.9, ''], [125.95, 35.05, 0.9, 0.8, ''], [126.45, 37.45, 1.3, 1, ''],
+].map(([lon, lat, rx, rz, id]) => { const [x, z] = P(lon, lat); return { x, z, rx, rz, id }; });
+const inEll = (x, z) => ELL.find((e) => ((x - e.x) / e.rx) ** 2 + ((z - e.z) / e.rz) ** 2 <= 1);
+const isLand = (x, z) => pip(x, z, KOREA) || !!inEll(x, z);
+// 산맥
+const segD = (px, pz, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, t = L2 ? Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / L2)) : 0; return Math.hypot(px - ax - vx * t, pz - az - vz * t); };
+const RANGES = [[...P(128.45, 38.45), ...P(129.05, 36.25), 7.5, 4.2], [...P(128.55, 36.95), ...P(127.75, 35.4), 6, 3.2], [...P(127.73, 35.34), ...P(127.73, 35.34), 5, 3.4], [...P(126.53, 33.37), ...P(126.53, 33.37), 4.6, 4.4], [...P(130.87, 37.5), ...P(130.87, 37.5), 1.2, 1.6]];
+const RIVERS = [
+  [[128.3, 37.55], [127.6, 37.55], [127.2, 37.52], [126.95, 37.53], [126.65, 37.62]],
+  [[128.7, 36.6], [128.55, 36.0], [128.45, 35.6], [128.75, 35.35], [128.95, 35.1]],
+  [[127.6, 36.2], [127.35, 36.45], [127.1, 36.2], [126.75, 36.0]],
+].map((r) => r.map(([a, b]) => P(a, b)));
+const nearRiver = (x, z) => RIVERS.some((r) => r.some((p, i) => i > 0 && segD(x, z, ...r[i - 1], ...p) < 0.75));
+
+// ───────── 10개 구단 · 연고 도시 ─────────
+const CITIES = {
+  seoul: { ko: '서울', ll: [126.98, 37.57], off: [1, -1] }, incheon: { ko: '인천', ll: [126.62, 37.46], off: [-3.5, 0.5] }, suwon: { ko: '수원', ll: [127.02, 37.26], off: [1.5, 3.5] },
+  chuncheon: { ko: '춘천', ll: [127.73, 37.88] }, daejeon: { ko: '대전', ll: [127.38, 36.35] }, gwangju: { ko: '광주', ll: [126.85, 35.16] },
+  daegu: { ko: '대구', ll: [128.6, 35.87] }, busan: { ko: '부산', ll: [129.07, 35.18], off: [0.5, -1] }, changwon: { ko: '창원', ll: [128.62, 35.24], off: [-3, -1.5] }, jeju: { ko: '제주', ll: [126.53, 33.5], derby: [-6, 0.5] },
+};
+for (const c of Object.values(CITIES)) { [c.x, c.z] = P(...c.ll); if (c.off) { c.x += c.off[0]; c.z += c.off[1]; } c.derby ||= [0, -7]; }
 const TEAMS = [
-  { id: 'guard', name: '가디언즈', icon: '🛡️', island: '우리 섬', c1: 0x1d2b53, c2: 0xffd23f, theme: 'home', style: '우리 구단', me: true },
-  { id: 'fox', name: '붉은여우', icon: '🦊', island: '단풍숲 섬', c1: 0xe8662f, c2: 0xfff1dc, theme: 'maple', style: '영원한 라이벌 · 발 빠른 주루 야구' },
-  { id: 'whale', name: '블루웨일즈', icon: '🐋', island: '항구 섬', c1: 0x2f7fd6, c2: 0xffffff, theme: 'harbor', style: '거포 군단 · 팀 홈런 1위' },
-  { id: 'phoenix', name: '피닉스', icon: '🔥', island: '화산 섬', c1: 0xe0442f, c2: 0x222222, theme: 'volcano', style: '강속구 투수 왕국' },
-  { id: 'wolf', name: '아이스울브즈', icon: '🐺', island: '설산 섬', c1: 0x8fcbe8, c2: 0xc0c6cf, theme: 'snow', style: '철벽 수비 · 짠물 야구' },
-  { id: 'beaver', name: '아이언비버즈', icon: '🦫', island: '공업 섬', c1: 0x7d879b, c2: 0xff7a2f, theme: 'industry', style: '끈질긴 근성 · 역전승 1위' },
-  { id: 'toucan', name: '투칸즈', icon: '🦜', island: '정글 섬', c1: 0x2f9a4c, c2: 0xffd23f, theme: 'jungle', style: '젊은 유망주 팜' },
-  { id: 'scorp', name: '듄스콜피온즈', icon: '🦂', island: '모래 섬', c1: 0xc9a25a, c2: 0x7b4fb5, theme: 'desert', style: '외국인 선수 의존' },
-  { id: 'bunny', name: '블로섬버니즈', icon: '🐰', island: '꽃정원 섬', c1: 0xff8fb1, c2: 0xffffff, theme: 'flower', style: '인기 1위 · 성적은 약체' },
-  { id: 'owl', name: '미드나잇아울즈', icon: '🦉', island: '별빛 섬', c1: 0x3b3a78, c2: 0xc0c6cf, theme: 'night', style: '데이터 야구 · 수비 시프트' },
+  { id: 'guard', name: '가디언즈', icon: '🛡️', city: 'seoul', c1: 0x1d2b53, c2: 0xffd23f, theme: 'metro', style: '우리 구단', me: true },
+  { id: 'beaver', name: '아이언비버즈', icon: '🦫', city: 'incheon', c1: 0x7d879b, c2: 0xff7a2f, theme: 'port', style: '항만의 근성 · 역전승 1위' },
+  { id: 'owl', name: '미드나잇아울즈', icon: '🦉', city: 'suwon', c1: 0x3b3a78, c2: 0xc0c6cf, theme: 'fortress', style: 'IT 도시 · 데이터 야구' },
+  { id: 'wolf', name: '아이스울브즈', icon: '🐺', city: 'chuncheon', c1: 0x8fcbe8, c2: 0xc0c6cf, theme: 'snow', style: '설산의 짠물 야구 · 철벽 수비' },
+  { id: 'rocket', name: '로켓츠', icon: '🚀', city: 'daejeon', c1: 0x16a3a8, c2: 0xffffff, theme: 'science', style: '과학도시 · 분석 야구' },
+  { id: 'fox', name: '붉은여우', icon: '🦊', city: 'gwangju', c1: 0xe8662f, c2: 0xfff1dc, theme: 'maple', style: '영원한 라이벌 · 발 빠른 주루' },
+  { id: 'phoenix', name: '피닉스', icon: '🔥', city: 'daegu', c1: 0xd9342b, c2: 0x222222, theme: 'heat', style: '폭염 분지 · 강속구 투수 왕국' },
+  { id: 'whale', name: '블루웨일즈', icon: '🐋', city: 'busan', c1: 0x2f7fd6, c2: 0xffffff, theme: 'harbor', style: '거포 군단 · 팬 열기 최고' },
+  { id: 'bunny', name: '블로섬버니즈', icon: '🐰', city: 'changwon', c1: 0xff8fb1, c2: 0xffffff, theme: 'blossom', style: '벚꽃 인기 구단 · 성적은 롤러코스터' },
+  { id: 'tanger', name: '탠저린즈', icon: '🍊', city: 'jeju', c1: 0xff9a1f, c2: 0x2f8a3c, theme: 'jeju', style: '섬 원정 · 체력 관리가 관건' },
 ];
 const TB = Object.fromEntries(TEAMS.map((t) => [t.id, t]));
-TEAMS.forEach((t, i) => {
-  if (t.me) { t.x = 0; t.z = 0; return; }
-  const a = ((i - 1) / 9) * Math.PI * 2 + 0.35, r = 44 + (i % 2) * 6;
-  t.x = Math.round(Math.cos(a) * r); t.z = Math.round(Math.sin(a) * r * 0.9);
-});
-const WINS = { guard: 74, fox: 77, whale: 71, phoenix: 80, wolf: 68, beaver: 66, toucan: 60, scorp: 63, bunny: 55, owl: 70 };
-const H2H = { fox: [7, 9], whale: [9, 7], phoenix: [6, 10], wolf: [10, 6], beaver: [8, 8], toucan: [11, 5], scorp: [9, 7], bunny: [12, 4], owl: [8, 8] };
+const WINS = { guard: 74, beaver: 66, owl: 70, wolf: 68, rocket: 63, fox: 77, phoenix: 80, whale: 71, bunny: 55, tanger: 60 };
+const H2H = { beaver: [8, 8], owl: [8, 8], wolf: [10, 6], rocket: [9, 7], fox: [7, 9], phoenix: [6, 10], whale: [9, 7], bunny: [12, 4], tanger: [11, 5] };
 TEAMS.forEach((t) => { t.w = WINS[t.id]; t.l = 144 - t.w - 2; });
 TEAMS.slice().sort((a, b) => b.w - a.w).forEach((t, i) => { t.rank = i + 1; });
 const alumni = { whale: [{ n: '박하준', how: '3년 전 FA 이적', pos: '1루수' }], fox: [{ n: '최경민', how: '트레이드', pos: '투수' }] };
+const flatR = (x, z) => Object.values(CITIES).some((c) => Math.hypot(x - c.x, z - c.z) < 4.2 || Math.hypot(x - c.x - c.derby[0], z - c.z - c.derby[1]) < 3.8);
 
-// ───────── 섬 모양 ─────────
-const THEME = {
-  home: { g: [0x7cc35c, 0x72b955], edge: [C.sand, C.sand2] },
-  maple: { g: [0x8bbf55, 0x7fb24c], edge: [C.sand, C.sand2] },
-  harbor: { g: [0x7cc35c, 0x6fb752], edge: [C.sand, C.sand2] },
-  volcano: { g: [0x4a4246, 0x3d363a], edge: [0x2c2629, 0x3a3135] },
-  snow: { g: [0xf2f6f8, 0xe2eaef], edge: [0xd8e6ee, 0xc9dbe6] },
-  industry: { g: [0x9ba1ab, 0x8d939e], edge: [0x7d838e, 0x737985] },
-  jungle: { g: [0x3f9a3c, 0x358d34], edge: [C.sand, C.sand2] },
-  desert: { g: [0xe8cf8f, 0xdfc27c], edge: [0xe8d6a2, 0xdccb92] },
-  flower: { g: [0x86cc60, 0x7cc35c], edge: [C.sand, C.sand2] },
-  night: { g: [0x4b4a7a, 0x42416e], edge: [0x34335a, 0x2c2b4e] },
-};
-const smokes = [], flags = [];
-function tree(b, x, z, leaf, leaf2, s = 1) { b.box(x, 0, z, 0.5, 1.2 * s, 0.5, C.trunk); b.box(x, 1.2 * s, z, 1.9 * s, 1.4 * s, 1.9 * s, leaf); b.box(x + 0.2, 2.4 * s, z - 0.1, 1.1 * s, 0.9 * s, 1.1 * s, leaf2); }
-function palm(b, x, z) { for (let i = 0; i < 4; i++) b.box(x + i * 0.08, i * 0.55, z, 0.3, 0.55, 0.3, C.trunk); b.box(x + 0.3, 2.2, z, 2.2, 0.18, 0.5, C.leaf2); b.box(x + 0.3, 2.2, z, 0.5, 0.18, 2.2, C.leaf2); }
-function makeIsland(t) {
-  const b = Builder(), th = THEME[t.theme], RX = t.me ? 11 : 9, RZ = t.me ? 9 : 8;
-  const inI = (x, z) => (x / RX) ** 4 + (z / RZ) ** 4 < 1 + (Math.sin(x * 1.3 + t.x) + Math.cos(z * 1.7 + t.z)) * 0.04;
-  for (let x = -RX - 1; x <= RX + 1; x++) for (let z = -RZ - 1; z <= RZ + 1; z++) {
-    if (!inI(x, z)) continue;
-    const e = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => !inI(x + a, z + c));
-    const e2 = !e && [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, c]) => !inI(x + a, z + c));
-    b.box(x, -1, z, 1, 1, 1, (e || e2) ? th.edge[(x + z) & 1] : th.g[(x + z) & 1]);
-    if (e) for (let y = -2; y >= -4; y--) b.box(x, y, z, 1, 1, 1, y > -3 ? ((y & 1) ? C.soil : C.soil2) : C.rock);
-  }
-  const HZ = 2.5, R = 4.2;
-  for (let x = -5; x <= 5; x++) for (let z = -3; z <= 4; z++) {
-    const dz = z - HZ, d = Math.hypot(x, dz), ang = Math.atan2(x, -dz);
-    if (Math.abs(ang) <= Math.PI / 4 + 0.08 && d < R) b.box(x, 0, z, 1, 0.14, 1, d > 1.4 && d < 2.8 ? C.dirt : ((x + z) & 1 ? C.field : C.field2));
-    if (Math.abs(ang) <= Math.PI / 4 + 0.08 && d >= R && d < R + 1) { b.box(x, 0, z, 1, 0.8, 1, t.c1); b.box(x, 0.8, z, 1, 0.2, 1, t.c2); }
-  }
-  for (let r = 0; r < 2; r++) for (let x = -3; x <= 3; x++) { b.box(x, 0, HZ + 1.6 + r, 1, 0.6 * (r + 1), 1, r ? t.c1 : t.c2); if (rnd() < 0.7) b.box(x, 0.6 * (r + 1), HZ + 1.6 + r, 0.5, 0.5, 0.5, pick([t.c1, t.c2, C.white])); }
-  b.box(-RX + 3, 0, -RZ + 3, 0.15, 4.2, 0.15, C.white);
-  const fg = new THREE.BoxGeometry(1.6, 1, 0.08); fg.translate(0.8, 0, 0);
-  const fm = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ color: t.c1 })); fm.position.set(-RX + 3.05, 3.6, -RZ + 3); fm.castShadow = true; b.add(fm); flags.push(fm);
-  switch (t.theme) {
-    case 'home':
-      b.box(6, 0, -3, 3, 2.2, 2.4, 0xf3ead6); b.box(6, 2.2, -3, 3.3, 0.3, 2.7, C.navy); b.box(-6.5, 0, -2, 2.4, 3.2, 2.4, 0x6f9fd0); b.box(-6.5, 3.2, -2, 1, 1, 1, C.gold);
-      for (const [x, z] of [[-7, 4], [7, 4], [8, 1]]) tree(b, x, z, C.leaf, C.leaf2);
-      break;
-    case 'maple': for (const [x, z] of [[-6, -3], [6, -2], [-6, 4], [6, 4], [3, -6], [-3, -6]]) tree(b, x, z, pick([0xe8662f, 0xd4542f, 0xf2a13e]), 0xf2c14e); break;
-    case 'harbor':
-      for (let i = 0; i < 6; i++) b.box(-RX - 0.5 - i, -0.3, 2, 1, 0.3, 1.6, C.wood);
-      for (let i = 0; i < 4; i++) b.box(6, i * 1.2, -3, 1.1, 1.2, 1.1, i & 1 ? 0xd9473b : C.white);
-      b.lamp(6, 4.8, -3, 0.9, 0.7, 0.9); b.box(6, 5.5, -3, 1.2, 0.3, 1.2, C.dark);
-      b.box(-6, 0, -4, 0.4, 4.5, 0.4, 0xffd23f); b.box(-4.5, 4.5, -4, 3.4, 0.35, 0.35, 0xffd23f);
-      b.box(4.5, 0, 4, 2.2, 1, 1.4, 0x2f7fd6); b.box(-5, 0, 4, 2.2, 1, 1.4, 0xd9473b);
-      break;
-    case 'volcano':
-      for (let i = 0; i < 5; i++) { const sz = 5 - i; b.box(5.5, i * 1.1, -3.5, sz, 1.1, sz, i < 4 ? (i & 1 ? 0x3d363a : 0x4a4246) : 0x2c2629); }
-      b.lava(5.5, 5.4, -3.5, 1, 0.3, 1); b.lava(4.2, 0.1, -1.2, 0.6, 0.08, 2.4); smokes.push({ x: t.x + 5.5, y: 6, z: t.z - 3.5, c: 0x6b6368 });
-      for (const [x, z] of [[-6, 3], [-6, -4]]) b.box(x, 0, z, 1.2, 0.9, 1.2, 0x2c2629);
-      break;
-    case 'snow':
-      for (let i = 0; i < 4; i++) { const sz = 6 - i * 1.4; b.box(-5.5, i * 1.3, -3, sz, 1.3, sz, i < 2 ? 0xb9c6d2 : C.white); }
-      for (const [x, z] of [[6, -3], [7, 2], [-6, 4], [5, -6]]) { b.box(x, 0, z, 0.4, 0.8, 0.4, C.trunk); b.box(x, 0.8, z, 1.6, 0.9, 1.6, 0x2f6b3c); b.box(x, 1.7, z, 1.1, 0.8, 1.1, 0x2f6b3c); b.box(x, 2.5, z, 0.6, 0.6, 0.6, C.white); }
-      break;
-    case 'industry':
-      b.box(5.5, 0, -3, 4, 2.6, 3, 0x8d939e); b.box(5.5, 2.6, -3, 4.2, 0.3, 3.2, 0xff7a2f);
-      for (const [x, z] of [[4.5, -4.2], [6.8, -4.2]]) { b.box(x, 0, z, 0.8, 6, 0.8, 0x737985); b.box(x, 5.4, z, 0.9, 0.3, 0.9, 0xd9473b); smokes.push({ x: t.x + x, y: 6.2, z: t.z + z, c: 0xbfc4cc }); }
-      b.box(-6, 0, -3, 2.4, 1.6, 2.4, 0xff7a2f); b.box(-6, 1.6, -3, 2.4, 1.6, 2.4, 0x2f7fd6); b.box(-6, 0, 3.5, 2.4, 1.6, 1.4, 0x6fae4f);
-      break;
-    case 'jungle': for (const [x, z] of [[-6, -3], [6, -2], [-6, 4], [6, 4], [3, -6], [-3, -6], [7, 0]]) (rnd() < 0.5 ? palm(b, x, z) : tree(b, x, z, 0x1f7a33, 0x2f9a4c, 1.25)); break;
-    case 'desert':
-      for (const [x, z, w] of [[-5.5, -3, 4], [6, -2, 3], [5, 5, 2.5]]) { b.box(x, 0, z, w, 0.6, w * 0.7, 0xdcc27c); b.box(x, 0.6, z, w * 0.6, 0.5, w * 0.4, 0xd3b46a); }
-      for (const [x, z] of [[-6, 4], [7, 2], [-3, -6]]) { b.box(x, 0, z, 0.5, 2, 0.5, 0x4f8a35); b.box(x + 0.5, 0.9, z, 0.6, 0.3, 0.3, 0x4f8a35); b.box(x + 0.7, 0.9, z, 0.3, 0.8, 0.3, 0x4f8a35); }
-      break;
-    case 'flower':
-      for (const [x, z] of [[-6, -3], [6, -2], [-6, 4], [6, 4], [3, -6], [-3, -6]]) tree(b, x, z, 0xffb7d5, 0xff9ec4);
-      for (let i = 0; i < 14; i++) b.box(jit(16), 0, jit(14), 0.3, 0.3, 0.3, pick([0xff8fb1, 0xffe066, 0xffffff, 0xb59bff]));
-      break;
-    case 'night':
-      b.box(-5.5, 0, -3, 3, 2, 3, 0xc0c6cf); b.box(-5.5, 2, -3, 2.4, 1, 2.4, 0xc0c6cf); b.box(-5.5, 3, -3, 1.4, 0.7, 1.4, 0xc0c6cf); b.box(-4.6, 2.6, -3, 1.6, 0.25, 0.25, C.dark);
-      for (const [x, z] of [[6, -3], [7, 2], [-6, 4], [5, 5], [1, -6]]) { b.box(x, 0, z, 0.15, 2.2, 0.15, C.dark); b.lamp(x, 2.2, z, 0.45, 0.45, 0.45); }
-      break;
-  }
-  const g = b.build(); g.position.set(t.x, 0, t.z); g.userData.tid = t.id;
-  scene.add(g); t.g = g; t.h = new THREE.Box3().setFromObject(g).max.y;
+function heightAt(x, z) {
+  if (!isLand(x, z)) return -1;
+  let h = 0;
+  for (const [ax, az, bx, bz, w, top] of RANGES) h = Math.max(h, Math.max(0, 1 - segD(x, z, ax, az, bx, bz) / w) * top);
+  h += (Math.sin(x * 0.7) + Math.cos(z * 0.55) + Math.sin((x + z) * 0.31)) * 0.35;
+  if (flatR(x, z)) h = Math.min(h, 0.2);
+  return Math.max(0, Math.min(5, Math.round(h)));
 }
-TEAMS.forEach(makeIsland);
+const tiles = [], tops = new Map();
+for (let x = -34; x <= 70; x++) for (let z = -56; z <= 58; z++) {
+  if (!isLand(x, z)) continue;
+  const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => !isLand(x + a, z + c));
+  let h = heightAt(x, z), top, c;
+  const river = !edge && h <= 1 && nearRiver(x, z);
+  if (river) { h = 0; top = -0.45; c = C.river; }
+  else {
+    top = h * 0.7;
+    c = edge ? (((x + z) & 1) ? C.sand : C.sand2) : h === 0 ? (((x + z) & 1) ? C.g0 : C.g0b) : h === 1 ? C.g1 : h === 2 ? C.g2 : h === 3 ? C.g3 : C.g4;
+    if (inEll(x, z)?.id === 'dokdo') { top = 1.6; c = C.g3; }
+  }
+  tops.set(`${x},${z}`, top);
+  tiles.push([x, -3.2, z, 1, top + 3.2, 1, c]);
+}
+scene.add(inst(tiles, solidMat, true));
+const groundAt = (x, z) => tops.get(`${Math.round(x)},${Math.round(z)}`) ?? -2.1;
 
-const smokeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), smokes.length * 8);
-smokeMesh.frustumCulled = false; scene.add(smokeMesh);
-const puffs = smokes.flatMap((s) => Array.from({ length: 8 }, (_, k) => ({ s, t: k / 8 })));
-puffs.forEach((p, i) => smokeMesh.setColorAt(i, col.setHex(p.s.c)));
-
-// ───────── 배 ─────────
-function makeBoat(c1, c2, cargo) {
-  const b = Builder();
-  b.box(0, -0.2, 0, 1.6, 0.7, 3.6, C.white); b.box(0, -0.25, 0, 1.64, 0.25, 3.64, c1); b.box(0, 0.5, -0.5, 1.2, 0.9, 1.6, c2 === 0xffffff ? 0xeef2f6 : c2);
-  b.box(0, 0.5, 1.5, 0.6, 0.6, 0.6, c1);
-  if (cargo) { b.box(0.2, 0.5, 0.9, 0.5, 0.6, 0.4, C.white); b.box(0.2, 1.1, 0.9, 0.45, 0.45, 0.45, 0xf2c28f); b.box(0.2, 1.5, 0.9, 0.5, 0.15, 0.5, cargo); }
-  b.box(0, 1.4, -0.5, 0.08, 1, 0.08, C.white); b.box(0.35, 1.9, -0.5, 0.7, 0.4, 0.05, c1);
+// ───────── 도시 · 구장 (팀 컬러) ─────────
+const flags = [], smokes = [];
+function tree(b, x, z, leaf, leaf2, s = 1) { b.box(x, 0, z, 0.4, 0.9 * s, 0.4, C.trunk); b.box(x, 0.9 * s, z, 1.4 * s, 1.1 * s, 1.4 * s, leaf); b.box(x + 0.15, 1.9 * s, z, 0.8 * s, 0.7 * s, 0.8 * s, leaf2); }
+function cityBlock(t) {
+  const b = Builder(), R = 2.2;
+  for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) if (Math.hypot(x, z) < 3.6) b.box(x, 0, z, 1, 0.08, 1, ((x + z) & 1) ? C.city : C.city2);
+  // 구장: 잔디 + 팀 컬러 담장 + 조명
+  for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) b.box(x, 0.08, z, 1, 0.1, 1, (x + z) & 1 ? C.field : C.field2);
+  b.box(0, 0.18, 0.6, 0.9, 0.05, 0.9, 0xc98a4b);
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R; b.box(x, 0.08, z, 0.9, 0.9, 0.9, t.c1); b.box(x, 0.98, z, 0.9, 0.25, 0.9, t.c2); }
+  for (const [x, z] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) { b.box(x, 0, z, 0.15, 2.4, 0.15, C.gray); b.lamp(x, 2.4, z, 0.5, 0.3, 0.5); }
+  b.box(2.6, 0, -0.5, 0.12, 3.4, 0.12, C.white);
+  const fg = new THREE.BoxGeometry(1.3, 0.8, 0.06); fg.translate(0.65, 0, 0);
+  const fm = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ color: t.c1 })); fm.position.set(2.65, 3.0, -0.5); fm.castShadow = true; b.add(fm); flags.push(fm);
+  // 도시 테마 소품
+  const B = (x, z, w, h, d, c) => b.box(x, 0, z, w, h, d, c);
+  switch (t.theme) {
+    case 'metro': B(-3.4, -1.5, 1.2, 4, 1.2, 0x6f9fd0); B(-3.6, 0.4, 1, 3, 1, 0x9fb7d6); B(3.6, 1.6, 1, 2.6, 1, 0xb8c6dc); b.box(-3.4, 4, -1.5, 0.3, 1.4, 0.3, C.white); b.lamp(-3.4, 5.4, -1.5, 0.5, 0.4, 0.5); break;
+    case 'port': B(-3.6, 0, 0.3, 3, 0.3, 0xffd23f); b.box(-2.8, 3, 0, 1.8, 0.25, 0.25, 0xffd23f); B(3.4, 0.5, 1.4, 0.8, 0.8, 0xff7a2f); b.box(3.4, 0.8, 0.5, 1.4, 0.8, 0.8, 0x2f7fd6); B(3.4, -0.6, 1.4, 0.8, 0.8, 0x6fae4f); break;
+    case 'fortress': for (let i = -3; i <= 3; i++) B(i, -3.6, 1, 0.9, 0.6, 0x9a9686); B(0, -3.6, 1.4, 1.5, 0.8, 0x8a8576); b.box(0, 1.5, -3.6, 1.8, 0.35, 1.1, C.dark); B(3.6, 1.5, 1, 3.4, 1, 0x7a8db0); break;
+    case 'snow': for (const [x, z] of [[-3.6, -1], [3.5, 1.8], [-3, 2.6]]) { b.box(x, 0, z, 0.3, 0.5, 0.3, C.trunk); b.box(x, 0.5, z, 1.1, 0.8, 1.1, 0x2f6b3c); b.box(x, 1.3, z, 0.6, 0.5, 0.6, C.white); } B(3.4, -1.5, 0.7, 0.7, 0.7, C.white); b.box(3.4, 0.7, -1.5, 0.5, 0.5, 0.5, C.white); break;
+    case 'science': B(-3.4, -1, 0.9, 4.2, 0.9, C.white); b.box(-3.4, 4.2, -1, 0.6, 0.8, 0.6, 0xd9473b); b.box(-3.4, 0, -1.6, 0.4, 1.2, 0.4, C.gray); B(3.5, 1, 1.8, 1.2, 1.8, 0xc0c6cf); b.box(3.5, 1.2, 1, 1.2, 0.6, 1.2, 0xc0c6cf); break;
+    case 'maple': for (const [x, z] of [[-3.5, -1], [3.5, 1.5], [-3, 2.4], [3, -2.4]]) tree(b, x, z, pick([0xe8662f, 0xd4542f, 0xf2a13e]), 0xf2c14e); break;
+    case 'heat': for (const [x, z] of [[-3.5, -1], [3.4, 1.6]]) tree(b, x, z, C.leaf, 0xd9342b); B(-3, 2.6, 0.4, 1.4, 0.4, C.dark); b.lamp(-3, 1.4, 2.6, 0.6, 0.6, 0.6); B(3.3, -2.3, 1, 2, 1, 0xd9a07a); break;
+    case 'harbor': for (let i = 0; i < 4; i++) B(3.6, -1.5, 0.9, 1, 0.9, i & 1 ? C.white : 0xd9473b), b.box(3.6, i * 1, -1.5, 0.9, 1, 0.9, i & 1 ? C.white : 0xd9473b); b.lamp(3.6, 4, -1.5, 0.7, 0.5, 0.7); for (const x of [-3.6, -2.6]) { b.box(x, 0, 2.6, 0.08, 0.9, 0.08, C.white); b.box(x, 0.9, 2.6, 0.9, 0.12, 0.9, x < -3 ? 0xd9473b : 0xffd23f); } break;
+    case 'blossom': for (const [x, z] of [[-3.5, -1], [3.5, 1.5], [-3, 2.4], [3, -2.4], [0, -3.4]]) tree(b, x, z, 0xffb7d5, 0xff9ec4); break;
+    case 'jeju': for (const [x, z] of [[-3.4, -1], [3.4, 1.6], [-2.8, 2.4]]) { b.box(x, 0, z, 0.3, 0.6, 0.3, C.trunk); b.box(x, 0.6, z, 1, 0.8, 1, 0x2f8a3c); for (let k = 0; k < 3; k++) b.box(x + jit(0.8), 0.9 + rnd() * 0.5, z + jit(0.8), 0.25, 0.25, 0.25, 0xff9a1f); } B(3.4, -2, 0.6, 1.2, 0.5, 0x6b6870); b.box(3.4, 1.2, -2, 0.7, 0.5, 0.6, 0x6b6870); break;
+  }
   return b.build();
 }
-const ferries = [];
-for (let i = 0; i < 5; i++) {
-  const t = TEAMS[1 + (i * 2) % 9], g = makeBoat(t.c1, t.c2); scene.add(g);
-  const f = { g, path: [] }; ferries.push(f);
-  f.next = () => { const a = pick(TEAMS), z = pick(TEAMS.filter((q) => q !== a)); g.position.set(a.x + jit(6), -2, a.z + jit(6)); f.path = [[z.x + jit(6), z.z + jit(6)]]; };
-  f.next(); g.position.x += jit(30);
+function placeTeams() {
+  const byCity = {};
+  for (const t of TEAMS) (byCity[t.city] ||= []).push(t);
+  for (const t of TEAMS) {
+    const c = CITIES[t.city], same = byCity[t.city], k = same.indexOf(t), n = same.length;
+    const second = n > 1 && t.me;
+    t.x = c.x + (second ? c.derby[0] : 0); t.z = c.z + (second ? c.derby[1] : 0);
+    t.derby = n > 1;
+    if (t.lbl) t.lbl.innerHTML = `${t.icon}<span class="nm"> ${CITIES[t.city].ko} ${t.name}</span><em>${t.rank}위</em>`;
+    if (!t.g) { t.g = cityBlock(t); t.g.userData.tid = t.id; scene.add(t.g); }
+    t.g.position.set(t.x, groundAt(t.x, t.z), t.z);
+    t.h = t.g.position.y + 5.2;
+  }
 }
-function sail(o, dt, t, sp) {
-  const [tx, tz] = o.path[0], g = o.g, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz), st = sp * dt;
-  if (d < st) { g.position.x = tx; g.position.z = tz; o.path.shift(); }
-  else { g.position.x += (dx / d) * st; g.position.z += (dz / d) * st; g.rotation.y = Math.atan2(dx, dz); }
-  g.position.y = -2 + Math.sin(t * 2.2 + g.position.x) * 0.12; g.rotation.z = Math.sin(t * 1.7 + g.position.z) * 0.05;
+placeTeams();
+
+// ───────── KTX · 페리 ─────────
+const EDGES = [['seoul', 'suwon'], ['suwon', 'daejeon'], ['daejeon', 'daegu'], ['daegu', 'busan'], ['daejeon', 'gwangju'], ['seoul', 'chuncheon'], ['daegu', 'changwon'], ['changwon', 'busan'], ['seoul', 'incheon'], ['gwangju', 'jeju', 'ferry'], ['busan', 'jeju', 'ferry']];
+{
+  const b = Builder();
+  for (const [a, c, kind] of EDGES) {
+    if (kind) continue;
+    const A = CITIES[a], Bc = CITIES[c], len = Math.hypot(Bc.x - A.x, Bc.z - A.z);
+    for (let s = 3.6; s < len - 3.6; s += 0.55) { const x = lerp(A.x, Bc.x, s / len), z = lerp(A.z, Bc.z, s / len); b.box(x, groundAt(x, z) + 0.02, z, 0.32, 0.1, 0.32, 0x5b6070); }
+  }
+  scene.add(b.build());
+}
+function makeTrain() {
+  const b = Builder();
+  for (let i = 0; i < 3; i++) { b.box(0, 0, -i * 1.25, 0.7, 0.7, 1.15, C.white); b.box(0, 0.22, -i * 1.25, 0.72, 0.16, 1.17, 0x2f6fd6); }
+  b.box(0, 0, 0.75, 0.7, 0.5, 0.4, C.white); b.box(0, 0.1, 0.95, 0.5, 0.3, 0.2, 0x2f6fd6);
+  return b.build();
+}
+function makeBoat(c1, cargo) {
+  const b = Builder();
+  b.box(0, -0.2, 0, 1.4, 0.6, 3, C.white); b.box(0, -0.25, 0, 1.44, 0.22, 3.04, c1); b.box(0, 0.4, -0.4, 1, 0.8, 1.3, 0xeef2f6);
+  if (cargo) b.box(0.2, 0.4, 0.8, 0.45, 0.9, 0.4, cargo);
+  return b.build();
+}
+function makePlane() {
+  const b = Builder();
+  b.box(0, 0, 0, 0.8, 0.8, 4, C.white); b.box(0, 0, 0.2, 4.2, 0.15, 1, C.white); b.box(0, 0.6, -1.7, 0.15, 1.2, 0.7, 0xd9473b); b.box(0, 0.1, -1.7, 1.6, 0.12, 0.5, C.white); b.lamp(0, 0.2, 1.9, 0.5, 0.3, 0.3);
+  return b.build();
+}
+const nbr = {};
+for (const [a, c, kind] of EDGES) { (nbr[a] ||= []).push([c, kind]); (nbr[c] ||= []).push([a, kind]); }
+function cityPath(from, to) {
+  const prev = { [from]: null }, q = [from];
+  while (q.length) { const u = q.shift(); if (u === to) break; for (const [v, kind] of nbr[u] || []) if (!(v in prev)) { prev[v] = [u, kind]; q.push(v); } }
+  const legs = []; let cur = to;
+  while (prev[cur]) { const [u, kind] = prev[cur]; legs.unshift({ a: u, b: cur, kind }); cur = u; }
+  return legs;
+}
+// 상시 운행 KTX
+const trains = [];
+for (let i = 0; i < 3; i++) {
+  const g = makeTrain(); scene.add(g);
+  const tr = { g, legs: [], t: 0 }; trains.push(tr);
+  tr.next = () => { const land = Object.keys(CITIES).filter((c) => c !== 'jeju'); const a = pick(land), b = pick(land.filter((c) => c !== a)); tr.legs = cityPath(a, b); tr.t = 0; };
+  tr.next(); tr.t = rnd();
+}
+function legPos(leg, t) {
+  const A = CITIES[leg.a], B = CITIES[leg.b], x = lerp(A.x, B.x, t), z = lerp(A.z, B.z, t);
+  return [x, z, leg.kind === 'ferry' ? -2 : Math.max(-1.9, groundAt(x, z)) + 0.1, Math.atan2(B.x - A.x, B.z - A.z)];
+}
+function stepVehicle(v, dt, speed) {
+  const leg = v.legs[0]; if (!leg) return;
+  const A = CITIES[leg.a], B = CITIES[leg.b], len = Math.hypot(B.x - A.x, B.z - A.z);
+  v.t += (speed * dt) / len;
+  if (v.t >= 1) { v.legs.shift(); v.t = 0; return; }
+  const [x, z, y, r] = legPos(leg, v.t);
+  v.g.position.set(x, y, z); v.g.rotation.y = r;
+  if (v.boat && v.boat.visible !== (leg.kind === 'ferry')) { v.boat.visible = leg.kind === 'ferry'; v.train.visible = leg.kind !== 'ferry'; }
 }
 
-// ───────── 이벤트: FA 이적 · 외국인 입단 ─────────
+// ───────── 이벤트 ─────────
 const toastEl = document.getElementById('toast');
 let toastT = 0;
-function toast(m, s = 2.4) { toastEl.textContent = m; toastEl.classList.add('show'); toastT = s; }
+function toast(m, s = 2.6) { toastEl.textContent = m; toastEl.classList.add('show'); toastT = s; }
+const me = () => TB.guard;
 let story = null;
 const FA_POOL = [{ n: '정민혁', pos: '우익수', money: '4년 72억' }, { n: '배태양', pos: '마무리 투수', money: '3년 45억' }, { n: '김도현', pos: '3루수', money: '4년 60억' }];
-const FOREIGN = [{ n: '루카스 페냐', pos: '외야수', from: '도미니카' }, { n: '켄지 오노', pos: '선발 투수', from: '일본 독립리그' }, { n: '마테오 리베라', pos: '포수', from: '베네수엘라' }];
+const FOREIGN = [{ n: '루카스 페냐', pos: '외야수', from: '도미니카' }, { n: '켄지 오노', pos: '선발 투수', from: '일본' }, { n: '마테오 리베라', pos: '포수', from: '베네수엘라' }];
+function vehicle(c1, cargo) {
+  const g = new THREE.Group(), train = makeTrain(), boat = makeBoat(c1, cargo); boat.visible = false; g.add(train, boat); scene.add(g);
+  return { g, train, boat, legs: [], t: 0 };
+}
 function playFA() {
   close();
-  const who = pick(FA_POOL), to = pick(TEAMS.filter((t) => !t.me && t.id !== 'fox'));
-  const me = TB.guard, g = makeBoat(to.c1, to.c2, C.navy); scene.add(g);
-  g.position.set(me.x + 4, -2, me.z + 9);
-  story = { g, path: [[me.x + 8, me.z + 12], [to.x, to.z + 10]], done: () => { toast(`${to.icon} ${who.n}, ${to.name} 섬 도착 · 보상선수 1명 + 보상금 받아요`, 3.2); (alumni[to.id] ||= []).push({ n: who.n, how: 'FA 이적 (방금)', pos: who.pos }); } };
-  toast(`😢 ${who.n}(${who.pos}) FA → ${to.name} · ${who.money}`, 3);
+  const who = pick(FA_POOL), to = pick(TEAMS.filter((t) => !t.me && t.city !== me().city));
+  const v = vehicle(to.c1, C.navy); v.legs = cityPath(me().city, to.city);
+  story = { v, done: () => { toast(`${to.icon} ${who.n}, ${CITIES[to.city].ko} 도착 · 보상선수 1명 + 보상금 받아요`, 3.4); (alumni[to.id] ||= []).push({ n: who.n, how: 'FA 이적 (방금)', pos: who.pos }); } };
+  toast(`😢 ${who.n}(${who.pos}) FA → ${CITIES[to.city].ko} ${to.name} · ${who.money}`, 3);
 }
 function playForeign() {
   close();
-  const who = pick(FOREIGN), me = TB.guard, g = makeBoat(C.white, 0x7d879b, 0xd9473b); scene.add(g);
-  g.position.set(-130, -2, 70);
-  story = { g, path: [[me.x - 10, me.z + 12], [me.x - 2, me.z + 10]], done: () => { toast(`🎉 ${who.n} 입단! 가디언즈 섬에 도착했어요`, 3); burst(me.x, 3, me.z + 6); } };
-  toast(`🌏 ${who.from}에서 ${who.n}(${who.pos}) 출발 · 외국인 선수 2/3`, 3);
+  const who = pick(FOREIGN), inc = CITIES.incheon;
+  const g = makePlane(); scene.add(g); g.position.set(inc.x - 90, 16, inc.z + 10);
+  story = { plane: { g, to: [inc.x, inc.z] }, after: () => { if (me().city === 'incheon') return arrive(); const v = vehicle(C.white); v.legs = cityPath('incheon', me().city); story = { v, done: arrive }; }, who };
+  function arrive() { toast(`🎉 ${who.n} 입단! ${CITIES[me().city].ko}에 도착했어요`, 3); burst(me().x, me().h, me().z); }
+  toast(`✈️ ${who.from}에서 ${who.n}(${who.pos}) 출발 · 인천공항 도착 예정`, 3);
 }
-const sparks = [], sparkGeo = new THREE.BoxGeometry(0.35, 0.35, 0.35), sparkMats = {};
+const sparks = [], sparkGeo = new THREE.BoxGeometry(0.3, 0.3, 0.3), sparkMats = {};
 function burst(x, y, z) {
   for (let k = 0; k < 3; k++) {
     const hx = pick([C.gold, 0xd9473b, 0x5fb3ff, 0xffffff]), mat = (sparkMats[hx] ??= new THREE.MeshBasicMaterial({ color: hx }));
-    const cx = x + jit(6), cy = y + 5 + rnd() * 3, cz = z + jit(6);
-    for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(sparkGeo, mat), th = rnd() * 6.28, ph = Math.acos(2 * rnd() - 1), sp = 5 + rnd() * 3; m.position.set(cx, cy, cz); m.visible = false; scene.add(m); sparks.push({ m, v: new THREE.Vector3(Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp), life: 1.4, delay: k * 0.35 }); }
+    const cx = x + jit(5), cy = y + 3 + rnd() * 3, cz = z + jit(5);
+    for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(sparkGeo, mat), th = rnd() * 6.28, ph = Math.acos(2 * rnd() - 1), sp = 4 + rnd() * 3; m.position.set(cx, cy, cz); m.visible = false; scene.add(m); sparks.push({ m, v: new THREE.Vector3(Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp), life: 1.3, delay: k * 0.3 }); }
   }
 }
 
@@ -301,46 +354,64 @@ function burst(x, y, z) {
 const sheet = document.getElementById('sheet');
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 let current = null;
-function teamBody(t) {
-  const h = H2H[t.id], al = alumni[t.id] || [];
-  return `<div class="stats"><div class="stat"><b>${t.rank}위</b><span>정규시즌</span></div><div class="stat"><b>${t.w}승 ${t.l}패</b><span>2무 · 144경기</span></div></div>
-    <div class="card"><h4>팀 성격</h4><p style="font-weight:700">${t.style}</p></div>
-    ${t.me ? `<a class="cta" href="./campus.html">🏝️ 우리 섬으로 가기</a>` : `<div class="card"><h4>우리와 상대전적</h4><p style="font-weight:800;font-size:15px">${h[0]}승 ${h[1]}패${t.id === 'fox' ? ' · 🔥 라이벌' : ''}</p></div>
-    <div class="card"><h4>우리 출신 선수</h4>${al.length ? al.map((a) => `<div class="row"><span class="nm">${a.n} · ${a.pos}</span><span class="chip r">${a.how}</span></div>`).join('') : '<p class="muted">아직 없어요</p>'}</div>`}`;
+function openSheet(html, ico, title, sub, bg) {
+  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico" style="background:${bg}">${ico}</div><div class="sh-t"><b>${title}</b><span>${sub}</span></div><button class="x" aria-label="닫기">✕</button></div>${html}`;
+  sheet.classList.add('open'); document.body.classList.add('sheet');
 }
 function openTeam(t) {
   current = t;
-  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico" style="background:${hex(t.c1)}">${t.icon}</div><div class="sh-t"><b>${t.name}</b><span>${t.island}</span></div><button class="x" aria-label="닫기">✕</button></div>${teamBody(t)}`;
-  sheet.classList.add('open'); document.body.classList.add('sheet');
+  const h = H2H[t.id], al = alumni[t.id] || [], rivals = TEAMS.filter((q) => q !== t && q.city === t.city);
+  const body = `<div class="stats"><div class="stat"><b>${t.rank}위</b><span>정규시즌</span></div><div class="stat"><b>${t.w}승 ${t.l}패</b><span>2무 · 144경기</span></div></div>
+    <div class="card"><h4>팀 성격</h4><p style="font-weight:700">${t.style}</p>${rivals.length ? `<p class="muted">⚔️ 같은 도시 ${rivals.map((r) => r.name).join(', ')}와 더비 매치</p>` : ''}</div>
+    ${t.me ? `<a class="cta" href="./campus.html">🏝️ 우리 구단으로 가기</a>` : `<div class="card"><h4>우리와 상대전적</h4><p style="font-weight:800;font-size:15px">${h[0]}승 ${h[1]}패${t.id === 'fox' ? ' · 🔥 라이벌' : ''}</p></div>
+    <div class="card"><h4>우리 출신 선수</h4>${al.length ? al.map((a) => `<div class="row"><span class="nm">${a.n} · ${a.pos}</span><span class="chip r">${a.how}</span></div>`).join('') : '<p class="muted">아직 없어요</p>'}</div>`}`;
+  openSheet(body, t.icon, `${CITIES[t.city].ko} ${t.name}`, t.me ? '우리 구단' : `연고지 ${CITIES[t.city].ko}`, hex(t.c1));
   TEAMS.forEach((q) => q.lbl.classList.toggle('on', q === t));
   const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);
-  flyTo(new THREE.Vector3(t.x, 1, t.z).addScaledVector(down, (cam.top / 2.6) * 0.4), 2.6);
+  flyTo(new THREE.Vector3(t.x, 1, t.z).addScaledVector(down, (cam.top / 3.2) * 0.4), 3.2);
 }
 function openTable() {
   current = 'table';
-  const rows = TEAMS.slice().sort((a, b) => a.rank - b.rank).map((t) => `<div class="row ${t.me ? 'me' : ''}"><span class="rk">${t.rank}</span><span class="nm">${t.icon} ${t.name}</span><span>${t.w}-${t.l}</span></div>`).join('');
-  sheet.innerHTML = `<div class="sh-head"><div class="sh-ico" style="background:#ffd23f">📊</div><div class="sh-t"><b>정규시즌 순위</b><span>10개 구단 · 144경기</span></div><button class="x" aria-label="닫기">✕</button></div><div class="card">${rows}</div><p class="muted">1~5위 가을야구 진출</p>`;
-  sheet.classList.add('open'); document.body.classList.add('sheet');
+  const rows = TEAMS.slice().sort((a, b) => a.rank - b.rank).map((t) => `<div class="row ${t.me ? 'me' : ''}"><span class="rk">${t.rank}</span><span class="nm">${t.icon} ${CITIES[t.city].ko} ${t.name}</span><span>${t.w}-${t.l}</span></div>`).join('');
+  openSheet(`<div class="card">${rows}</div><p class="muted">1~5위 가을야구 진출</p>`, '📊', '정규시즌 순위', '10개 구단 · 144경기', '#ffd23f');
 }
-function close() {
+function openCities() {
+  current = 'city';
+  const rows = Object.entries(CITIES).map(([k, c]) => {
+    const here = TEAMS.filter((t) => t.city === k && !t.me), mine = me().city === k;
+    return `<button class="row ${mine ? 'me' : ''}" data-city="${k}"><span class="nm">📍 ${c.ko}</span><span class="muted" style="margin:0">${here.map((t) => t.icon + ' ' + t.name).join(' · ')}</span>${mine ? '<span class="chip">우리</span>' : here.length ? '<span class="chip g">더비</span>' : ''}</button>`;
+  }).join('');
+  openSheet(`<div class="card">${rows}</div><p class="muted">창단할 때 고르는 연고지예요. 이미 구단이 있는 도시를 고르면 같은 도시 더비가 생겨요 · 팬은 나눠 갖지만 라이벌 열기가 올라가요</p>`, '📍', '연고지 고르기', '창단 시 선택', '#ffd23f');
+}
+function moveHome(k) {
+  me().city = k; placeTeams(); close(true);
+  const t = me(); flyTo(new THREE.Vector3(t.x, 1, t.z), 2.6);
+  burst(t.x, t.h, t.z);
+  toast(`📍 ${CITIES[k].ko} 연고로 창단!${t.derby ? ' · ⚔️ 같은 도시 더비 탄생' : ''}`, 3);
+}
+function close(keepCam) {
   if (!current) return;
   current = null; sheet.classList.remove('open'); document.body.classList.remove('sheet');
-  flyTo(HOME, homeZoom());
+  if (!keepCam) flyTo(HOME, homeZoom());
 }
-sheet.addEventListener('click', (e) => { if (e.target.closest('.x')) close(); });
+sheet.addEventListener('click', (e) => { if (e.target.closest('.x')) return close(); const c = e.target.closest('[data-city]'); if (c) moveHome(c.dataset.city); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 document.querySelectorAll('#act button').forEach((x) => {
-  x.onclick = () => { const a = x.dataset.a; if (a === 'table') openTable(); else if (a === 'fa') playFA(); else if (a === 'foreign') playForeign(); else { close(); story = null; flyTo(HOME, homeZoom()); } };
+  x.onclick = () => { const a = x.dataset.a; if (a === 'table') openTable(); else if (a === 'city') openCities(); else if (a === 'fa') playFA(); else if (a === 'foreign') playForeign(); else { close(); story = null; flyTo(HOME, homeZoom()); } };
 });
 let fly = null;
 function flyTo(t, z) { fly = { t: 0, ft: controls.target.clone(), tt: t.clone(), fz: cam.zoom, tz: z, off: cam.position.clone().sub(controls.target) }; }
 
+// 라벨 · 바다 이름
 const labels = document.getElementById('labels');
 TEAMS.forEach((t) => {
   t.lbl = document.createElement('button'); t.lbl.className = `lbl${t.me ? ' me' : ''}`;
-  t.lbl.innerHTML = `${t.icon}<span class="nm"> ${t.name}</span><em>${t.rank}위</em>`;
+  t.lbl.innerHTML = `${t.icon}<span class="nm"> ${CITIES[t.city].ko} ${t.name}</span><em>${t.rank}위</em>`;
   t.lbl.onclick = (e) => { e.stopPropagation(); openTeam(t); };
   labels.appendChild(t.lbl);
+});
+const SEAS = [['서 해', 125.3, 36.2, ''], ['동 해', 130.2, 36.9, ''], ['남 해', 127.9, 34.0, ''], ['울릉도', 130.87, 37.62, 'sm'], ['독도', 131.88, 37.36, 'sm'], ['제주도', 126.3, 33.05, 'sm']].map(([n, lon, lat, cls]) => {
+  const el = document.createElement('div'); el.className = `sea ${cls}`; el.textContent = n; labels.appendChild(el); const [x, z] = P(lon, lat); return { el, x, z };
 });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let press = null;
@@ -358,26 +429,32 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // ───────── 루프 ─────────
 frame();
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
-window.__ready = true; Object.assign(window, { __fa: playFA, __foreign: playForeign, __team: (id) => openTeam(TB[id]), __table: openTable });
+const follow = (x, z, zoom) => { const off = cam.position.clone().sub(controls.target); controls.target.lerp(new THREE.Vector3(x, 0, z), 0.06); cam.position.copy(controls.target).add(off); cam.zoom = lerp(cam.zoom, zoom, 0.03); cam.updateProjectionMatrix(); };
+window.__ready = true; Object.assign(window, { __fa: playFA, __foreign: playForeign, __team: (id) => openTeam(TB[id]), __table: openTable, __cities: openCities, __home: moveHome });
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   if (fly) { fly.t = Math.min(1, fly.t + dt / 0.8); const e = ease(fly.t); controls.target.lerpVectors(fly.ft, fly.tt, e); cam.position.copy(controls.target).add(fly.off); cam.zoom = lerp(fly.fz, fly.tz, e); cam.updateProjectionMatrix(); if (fly.t >= 1) fly = null; }
-  for (const f of ferries) { if (!f.path.length) f.next(); sail(f, dt, t, 5); }
+  for (const tr of trains) { if (!tr.legs.length) tr.next(); stepVehicle(tr, dt, 6); }
   if (story) {
-    sail(story, dt, t, story.g.position.x < -60 ? 22 : 9);
-    if (!fly) { const off = cam.position.clone().sub(controls.target); controls.target.lerp(new THREE.Vector3(story.g.position.x, 0, story.g.position.z), 0.06); cam.position.copy(controls.target).add(off); cam.zoom = lerp(cam.zoom, 1.7, 0.03); cam.updateProjectionMatrix(); }
-    if (!story.path.length) { story.done(); const g = story.g; story = null; setTimeout(() => { scene.remove(g); }, 4000); }
+    if (story.plane) {
+      const p = story.plane, g = p.g, dx = p.to[0] - g.position.x, dz = p.to[1] - g.position.z, d = Math.hypot(dx, dz);
+      if (d > 0.6) { const st = Math.min(d, 28 * dt); g.position.x += (dx / d) * st; g.position.z += (dz / d) * st; g.position.y = Math.max(groundAt(p.to[0], p.to[1]) + 0.4, Math.min(16, d * 0.25)); g.rotation.y = Math.atan2(dx, dz); if (!fly) follow(g.position.x, g.position.z, 1.8); }
+      else { scene.remove(g); const after = story.after; story = null; toast('🛬 인천공항 도착 · KTX 환승', 2); after(); }
+    } else if (story.v) {
+      stepVehicle(story.v, dt, 8);
+      if (!fly) follow(story.v.g.position.x, story.v.g.position.z, 1.9);
+      if (!story.v.legs.length) { const s = story; story = null; s.done(); setTimeout(() => scene.remove(s.v.g), 3000); }
+    }
   }
-  puffs.forEach((p, i) => { p.t = (p.t + dt * 0.25) % 1; const s = p.s, k = 0.5 + p.t * 1.4; m4.makeScale(k, k, k); m4.setPosition(s.x + Math.sin(p.t * 6 + i) * 0.4 + p.t * 2, s.y + p.t * 6, s.z); smokeMesh.setMatrixAt(i, m4); });
-  smokeMesh.instanceMatrix.needsUpdate = true;
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
-  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; if (s.delay > 0) { s.delay -= dt; continue; } s.m.visible = true; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.life -= dt; s.m.scale.setScalar(Math.max(0.01, s.life / 1.4)); if (s.life <= 0) { scene.remove(s.m); sparks.splice(i, 1); } }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; if (s.delay > 0) { s.delay -= dt; continue; } s.m.visible = true; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.life -= dt; s.m.scale.setScalar(Math.max(0.01, s.life / 1.3)); if (s.life <= 0) { scene.remove(s.m); sparks.splice(i, 1); } }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.classList.remove('show'); }
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
   controls.update();
-  document.body.classList.toggle('far', cam.zoom < 1.6);
+  document.body.classList.toggle('far', cam.zoom < 1.8);
   renderer.render(scene, cam);
-  for (const tm of TEAMS) { v3.set(tm.x, tm.h + 1.4, tm.z).project(cam); tm.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }
+  for (const tm of TEAMS) { v3.set(tm.x, tm.h, tm.z).project(cam); tm.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }
+  for (const s of SEAS) { v3.set(s.x, 0, s.z).project(cam); s.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -50%)`; }
 });
 </script>
 </body>
