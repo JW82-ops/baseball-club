@@ -1,6 +1,6 @@
 import { randInt, gauss, chance, pick, shuffle } from '../core/rng.js';
 import { clamp } from '../core/util.js';
-import { KBO_TEAMS, CLUB_COLORS } from '../data/teams.js';
+import { KBO_TEAMS, CLUB_COLORS, fixClashes } from '../data/teams.js';
 import { PHILOSOPHIES, SAVE_VERSION } from '../data/constants.js';
 import { createPlayer, resetSeasonStats, calcOvr } from './player.js';
 import { autoAssignLevels } from './roster.js';
@@ -140,6 +140,7 @@ export function createNewGame(opts) {
     state.teamOrder.push(t.id);
     generateRoster(state, team, t.strength, t.style, 'KBO');
   }
+  fixClashes(state);
   state.expansion = expansionDraft(state, user);
   for (const id of state.teamOrder) autoAssignLevels(state, state.teams[id]);
   ensureClub(user);
