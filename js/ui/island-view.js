@@ -5,6 +5,7 @@ import { calcOvr } from '../engine/player.js';
 import { gameDate } from '../engine/calendar.js';
 import { standings } from '../engine/league.js';
 import { EMBLEM_EMO } from '../data/teams.js';
+import { SUBS } from '../data/club.js';
 
 let lastFocus = '', inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
@@ -32,6 +33,14 @@ function islandState(t) {
   if (b('stadium')) works.stadium = wk(b('stadium'));
   if (b('clubhouse')) { if (open) works.club = wk(b('clubhouse')); else zoneWork.team = wk(b('clubhouse')); }
   if (b('futures') && open) works.train = wk(b('futures'));
+  // 부속시설 공사도 본 건물에 비계·크레인·인부로 보여 줘요
+  const map = { stadium: 'stadium', clubhouse: open ? 'club' : null, futures: open ? 'train' : null };
+  for (const [sk, v] of Object.entries(t.subs || {})) {
+    const bd = v?.build; if (!bd) continue;
+    const id = map[SUBS[sk]?.b];
+    if (id && !works[id]) works[id] = wk(bd);
+    else if (SUBS[sk]?.b === 'clubhouse' && !open && !zoneWork.team) zoneWork.team = wk(bd);
+  }
   return { lv, zones: open ? ['team'] : [], works, zoneWork };
 }
 function roster(t) {
@@ -83,11 +92,11 @@ export async function syncIsland() {
     return;
   }
   inst.resize(); inst.resume();
-  { const f = slot.dataset.focus || ''; if (f !== lastFocus) { lastFocus = f; f ? inst.focus(f, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
   const st = islandState(t), s2 = JSON.stringify(st);
   if (s2 !== sig) { sig = s2; inst.apply(st); }
   const se = SEASON_I[gameDate(state).season] ?? 0;
   if (se !== lastSeason) { lastSeason = se; inst.setSeason(se); }
+  { const f = slot.dataset.focus || ''; if (f !== lastFocus) { lastFocus = f; f ? inst.focus(f, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
 }
 export function islandDebug() { return inst; }
 

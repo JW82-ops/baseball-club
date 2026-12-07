@@ -622,6 +622,23 @@ function scaffold(bd, h0) {
   hook.userData = { top: TH, line, base: H };
   g.add(hook);
   bd.hook = hook;
+  bd.crew = [];
+  const MV = new THREE.MeshLambertMaterial({ color: C.orange }), MH = new THREE.MeshLambertMaterial({ color: 0xffd23f }), MS = new THREE.MeshLambertMaterial({ color: C.skin }), MP = new THREE.MeshLambertMaterial({ color: C.navy }), MT = new THREE.MeshLambertMaterial({ color: 0x8c93a3 });
+  const part = (m, sx, sy, sz, x, y, z, par) => { const o = new THREE.Mesh(boxGeo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+  const worker = (x, y, z, kind, ph) => {
+    const wg = new THREE.Group(); wg.position.set(x, y, z); wg.scale.setScalar(1.7);
+    part(MP, 0.36, 0.4, 0.26, 0, 0.2, 0, wg); part(MV, 0.5, 0.62, 0.32, 0, 0.7, 0, wg); part(MS, 0.3, 0.3, 0.3, 0, 1.17, 0, wg); part(MH, 0.4, 0.15, 0.4, 0, 1.38, 0, wg);
+    const mkArm = (sx) => { const a = new THREE.Group(); a.position.set(sx, 0.95, 0); part(MV, 0.15, 0.5, 0.15, 0, -0.2, 0, a); wg.add(a); return a; };
+    const arm = mkArm(0.33), arm2 = mkArm(-0.33);
+    if (kind === 'hammer') part(MT, 0.2, 0.14, 0.3, 0, -0.5, 0.1, arm);
+    if (kind === 'carry') { arm.rotation.x = -2.4; arm2.rotation.x = -2.4; part(new THREE.MeshLambertMaterial({ color: C.plank }), 0.22, 0.14, 1.8, 0, -0.5, 0.2, arm); }
+    g.add(wg); bd.crew.push({ g: wg, arm, arm2, kind, ph, x, z, y });
+  };
+  worker(cx - w * 0.22, 1.46, z1 + 0.05, 'hammer', 0);
+  worker(cx + w * 0.2, 1.46, z0 - 0.05, 'hammer', 1.7);
+  if (H > 3) worker(x1 + 0.05, 2.86, cz, 'hammer', 3.1);
+  worker(cx, 0, z1 + 1.4, 'carry', 0);
+  worker(cx - w * 0.35, 0, z1 + 1.9, 'hammer', 2.2);
   return g;
 }
 
@@ -681,7 +698,7 @@ for (const b of BUILDINGS) {
 const disposeGroup = (g) => { scene.remove(g); g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); };
 function rebuild(b) {
   if (b.group) disposeGroup(b.group);
-  b.hook = null;
+  b.hook = null; b.crew = null;
   const bb = Builder(), L = lv[b.id];
   if (L === 0) plot(bb, b.id === 'airport' ? 13 : Math.min(b.w, 11) - 1, b.d - 1, reqOk(b)); else b.fn(bb, L);
   b.group = bb.build();
@@ -1158,6 +1175,7 @@ let current = null, bounce = null, bounceT = 0;
 function focusFor(b, sh = 0.4, zm = 1) {
   const z = zm * (b.id === 'stadium' ? 1.9 : b.id === 'farm' || b.id === 'airport' ? 2.6 : 3.2);
   const p = new THREE.Vector3(b.x, b.h * 0.35, b.lz ?? b.z);
+  if (b.crew?.length) { b.group.updateMatrixWorld(true); const c = new THREE.Vector3(), q = new THREE.Vector3(); b.crew.forEach((w) => c.add(w.g.getWorldPosition(q))); c.divideScalar(b.crew.length); p.set(c.x, 1, c.z); }
   const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);
   return { p: p.addScaledVector(down, (cam.top / z) * sh), z };
 }
@@ -1247,6 +1265,10 @@ const loop = () => {
       if (w.left <= 0) finish(b); else { label(b); if (current === b) render(); }
     }
     for (const z of ZONES) if (z.work) { z.work.left -= 1; if (z.work.left <= 0) finishZone(z); else { zoneLabel(z); if (curZone === z) renderZone(); } }
+  }
+  for (const b of BUILDINGS) if (b.crew) for (const c of b.crew) {
+    if (c.kind === 'hammer') { c.arm.rotation.x = -1.3 + Math.sin(t * 8 + c.ph) * 0.85; c.g.position.y = c.y + Math.max(0, Math.sin(t * 8 + c.ph)) * 0.03; }
+    else { const k = t * 0.5 + c.ph; c.g.position.x = c.x + Math.sin(k) * 2.4; c.g.rotation.y = Math.cos(k) > 0 ? Math.PI / 2 : -Math.PI / 2; c.g.position.y = c.y + Math.abs(Math.sin(t * 7)) * 0.07; }
   }
   for (const b of BUILDINGS) if (b.hook) {
     const u = b.hook.userData, y = u.base + 0.6 + (Math.sin(t * 1.3 + b.x) + 1) * 0.5 * (u.top - u.base - 1.6);
