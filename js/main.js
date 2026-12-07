@@ -1,3 +1,4 @@
+import { showReveal } from './ui/screens/reveal.js';
 import { syncIsland, syncKoreaMap } from './ui/island-view.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
@@ -861,11 +862,15 @@ function offerSheet() {
 }
 
 function doDraft(pid) {
+  const p = pid ? state.players[pid] : null;
+  const before = (state.draft?.picks || []).length;
   draftPick(state, pid);
+  const mine = (state.draft?.picks || []).slice(before).find((x) => x.team === state.userTeamId);
   const st = advanceDraftToUser(state);
   save();
   render();
-  if (st === 'done') toast('모든 라운드가 끝났어요', 'big');
+  if (p && mine) showReveal(p, { title: `${state.draft.year} 신인 드래프트`, sub: mine.round ? `${mine.round}라운드 ${mine.pick}순위 지명` : '우선지명', onDone: () => { if (st === 'done') toast('모든 라운드가 끝났어요', 'big'); } });
+  else if (st === 'done') toast('모든 라운드가 끝났어요', 'big');
 }
 
 function boxModal() {
