@@ -31,6 +31,7 @@ import { prepDone } from './analysis.js';
 import { guideStep, GUIDE } from '../../engine/guide.js';
 import { sponsorLogo, missionImg } from '../../data/brandArt.js';
 import { retireCards } from './story.js';
+import { weeklyPlan, nextWeekTeaser } from '../../engine/todo.js';
 
 function probable(team) {
   const rot = team.rotation || [];
@@ -184,6 +185,19 @@ function meetingCard() {
       ${i.done ? `<span class="tiny ${i.done === 'yes' ? 'good' : 'muted'}">${i.done === 'yes' ? '✅ 받아들임' : '반려함'}</span>` : `<div class="row gap"><button class="btn sm primary grow" data-act="meetAns" data-id="${i.id}" data-y="1">좋아요, 그렇게 해요</button><button class="btn sm ghost" data-act="meetAns" data-id="${i.id}" data-y="0">반려</button></div>`}</div>`).join('')}
     <p class="tiny faint mt">건의를 받아들이면 코치진·감독과의 관계가 좋아지고, 반려하면 조금 서운해해요.</p></div></section>`;
 }
+// 이번 주 할 일 3장 + 다음 주 예고
+function todoCard() {
+  if (state.phase !== 'regular') return '';
+  const todos = weeklyPlan(state);
+  const tz = nextWeekTeaser(state);
+  if (!todos.length && !tz) return '';
+  const data = (d) => Object.entries(d || {}).map(([k, v]) => `data-${k}="${esc(String(v))}"`).join(' ');
+  return `<section class="sec todo">
+    <div class="sec-h"><h2>이번 주 할 일</h2><span class="sub">${todos.length}장</span></div>
+    <div class="todo-row">${todos.map((o, i) => `<button class="todo-c k-${o.k}" data-act="${o.act}" ${data(o.data)} style="--i:${i}"><span class="ti">${o.icon}</span><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></button>`).join('')}</div>
+    ${tz ? `<div class="todo-next"><span>다음 주 예고</span>${tz.map((l) => `<em>${esc(l)}</em>`).join('')}</div>` : ''}
+  </section>`;
+}
 function goalsCard() {
   if (state.phase !== 'regular') return '';
   if (state.goals?.season !== state.season) makeGoals(state);
@@ -297,6 +311,7 @@ function fastSheet() {
     <div class="simbar mt"><button class="btn" data-act="simDays" data-n="6">1주</button><button class="btn" data-act="simDays" data-n="${Math.min(remain, 18)}">3주</button><button class="btn" data-act="simDays" data-n="${remain}">시즌 끝까지</button></div>`;
 }
 registerActions({
+  todoGo: () => { document.querySelector('.lb-more')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   lobbyEvent: () => openModal(eventCard()),
   lobbyMission: () => openModal(missionCard() || '<div class="panel empty">지금은 스폰서 미션이 없어요.</div>'),
   campSet: (d) => { campPlan(state)[d.f] = d.v; save(); rerender(); },
@@ -312,7 +327,7 @@ registerActions({
 });
 
 function briefing() {
-  const body = `${natCard()}${allStarCard()}${crisisCard()}${meetingCard()}${boardCard()}${goalsCard()}${state.mission ? missionCard() : ''}${lastGameCard()}${snsCard()}${paperCard()}${weekCard()}${synergyCard()}`;
+  const body = `${todoCard()}${natCard()}${allStarCard()}${crisisCard()}${meetingCard()}${boardCard()}${goalsCard()}${state.mission ? missionCard() : ''}${lastGameCard()}${snsCard()}${paperCard()}${weekCard()}${synergyCard()}`;
   return `<div class="lb-more"><div class="lb-grip"><span></span>구단 브리핑</div>${body}${newsCard()}</div>`;
 }
 
