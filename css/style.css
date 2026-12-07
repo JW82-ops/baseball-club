@@ -1701,3 +1701,14 @@ body[data-tab="home"] #seasonfx { opacity: 1; transition: opacity .3s; }
 .lv-3d .st-pip { width: 28%; max-width: 112px; opacity: .94; }
 .lv-stage.is3d .lv-zone { transform: scale(.72); transform-origin: right bottom; opacity: .9; bottom: 44px; right: 6px; }
 .lv-3d.night { background: linear-gradient(180deg, #060d26, #12224f 60%, #1a3068); }
+
+/* ───── 카드 등급 연출 ───── */
+.rv-front::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: translateX(-120%); background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); }
+.rv.lit .rv-s .rv-front::after, .rv.rv-s.lit .rv-front::after { opacity: 1; animation: rvSweep 2.4s ease-in-out 0.3s infinite; background: linear-gradient(105deg, transparent 30%, rgba(190,160,255,.7) 45%, rgba(120,220,255,.6) 55%, transparent 70%); }
+.rv.rv-ss.lit .rv-front::after { opacity: 1; animation: rvSweep 1.8s ease-in-out 0.2s infinite; background: linear-gradient(105deg, transparent 30%, rgba(255,226,120,.85) 50%, transparent 70%); }
+.rv.rv-ss.lit .rv-card { box-shadow: 0 0 0 3px #ffd23f, 0 0 36px 8px rgba(255,210,63,.65); animation: rvGold 1.6s ease-in-out infinite alternate; }
+.rv.rv-s.lit .rv-card { box-shadow: 0 0 0 3px #b99cff, 0 0 26px 4px rgba(150,120,255,.6); }
+.rv.rv-a.lit .rv-card { box-shadow: 0 0 0 3px #cfd8e8, 0 0 18px 2px rgba(200,216,240,.5); }
+@keyframes rvSweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+@keyframes rvGold { from { box-shadow: 0 0 0 3px #ffd23f, 0 0 24px 4px rgba(255,210,63,.5); } to { box-shadow: 0 0 0 3px #fff1a8, 0 0 46px 12px rgba(255,210,63,.85); } }
+@media (prefers-reduced-motion: reduce) { .rv-front::after, .rv .rv-card { animation: none !important; } }

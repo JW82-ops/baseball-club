@@ -34,8 +34,10 @@ export function playerImg(p) {
   const t = teamOf(p.team);
   const c1 = t?.color || '#8a93a8', c2 = t?.color2 || '#3a3f4b';
   const L = looks(p.id || p.name, GRP(p), p.age || 25);
+  const mo = p.morale ?? 60;
+  const expr = p.injury ? 'hurt' : mo < 30 ? 'sad' : mo < 42 ? 'angry' : mo >= 82 ? 'happy' : null;
   return drawFigure({
-    ...L, cap: c2, bill: c2, capLogo: c1,
+    ...L, expr, cap: c2, bill: c2, capLogo: c1,
     top: '#f6f6f2', sleeve: 'short', sleeveColor: c2, trim: c2, chest: c1,
     pants: '#f6f6f2', belt: c2, socks: c2, shoes: '#1e1e26',
     item: p.type === 'P' ? 'glove' : 'bat',

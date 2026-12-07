@@ -2,6 +2,7 @@
 // 위쪽 15×15칸만 잘라 보면 얼굴 아바타, 전체를 보면 전신 카드예요.
 const W = 15, H = 28, S = 6; // 칸 크기 6px → 90×168 이미지
 const cache = new Map();
+const shade = (hex, k = 0.14) => { const n = parseInt(String(hex || '#e8b48a').replace('#', ''), 16); const f = (v) => Math.max(0, Math.round(v * (1 - k))); return `#${((f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0')}`; };
 
 export function hash(s) {
   let h = 2166136261;
@@ -15,21 +16,37 @@ function face(px, ox, oy, s) {
   const p = (x, y, c, w = 1, h = 1) => px(ox + x, oy + y, c, w, h);
   p(0, 0, s.skin, 9, 9);
   if (!s.cap) { p(0, 0, s.hair, 9, 2); if (s.bang) p(0, 2, s.hair, s.bang, 1); }
-  const dk = '#1b1b2e', br = s.brow || s.hair;
-  // 눈썹: 보통 / 짙은 / 올라간
-  if (s.browK === 'thick') { p(1, 3, br, 3, 1); p(5, 3, br, 3, 1); }
-  else if (s.browK === 'up') { p(1, 3, br); p(2, 2, br); p(6, 2, br); p(7, 3, br); }
+  const dk = '#1b1b2e', br = s.brow || s.hair, sh = shade(s.skin), ex = s.expr || null;
+  // 표정이 있으면 눈썹·눈·입을 덮어써요: happy(웃는 눈) / sad(처진 눈썹) / angry(찌푸린 눈썹) / hurt(처진 눈썹+반창고)
+  const browK = ex === 'sad' || ex === 'hurt' ? 'sad' : ex === 'angry' ? 'angry' : s.browK;
+  if (browK === 'thick') { p(1, 3, br, 3, 1); p(5, 3, br, 3, 1); }
+  else if (browK === 'up') { p(1, 3, br); p(2, 2, br); p(6, 2, br); p(7, 3, br); }
+  else if (browK === 'sad') { p(1, 2, br); p(2, 3, br, 2, 1); p(5, 3, br, 2, 1); p(7, 2, br); }
+  else if (browK === 'angry') { p(1, 3, br); p(2, 4 - 1, br, 2, 1); p(5, 3, br, 2, 1); p(7, 3, br); p(3, 4, br); p(5, 4, br); }
   else { p(1, 3, br, 2, 1); p(6, 3, br, 2, 1); }
-  // 눈: 세로 / 점 / 가로(웃는 눈)
-  if (s.eyeK === 'dot') { p(2, 5, dk); p(6, 5, dk); }
-  else if (s.eyeK === 'wide') { p(1, 5, dk, 2, 1); p(6, 5, dk, 2, 1); }
+  const eyeK = ex === 'happy' ? 'arc' : s.eyeK;
+  if (eyeK === 'arc') { p(1, 5, dk); p(2, 4, dk, 2, 1); p(4 + 2, 4, dk, 2, 1); p(7, 5, dk); }
+  else if (eyeK === 'dot') { p(2, 5, dk); p(6, 5, dk); }
+  else if (eyeK === 'wide') { p(1, 5, dk, 2, 1); p(6, 5, dk, 2, 1); }
   else { p(2, 4, dk, 1, 2); p(6, 4, dk, 1, 2); p(2, 4, '#ffffff'); p(6, 4, '#ffffff'); }
+  if (ex === 'sad' || ex === 'hurt') { p(2, 6, '#7ec8ff'); } // 눈물 한 방울
   if (s.glasses) { p(1, 3, s.glasses, 3, 1); p(5, 3, s.glasses, 3, 1); p(4, 3, s.glasses); p(0, 3, s.glasses); p(8, 3, s.glasses); }
   if (s.blush !== false) { p(0, 6, '#f29b8a'); p(8, 6, '#f29b8a'); }
+  // 코 · 턱 그림자 · 주름 · 주근깨 · 점 · 흉터
+  if (s.noseK === 'dot') p(4, 5, sh); else if (s.noseK === 'tall') { p(4, 4, sh); p(4, 5, sh); } else if (s.noseK === 'wide') p(3, 5, sh, 3, 1);
+  p(0, 8, sh); p(8, 8, sh);
+  if (s.wrinkle) { p(2, 6, sh); p(6, 6, sh); p(1, 5, sh); p(7, 5, sh); }
+  if (s.freckle) { p(1, 6, sh); p(3, 6, sh); p(5, 6, sh); p(7, 6, sh); }
+  if (s.mole) p(s.mole === 'l' ? 1 : 7, 7, '#3a2a1c');
+  if (s.scar) { p(7, 1, '#d98a7a'); p(7, 2, '#d98a7a'); }
+  if (ex === 'hurt') { p(1, 1, '#fbf8ee', 3, 2); p(2, 1, '#e0525a'); }
   if (s.mustache) p(2, 6, s.mustache, 5, 1);
   if (s.beard) { p(0, 7, s.beard, 1, 2); p(8, 7, s.beard, 1, 2); p(1, 8, s.beard, 7, 1); }
   const my = s.mustache ? 7 : 6, mo = '#7a2e2a';
-  if (s.smile === 'open') { p(3, my, dk, 3, 1); p(4, Math.min(8, my + 1), '#e0525a'); }
+  if (ex === 'happy') { p(2, my, mo); p(3, Math.min(8, my + 1), '#e0525a', 3, 1); p(6, my, mo); }
+  else if (ex === 'sad' || ex === 'hurt') { p(2, Math.min(8, my + 1), mo); p(3, my, mo, 3, 1); p(6, Math.min(8, my + 1), mo); }
+  else if (ex === 'angry') p(3, my, mo, 3, 1);
+  else if (s.smile === 'open') { p(3, my, dk, 3, 1); p(4, Math.min(8, my + 1), '#e0525a'); }
   else if (s.smile === 'flat') p(3, my, mo, 3, 1);
   else if (s.smile === 'grin') { p(2, my, mo); p(3, Math.min(8, my + 1), mo, 3, 1); p(6, my, mo); }
   else { p(3, my, mo); p(4, Math.min(8, my + 1), mo); p(5, my, mo); }
@@ -69,7 +86,7 @@ export function drawFigure(s) {
     if (s.hairStyle === 'curly') { px(3, 1, s.hair, 2, 1); px(6, 1, s.hair, 3, 1); px(10, 1, s.hair, 2, 1); }
     if (s.hairStyle === 'long' || s.hairStyle === 'side') { px(3, 3, s.hair, 1, 4); px(11, 3, s.hair, 1, s.hairStyle === 'long' ? 6 : 3); }
   } else {
-    px(3, 4, s.hair, 1, 2); px(11, 4, s.hair, 1, 2); // 모자 아래 구레나룻
+    px(3, 4, s.sideburn || s.hair, 1, 2); px(11, 4, s.sideburn || s.hair, 1, 2); // 모자 아래 구레나룻 (나이 들면 희끗)
     px(4, 1, s.cap, 7, 1); px(3, 2, s.cap, 9, 2);
     px(2, 4, s.bill || s.cap, 11, 1);
     if (s.capLogo) px(7, 2, s.capLogo, 1, 2);
@@ -118,5 +135,11 @@ export function looks(id, grp = 'k', age = 27, opts = {}) {
     eyeK: pickH(['tall', 'tall', 'dot', 'wide'], h, 15),
     browK: pickH(['n', 'n', 'thick', 'up'], h, 17),
     smile: pickH(['smile', 'smile', 'flat', 'grin', 'open'], h, 19),
+    noseK: pickH(['none', 'dot', 'dot', 'tall', 'wide'], h, 21),
+    wrinkle: age >= 34,
+    sideburn: age >= 35 && h % 2 === 0 ? pickH(GRAY, h, 4) : null,
+    freckle: age <= 27 && (h >>> 3) % 5 === 0,
+    mole: (h >>> 6) % 9 === 0 ? ((h >>> 8) % 2 ? 'l' : 'r') : null,
+    scar: age >= 24 && (h >>> 10) % 14 === 0,
   };
 }
