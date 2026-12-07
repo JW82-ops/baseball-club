@@ -48,6 +48,7 @@ const userSide = () => api.userSide || 'home';
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc9ecff, 120, 220);
@@ -69,6 +70,22 @@ const sun = new THREE.DirectionalLight(0xfff0d0, 2.1);
 sun.position.set(-40, 70, 30); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
 scene.add(sun);
+const hemi = scene.children.find((o) => o.isHemisphereLight);
+// 야간 경기: 남색 하늘, 약한 환경광, 따뜻한 투광기 + 조명탑 글로우·빛기둥 (가짜 블룸)
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,248,205,1)'); r.addColorStop(0.35, 'rgba(255,230,150,.45)'); r.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const nightFx = new THREE.Group(); nightFx.visible = false; scene.add(nightFx);
+let night = false;
+function setNight(on) {
+  night = !!on;
+  scene.fog.color.set(night ? 0x0b1432 : 0xc9ecff);
+  hemi.color.set(night ? 0x7f95d8 : 0xe9f6ff); hemi.groundColor.set(night ? 0x1a2540 : 0x5b7a3a); hemi.intensity = night ? 0.62 : 1.15;
+  sun.color.set(night ? 0xffe9b8 : 0xfff0d0); sun.intensity = night ? 2.6 : 2.1; sun.position.set(night ? -10 : -40, 70, night ? 10 : 30);
+  renderer.toneMappingExposure = night ? 1.25 : 1.05;
+  water.material.color.set(night ? 0x1a3566 : C.water);
+  for (const l of lamps) { l.material.emissiveIntensity = night ? 3 : 0.6; }
+  nightFx.visible = night;
+  root.classList.toggle('night', night);
+}
 
 // ───────── 블록 지형 ─────────
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -124,7 +141,7 @@ for (const s of [-1, 1]) { const x = Math.round(Math.sin(s * Math.PI / 4) * FENC
 for (let x = -5; x <= 5; x++) { V(x, 1, HOMEP.z + 5, C.wall); V(x, 2, HOMEP.z + 5, C.wall, 1, 1, 0.3); }
 const terrain = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial(), vox.length);
 const m4 = new THREE.Matrix4(), col = new THREE.Color();
-vox.forEach((v, i) => { m4.makeScale(v.sx, v.sy, v.sz); m4.setPosition(v.x, v.y - (1 - v.sy) / 2, v.z); terrain.setMatrixAt(i, m4); terrain.setColorAt(i, col.setHex(v.c)); });
+vox.forEach((v, i) => { m4.makeScale(v.sx, v.sy, v.sz); m4.setPosition(v.x, v.y - (1 - v.sy) / 2, v.z); terrain.setMatrixAt(i, m4); terrain.setColorAt(i, col.setHex(v.c).multiplyScalar(0.8 + 0.2 * Math.min(1, Math.max(0, (v.y + 1.5) / 4)))); });
 terrain.castShadow = true; terrain.receiveShadow = true; scene.add(terrain);
 const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: C.water, transparent: true, opacity: 0.92 }));
 water.rotation.x = -Math.PI / 2; water.position.y = -3.6; scene.add(water);
@@ -160,9 +177,15 @@ const sbFrame = new THREE.Mesh(new THREE.BoxGeometry(13, 7, 1), new THREE.MeshLa
 const sbFace = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshBasicMaterial({ map: sbTex })); sbFace.position.z = 0.51;
 const sbLegs = [-4, 4].map((x) => { const l = new THREE.Mesh(new THREE.BoxGeometry(1, 7, 1), new THREE.MeshLambertMaterial({ color: 0x2a3350 })); l.position.set(x, -6.5, 0); l.castShadow = true; return l; });
 sbGroup.add(sbFrame, sbFace, ...sbLegs); sbGroup.position.set(0, 13, HOMEP.z - FENCE - 4); scene.add(sbGroup);
+const lamps = [];
 for (const [x, z] of [[-19, -4], [19, -4], [-23, 12], [23, 12]]) {
   const pole = new THREE.Mesh(new THREE.BoxGeometry(0.7, 16, 0.7), new THREE.MeshLambertMaterial({ color: 0x8a93a8 })); pole.position.set(x, 8.5, z); pole.castShadow = true; scene.add(pole);
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1), new THREE.MeshLambertMaterial({ color: 0xfff6c8, emissive: 0xfff0a0, emissiveIntensity: 0.6 })); lamp.position.set(x, 17, z); lamp.lookAt(0, 0, 4); scene.add(lamp);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1), new THREE.MeshLambertMaterial({ color: 0xfff6c8, emissive: 0xfff0a0, emissiveIntensity: 0.6 })); lamp.position.set(x, 17, z); lamp.lookAt(0, 0, 4); scene.add(lamp); lamps.push(lamp);
+}
+for (const l of lamps) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 })); sp.scale.set(15, 15, 1); sp.position.copy(l.position); nightFx.add(sp);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(11, 26, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const to = new THREE.Vector3(0, 0, 4); const mid = l.position.clone().lerp(to, 0.5); cone.position.copy(mid); cone.lookAt(to); cone.rotateX(Math.PI / 2); cone.scale.set(1, 1.15, 1); nightFx.add(cone);
 }
 function tree(x, z, s = 1) {
   const { d, ang } = polar(x, z);
@@ -395,7 +418,7 @@ function update(sc, ctx = {}) {
 }
 resize(); setCam(0);
 return {
-  update, resize, setTeams, board, final, react, firework,
+  update, resize, setTeams, board, final, react, firework, setNight,
   pitch() { pitchT = 0; }, swing() { swingT = 0; },
   cast(tone, text) { castSay(tone, text); },
   camToggle() { setCam(camMode + 1); },

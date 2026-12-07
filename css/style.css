@@ -1700,3 +1700,4 @@ body[data-tab="home"] #seasonfx { opacity: 1; transition: opacity .3s; }
 .lv-ctrl { flex-wrap: wrap; row-gap: 6px; }
 .lv-3d .st-pip { width: 28%; max-width: 112px; opacity: .94; }
 .lv-stage.is3d .lv-zone { transform: scale(.72); transform-origin: right bottom; opacity: .9; bottom: 44px; right: 6px; }
+.lv-3d.night { background: linear-gradient(180deg, #060d26, #12224f 60%, #1a3068); }

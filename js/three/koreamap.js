@@ -29,6 +29,7 @@ const hex = (s) => parseInt(String(s || '#1d2b53').replace('#', ''), 16);
 // ───────── 무대 ─────────
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000, 0);
 stage.appendChild(renderer.domElement);

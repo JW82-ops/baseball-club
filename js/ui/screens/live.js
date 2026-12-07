@@ -626,6 +626,7 @@ function mountStadium() {
   try {
     const g = ui.live;
     const st = createStadium(host, { userSide: g.homeId === state.userTeamId ? 'home' : 'away' });
+    st.setNight?.((state.day || 0) % 3 !== 0); // 대부분 야간 경기, 3일에 한 번 낮 경기
     st.setTeams(state.teams[g.homeId], state.teams[g.awayId]);
     anim.stad = st;
     stage.classList.add('is3d');
