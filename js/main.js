@@ -330,6 +330,7 @@ function vsCut(g) {
     <b class="vsbig">VS</b>
   </div>`;
 }
+const CLUTCH_SEC = 8;
 function clutchCall(g) {
   const tn = state.teams[state.userTeamId]?.name || '우리 팀';
   const bat = (g.top ? g.awayId : g.homeId) === state.userTeamId;
@@ -355,10 +356,19 @@ export function showClutch(g, cb) {
     <p class="small">${esc(clutchSituation(state, g))}</p>
     ${recent ? `<ul class="news mt small">${recent}</ul>` : ''}
     <div class="tcards mt"><span class="small">🃏 작전 카드</span>${Array.from({ length: tc.left + tc.used }, (_, i) => `<i class="${i < tc.left ? 'on' : ''}"></i>`).join('')}<span class="tiny muted">${tc.left}장 남음 · 이번 시리즈</span></div>
+    ${state.settings.clutchTimer === false ? '' : `<div class="ctimer"><i style="animation-duration:${CLUTCH_SEC}s"></i><span>${CLUTCH_SEC}초 안에 결정!</span></div>`}
     <p class="small muted mt">감독님, 어떻게 할까요?</p>
     ${opts.map((o, i) => `<button class="choice ${o.card && !tc.left ? 'off' : ''}" data-act="clutchPick" data-i="${i}" ${o.card && !tc.left ? 'disabled' : ''}><b>${o.card ? '🃏 ' : ''}${esc(o.label)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}${o.learn ? `<span class="why">💡 ${esc(shortWhy(o.learn))}</span>` : ''}</button>`).join('')}
     <button class="btn sm ghost block mt" data-act="clutchOff">이 경기는 그만 묻기</button>
-  </div>`, { sheet: false, onClose: () => { const c = ui.clutchCb; ui.clutchCb = null; if (c) setTimeout(c, 60); } });
+  </div>`, { sheet: false, onClose: () => { clearTimeout(ui.clutchT); const c = ui.clutchCb; ui.clutchCb = null; if (c) setTimeout(c, 60); } });
+  clearTimeout(ui.clutchT);
+  if (state.settings.clutchTimer !== false) {
+    ui.clutchT = setTimeout(() => {
+      if (ui.clutchOpts !== opts || !ui.clutchCb) return;
+      const btns = document.querySelectorAll('.clutch .choice');
+      if (btns.length) { toast('⏱ 시간 초과! 그대로 맡겼어요', 'bad'); btns[btns.length - 1].click(); }
+    }, CLUTCH_SEC * 1000);
+  }
 }
 window.__showClutch = showClutch;
 

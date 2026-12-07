@@ -1764,3 +1764,8 @@ img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0
 
 .clutch .bcq { margin: 6px 0 2px; font-size: 15px; font-weight: 800; line-height: 1.35; }
 .clutch .bcq b { display: inline-block; font-size: 10.5px; background: var(--amber); color: #0e1630; border-radius: 6px; padding: 1px 7px; margin-right: 6px; vertical-align: 2px; }
+
+.ctimer { position: relative; height: 22px; margin: 8px 0 2px; border-radius: 11px; background: rgba(255,255,255,.1); overflow: hidden; }
+.ctimer i { position: absolute; inset: 0; background: linear-gradient(90deg, #ff6f61, #ffb627); transform-origin: left; animation: ctimer linear forwards; }
+.ctimer span { position: relative; z-index: 1; display: block; text-align: center; font-size: 12px; font-weight: 900; line-height: 22px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+@keyframes ctimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }

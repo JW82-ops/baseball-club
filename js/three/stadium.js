@@ -303,7 +303,7 @@ let trailT = 0, trailK = 0;
 // 중계 카메라 컷: 타구/홈런 때 공 쪽으로 줌 → 서서히 복귀 (+살짝 흔들림)
 let cut = null; // {k, t, dur, z, shake}
 function camCut(kind) {
-  cut = kind === 'hr' ? { k: kind, t: 0, dur: 2.6, z: 0.42, shake: 0.5 } : kind === 'hit' ? { k: kind, t: 0, dur: 1.2, z: 0.22, shake: 0 } : { k: kind, t: 0, dur: 0.8, z: 0.14, shake: 0 };
+  cut = kind === 'clutch' ? { k: kind, t: 0, dur: 1.6, z: 0.6, shake: 0 } : kind === 'hr' ? { k: kind, t: 0, dur: 2.6, z: 0.42, shake: 0.5 } : kind === 'hit' ? { k: kind, t: 0, dur: 1.2, z: 0.22, shake: 0 } : { k: kind, t: 0, dur: 0.8, z: 0.14, shake: 0 };
 }
 const _look = new THREE.Vector3(), _t0 = new THREE.Vector3();
 function applyCut(dt) {
@@ -311,10 +311,11 @@ function applyCut(dt) {
   const c = CAMS[camMode];
   cut.t += dt;
   const u = Math.min(1, cut.t / cut.dur);
-  const w = u < 0.25 ? u / 0.25 : 1 - (u - 0.25) / 0.75; // 빠르게 들어가고 천천히 복귀
+  const w = cut.k === 'clutch' ? Math.min(1, u / 0.45) : u < 0.25 ? u / 0.25 : 1 - (u - 0.25) / 0.75; // 빠르게 들어가고 천천히 복귀 (승부처는 줌인 유지)
   const e = w * w * (3 - 2 * w);
   _t0.set(...c.t); _look.copy(_t0);
-  if (ball.visible) _look.lerp(ball.position, 0.55 * e);
+  if (cut.k === 'clutch') _look.set(HOMEP.x, 1.5, HOMEP.z - 4).lerp(_t0, 1 - 0.85 * e);
+  else if (ball.visible) _look.lerp(ball.position, 0.55 * e);
   cam.position.set(...c.p).add(_look).sub(_t0);
   if (cut.k === 'hr') cam.position.y += cut.shake * (1 - u) * Math.sin(cut.t * 60);
   cam.zoom = c.z * (1 + cut.z * e);
