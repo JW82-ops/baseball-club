@@ -8,13 +8,13 @@ export function isClutch(state, g) {
   if (g.homeId !== state.userTeamId && g.awayId !== state.userTeamId) return false;
   const diff = Math.abs(g.home.runs - g.away.runs);
   // 중반 승부처: 5회 이후 만루 + 3점 차 이내
-  const midLoaded = g.inning >= 5 && g.inning < 7 && g.bases.every(Boolean) && diff <= 3;
-  if (g.inning < 7 && !midLoaded) return false;
-  if (diff > (midLoaded ? 3 : 2)) return false;
+  const early = g.inning >= 5 && g.inning < 7; // 5~6회는 3점 차 이내 득점권부터 승부처
+  if (g.inning < 5) return false;
+  if (diff > (early ? 3 : 2)) return false;
   const risp = !!(g.bases[1] || g.bases[2]);
   const key = `${g.inning}${g.top ? 't' : 'b'}${g.outs}${g.bases.map((b) => (b ? 1 : 0)).join('')}`;
   g.clutchAsked = g.clutchAsked || {};
-  if (g.clutchAsked[key] || (g.clutchCount || 0) >= 4) return false;
+  if (g.clutchAsked[key] || (g.clutchCount || 0) >= 5) return false;
   const half = `${g.inning}${g.top}`;
   if (g.clutchHalf === half) return false;
   if (risp || (g.inning >= 9 && g.outs === 0 && !g.bases.some(Boolean) && diff >= 1 && !userBatting(state, g))) {

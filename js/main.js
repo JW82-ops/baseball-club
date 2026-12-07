@@ -330,6 +330,15 @@ function vsCut(g) {
     <b class="vsbig">VS</b>
   </div>`;
 }
+function clutchCall(g) {
+  const tn = state.teams[state.userTeamId]?.name || '우리 팀';
+  const bat = (g.top ? g.awayId : g.homeId) === state.userTeamId;
+  const full = g.bases.every(Boolean), diff = Math.abs(g.home.runs - g.away.runs);
+  const pool = bat
+    ? [full ? '만루입니다! 여기서 한 방이면 ' + tn + '의 경기예요!' : '득점권 찬스! 이 기회 놓치면 안 됩니다!', '감독님의 한 수가 필요한 순간입니다!', diff === 0 ? '동점 상황, ' + tn + ' 벤치가 움직일까요?' : tn + ', 지금이 승부처예요!']
+    : [full ? '만루 위기! 우리 ' + tn + ' 마운드가 버텨야 합니다!' : '실점 위기! 여기서 막아야 합니다!', '벤치의 선택이 경기를 가릅니다!', tn + ' 수비, 집중해야 할 순간입니다!'];
+  return pool[(g.inning * 3 + g.outs + g.home.runs + g.away.runs) % pool.length];
+}
 export function showClutch(g, cb) {
   const opts = clutchOptions(state, g);
   const tc = tacticCards(state, g);
@@ -341,6 +350,7 @@ export function showClutch(g, cb) {
   openModal(`<div class="clutch">
     ${vsCut(g)}
     <span class="small amber">⚡ 승부처</span>
+    <p class="bcq"><b>캐스터</b> ${esc(clutchCall(g))}</p>
     <h2 class="disp">${esc(away.short)} ${g.away.runs} : ${g.home.runs} ${esc(home.short)}</h2>
     <p class="small">${esc(clutchSituation(state, g))}</p>
     ${recent ? `<ul class="news mt small">${recent}</ul>` : ''}

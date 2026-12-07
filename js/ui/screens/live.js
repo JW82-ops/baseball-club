@@ -615,7 +615,7 @@ export function mountLive() {
   mountStadium();
   if (!anim.raf) anim.raf = requestAnimationFrame(frame);
   ui.liveSpeed = ui.liveSpeed || 1;
-  if (ui.liveHL == null) { try { ui.liveHL = localStorage.getItem('bc_hl') === '1'; } catch { ui.liveHL = false; } }
+  if (ui.liveHL == null) { try { ui.liveHL = localStorage.getItem('bc_hl') !== '0'; } catch { ui.liveHL = true; } } // 기본: 하이라이트 + 승부처에서 직접 작전
   setBSO(0, 0, 0);
   anim.playing = true;
   anim.token++;
