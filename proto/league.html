@@ -94,6 +94,19 @@ const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -400, 600);
 cam.position.set(21, 120, 78);
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.enablePan = true; controls.enableDamping = true; controls.dampingFactor = 0.12;
+// 한 손가락 = 지도 끌어서 이동 · 두 손가락 = 확대/회전 (마우스: 왼쪽 이동 · 오른쪽 회전)
+controls.screenSpacePanning = false;
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+const PAN_BOUNDS = [-40, 75, -62, 66];
+const _tgt = new THREE.Vector3();
+function clampPan() {
+  _tgt.copy(controls.target);
+  controls.target.x = Math.min(PAN_BOUNDS[1], Math.max(PAN_BOUNDS[0], controls.target.x));
+  controls.target.z = Math.min(PAN_BOUNDS[3], Math.max(PAN_BOUNDS[2], controls.target.z));
+  controls.target.y = 0;
+  cam.position.add(_tgt.subVectors(controls.target, _tgt));
+}
 controls.minZoom = 0.6; controls.maxZoom = 6; controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.1;
 const HOME = new THREE.Vector3(21, 0, 2);
 controls.target.copy(HOME);
@@ -532,6 +545,7 @@ renderer.setAnimationLoop(() => {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.classList.remove('show'); }
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
   controls.update();
+  clampPan();
   document.body.classList.toggle('far', cam.zoom < 1.8);
   renderer.render(scene, cam);
   for (const tm of TEAMS) { v3.set(tm.x, tm.h, tm.z).project(cam); tm.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`; }

@@ -134,7 +134,20 @@ const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -300, 500);
 cam.position.set(80, 94, 45);
 const controls = new OrbitControls(cam, renderer.domElement);
-controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.enablePan = true; controls.enableDamping = true; controls.dampingFactor = 0.12;
+// 한 손가락 = 지도 끌어서 이동 · 두 손가락 = 확대/회전 (마우스: 왼쪽 이동 · 오른쪽 회전)
+controls.screenSpacePanning = false;
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+const PAN_BOUNDS = [-42, 88, -36, 60];
+const _tgt = new THREE.Vector3();
+function clampPan() {
+  _tgt.copy(controls.target);
+  controls.target.x = Math.min(PAN_BOUNDS[1], Math.max(PAN_BOUNDS[0], controls.target.x));
+  controls.target.z = Math.min(PAN_BOUNDS[3], Math.max(PAN_BOUNDS[2], controls.target.z));
+  controls.target.y = 0;
+  cam.position.add(_tgt.subVectors(controls.target, _tgt));
+}
 controls.minZoom = 0.8; controls.maxZoom = 5;
 controls.minPolarAngle = 0.4; controls.maxPolarAngle = 1.15;
 const HOME_T = new THREE.Vector3(0, 0, 2);
@@ -1367,6 +1380,7 @@ renderer.setAnimationLoop(() => {
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
   controls.update();
+  clampPan();
   document.body.classList.toggle('far', cam.zoom < 1.45);
   renderer.render(scene, cam);
   for (const b of BUILDINGS) {
