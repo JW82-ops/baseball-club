@@ -1,5 +1,5 @@
 import { showReveal, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
-import { syncIsland, syncKoreaMap } from './ui/island-view.js';
+import { syncIsland, syncKoreaMap, syncDugout } from './ui/island-view.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
 import { ui, setRenderer, rerender } from './ui/ui-state.js';
@@ -103,7 +103,7 @@ function syncBgm() {
 function render() {
   syncBgm();
   document.body.dataset.tab = ui.live ? 'live' : (state ? ui.tab : 'title');
-  Promise.resolve().then(syncIsland); Promise.resolve().then(syncKoreaMap); // 구단 탭이면 3D 섬을 붙이고, 아니면 멈춰요
+  Promise.resolve().then(syncIsland); Promise.resolve().then(syncKoreaMap); Promise.resolve().then(syncDugout); // 구단 탭이면 3D 섬을 붙이고, 아니면 멈춰요
   const main = $('#main');
   if (!state) {
     $('#hud').hidden = true;

@@ -148,3 +148,31 @@ export async function syncKoreaMap() {
   if (sg !== kSig) { kSig = sg; kInst.apply(d.teams, d.games); }
 }
 export function koreaMapDebug() { return kInst; }
+
+// 선수단 탭: 더그아웃 3D 라인업 (누르면 선수 카드)
+let dInst = null, dHost = null, dLoading = null, dSig = '';
+function dugoutData() {
+  const t = state.teams[state.userTeamId];
+  const ps = (t.lineup || []).map((s) => state.players[s.pid]).filter(Boolean);
+  const fill = t.roster.map((id) => state.players[id]).filter((p) => p && p.level === 1 && !ps.includes(p)).sort((a, b) => calcOvr(b) - calcOvr(a));
+  const list = [...ps, ...fill].slice(0, 9);
+  return { players: list.map((p, i) => ({ id: p.id, n: p.name, num: p.num ?? i + 1, pos: POS[p.pos] || '', o: calcOvr(p), inj: !!p.injury })), jersey: '#f6f6f2', cap: '#' + hex(t.color).toString(16).padStart(6, '0'), capHex: hex(t.color) };
+}
+export async function syncDugout() {
+  const slot = document.getElementById('dugout-slot');
+  if (!slot) { dInst?.pause(); return; }
+  if (!state) return;
+  const d = dugoutData(), sg = JSON.stringify(d);
+  if (dInst && sg !== dSig) { dInst.dispose(); dInst = null; dHost = null; }
+  if (!dHost) { dHost = document.createElement('div'); dHost.className = 'island-host'; }
+  slot.appendChild(dHost);
+  if (!dInst) {
+    if (!dLoading) dLoading = import('../three/dugout.js');
+    let mod; try { mod = await dLoading; } catch { slot.classList.add('island-fail'); return; }
+    if (dInst) return;
+    dSig = sg;
+    dInst = mod.createDugout(dHost, { ...d, onTap: (id) => runAction('openPlayer', { pid: id }) });
+    return;
+  }
+  dInst.resize(); dInst.resume();
+}

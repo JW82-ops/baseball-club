@@ -1843,3 +1843,15 @@ img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0
 .fchip { min-width: 0; }
 .cm-sheet.tall { overflow-x: clip; }
 .cm-sheet { display: block !important; grid-template-columns: none !important; }
+
+/* v8 선수단: 더그아웃 3D 라인업 */
+.island-bg.dugout { bottom: auto; height: 250px; background: #6fc1ee; }
+.cm-sheet.roster { max-height: 56svh; }
+.dgt { position: absolute; inset: 0; }
+.dgt-cv, .dgt-cv canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+.dgt-lb { position: absolute; inset: 0; pointer-events: none; }
+.dgt-l { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; align-items: center; gap: 3px; max-width: 74px; padding: 1px 4px; background: #fff7e6; border: 2px solid var(--edge); border-radius: 8px; font-size: 10px; color: var(--board); white-space: nowrap; will-change: transform; }
+.dgt-l i { font-style: normal; font-weight: 900; color: #c23a2f; } .dgt-l b { overflow: hidden; text-overflow: ellipsis; font-weight: 800; } .dgt-l em { font-style: normal; font-weight: 900; background: var(--amber); border-radius: 4px; padding: 0 3px; }
+.dgt-l.inj { background: #ffd9d4; }
+.cm-sheet.roster { max-height: 47svh; }
+.island-bg.dugout { height: calc(53svh - var(--hudH, 118px) + 26px); }

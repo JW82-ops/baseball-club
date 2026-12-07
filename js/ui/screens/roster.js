@@ -253,7 +253,7 @@ function rehabView() {
 }
 
 export function renderRoster() {
-  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div>
+  return `<section class="lobby clubmap"><div id="dugout-slot" class="island-bg dugout"></div><div class="cm-sheet tall roster"><div class="cm-grab"><span></span></div>
     <div class="seg">${[['first', '1군'], ['futures', '2군'], ['rehab', '재활군'], ['lineup', '라인업·투수진']].map(([k, l]) => `<button class="${ui.rosterView === k ? 'on' : ''}" data-act="rosterView" data-v="${k}">${l}</button>`).join('')}</div>
     ${ui.rosterView === 'lineup' ? lineupView() : ui.rosterView === 'rehab' ? rehabView() : listView()}
   </div></section>`;
