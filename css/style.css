@@ -1882,3 +1882,7 @@ body[data-sheet="peek"] .dv-bubs { top: 44px; }
 .dg-empty { position: absolute; left: 0; right: 0; top: 26%; z-index: 4; text-align: center; color: #fff; font-weight: 900; font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.5); pointer-events: none; }
 .dg-empty small { display: block; font-size: 12px; font-weight: 700; opacity: .85; margin-top: 4px; }
 .dg-tag { right: auto; width: max-content; max-width: 70%; }
+
+/* 영입 카드: 이름/가격 한 줄 말줄임 */
+.gcp-n b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcp-n .mk-pr { display: block; color: #ffd23f; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

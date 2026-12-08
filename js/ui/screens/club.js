@@ -453,6 +453,14 @@ function marketRow(p, t, isFA) {
     <div class="right">${gradeTag(calcOvr(p))}<span class="small amber">${price}</span></div>
   </button>`;
 }
+function marketCard(p, isFA) {
+  const price = isFA ? `요구 ${formatMoney(p.askSalary || p.salary)}` : formatMoney(signingFee(p));
+  const tone = p.foreign ? 'fx' : p.age <= 23 ? 'yg' : 'tm';
+  const flag = p.scoutPick ? '⭐' : p.tripFind ? '🧳' : '';
+  return `<button class="gcp pros ${tone}" data-act="${isFA ? 'faSheet' : 'openPlayer'}" data-pid="${p.id}">
+    <img src="${playerImg(p)}" alt="" loading="lazy"><span class="gcp-pot">${calcOvr(p)}</span>
+    <span class="gcp-n"><b>${flag}${esc(p.name)}</b><small>${posShort(p)} · ${p.age}세</small><small class="mk-pr">${price}</small></span></button>`;
+}
 function tripPanel() {
   const tr = state.trip;
   if (tr) { const T = TRIPS[tr.k]; const left = Math.max(0, tr.due - weekAbs(state)); return `<div class="panel trip-now"><b>🧳 ${T.icon} ${T.ko}</b> <span class="tiny muted">원정 중 · ${tr.off ? '캠프 시작 때 귀국' : `${left}주 뒤 귀국`}</span><p class="tiny muted mt">${T.desc}</p></div>`; }
@@ -464,10 +472,10 @@ function marketView(t) {
   const fa = (state.faPool || []).map((id) => state.players[id]).filter((p) => p && !p.team);
   return `${tripPanel()}<div class="mt-l"></div>
     <div class="sec-h"><h2>FA 시장</h2><span class="sub">${fa.length ? `${fa.length}명` : '오프시즌에 열려요'}</span></div>
-    ${fa.length ? `<p class="tiny faint">연봉과 계약 기간을 제시해 협상해요. 4번 거절당하면 다른 구단으로 가요. 캠프가 시작되면 남은 FA는 다른 구단과 계약해요.</p><div class="panel plist mt">${fa.sort((a, b) => calcOvr(b) - calcOvr(a)).map((p) => marketRow(p, t, true)).join('')}</div>` : '<div class="panel empty">시즌이 끝나고 계약 협상이 마감되면 FA 선수들이 시장에 나와요.</div>'}
+    ${fa.length ? `<p class="tiny faint">연봉과 계약 기간을 제시해 협상해요. 4번 거절당하면 다른 구단으로 가요. 캠프가 시작되면 남은 FA는 다른 구단과 계약해요.</p><div class="gcgrid mt">${fa.sort((a, b) => calcOvr(b) - calcOvr(a)).map((p) => marketCard(p, true)).join('')}</div>` : '<div class="panel empty">시즌이 끝나고 계약 협상이 마감되면 FA 선수들이 시장에 나와요.</div>'}
     <div class="sec-h mt-l"><h2>외국인 선수</h2><span class="sub">보유 ${foreignCount(state, t)}/${foreignMax(state)}${newClubPerk(state) ? ' · 신생팀 +1' : ''}</span></div>
     <p class="tiny faint">즉시 전력감이지만 연봉이 비싸요. 금액은 계약금이고, 연봉은 매주 나눠 나가요.</p>
-    <div class="panel plist mt">${fp.map((p) => marketRow(p, t, false)).join('') || '<div class="empty">이번 시즌 시장이 닫혔어요.</div>'}</div>
+    ${fp.length ? `<div class="gcgrid mt">${fp.map((p) => marketCard(p, false)).join('')}</div>` : '<div class="panel empty mt">이번 시즌 시장이 닫혔어요.</div>'}
     <div class="sec-h mt-l"><h2>📋 웨이버 공시</h2><button class="linkish" data-act="learn" data-k="waiver">웨이버란?</button></div>
     <p class="tiny faint">다른 구단이 방출한 선수예요. 공시 후 7일 안에 클레임하면 잔여 연봉 일부를 내고 데려올 수 있어요.</p>
     <div class="panel plist mt">${(state.waivers || []).filter((w) => w.from !== t.id && state.players[w.pid]).map((w) => { const p = state.players[w.pid]; return `<div class="prow">${avatar(p, '#5f6f66', 38)}<div class="grow"><div class="nm">${esc(p.name)} <span class="tiny muted">전 ${esc(state.teams[w.from]?.short || '')}</span></div><div class="meta">${posShort(p)} · ${p.age}세 · OVR ${calcOvr(p)} · D-${Math.max(0, 6 - (state.day - w.day))}</div></div><button class="btn sm primary" data-act="claimWaiver" data-pid="${p.id}">클레임 ${formatMoney(Math.round((p.salary || 3000) * 0.3 / 100) * 100)}</button></div>`; }).join('') || '<div class="empty">지금 공시된 선수가 없어요.</div>'}</div>`;
