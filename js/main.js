@@ -13,7 +13,7 @@ import { renderDevelop } from './ui/screens/develop.js';
 import { renderLeague } from './ui/screens/league.js';
 import { renderClub } from './ui/screens/club.js';
 import { liveShell, mountLive, unmountLive, updateLiveDom } from './ui/screens/live.js';
-import { sfx, toggleSound, soundOn, bgm, toggleMusic, musicOn } from './ui/sound.js';
+import { sfx, toggleSound, soundOn, bgm, toggleMusic, musicOn, toggleVoice } from './ui/sound.js';
 import { createNewGame, standings } from './engine/league.js';
 import {
   userTeam, simDay, prepareUserLiveGame, runOffseasonStart, advanceDraftToUser, draftPick, aiDraftChoice,
@@ -443,6 +443,7 @@ registerActions({
   liveFinish: () => finishLive(),
   leaveLive: () => confirmBox('중계를 끝내고 이 경기를 끝까지 자동으로 진행할까요?', '자동 진행', () => finishLive()),
   toggleSound: () => { const on = toggleSound(); if (!on) bgm.stop(); sfx.click(); syncBgm(); renderHud(); render(); },
+  toggleVoice: () => { toggleVoice(); sfx.click(); render(); },
   toggleMusic: () => { const on = toggleMusic(); if (on) syncBgm(); sfx.click(); render(); },
   resolveEvent: (d) => {
     const msg = resolveEvent(state, Number(d.i));

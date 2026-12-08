@@ -4,6 +4,30 @@ let enabled = true;
 try { enabled = localStorage.getItem('bc_sound') !== 'off'; } catch { /* noop */ }
 
 export function soundOn() { return enabled; }
+// 중계 음성(영어 외침): 브라우저 내장 음성 합성 사용
+let voice = true;
+try { voice = localStorage.getItem('bc_voice') !== 'off'; } catch { /* noop */ }
+export function voiceOn() { return voice; }
+export function toggleVoice() {
+  voice = !voice;
+  try { localStorage.setItem('bc_voice', voice ? 'on' : 'off'); } catch { /* noop */ }
+  if (!voice) { try { window.speechSynthesis?.cancel(); } catch { /* noop */ } }
+  return voice;
+}
+function pickVoice() {
+  const vs = window.speechSynthesis?.getVoices?.() || [];
+  return vs.find((v) => /^en[-_]US/i.test(v.lang) && /(Google|Samantha|Alex|Daniel|Aaron|Guy|Male)/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+}
+export function say(text, { rate = 1.05, pitch = 0.85, vol = 1 } = {}) {
+  if (!enabled || !voice || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; const v = pickVoice(); if (v) u.voice = v;
+    u.rate = rate; u.pitch = pitch; u.volume = vol;
+    window.speechSynthesis.speak(u);
+  } catch { /* noop */ }
+}
 export function toggleSound() {
   enabled = !enabled;
   try { localStorage.setItem('bc_sound', enabled ? 'on' : 'off'); } catch { /* noop */ }
@@ -103,6 +127,9 @@ export const sfx = {
   loss: () => [400, 350, 300, 240].forEach((f, i) => tone(f, 'triangle', 0.3, 0.08, i * 0.13)),
   levelup: () => [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 'triangle', 0.18, 0.08, i * 0.07)),
   chant: () => { [0, 0.18, 0.36, 0.7, 0.88].forEach((w) => noise(0.06, 0.12, 1800, 1.2, w)); },
+  boo: (dur = 1.6) => { noise(dur, 0.1, 280, 0.6, 0, 0.35); noise(dur * 0.9, 0.06, 520, 0.8, 0.1, 0.4); tone(170, 'sawtooth', dur * 0.8, 0.035, 0, 110); },
+  applause: (dur = 1.6) => { for (let i = 0; i < 14; i++) noise(0.05, 0.07, 2600 + Math.random() * 1400, 1.1, (i / 14) * dur * 0.9 + Math.random() * 0.06); noise(dur, 0.05, 2200, 0.5, 0, 0.3); },
+  whistle: (n = 1) => { for (let i = 0; i < n; i++) { const w = i * 0.42; tone(2950, 'sine', 0.3, 0.09, w, 3150); tone(3050, 'sine', 0.3, 0.05, w, 3250); noise(0.3, 0.025, 4500, 1.5, w); } },
   coin: () => { tone(988, 'square', 0.07, 0.04); tone(1319, 'square', 0.2, 0.04, 0.07); },
 };
 

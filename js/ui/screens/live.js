@@ -2,7 +2,7 @@ import { state } from '../../core/store.js';
 import { ui } from '../ui-state.js';
 import { esc, emblem, gradeTag, condDot } from '../components.js';
 import { $, openModal, closeModal, registerActions, toast } from '../dom.js';
-import { startCrowd, stopCrowd, setCrowd, sfx } from '../sound.js';
+import { startCrowd, stopCrowd, setCrowd, sfx, say } from '../sound.js';
 import { PITCHES } from '../../data/constants.js';
 import { calcOvr, batLine, pitLine } from '../../engine/player.js';
 import { firstTeam } from '../../engine/roster.js';
@@ -325,15 +325,15 @@ async function animatePA(ev, outsBefore) {
     if (p.sw || p.call === 'F') anim.stad?.swing();
     if (p.call === 'B' || p.call === 'B4') sfx.ball();
     else if (p.call === 'F') sfx.foul();
-    else sfx.mitt();
+    else { sfx.mitt(); if (p.call !== 'X') say('Strike!', { rate: 1.1 }); }
     setOverlay('#lv-call', CALL_LABEL(p));
     setBSO(Math.min(3, p.b), Math.min(2, p.s), outsBefore);
     sc.ball.v = 0;
     await wait(last ? 200 : 320);
   }
   const res = ev.type;
-  if (res === 'so') { sfx.strikeout(); await banner('삼진!', 'k'); }
-  else if (res === 'bb') { await banner(ev.text.includes('고의') ? '고의사구' : ev.text.includes('몸에') ? '사구' : '볼넷', 'bb', 700); }
+  if (res === 'so') { sfx.strikeout(); say('Strike three!'); if (userBatting(state, ui.live)) sfx.boo(0.9); else sfx.applause(1.2); await banner('삼진!', 'k'); }
+  else if (res === 'bb') { say('Ball four. Walk.'); await banner(ev.text.includes('고의') ? '고의사구' : ev.text.includes('몸에') ? '사구' : '볼넷', 'bb', 700); }
   else if (ev.dir) {
     sfx.bat();
     anim.stad?.swing();
@@ -346,7 +346,7 @@ async function animatePA(ev, outsBefore) {
     const near = sc.fielders.filter((f) => f.pos !== 'C').sort((a, b) => Math.hypot(a.x - land.x, a.y - land.y) - Math.hypot(b.x - land.x, b.y - land.y))[0];
     const chase = kind === 'hr' ? at(ev.dir.angle, 0.97) : land;
     tween(near, { x: near.x + (chase.x - near.x) * 0.85, y: near.y + (chase.y - near.y) * 0.85 }, flightDur * 0.95);
-    if (kind === 'hr') { sc.cheer = true; sfx.homerun(); }
+    if (kind === 'hr') { sc.cheer = true; sfx.homerun(); say('Home run!', { rate: 0.95, pitch: 0.8 }); if (userBatting(state, ui.live)) setTimeout(() => sfx.applause(2.4), 500); else setTimeout(() => sfx.boo(2.2), 500); }
     anim.stad?.camCut?.(kind === 'hr' ? 'hr' : kind === 'gb' ? 'gb' : 'hit');
     const runnersDone = animateRunners(ev, flightDur);
     await tween(sc.ball, { x: land.x, y: land.y }, flightDur, { arc, linear: kind === 'gb' });
@@ -362,7 +362,9 @@ async function animatePA(ev, outsBefore) {
     if (res === 'hr') await cutin('hr', ev);
     const lbl = res === 'hr' ? '홈런!!' : res === 'hit' ? ({ 1: '안타', 2: '2루타', 3: '3루타' }[ev.hit] || '안타') : res === 'err' ? '실책!' : ev.dp ? '병살' : ev.text.includes('희생') ? '희생타' : '아웃';
     if (res === 'hit' || res === 'err') sfx.cheer(0.05, 0.8);
-    if (res === 'out') sfx.out();
+    if (res === 'hit') { say({ 1: 'Base hit!', 2: 'Double!', 3: 'Triple!' }[ev.hit] || 'Base hit!'); if (userBatting(state, ui.live)) sfx.applause(1.2); else sfx.boo(0.9); }
+    if (res === 'err') { say('Error!'); if (!userBatting(state, ui.live)) sfx.boo(1.2); }
+    if (res === 'out') { sfx.out(); say(ev.dp ? 'Double play!' : 'Out!'); }
     await banner(lbl, res === 'hr' ? 'hr' : res === 'out' ? 'out' : 'hit', res === 'hr' ? 1600 : 850);
     sc.cheer = false;
   }
@@ -408,8 +410,8 @@ async function animateSteal(ev) {
   tween(sc.ball, { x: target.x, y: target.y }, 520, { arc: 10 });
   await tween(obj, { x: target.x, y: target.y }, 560, { linear: true });
   sc.ball.v = 0;
-  if (ev.cs) { sfx.out(); await tween(obj, { a: 0 }, 250); await banner('도루 실패', 'out', 700); }
-  else { sfx.cheer(0.05, 0.6); await banner('도루 성공', 'hit', 700); }
+  if (ev.cs) { sfx.out(); say('Out!'); await tween(obj, { a: 0 }, 250); await banner('도루 실패', 'out', 700); }
+  else { sfx.cheer(0.05, 0.6); say('Safe!'); await banner('도루 성공', 'hit', 700); }
 }
 
 // ───────── 진행 루프 ─────────
@@ -533,6 +535,7 @@ function showEnd() {
   const mine = g.homeId === uid ? g.home : g.away;
   const theirs = g.homeId === uid ? g.away : g.home;
   const res = mine.runs > theirs.runs ? 'win' : mine.runs < theirs.runs ? 'loss' : 'tie';
+  sfx.whistle(3);
   if (res === 'win') { sfx.win(); anim.scene.cheer = true; fireworks(W / 2, 90, ['#ffb627', state.teams[uid].color, '#f2efe6']); }
   else if (res === 'loss') sfx.loss();
   if (res !== 'tie') anim.stad?.final(res === 'win' ? 'win' : 'lose');
@@ -598,6 +601,7 @@ export function liveShell() {
 
 export function mountLive() {
   startCrowd();
+  sfx.whistle(1);
   anim.lastA = null; anim.lastH = null;
   const cv = $('#lv-canvas');
   anim.canvas = cv;
