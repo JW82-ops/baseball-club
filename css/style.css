@@ -1886,3 +1886,8 @@ body[data-sheet="peek"] .dv-bubs { top: 44px; }
 /* 영입 카드: 이름/가격 한 줄 말줄임 */
 .gcp-n b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcp-n .mk-pr { display: block; color: #ffd23f; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 트레이드 카드: 선택 표시 */
+.gcp.sel { outline: 3px solid #ffd23f; outline-offset: -3px; box-shadow: 0 0 0 2px rgba(255,210,63,.35), 0 0 14px rgba(255,210,63,.5); transform: translateY(-2px); }
+.gcp-ck { position: absolute; left: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: #ffd23f; color: #1a2140; font-weight: 900; display: grid; place-items: center; font-size: 14px; z-index: 2; }
+.cm-sheet .trade-box { top: 30px !important; }

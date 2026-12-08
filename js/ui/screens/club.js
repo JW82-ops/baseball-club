@@ -496,6 +496,9 @@ function tradeView(t) {
   const ev = tr.give.length || tr.get.length ? evaluateTrade(state, tr.otherId, tr.give, tr.get, tr.cash) : null;
   const meter = ev ? Math.min(100, Math.round((ev.ratio / (ev.need || 1.1)) * 100)) : 0;
   const row = (p, sel, act) => `<button class="prow ${sel ? 'sel' : ''}" data-act="${act}" data-pid="${p.id}"><div class="grow"><div class="nm">${esc(p.name)}${p.tradeBlock ? ' <span class="chip bad" style="font-size:10px">블록</span>' : ''}</div><div class="meta">${posShort(p)} · ${p.age}세 · 연봉 ${formatMoney(p.salary)} · 가치 ${playerValue(p, other)}</div></div>${gradeTag(calcOvr(p))}</button>`;
+  const card = (p, sel, act) => `<button class="gcp pros ${p.foreign ? 'fx' : p.age <= 23 ? 'yg' : 'tm'} ${sel ? 'sel' : ''}" data-act="${act}" data-pid="${p.id}">
+    <img src="${playerImg(p)}" alt="" loading="lazy"><span class="gcp-pot">${calcOvr(p)}</span>${sel ? '<span class="gcp-ck">✓</span>' : ''}
+    <span class="gcp-n"><b>${p.tradeBlock ? '🚪' : ''}${esc(p.name)}</b><small>${posShort(p)} · ${p.age}세</small><small class="mk-pr">${formatMoney(p.salary)}</small></span></button>`;
   return `
     <div class="row gap">${emblem(other, 30)}<b class="grow">${esc(other.name)}와(과) 트레이드</b><button class="btn sm ghost" data-act="tradeTeam" data-id="">구단 변경</button></div>
     ${(() => { const r = (state.rivals || []).find((x) => x.tid === other.id); if (!r) return ''; const gl = grudgeLabel(r.grudge); return `<p class="small mt">${RIVAL_STYLES[r.style].icon} 라이벌 단장 <b>${esc(r.name)}</b> · <span class="${gl[1]}">${gl[0]}</span>${r.grudge > 0 ? ` — 앙숙이라 조건을 ${Math.round(r.grudge / 2.5)}% 더 까다롭게 따져요` : ''}</p>`; })()}
@@ -508,9 +511,9 @@ function tradeView(t) {
     </div>
     ${tr.give.length || tr.get.length ? `<div class="mt">${opinionsHtml(tradeOpinions(state, tr.give, tr.get))}</div>` : ''}
     <div class="sec-h mt-l"><h2>받을 선수 (${esc(other.short)})</h2></div>
-    <div class="panel plist">${theirs.map((p) => row(p, tr.get.includes(p.id), 'tradeGet')).join('')}</div>
+    <div class="gcgrid">${theirs.map((p) => card(p, tr.get.includes(p.id), 'tradeGet')).join('')}</div>
     <div class="sec-h mt-l"><h2>줄 선수 (우리)</h2></div>
-    <div class="panel plist">${ours.map((p) => row(p, tr.give.includes(p.id), 'tradeGive')).join('')}</div>`;
+    <div class="gcgrid">${ours.map((p) => card(p, tr.give.includes(p.id), 'tradeGive')).join('')}</div>`;
 }
 
 // ───────── 명예의 전당 ─────────
