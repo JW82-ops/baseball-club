@@ -16,6 +16,14 @@ export function toggleVoice() {
 }
 // ───────── 블록 목소리: 마크 주민 / 동숲처럼 삑삑대는 합성 말소리 ─────────
 // 한 음절 = 사각파 + 입모양 필터(포먼트). 음높이 곡선으로 기쁨·실망·놀람을 표현해요.
+let vbus = null;
+function voiceBus(c) {
+  if (vbus && vbus.ctx === c) return vbus.in;
+  const g = c.createGain(); g.gain.value = 3.5;
+  const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+  g.connect(lim); lim.connect(c.destination); vbus = { ctx: c, in: g };
+  return g;
+}
 function syl(f0, dur, when, o = {}) {
   const c = ensure(); if (!c) return;
   const { type = 'square', glide = 1, vib = 0, gain = 0.07, formant = 900, q = 3.5 } = o;
@@ -27,7 +35,7 @@ function syl(f0, dur, when, o = {}) {
   const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(formant, t); f.frequency.linearRampToValueAtTime(formant * 1.5, t + dur * 0.6); f.Q.value = q;
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012); g.gain.setValueAtTime(gain, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(f); f.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t + dur + 0.06);
+  osc.connect(f); f.connect(g); g.connect(voiceBus(c)); osc.start(t); osc.stop(t + dur + 0.06);
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 // 여러 블록이 한꺼번에 외치는 소리 (음높이를 조금씩 다르게)
