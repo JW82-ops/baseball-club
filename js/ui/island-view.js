@@ -1,6 +1,7 @@
 // 구단 탭의 3D 섬: 게임 데이터(시설 레벨·공사·선수단)를 섬에 그려 주고, 건물을 누르면 해당 메뉴를 열어요
 import { state } from '../core/store.js';
 import { runAction } from './dom.js';
+import { ui } from './ui-state.js';
 import { calcOvr } from '../engine/player.js';
 import { gameDate } from '../engine/calendar.js';
 import { standings } from '../engine/league.js';
@@ -154,16 +155,23 @@ export function koreaMapDebug() { return kInst; }
 let dInst = null, dHost = null, dLoading = null, dSig = '';
 function dugoutData() {
   const t = state.teams[state.userTeamId];
-  const ps = (t.lineup || []).map((s) => state.players[s.pid]).filter(Boolean);
-  const fill = t.roster.map((id) => state.players[id]).filter((p) => p && p.level === 1 && !ps.includes(p)).sort((a, b) => calcOvr(b) - calcOvr(a));
-  const list = [...ps, ...fill].slice(0, 9);
-  return { players: list.map((p, i) => ({ id: p.id, n: p.name, num: p.num ?? i + 1, pos: POS[p.pos] || '', o: calcOvr(p), inj: !!p.injury })), jersey: '#f6f6f2', cap: '#' + hex(t.color).toString(16).padStart(6, '0'), capHex: hex(t.color) };
+  const view = ['futures', 'rehab'].includes(ui.rosterView) ? ui.rosterView : 'first';
+  let list;
+  if (view === 'rehab') list = t.roster.map((id) => state.players[id]).filter((p) => p && p.injury).slice(0, 9);
+  else if (view === 'futures') list = t.roster.map((id) => state.players[id]).filter((p) => p && p.level !== 1 && !p.injury).sort((a, b) => calcOvr(b) - calcOvr(a)).slice(0, 9);
+  else {
+    const ps = (t.lineup || []).map((s) => state.players[s.pid]).filter(Boolean);
+    const fill = t.roster.map((id) => state.players[id]).filter((p) => p && p.level === 1 && !ps.includes(p)).sort((a, b) => calcOvr(b) - calcOvr(a));
+    list = [...ps, ...fill].slice(0, 9);
+  }
+  const jersey = view === 'futures' ? '#c9d3e3' : view === 'rehab' ? '#e9eef5' : '#f6f6f2';
+  return { view, players: list.map((p, i) => ({ id: p.id, n: p.name, num: p.num ?? i + 1, pos: POS[p.pos] || '', o: calcOvr(p), inj: !!p.injury })), jersey, cap: '#' + hex(t.color).toString(16).padStart(6, '0'), capHex: hex(t.color) };
 }
 export async function syncDugout() {
   const slot = document.getElementById('dugout-slot');
   if (!slot) { dInst?.pause(); return; }
   if (!state) return;
-  const d = dugoutData(), sg = d.players.map((p) => p.id).join(',');
+  const d = dugoutData(), sg = d.view + ':' + d.players.map((p) => p.id).join(',');
   if (dInst && sg !== dSig) { dInst.dispose(); dInst = null; dHost = null; }
   if (dInst) dInst.refresh?.(d.players);
   if (!dHost) { dHost = document.createElement('div'); dHost.className = 'island-host'; }

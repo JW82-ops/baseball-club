@@ -1876,3 +1876,9 @@ body[data-sheet="peek"] .island-bg.dugout { height: calc(78svh - var(--hudH,118p
 body[data-sheet="peek"] .dv-bubs { top: 44px; }
 .dv-top { left: 8px; top: 8px; gap: 4px; } .dv-top span { font-size: 11px; padding: 2px 7px; }
 .dv-bubs { top: 40px; gap: 4px; } .dvb { padding: 2px 8px; font-size: 11.5px; }
+
+/* 선수단 장면 태그 */
+.dg-tag { position: absolute; left: 10px; top: 8px; z-index: 4; background: rgba(14,20,40,.8); border: 2px solid var(--edge,#0b1020); color: #fff; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 10px; pointer-events: none; }
+.dg-empty { position: absolute; left: 0; right: 0; top: 26%; z-index: 4; text-align: center; color: #fff; font-weight: 900; font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.5); pointer-events: none; }
+.dg-empty small { display: block; font-size: 12px; font-weight: 700; opacity: .85; margin-top: 4px; }
+.dg-tag { right: auto; width: max-content; max-width: 70%; }
