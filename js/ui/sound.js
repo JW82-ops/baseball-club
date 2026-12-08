@@ -14,19 +14,37 @@ export function toggleVoice() {
   if (!voice) { try { window.speechSynthesis?.cancel(); } catch { /* noop */ } }
   return voice;
 }
+let voiceList = [];
+function loadVoices() { try { voiceList = window.speechSynthesis?.getVoices?.() || []; } catch { voiceList = []; } }
+try { loadVoices(); window.speechSynthesis?.addEventListener?.('voiceschanged', loadVoices); } catch { /* noop */ }
 function pickVoice() {
-  const vs = window.speechSynthesis?.getVoices?.() || [];
+  if (!voiceList.length) loadVoices();
+  const vs = voiceList;
   return vs.find((v) => /^en[-_]US/i.test(v.lang) && /(Google|Samantha|Alex|Daniel|Aaron|Guy|Male)/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null;
 }
-export function say(text, { rate = 1.05, pitch = 0.85, vol = 1 } = {}) {
-  if (!enabled || !voice || !window.speechSynthesis) return;
+// 아이폰/크롬은 사용자가 화면을 누른 직후에만 음성을 허용해서, 첫 터치 때 무음으로 한 번 열어 둠
+let unlocked = false;
+function unlockVoice() {
+  if (unlocked || !window.speechSynthesis) return;
+  unlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch { /* noop */ }
+}
+if (typeof document !== 'undefined') {
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockVoice, { once: true, passive: true });
+}
+export function say(text, { rate = 1.05, pitch = 0.85, vol = 1, force = false } = {}) {
+  if (!force && (!enabled || !voice)) return false;
+  const ss = window.speechSynthesis;
+  if (!ss) return false;
   try {
-    window.speechSynthesis.cancel();
+    if (ss.speaking || ss.pending) ss.cancel();
+    if (ss.paused) ss.resume();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; const v = pickVoice(); if (v) u.voice = v;
     u.rate = rate; u.pitch = pitch; u.volume = vol;
-    window.speechSynthesis.speak(u);
-  } catch { /* noop */ }
+    setTimeout(() => { try { ss.speak(u); } catch { /* noop */ } }, 30);
+    return true;
+  } catch { return false; }
 }
 export function toggleSound() {
   enabled = !enabled;

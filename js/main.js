@@ -13,7 +13,7 @@ import { renderDevelop } from './ui/screens/develop.js';
 import { renderLeague } from './ui/screens/league.js';
 import { renderClub } from './ui/screens/club.js';
 import { liveShell, mountLive, unmountLive, updateLiveDom } from './ui/screens/live.js';
-import { sfx, toggleSound, soundOn, bgm, toggleMusic, musicOn, toggleVoice } from './ui/sound.js';
+import { sfx, toggleSound, soundOn, bgm, toggleMusic, musicOn, toggleVoice, say } from './ui/sound.js';
 import { createNewGame, standings } from './engine/league.js';
 import {
   userTeam, simDay, prepareUserLiveGame, runOffseasonStart, advanceDraftToUser, draftPick, aiDraftChoice,
@@ -444,6 +444,7 @@ registerActions({
   leaveLive: () => confirmBox('중계를 끝내고 이 경기를 끝까지 자동으로 진행할까요?', '자동 진행', () => finishLive()),
   toggleSound: () => { const on = toggleSound(); if (!on) bgm.stop(); sfx.click(); syncBgm(); renderHud(); render(); },
   toggleVoice: () => { toggleVoice(); sfx.click(); render(); },
+  testVoice: () => { if (!say('Home run!', { rate: 0.95, force: true })) toast('이 기기는 음성 재생을 지원하지 않아요'); sfx.applause(1.6); },
   toggleMusic: () => { const on = toggleMusic(); if (on) syncBgm(); sfx.click(); render(); },
   resolveEvent: (d) => {
     const msg = resolveEvent(state, Number(d.i));
