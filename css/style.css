@@ -1855,3 +1855,11 @@ img.pxe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0
 .dgt-l.inj { background: #ffd9d4; }
 .cm-sheet.roster { max-height: 47svh; }
 .island-bg.dugout { height: calc(53svh - var(--hudH, 118px) + 26px); }
+
+/* v8 접히는 시트: 손잡이를 끌거나 누르면 장면 크게 ↔ 목록 */
+.cm-grab { padding: 6px 0 10px; margin-top: -4px; cursor: grab; touch-action: none; position: sticky; top: -8px; z-index: 3; background: var(--board); }
+.cm-grab span { width: 48px; height: 5px; background: rgba(255,255,255,.4); }
+.cm-sheet.tall { transition: max-height .28s cubic-bezier(.3,.8,.3,1); }
+body[data-sheet="peek"] .cm-sheet.tall { max-height: 17svh !important; overflow: hidden !important; padding-bottom: 8px; }
+body[data-sheet="peek"] .island-bg.dugout { height: calc(78svh - var(--hudH,118px)); }
+.cm-grab, .cm-grab * { user-select: none; -webkit-user-select: none; }

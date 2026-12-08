@@ -960,5 +960,15 @@ initCreateActions(render, (opts) => {
 });
 render();
 
+// 시트 접기/펴기: 손잡이 탭 또는 위아래 드래그 (상태는 body 속성이라 화면이 바뀌어도 유지)
+{
+  let y0 = null, moved = false;
+  const set = (peek) => { if (peek) document.body.dataset.sheet = 'peek'; else delete document.body.dataset.sheet; window.dispatchEvent(new Event('resize')); };
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('.cm-grab')) { y0 = e.clientY; moved = false; e.preventDefault(); } });
+  document.addEventListener('pointermove', (e) => { if (y0 == null) return; const d = e.clientY - y0; if (Math.abs(d) > 18) { moved = true; set(d > 0); y0 = e.clientY; } });
+  document.addEventListener('pointerup', (e) => { if (y0 == null) return; if (!moved) set(document.body.dataset.sheet !== 'peek'); y0 = null; });
+  document.addEventListener('pointercancel', () => { y0 = null; });
+}
+
 // 디버그/테스트용 노출
 window.__game = { get state() { return state; }, ui, simDays, render };
