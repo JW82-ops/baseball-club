@@ -224,7 +224,16 @@ const T = {};            // id → {d, g, lbl, x, z, h, bus, plane, chip}
 let trips = [], cycleT = 0;
 const CYCLE = 22;
 const lblHtml = (t) => `${t.icon || '⚾'}<span class="nm"> ${t.city} ${t.short}</span><em>${t.rank}위</em>`;
-function removeTeam(o) { disposeGroup(o.g); disposeGroup(o.bus); disposeGroup(o.plane); o.lbl.remove(); o.chip.remove(); }
+function pillar(d) {
+  const b = Builder(), n = (d.w || 0) + (d.l || 0), pct = n ? d.w / n : 0.5, h = 2 + Math.pow(pct, 1.4) * 22, c1 = hex(d.color), c2 = hex(d.color2);
+  b.box(0, 0, 0, 2.6, 0.4, 2.6, C.dark);
+  b.box(0, 0.4, 0, 2, h, 2, c1);
+  for (let y = 1.4; y < h; y += 2) b.box(0, y, 0, 2.08, 0.3, 2.08, c2);
+  b.box(0, 0.4 + h, 0, 2.3, 0.45, 2.3, d.rank === 1 ? 0xffd23f : C.white);
+  if (d.me || d.rank === 1) b.lamp(0, 0.85 + h, 0, 1, 1, 1);
+  const g = b.build(); g.userData.tid = d.id; return g;
+}
+function removeTeam(o) { disposeGroup(o.pil); disposeGroup(o.g); disposeGroup(o.bus); disposeGroup(o.plane); o.lbl.remove(); o.chip.remove(); }
 function apply(teams, games = []) {
   const byCity = {};
   for (const t of teams) (byCity[t.city] ||= []).push(t);
@@ -245,6 +254,9 @@ function apply(teams, games = []) {
       o.bus = makeBus(d); o.plane = makePlane(d); o.bus.visible = o.plane.visible = false; scene.add(o.bus, o.plane);
       o.chip = document.createElement('div'); o.chip.style.display = 'none'; labels.appendChild(o.chip);
     }
+    const ps = `${d.w}-${d.l}-${d.rank}-${d.color}-${d.me ? 1 : 0}`;
+    if (!o.pil || o.ps !== ps) { if (o.pil) disposeGroup(o.pil); o.ps = ps; o.pil = pillar(d); scene.add(o.pil); }
+    o.pil.position.set(x - 5.6, groundAt(x - 5.6, z + 1.2), z + 1.2);
     o.d = d; o.x = x; o.z = z; o.city = d.city;
     o.g.position.set(x, groundAt(x, z), z); o.h = o.g.position.y + 5.2;
     o.lbl.className = `lbl${d.me ? ' me' : ''}`; o.lbl.innerHTML = lblHtml(d);
