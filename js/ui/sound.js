@@ -14,38 +14,47 @@ export function toggleVoice() {
   if (!voice) { try { window.speechSynthesis?.cancel(); } catch { /* noop */ } }
   return voice;
 }
-let voiceList = [];
-function loadVoices() { try { voiceList = window.speechSynthesis?.getVoices?.() || []; } catch { voiceList = []; } }
-try { loadVoices(); window.speechSynthesis?.addEventListener?.('voiceschanged', loadVoices); } catch { /* noop */ }
-function pickVoice() {
-  if (!voiceList.length) loadVoices();
-  const vs = voiceList;
-  return vs.find((v) => /^en[-_]US/i.test(v.lang) && /(Google|Samantha|Alex|Daniel|Aaron|Guy|Male)/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+// ───────── 블록 목소리: 마크 주민 / 동숲처럼 삑삑대는 합성 말소리 ─────────
+// 한 음절 = 사각파 + 입모양 필터(포먼트). 음높이 곡선으로 기쁨·실망·놀람을 표현해요.
+function syl(f0, dur, when, o = {}) {
+  const c = ensure(); if (!c) return;
+  const { type = 'square', glide = 1, vib = 0, gain = 0.07, formant = 900, q = 3.5 } = o;
+  const t = c.currentTime + when;
+  const osc = c.createOscillator(); osc.type = type;
+  osc.frequency.setValueAtTime(f0, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(60, f0 * glide), t + dur);
+  if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 9 + Math.random() * 3; lg.gain.value = f0 * vib; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(formant, t); f.frequency.linearRampToValueAtTime(formant * 1.5, t + dur * 0.6); f.Q.value = q;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012); g.gain.setValueAtTime(gain, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(f); f.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t + dur + 0.06);
 }
-// 아이폰/크롬은 사용자가 화면을 누른 직후에만 음성을 허용해서, 첫 터치 때 무음으로 한 번 열어 둠
-let unlocked = false;
-function unlockVoice() {
-  if (unlocked || !window.speechSynthesis) return;
-  unlocked = true;
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch { /* noop */ }
+const rnd = (a, b) => a + Math.random() * (b - a);
+// 여러 블록이 한꺼번에 외치는 소리 (음높이를 조금씩 다르게)
+function chorus(n, f0, dur, glide, spread = 0.18, o = {}) {
+  for (let i = 0; i < n; i++) syl(f0 * rnd(1 - spread, 1 + spread * 1.6), dur * rnd(0.85, 1.2), rnd(0, 0.18), { glide, vib: 0.02, gain: 0.045, ...o });
 }
-if (typeof document !== 'undefined') {
-  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockVoice, { once: true, passive: true });
-}
-export function say(text, { rate = 1.05, pitch = 0.85, vol = 1, force = false } = {}) {
+const VOICES = {
+  strike: () => { syl(520, 0.09, 0, { glide: 0.78, gain: 0.08, formant: 1200 }); syl(430, 0.13, 0.1, { glide: 0.7, gain: 0.07, formant: 800 }); },
+  strikeout: () => { [0, 0.15, 0.3].forEach((w, i) => syl(560 - i * 70, 0.1, w, { glide: 0.8, gain: 0.08, formant: 1100 })); syl(300, 0.3, 0.46, { glide: 0.5, gain: 0.08, formant: 700 }); },
+  homerun: () => { syl(330, 0.32, 0, { glide: 2.1, vib: 0.03, gain: 0.085, formant: 1000 }); syl(760, 0.5, 0.3, { glide: 1.25, vib: 0.04, gain: 0.085, formant: 1500 }); chorus(5, 620, 0.45, 1.3, 0.25, { formant: 1400 }); },
+  hit: () => { syl(500, 0.1, 0, { glide: 1.3, formant: 1300 }); syl(680, 0.16, 0.11, { glide: 1.2, formant: 1500 }); chorus(2, 640, 0.2, 1.2); },
+  double: () => { [0, 0.1, 0.2].forEach((w, i) => syl(480 + i * 120, 0.1, w, { glide: 1.2, formant: 1400 })); chorus(3, 700, 0.25, 1.2); },
+  out: () => { syl(420, 0.34, 0, { glide: 0.52, vib: 0.02, gain: 0.075, formant: 700 }); },
+  error: () => { syl(380, 0.12, 0, { glide: 1.4, formant: 1000 }); syl(380, 0.4, 0.16, { glide: 0.6, vib: 0.06, formant: 700 }); },
+  safe: () => { syl(600, 0.1, 0, { glide: 1.4, formant: 1400 }); syl(520, 0.2, 0.12, { glide: 1.1, formant: 1200 }); },
+  walk: () => { syl(300, 0.14, 0, { glide: 1.1, formant: 650 }); syl(330, 0.18, 0.18, { glide: 0.9, formant: 650 }); },
+  cheer: () => { chorus(7, 600, 0.42, 1.25, 0.35, { formant: 1400 }); },
+  boo: () => { chorus(6, 190, 0.9, 0.72, 0.22, { type: 'sawtooth', formant: 420, q: 2, gain: 0.04 }); },
+};
+const KIND = [[/strike three/i, 'strikeout'], [/strike/i, 'strike'], [/home run/i, 'homerun'], [/double play|out/i, 'out'], [/double|triple/i, 'double'], [/hit/i, 'hit'], [/error/i, 'error'], [/safe/i, 'safe'], [/ball four|walk/i, 'walk']];
+export function say(text, { force = false } = {}) {
   if (!force && (!enabled || !voice)) return false;
-  const ss = window.speechSynthesis;
-  if (!ss) return false;
-  try {
-    if (ss.speaking || ss.pending) ss.cancel();
-    if (ss.paused) ss.resume();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US'; const v = pickVoice(); if (v) u.voice = v;
-    u.rate = rate; u.pitch = pitch; u.volume = vol;
-    setTimeout(() => { try { ss.speak(u); } catch { /* noop */ } }, 30);
-    return true;
-  } catch { return false; }
+  const k = (KIND.find(([r]) => r.test(String(text))) || [])[1] || String(text);
+  const fn = VOICES[k]; if (!fn) return false;
+  try { fn(); return true; } catch { return false; }
 }
+export function blockVoice(kind) { return say(kind); }
 export function toggleSound() {
   enabled = !enabled;
   try { localStorage.setItem('bc_sound', enabled ? 'on' : 'off'); } catch { /* noop */ }
@@ -145,8 +154,8 @@ export const sfx = {
   loss: () => [400, 350, 300, 240].forEach((f, i) => tone(f, 'triangle', 0.3, 0.08, i * 0.13)),
   levelup: () => [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 'triangle', 0.18, 0.08, i * 0.07)),
   chant: () => { [0, 0.18, 0.36, 0.7, 0.88].forEach((w) => noise(0.06, 0.12, 1800, 1.2, w)); },
-  boo: (dur = 1.6) => { noise(dur, 0.1, 280, 0.6, 0, 0.35); noise(dur * 0.9, 0.06, 520, 0.8, 0.1, 0.4); tone(170, 'sawtooth', dur * 0.8, 0.035, 0, 110); },
-  applause: (dur = 1.6) => { for (let i = 0; i < 14; i++) noise(0.05, 0.07, 2600 + Math.random() * 1400, 1.1, (i / 14) * dur * 0.9 + Math.random() * 0.06); noise(dur, 0.05, 2200, 0.5, 0, 0.3); },
+  boo: (dur = 1.6) => { if (voice) VOICES.boo(); noise(dur, 0.1, 280, 0.6, 0, 0.35); noise(dur * 0.9, 0.06, 520, 0.8, 0.1, 0.4); tone(170, 'sawtooth', dur * 0.8, 0.035, 0, 110); },
+  applause: (dur = 1.6) => { if (voice) VOICES.cheer(); for (let i = 0; i < 14; i++) noise(0.05, 0.07, 2600 + Math.random() * 1400, 1.1, (i / 14) * dur * 0.9 + Math.random() * 0.06); noise(dur, 0.05, 2200, 0.5, 0, 0.3); },
   whistle: (n = 1) => { for (let i = 0; i < n; i++) { const w = i * 0.42; tone(2950, 'sine', 0.3, 0.09, w, 3150); tone(3050, 'sine', 0.3, 0.05, w, 3250); noise(0.3, 0.025, 4500, 1.5, w); } },
   coin: () => { tone(988, 'square', 0.07, 0.04); tone(1319, 'square', 0.2, 0.04, 0.07); },
 };

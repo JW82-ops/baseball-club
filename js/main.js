@@ -444,7 +444,7 @@ registerActions({
   leaveLive: () => confirmBox('중계를 끝내고 이 경기를 끝까지 자동으로 진행할까요?', '자동 진행', () => finishLive()),
   toggleSound: () => { const on = toggleSound(); if (!on) bgm.stop(); sfx.click(); syncBgm(); renderHud(); render(); },
   toggleVoice: () => { toggleVoice(); sfx.click(); render(); },
-  testVoice: () => { if (!say('Home run!', { rate: 0.95, force: true })) toast('이 기기는 음성 재생을 지원하지 않아요'); sfx.applause(1.6); },
+  testVoice: () => { say('homerun', { force: true }); setTimeout(() => say('out', { force: true }), 1100); setTimeout(() => { say('boo', { force: true }); }, 1900); },
   toggleMusic: () => { const on = toggleMusic(); if (on) syncBgm(); sfx.click(); render(); },
   resolveEvent: (d) => {
     const msg = resolveEvent(state, Number(d.i));
