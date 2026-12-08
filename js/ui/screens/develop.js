@@ -98,7 +98,10 @@ export function renderDevelop() {
       ${!injured.length && !tired.length ? '<div class="empty">부상자나 지친 선수가 없어요.</div>' : ''}
     </div>
     <div class="row gap mt"><button class="btn sm grow" data-act="restTired">지친 1군 선수 휴식 훈련</button><button class="btn sm grow" data-act="resetFocus">전원 균형 훈련</button></div></section>`;
-  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg"></div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div>${hero}${{ week: weekV, pros: prosV, plan: planV, care: careV }[view]}</div></section>`;
+  const trainF = bLv(team, 'clubhouse') >= 2 ? 'train' : 'camp';
+  const bub = ups.slice(0, 3).map((r, i) => `<button class="dvb" style="--i:${i}" data-act="openPlayer" data-pid="${r.pid}"><b>${esc(state.players[r.pid].name)}</b><em>+${r.after - r.before}</em></button>`).join('');
+  const badge = `<div class="dv-top"><span>${phil.icon}Lv.${flv}</span><span>📈+${gain}</span>${injured.length ? `<span class="bad">🚑 ${injured.length}</span>` : ''}</div>`;
+  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg" data-focus="${trainF}" data-shift="1.1" data-zoom="1.6"></div>${badge}<div class="dv-bubs">${bub}</div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div>${hero}${{ week: weekV, pros: prosV, plan: planV, care: careV }[view]}</div></section>`;
 }
 
 // ───────── 멘토링 ─────────
