@@ -3,7 +3,7 @@ import { isContested } from './engine/auction.js';
 import { showReveal, showRevealQueue, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
 import { syncIsland, syncKoreaMap, syncDugout, islandDebug } from './ui/island-view.js';
 import { TALKS, TALK_MAX, talksToday, canTalk, ownerTalk } from './engine/owner.js';
-import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
+import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot, slotInfo, flushSave } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
 import { ui, setRenderer, rerender } from './ui/ui-state.js';
 import { $, $$, registerActions, initActions, toast, openModal, closeModal, confirmBox, isModalOpen, setNavHook } from './ui/dom.js';
@@ -1001,7 +1001,25 @@ initCreateActions(render, (opts) => {
   window.scrollTo(0, 0);
   openModal(introModal(0));
 });
+// 🧪 테스트 세이브: 주소 끝에 ?test=camp 를 붙여 열면 빈 슬롯에 '스프링캠프 직전' 구단을 만들어요 (기존 세이브는 건드리지 않아요)
+let testMsg = null;
+try {
+  const tq = new URLSearchParams(location.search).get('test');
+  if (tq === 'camp') {
+    history.replaceState(null, '', location.pathname);
+    const n = [1, 2, 3].find((k) => !slotInfo(k));
+    if (!n) testMsg = ['빈 슬롯이 없어서 테스트 세이브를 만들지 않았어요. 슬롯 하나를 비우고 다시 열어 주세요', 'bad'];
+    else {
+      setSlot(n);
+      const s = createNewGame({ city: '서울', name: '캠프 테스트', colorIdx: 3, philosophy: 'develop', seasonLength: 72 });
+      snapshotOvr(s); s.phase = 'camp'; s.campPlan = { loc: 'okinawa', theme: 'skill' };
+      setState(s); ui.tab = 'home'; save(); flushSave();
+      testMsg = [`🧪 슬롯 ${n}에 스프링캠프 테스트 구단을 만들었어요`, 'good'];
+    }
+  }
+} catch (e) { console.warn('test save', e); }
 render();
+if (testMsg) setTimeout(() => toast(...testMsg), 300);
 
 // 시트 접기/펴기: 손잡이 탭 또는 위아래 드래그 (상태는 body 속성이라 화면이 바뀌어도 유지)
 {
