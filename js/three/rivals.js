@@ -5,9 +5,16 @@
 
 const THEMES = { beaver: 'port', owl: 'fortress', wolf: 'snow', rocket: 'science', fox: 'maple', phoenix: 'heat', whale: 'harbor', bunny: 'blossom', tanger: 'jeju' };
 export const RIVAL_S = 3.4;               // 섬 확대 배율 (지역 좌표 × S = 월드 좌표)
-export const RING = { rh: 96, rv: 140 }; // 화면 가로·세로 방향 반지름 (세로로 긴 휴대폰 화면에 맞춘 타원)
+export const RING = { rh: 96, rv: 140 }; // 연고지 좌표를 모를 때 쓰는 타원 배치 (화면 가로·세로 반지름)
+// 연고 도시 위치 (경도, 위도) — 섬을 대한민국 지도 모양으로 놓아요
+const CITY_LL = {
+  서울: [126.98, 37.57], 인천: [126.62, 37.46], 수원: [127.02, 37.26], 춘천: [127.73, 37.88], 청주: [127.49, 36.64], 대전: [127.38, 36.35],
+  전주: [127.15, 35.82], 광주: [126.85, 35.16], 대구: [128.6, 35.87], 포항: [129.37, 36.03], 울산: [129.31, 35.54], 부산: [129.07, 35.18], 창원: [128.62, 35.24], 제주: [126.53, 33.5],
+};
+const GEO_K = 60; // 위도 1도 = 60칸 (경도는 ×0.81)
+export const ISLAND_R = 6.4 * RIVAL_S;
 
-export function createRivals({ THREE, Builder, C, scene, center, teams, right, fwd }) {
+export function createRivals({ THREE, Builder, C, scene, center, teams, right, fwd, home, obstacles = [] }) {
   let seed = 4242;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = (a) => a[(rnd() * a.length) | 0];
@@ -76,20 +83,60 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
     return g;
   }
 
-  // 배치: 우리 섬들을 둘러싼 타원 (구단 순서대로, 화면 위쪽부터 시계 방향)
-  function place(n) {
-    const out = [];
-    for (let i = 0; i < n; i++) {
+  // 화면 좌표(가로 sx, 세로 sv: 위쪽 +) ↔ 월드 좌표
+  const toW = (sx, sv) => [center.x + right.x * sx + fwd.x * sv, center.z + right.z * sx + fwd.z * sv];
+  const toS = (x, z) => { const dx = x - center.x, dz = z - center.z; return [dx * right.x + dz * right.z, dx * fwd.x + dz * fwd.z]; };
+  // 배치: 연고 도시를 다 알면 대한민국 지도 모양(북쪽 = 화면 위), 모르면 우리 섬을 둘러싼 타원
+  function place(list) {
+    const H = CITY_LL[home];
+    if (H && list.every((t) => CITY_LL[t.city])) return geoPlace(list, H);
+    const n = list.length;
+    return list.map((_, i) => {
       const a = Math.PI / 2 - (i / n) * Math.PI * 2 - 0.18;
       const k = 1 + (((i * 7) % 5) - 2) * 0.035;
-      const sx = Math.cos(a) * RING.rh * k, sv = Math.sin(a) * RING.rv * k; // sv>0 = 화면 위쪽(먼 쪽)
-      out.push([center.x + right.x * sx + fwd.x * sv, center.z + right.z * sx + fwd.z * sv]);
+      return toW(Math.cos(a) * RING.rh * k, Math.sin(a) * RING.rv * k);
+    });
+  }
+  // 실제 위치에 놓은 뒤, 겹치는 섬끼리(같은 도시 포함)·우리 섬과 겹치는 섬을 살살 밀어내요. 원래 자리로 당기는 힘도 있어서 모양은 유지돼요
+  function geoPlace(list, H) {
+    const tgt = list.map((t) => { const [lo, la] = CITY_LL[t.city]; return [(lo - H[0]) * GEO_K * 0.81, (la - H[1]) * GEO_K]; });
+    const P = tgt.map(([a, b], i) => { const same = tgt.filter(([c, d], j) => j < i && Math.abs(c - a) < 1 && Math.abs(d - b) < 1).length; return [a + same * 9, b - same * 4]; });
+    const obs = obstacles.map((o) => { const [sx, sv] = toS(o.x, o.z); return { sx, sv, rx: o.rx + ISLAND_R + 8, rz: o.rz + ISLAND_R + 8, o }; });
+    const D = ISLAND_R * 2 + 26;
+    for (let it = 0; it < 400; it++) {
+      for (let i = 0; i < P.length; i++) {
+        P[i][0] += (tgt[i][0] - P[i][0]) * 0.02; P[i][1] += (tgt[i][1] - P[i][1]) * 0.02;
+        for (let j = i + 1; j < P.length; j++) {
+          let dx = P[j][0] - P[i][0], dv = P[j][1] - P[i][1], d = Math.hypot(dx, dv);
+          if (d >= D) continue;
+          if (d < 0.01) { dx = 1; dv = 0; d = 1; }
+          const push = (D - d) / 2 / d; P[i][0] -= dx * push; P[i][1] -= dv * push; P[j][0] += dx * push; P[j][1] += dv * push;
+        }
+        // 우리 섬(본섬·선수단 섬)은 월드 좌표 타원이라 월드에서 검사해요
+        for (const ob of obs) {
+          const [wx, wz] = toW(P[i][0], P[i][1]);
+          const nx = (wx - ob.o.x) / ob.rx, nz = (wz - ob.o.z) / ob.rz, q = Math.hypot(nx, nz);
+          if (q >= 1) continue;
+          const k = q < 0.01 ? 1 : 1 / q;
+          const [sx, sv] = toS(ob.o.x + (q < 0.01 ? 1 : nx * k) * ob.rx * 1.001, ob.o.z + (q < 0.01 ? 0 : nz * k) * ob.rz * 1.001);
+          P[i][0] = sx; P[i][1] = sv;
+        }
+      }
     }
-    return out;
+    return P.map(([a, b]) => toW(a, b));
+  }
+  // 리그 월드 화면 맞춤: 상대 섬 + 우리 섬을 다 담는 화면 좌표 사각형
+  function frame() {
+    let x0 = Infinity, x1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    const add = (sx, sv, r) => { x0 = Math.min(x0, sx - r); x1 = Math.max(x1, sx + r); v0 = Math.min(v0, sv - r); v1 = Math.max(v1, sv + r); };
+    for (const it of items) { const [sx, sv] = toS(it.x, it.z); add(sx, sv, ISLAND_R + 4); }
+    for (const o of obstacles) { const [sx, sv] = toS(o.x, o.z); add(sx, sv, Math.max(o.rx, o.rz)); }
+    const [cx, cz] = toW((x0 + x1) / 2, (v0 + v1) / 2);
+    return { x: cx, z: cz, w: x1 - x0, h: v1 - v0 };
   }
 
   function build(list) {
-    const pts = place(list.length);
+    const pts = place(list);
     list.forEach((t, i) => {
       const g = island(t);
       const [x, z] = pts[i];
@@ -117,35 +164,49 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
     const g = b.build(false); g.scale.setScalar(2.1); g.traverse((o) => { o.castShadow = false; o.receiveShadow = false; }); return g;
   }
   function clearFerries() { for (const f of ferries) { scene.remove(f.g); f.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); } ferries = []; }
-  const bez = (f, e) => { const u = 1 - e; return { x: u * u * f.a.x + 2 * u * e * f.c.x + e * e * f.b.x, z: u * u * f.a.z + 2 * u * e * f.c.z + e * e * f.b.z }; };
-  // 배가 섬 위로 지나가지 않게: 곧은 길이 섬에 걸리면 옆으로 휘어 돌아가요
-  function route(a, b, obst) {
-    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, px = -dz / L, pz = dx / L;
-    const hit = (f) => { for (let k = 1; k < 20; k++) { const p = bez(f, k / 20); if (obst.some((o) => ((p.x - o.x) / o.rx) ** 2 + ((p.z - o.z) / o.rz) ** 2 < 1)) return true; } return false; };
-    for (const off of [0, 30, -30, 55, -55, 85, -85, 120, -120, 160, -160, 200, -200]) { const f = { a, b, c: { x: mx + px * off, z: mz + pz * off } }; if (!hit(f)) return f.c; }
-    return { x: mx + px * 120, z: mz + pz * 120 };
+  // 배 항로: 3차 곡선(출발·도착 각도를 바꿔 가며) 중 섬 위를 안 지나는 길을 골라요
+  const cub = (f, e) => { const u = 1 - e; return { x: u * u * u * f.a.x + 3 * u * u * e * f.c1.x + 3 * u * e * e * f.c2.x + e * e * e * f.b.x, z: u * u * u * f.a.z + 3 * u * u * e * f.c1.z + 3 * u * e * e * f.c2.z + e * e * e * f.b.z }; };
+  const ANG = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6];
+  function route(A, B, obst) {
+    const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+    const rot = (a) => ({ x: ux * Math.cos(a) - uz * Math.sin(a), z: ux * Math.sin(a) + uz * Math.cos(a) });
+    let best = null, bestHits = Infinity;
+    for (const kk of [0.42, 0.75]) for (const a1 of ANG) for (const a2 of ANG) {
+      const d1 = rot(a1), d2 = rot(-a2), k = L * kk;
+      const f = { a: { x: A.x, z: A.z }, b: { x: B.x, z: B.z }, c1: { x: A.x + d1.x * k, z: A.z + d1.z * k }, c2: { x: B.x - d2.x * k, z: B.z - d2.z * k } };
+      // 출발 섬을 벗어나는 지점 ~ 도착 섬에 닿기 직전까지만 써요
+      let t0 = 0, t1 = 1;
+      for (let i = 0; i <= 60; i++) { const p = cub(f, i / 60); if (Math.hypot(p.x - A.x, p.z - A.z) > A.r + 3) { t0 = i / 60; break; } }
+      for (let i = 60; i >= 0; i--) { const p = cub(f, i / 60); if (Math.hypot(p.x - B.x, p.z - B.z) > B.r + 3) { t1 = i / 60; break; } }
+      if (t1 <= t0) continue;
+      let hits = 0;
+      for (let i = 0; i <= 40; i++) { const p = cub(f, t0 + (t1 - t0) * (i / 40)); if (obst.some((o) => ((p.x - o.x) / o.rx) ** 2 + ((p.z - o.z) / o.rz) ** 2 < 1)) hits++; }
+      const len = Math.abs(a1) + Math.abs(a2) + (kk > 0.5 ? 0.5 : 0);
+      if (hits < bestHits || (hits === bestHits && len < best.len)) { best = { ...f, t0, t1, len }; bestHits = hits; }
+      if (bestHits === 0 && len === 0) break;
+    }
+    return best;
   }
   function setGames(games, posOf, teamOf, obstacles = []) {
     clearFerries();
     games.forEach((gm, i) => {
       const A = posOf(gm.away), B = posOf(gm.home);
       if (!A || !B) return;
-      const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
-      const a = { x: A.x + ux * (A.r + 3), z: A.z + uz * (A.r + 3) }, b = { x: B.x - ux * (B.r + 3), z: B.z - uz * (B.r + 3) };
-      const others = [...obstacles, ...items.filter((it) => it.id !== gm.home && it.id !== gm.away).map((it) => ({ x: it.x, z: it.z, rx: 6.4 * RIVAL_S + 4, rz: 6.4 * RIVAL_S + 4 }))]
+      const others = [...obstacles, ...items.filter((it) => it.id !== gm.home && it.id !== gm.away).map((it) => ({ x: it.x, z: it.z, rx: ISLAND_R + 3, rz: ISLAND_R + 3 }))]
         .filter((o) => Math.hypot(o.x - A.x, o.z - A.z) > 1 && Math.hypot(o.x - B.x, o.z - B.z) > 1);
-      const c = route(a, b, others);
+      const f = route(A, B, others);
+      if (!f) return;
       const g = ferryMesh(teamOf(gm.away)); scene.add(g);
-      ferries.push({ g, a, b, c, ph: i * 0.137 });
+      ferries.push({ g, f, ph: i * 0.137 });
     });
   }
   const FERRY_T = 26; // 한 번 건너는 데 26초 (출항 → 항해 → 입항 → 잠깐 정박)
   return {
-    items, groups, setGames,
+    items, groups, setGames, frame,
     update(t) {
       for (const f of ferries) {
         const k = ((t / FERRY_T + f.ph) % 1), m = Math.min(1, k / 0.85), e = m * m * (3 - 2 * m);
-        const p = bez(f, e), q = bez(f, Math.min(1, e + 0.01));
+        const r = f.f, u = r.t0 + (r.t1 - r.t0) * e, p = cub(r, u), q = cub(r, Math.min(1, u + 0.01));
         f.g.position.set(p.x, -2.2 + Math.sin(t * 2.2 + f.ph * 9) * 0.08, p.z);
         if (q.x !== p.x || q.z !== p.z) f.g.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
         f.g.rotation.z = Math.sin(t * 1.6 + f.ph * 7) * 0.04;
@@ -154,9 +215,9 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
       for (const bt of boats) { const a = t * 0.12 + bt.ph; bt.g.position.set(Math.cos(a) * bt.r, -0.85 + Math.sin(t * 2 + bt.ph) * 0.05, Math.sin(a) * bt.r); bt.g.rotation.y = -a; }
     },
     // 색·테마가 같으면 섬은 그대로 두고 순위·상대 표시만 바꿔요 (다시 지었으면 true)
-    setTeams(list) {
-      const sig = (L) => L.map((t) => `${t.id}${t.color}${t.color2}${t.theme || ''}`).join('|');
-      if (sig(list) !== sig(items.map((x) => x.d))) { dispose(); build(list); return true; }
+    setTeams(list, h = home) {
+      const sig = (L) => L.map((t) => `${t.id}${t.color}${t.color2}${t.theme || ''}${t.city || ''}`).join('|');
+      if (h !== home || sig(list) !== sig(items.map((x) => x.d))) { home = h; dispose(); build(list); return true; }
       list.forEach((t, i) => { items[i].d = t; });
       return false;
     },

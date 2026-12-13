@@ -2,7 +2,7 @@
 // createIsland(root, api): root 안에 섬을 그리고, 건물을 누르면 api.onTap(id)로 알려요
 import * as THREE from '../../lib/three/three.module.min.js';
 import { OrbitControls } from '../../lib/three/OrbitControls.js';
-import { createRivals, RING } from './rivals.js';
+import { createRivals, ISLAND_R } from './rivals.js';
 
 const HUD = `<div id="stage"></div><div id="labels"></div><div id="toast"></div>
 <div class="isl-hidden" hidden><button id="bMoney"></button><button id="bDev"></button><div id="dev"><div id="seg"></div><div id="tseg"></div></div>
@@ -1265,11 +1265,12 @@ function rivalLabels() {
     r.lbl.style.display = worldOn ? '' : 'none';
   }
 }
-function setRivals(list) {
+const OUR = () => [{ x: 0, z: 0, rx: 38, rz: 31 }, { x: ZB.team.cx, z: ZB.team.cz, rx: ZB.team.rx + 5, rz: ZB.team.rz + 5 }];
+function setRivals(list, homeCity = api.homeCity) {
   if (!list?.length) return;
-  if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right }); rivalLabels(); return; }
+  if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right, home: homeCity, obstacles: OUR() }); rivalLabels(); setBounds(); return; }
   const old = rivals.items.map((r) => r.lbl);
-  if (rivals.setTeams(list)) { old.forEach((l) => l?.remove()); setGames(lastGames); }
+  if (rivals.setTeams(list, homeCity)) { old.forEach((l) => l?.remove()); setGames(lastGames); setBounds(); }
   rivalLabels();
 }
 // 오늘 경기 배편: 우리 구단이면 우리 섬, 아니면 그 구단 섬
@@ -1279,26 +1280,37 @@ function setGames(games) {
   if (!rivals) return;
   const posOf = (id) => {
     const r = rivals.items.find((x) => x.id === id);
-    if (r) return { x: r.x, z: r.z, r: 6.4 * 3.4 };
+    if (r) return { x: r.x, z: r.z, r: ISLAND_R };
     return { x: 0, z: 0, r: 31 };
   };
   const teamOf = (id) => rivals.items.find((x) => x.id === id)?.d || { color: api.colors ? '#' + api.colors[1].toString(16).padStart(6, '0') : '#1d2b53', color2: '#ffffff' };
-  rivals.setGames(lastGames, posOf, teamOf, [{ x: 0, z: 0, rx: 38, rz: 31 }, { x: ZB.team.cx, z: ZB.team.cz, rx: ZB.team.rx + 5, rz: ZB.team.rz + 5 }]);
+  rivals.setGames(lastGames, posOf, teamOf, OUR());
 }
 function openRival(id) {
   const r = rivals?.items.find((x) => x.id === id); if (!r) return;
   bounce = { group: r.g, rv: true }; bounceT = 0;
   api.onTap?.('team:' + id);
 }
-const W_BOUNDS = [W_CENTER.x - RING.rh - 70, W_CENTER.x + RING.rh + 70, W_CENTER.z - RING.rv - 60, W_CENTER.z + RING.rv + 60];
-const worldZoom = () => { const a = W() / H(), v = a < 1 ? 45 / a : Math.max(34, 45 / a); return Math.max(0.26, Math.min((v * a) / (RING.rh + 26), (v * 0.72) / (RING.rv + 24))); };
+// 리그 월드 화면: 모든 섬이 들어오게 가운데·확대 비율을 정해요 (땅의 세로 길이는 카메라 기울기만큼 줄어 보여요 ≈ 0.72)
+let W_BOUNDS = [-200, 240, -200, 220], W_TGT = W_CENTER.clone(), wFrame = null;
+function setBounds() {
+  wFrame = rivals.frame();
+  W_TGT = new THREE.Vector3(wFrame.x, 0, wFrame.z);
+  const R = Math.hypot(wFrame.w, wFrame.h) / 2 + 60;
+  W_BOUNDS = [wFrame.x - R, wFrame.x + R, wFrame.z - R, wFrame.z + R];
+  if (worldOn) PAN_BOUNDS = W_BOUNDS;
+}
+const worldZoom = () => {
+  const a = W() / H(), v = a < 1 ? 45 / a : Math.max(34, 45 / a), f = wFrame || { w: 260, h: 320 };
+  return Math.max(0.18, Math.min(1.2, (v * a) / (f.w / 2 + 8), v / (0.72 * (f.h / 2 + 22))));
+};
 function setWorld(on) {
   if (!rivals || on === worldOn) return;
   worldOn = on;
   root.classList.toggle('world', on);
   rivalLabels();
   if (on && fly) fly.done = null;
-  if (on) { PAN_BOUNDS = [Math.min(W_BOUNDS[0], -60), Math.max(W_BOUNDS[1], 110), Math.min(W_BOUNDS[2], -60), Math.max(W_BOUNDS[3], 80)]; controls.minZoom = 0.24; flyTo(W_CENTER, worldZoom()); }
+  if (on) { PAN_BOUNDS = W_BOUNDS; const z = worldZoom(); controls.minZoom = Math.min(0.8, z * 0.8); flyTo(W_TGT, z); }
   else flyTo(homeTarget(), homeZoom(), () => { PAN_BOUNDS = PAN_HOME; controls.minZoom = 0.8; });
 }
 // 폰이 버거워하면 자동으로 화질을 낮춰요 (처음 3초 평균 프레임으로 판단)

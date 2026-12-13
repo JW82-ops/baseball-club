@@ -63,7 +63,7 @@ function rivalData() {
   const opp = g ? (g.home === state.userTeamId ? g.away : g.home) : null;
   return state.teamOrder.filter((id) => id !== state.userTeamId).map((id) => {
     const t = state.teams[id];
-    return { id, short: t.short, color: t.color, color2: t.color2, rank: rk[id] || 0, icon: AI_ICON0[id] || EMBLEM_EMO[t.emblemImg] || '⚾', opp: id === opp };
+    return { id, short: t.short, city: t.city, color: t.color, color2: t.color2, rank: rk[id] || 0, icon: AI_ICON0[id] || EMBLEM_EMO[t.emblemImg] || '⚾', opp: id === opp };
   });
 }
 function todayGames() {
@@ -103,7 +103,7 @@ export async function syncIsland() {
     const st = islandState(t);
     sig = JSON.stringify(st);
     inst = mod.createIsland(host, {
-      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(),
+      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city,
       colors: [hex(t.color2), hex(t.color)],
       season: SEASON_I[gameDate(state).season] ?? 0,
       hour: state.phase === 'regular' ? 9 : 13,
@@ -123,8 +123,9 @@ export async function syncIsland() {
 }
 function syncRivals(slot) {
   if (!inst?.setRivals) return;
-  const rv = rivalData(), s2 = JSON.stringify(rv);
-  if (s2 !== rSig) { rSig = s2; try { inst.setRivals(rv); } catch (e) { console.warn('rivals', e); } }
+  const home = state.teams[state.userTeamId]?.city;
+  const rv = rivalData(), s2 = JSON.stringify(rv) + home;
+  if (s2 !== rSig) { rSig = s2; try { inst.setRivals(rv, home); } catch (e) { console.warn('rivals', e); } }
   const gm = todayGames(), g2 = JSON.stringify(gm);
   if (g2 !== gSig) { gSig = g2; try { inst.setGames?.(gm); } catch (e) { console.warn('games', e); } }
   const w = slot.dataset.world === '1';
