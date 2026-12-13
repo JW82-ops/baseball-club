@@ -903,16 +903,26 @@ export function runCampAndStartSeason(state) {
   for (const n of settleWinter(state)) addNews(state, n, 'big');
   const campPaid = payCamp(state);
   const campBefore = Object.fromEntries(userTeam(state).roster.map((id) => [id, calcOvr(state.players[id])]));
+  // 주차별 캠프 일지: 팀 평균 성장 · 이번 주 가장 많이 큰 선수 · 새 부상
+  const campWeeks = [];
+  let prevOvr = { ...campBefore };
+  const avgOf = (m) => { const v = Object.values(m); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+  const avg0 = avgOf(campBefore);
   for (let w = 0; w < CAMP_WEEKS; w++) {
+    const injBefore = new Set(userTeam(state).roster.filter((id) => state.players[id]?.injury).map(String));
     const rep = weeklyCycle(state, { camp: true });
     if (w === 0) state.campLog = { risers: [], events: [] };
     state.campLog.events.push(...rep.events);
-    // 캠프 누적 성장 (첫 주 시작값 대비)
-    void rep;
+    const ids = userTeam(state).roster.filter((id) => state.players[id] && prevOvr[id] != null);
+    const now = Object.fromEntries(ids.map((id) => [id, calcOvr(state.players[id])]));
+    const top = ids.map((id) => ({ pid: id, d: now[id] - prevOvr[id] })).sort((a, b) => b.d - a.d)[0];
+    const inj = ids.filter((id) => state.players[id].injury && !injBefore.has(String(id))).map((id) => ({ pid: id, n: state.players[id].injury.name || '부상', w: state.players[id].injury.weeks || 0 }));
+    campWeeks.push({ w: w + 1, gain: Math.round((avgOf(now) - avg0) * 10) / 10, top: top && top.d > 0 ? top : null, inj: inj.slice(0, 2) });
+    prevOvr = { ...prevOvr, ...now };
   }
   {
     const cr = finishCampPlan(state, campBefore);
-    state.campResult = { season: state.season, loc: state.campPlan.loc, theme: state.campPlan.theme, paid: campPaid, mvp: cr.mvp && { pid: cr.mvp.p.id, d: cr.mvp.d }, star: cr.star && { pid: cr.star.p.id, d: cr.star.d }, mlb: cr.mlb };
+    state.campResult = { season: state.season, loc: state.campPlan.loc, theme: state.campPlan.theme, paid: campPaid, weeks: campWeeks, avg0: Math.round(avg0 * 10) / 10, avg1: Math.round(avgOf(Object.fromEntries(userTeam(state).roster.filter((id) => state.players[id] && campBefore[id] != null).map((id) => [id, calcOvr(state.players[id])]))) * 10) / 10, mvp: cr.mvp && { pid: cr.mvp.p.id, d: cr.mvp.d }, star: cr.star && { pid: cr.star.p.id, d: cr.star.d }, mlb: cr.mlb };
     addNews(state, `🏕️ ${cr.loc.icon} ${cr.loc.ko} 캠프(${cr.theme.icon} ${cr.theme.ko}) 종료${cr.mvp ? ` — 캠프 MVP ${cr.mvp.p.name}` : ''}${cr.star ? ` · 깜짝 스타 ${cr.star.p.name}` : ''}${cr.mlb.length ? ` · MLB 교류로 ${cr.mlb.join(', ')} 잠재력↑` : ''}`, 'big');
   }
   const campCondF = Math.min(0, CAMP_LOCS[state.campPlan.loc].cond || 0);

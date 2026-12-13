@@ -58,6 +58,7 @@ import { assignNumber, induct, passHof } from './engine/hof.js';
 import { upgradeSave } from './engine/migrate.js';
 import { computeSynergies, SYNERGIES } from './engine/synergy.js';
 import { BUILDINGS, SUBS, STAFF_ROLES, PERSONALITIES } from './data/club.js';
+import { CAMP_LOCS, CAMP_THEMES } from './engine/camp.js';
 import { autoLineup, autoPitching, autoAssignLevels, ensureLineupValid, canPromote, canDemote, teamOvr, battingOrder } from './engine/roster.js';
 import { calcOvr } from './engine/player.js';
 import { icon } from './ui/portraits.js';
@@ -652,7 +653,11 @@ registerActions({
     commit(`${state.season} 시즌 개막!`, 'big');
     const cr = state.campResult || {};
     const nm = (x) => (x && state.players[x.pid] ? `<button class="mp-card" data-act="openPlayer" data-pid="${x.pid}"><span class="grow"><b>${esc(state.players[x.pid].name)}</b><small>${state.players[x.pid].age}세 · ${state.players[x.pid].level === 1 ? '1군' : '2군'} · OVR ${calcOvr(state.players[x.pid])} (+${x.d})</small></span><span class="mp-r"><i>›</i></span></button>` : '');
-    openModal(`<h2 class="disp" style="font-size:22px">스프링캠프 결과</h2>
+    const L = CAMP_LOCS[cr.loc] || CAMP_LOCS.home, pn = (id) => esc(state.players[id]?.name || '');
+    const weeks = (cr.weeks || []).map((w, i) => `<li style="animation-delay:${0.25 + i * 0.35}s"><b>${w.w}주차</b><span>${w.top ? `🔥 ${pn(w.top.pid)} +${w.top.d}` : '꾸준히 훈련'}${w.inj.length ? ` · 🩹 ${w.inj.map((x) => `${pn(x.pid)} ${esc(x.n)}`).join(', ')}` : ''}</span><em>${w.gain >= 0 ? '+' : ''}${w.gain}</em></li>`).join('');
+    openModal(`<h2 class="disp" style="font-size:22px">${L.icon} 스프링캠프 결과</h2>
+      <p class="small muted">${esc(L.ko)} · ${CAMP_THEMES[cr.theme]?.icon || ''} ${esc(CAMP_THEMES[cr.theme]?.ko || '')}${cr.avg0 != null ? ` · 팀 평균 능력치 <b>${cr.avg0} → ${cr.avg1}</b>` : ''}</p>
+      ${weeks ? `<ol class="campweeks mt">${weeks}</ol><p class="tiny faint">오른쪽 숫자는 캠프 시작 대비 팀 평균 능력치 변화예요. 이 성장은 그대로 새 시즌에 반영돼요.</p>` : ''}
       ${cr.mvp ? `<p class="small amber mt">🏅 캠프 MVP</p>${nm(cr.mvp)}` : ''}${cr.star ? `<p class="small amber mt">🌟 깜짝 스타 (2군)</p>${nm(cr.star)}<p class="tiny muted">1군에 올려 기회를 줘 보세요.</p>` : ''}${cr.mlb?.length ? `<p class="small good mt">🇺🇸 MLB 교류로 ${esc(cr.mlb.join(', '))} 잠재력이 올랐어요</p>` : ''}
       <p class="small muted mt">가장 많이 성장한 선수</p>
       <div class="plist mt">${ups.map(({ p, d }) => `<button class="prow" data-act="openPlayer" data-pid="${p.id}"><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">${p.age}세 · ${p.level === 1 ? '1군' : '2군'}</div></div><b>${calcOvr(p)}</b><span class="${d >= 0 ? 'delta-up' : 'delta-dn'}">${d >= 0 ? '+' : ''}${d}</span></button>`).join('')}</div>

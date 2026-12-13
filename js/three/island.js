@@ -1313,9 +1313,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
   ray.setFromCamera(ndc, cam);
   if (walkOn) { walkTap(); return; }
-  const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g), ...(rivals?.groups || [])], true);
+  const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g), ...(rivals?.groups || []), ...(rivals?.camp ? [rivals.camp.g] : [])], true);
   if (hits.length) {
-    let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined && o.userData.rid === undefined) o = o.parent;
+    let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined && o.userData.rid === undefined && !o.userData.camp) o = o.parent;
+    if (o?.userData.camp) { api.onTap?.('camp'); return; }
     if (o?.userData.rid !== undefined) { openRival(o.userData.rid); return; }
     if (o?.userData.pid !== undefined) { openPlayer(o.userData.pid); return; }
     if (o) { open(o.userData.bid); return; }
@@ -1343,10 +1344,22 @@ const camDirs = () => {
   return { fwd: f, right: new THREE.Vector3(-f.z, 0, f.x) };
 };
 const rivalHtml = (d) => `${d.icon || '⚾'}<span class="nm"> ${d.short}</span><em>${d.rank ? d.rank + '위' : '-'}</em>${d.opp ? '<em class="op">오늘 상대</em>' : ''}`;
-let homeLbl = null;
+let homeLbl = null, campLbl = null, campD = null;
+const campColor = () => (api.colors ? '#' + api.colors[1].toString(16).padStart(6, '0') : '#1d2b53');
+// 캠프 섬: 캠프 기간에만 리그 월드에 떠요 ({ loc, ko, icon, kind: 'spring'|'fall' } 또는 null)
+function setCamp(d) {
+  campD = d || null;
+  if (!rivals) return;
+  rivals.setCamp(campD, campColor());
+  rivalLabels(); setBounds();
+  if (worldOn) { const z = worldZoom(); controls.minZoom = Math.min(0.8, z * 0.8); flyTo(W_TGT, z); }
+}
 function rivalLabels() {
   if (!homeLbl) { homeLbl = document.createElement('button'); homeLbl.className = 'lbl rv me'; homeLbl.innerHTML = `🏠<span class="nm"> 우리 섬</span>`; homeLbl.onclick = (e) => { e.stopPropagation(); api.onTap?.('world:home'); }; labels.appendChild(homeLbl); }
   homeLbl.style.display = worldOn ? '' : 'none';
+  if (!campLbl) { campLbl = document.createElement('button'); campLbl.className = 'lbl rv camp'; campLbl.onclick = (e) => { e.stopPropagation(); api.onTap?.('camp'); }; labels.appendChild(campLbl); }
+  campLbl.innerHTML = campD ? `${campD.icon || '🏕️'}<span class="nm"> ${campD.ko}</span><em>${campD.kind === 'fall' ? '마무리 캠프' : '스프링캠프'}</em>` : '';
+  campLbl.style.display = worldOn && campD && rivals?.camp ? '' : 'none';
   for (const r of rivals.items) {
     if (!r.lbl) { r.lbl = document.createElement('button'); r.lbl.className = 'lbl rv'; const id = r.id; r.lbl.onclick = (e) => { e.stopPropagation(); openRival(id); }; labels.appendChild(r.lbl); }
     r.lbl.innerHTML = rivalHtml(r.d); r.lbl.classList.toggle('opp', !!r.d.opp);
@@ -1358,7 +1371,7 @@ function setRivals(list, homeCity = api.homeCity) {
   if (!list?.length) return;
   if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right, home: homeCity, obstacles: OUR() }); rivalLabels(); setBounds(); return; }
   const old = rivals.items.map((r) => r.lbl);
-  if (rivals.setTeams(list, homeCity)) { old.forEach((l) => l?.remove()); setGames(lastGames); setBounds(); }
+  if (rivals.setTeams(list, homeCity)) { old.forEach((l) => l?.remove()); setGames(lastGames); if (campD) rivals.setCamp(campD, campColor()); setBounds(); }
   rivalLabels();
 }
 // 오늘 경기 배편: 우리 구단이면 우리 섬, 아니면 그 구단 섬
@@ -1444,7 +1457,7 @@ function updatePlanes(dt) {
     if (q.t >= 1) { disposeGroup(q.g); planes.splice(i, 1); }
   }
   // 리그 월드: 원정 가는 날이면 우리 섬 → 상대 섬으로 전세기가 오가요
-  const r = worldOn && life?.kind === 'away' ? rivals?.items.find((x) => x.d.opp) : null;
+  const r = !worldOn ? null : rivals?.camp ? rivals.camp : life?.kind === 'away' ? rivals?.items.find((x) => x.d.opp) : null;
   if (!r) { if (wPlane) wPlane.g.visible = false; return; }
   if (!wPlane) { wPlane = { g: makePlane(3.2), t: 0 }; scene.add(wPlane.g); }
   const w = wPlane; w.g.visible = true; w.t = (w.t + dt / 9) % 1;
@@ -1551,7 +1564,7 @@ function autoQuality(dt) {
     frame();
   }
 }
-try { if (api.rivals) setRivals(api.rivals); } catch (e) { console.warn('rivals', e); rivals = null; }
+try { if (api.rivals) setRivals(api.rivals); if (api.camp) setCamp(api.camp); } catch (e) { console.warn('rivals', e); rivals = null; }
 
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
 const __dbg = ({ __island: (k) => root.querySelector(`#iseg [data-i=${k}]`).click(), __zone: (id) => openZone(ZB[id]), __zfinish: (id) => finishZone(ZB[id]), __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]) });
@@ -1633,6 +1646,7 @@ const loop = () => {
     b.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`;
   }
   if (rivals && worldOn) { v3.set(0, 16, -12).project(cam); homeLbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`; }
+  if (rivals && worldOn && campLbl && rivals.camp) { v3.set(rivals.camp.x, 12, rivals.camp.z).project(cam); campLbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`; }
   if (rivals && worldOn) for (const r of rivals.items) {
     v3.set(r.x, r.top, r.z).project(cam);
     r.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`;
@@ -1654,10 +1668,11 @@ return {
   world: (on) => setWorld(!!on),
   setRivals, setGames, setLife, setRoster,
   walk: (on) => setWalk(!!on),
+  setCamp,
   react: (pid, e) => { const p = players.find((x) => x.d.id === pid); if (p) { p.reactE = e; p.reactT = 4.5; p.emo = undefined; } },
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },
-  dispose: () => { renderer.setAnimationLoop(null); rivals?.dispose(); homeLbl?.remove(); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
+  dispose: () => { renderer.setAnimationLoop(null); rivals?.dispose(); homeLbl?.remove(); campLbl?.remove(); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
   debug: __dbg,
 };
 }

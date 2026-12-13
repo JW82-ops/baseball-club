@@ -451,7 +451,10 @@ function allStarCard() {
 
 function campView() {
   const user = userTeam(state);
-  return `
+  const L = CAMP_LOCS[campPlan(state).loc];
+  return `<section class="lobby clubmap camp3d"><div id="island-slot" class="island-bg" data-world="1"></div>
+  <div class="lb-world"><b>${L.icon} ${esc(L.ko)} 캠프</b><span>장소를 바꾸면 리그 월드에 캠프 섬이 그 방향으로 떠요 · 비행기가 선수단을 실어 날라요</span></div>
+  <div class="cm-sheet tall"><div class="cm-grab"><span></span></div>
   <section class="sec">
     ${artHero('camp', `<span class="k">${CAMP_WEEKS}주 합숙 훈련</span><h2>${state.season + 1} 스프링캠프</h2><p>개막을 앞둔 전지훈련이에요. 장소와 훈련 테마를 골라요.</p>`)}
     <div class="panel">
@@ -464,11 +467,11 @@ function campView() {
     <div class="campopts">${Object.entries(CAMP_THEMES).map(([k, T]) => `<button class="campopt ${campPlan(state).theme === k ? 'on' : ''}" data-act="campSet" data-f="theme" data-v="${k}"><b>${T.icon} ${T.ko}</b><small>${T.desc}</small></button>`).join('')}</div>
     <div class="panel mt"><p class="small">소속 ${user.roster.length}명 · 자금 ${formatMoney(user.cash)} · 캠프 비용 <b class="amber">${formatMoney(campCost(state))}</b></p>
       <p class="tiny faint mt">캠프가 끝나면 가장 많이 큰 1군 선수가 캠프 MVP, 2군 어린 선수 중 깜짝 성장한 선수가 '깜짝 스타'로 뽑혀요.</p>
-      <button class="btn primary block mt" data-act="runCamp">캠프 진행하고 개막</button>
+      <button class="btn primary block mt" data-act="runCamp">✈️ 캠프 떠나기 (${CAMP_WEEKS}주 뒤 개막)</button>
     </div>
   </section>
   ${devSection()}
-  ${newsCard()}`;
+  ${newsCard()}</div></section>`;
 }
 
 function contractsView() {

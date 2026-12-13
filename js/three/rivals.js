@@ -131,6 +131,7 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
     const add = (sx, sv, r) => { x0 = Math.min(x0, sx - r); x1 = Math.max(x1, sx + r); v0 = Math.min(v0, sv - r); v1 = Math.max(v1, sv + r); };
     for (const it of items) { const [sx, sv] = toS(it.x, it.z); add(sx, sv, ISLAND_R + 4); }
     for (const o of obstacles) { const [sx, sv] = toS(o.x, o.z); add(sx, sv, Math.max(o.rx, o.rz)); }
+    if (camp) { const [sx, sv] = toS(camp.x, camp.z); add(sx, sv, ISLAND_R + 6); }
     const [cx, cz] = toW((x0 + x1) / 2, (v0 + v1) / 2);
     return { x: cx, z: cz, w: x1 - x0, h: v1 - v0 };
   }
@@ -153,6 +154,7 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
   function dispose() {
     for (const g of groups) { scene.remove(g); g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); }
     mats.forEach((m) => m.dispose()); clearFerries();
+    if (camp) { scene.remove(camp.g); camp = null; }
     groups.length = 0; items.length = 0; flags.length = 0; boats.length = 0; mats.length = 0;
   }
   // 오늘 경기: 원정팀 배가 홈팀 섬으로 건너가요 (posOf(id) → {x, z, r}: 섬 중심과 반지름)
@@ -200,9 +202,79 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
       ferries.push({ g, f, ph: i * 0.137 });
     });
   }
+  // ───── 캠프 섬: 스프링캠프·마무리 캠프 장소를 지도 바깥쪽 방향에 띄워요 ─────
+  // 방향은 화면 기준(오른쪽 +, 위 = 북쪽 +), 거리는 리그 섬들 바깥으로 얼마나 떨어질지
+  const CAMP_AT = { home: [-0.3, -1, 40], okinawa: [-0.5, -1, 70], australia: [0.15, -1, 95], arizona: [1, 0.2, 90], miyazaki: [0.8, -0.7, 60] };
+  let camp = null;
+  function campIsland(loc, c1) {
+    seed = [...loc].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 11);
+    const b = Builder();
+    const ground = { arizona: [0xd9a066, 0xcf9459], australia: [0xb7c66a, 0xa9bb5e] }[loc] || [0x7cc35c, 0x72b955];
+    const shore = loc === 'arizona' ? 0xc98552 : C.sand;
+    for (let x = -7; x <= 7; x++) for (let z = -7; z <= 7; z++) {
+      const d = Math.hypot(x, z) + Math.sin(x * 1.3 + z * 0.7) * 0.3;
+      if (d > 6.6) continue;
+      b.box(x, -0.9, z, 1, d > 5.2 ? 0.9 : 1.1, 1, d > 5.2 ? ((x + z) & 1 ? shore : 0xe3d29c) : ((x + z) & 1 ? ground[0] : ground[1]));
+    }
+    // 연습 구장: 내야 다이아몬드 + 불펜 마운드 3개 + 배팅 케이지
+    for (let x = -2; x <= 1; x++) for (let z = -2; z <= 1; z++) b.box(x, 0.2, z, 1, 0.1, 1, (x + z) & 1 ? C.field1 : C.field2);
+    b.box(-0.5, 0.3, 0.6, 1.3, 0.05, 1.3, C.dirt);
+    for (const x of [2.6, 3.6, 4.6]) { b.box(x, 0.2, -1.6, 0.9, 0.3, 0.9, C.dirt); b.box(x, 0.2, 0.4, 0.5, 0.1, 0.5, C.white); }
+    b.box(-3.8, 0.2, -1.4, 0.12, 1.6, 2.4, 0x2b3444); b.box(-2.4, 0.2, -1.4, 0.12, 1.6, 2.4, 0x2b3444); b.box(-3.1, 1.7, -1.4, 1.5, 0.1, 2.4, 0x2b3444);
+    // 팀 텐트 + 깃발 (우리 구단 색)
+    b.box(-0.6, 0.2, -4.2, 3, 1.2, 1.6, C.white); b.box(-0.6, 1.4, -4.2, 3.2, 0.3, 1.8, c1); b.box(-0.6, 1.7, -4.2, 2.2, 0.3, 1.2, c1);
+    b.box(4.4, 0.2, 2.4, 0.14, 3.6, 0.14, C.white);
+    const fg = new THREE.BoxGeometry(1.5, 0.9, 0.08); fg.translate(0.75, 0, 0);
+    const fmat = new THREE.MeshLambertMaterial({ color: c1 }); mats.push(fmat, fg);
+    const fm = new THREE.Mesh(fg, fmat); fm.position.set(4.45, 3.3, 2.4); b.add(fm); flags.push(fm);
+    // 장소 소품
+    const palm = (x, z, h = 2.6) => { for (let i = 0; i < 4; i++) b.box(x + i * 0.08, 0.2 + i * (h / 4), z, 0.32, h / 4, 0.32, 0x9b7a4c); for (const [dx, dz] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) b.box(x + 0.3 + dx * 0.7, h + 0.1, z + dz * 0.7, dx ? 1.3 : 0.4, 0.18, dz ? 1.3 : 0.4, 0x3d9a48); b.box(x + 0.3, h + 0.2, z, 0.5, 0.4, 0.5, 0x3d9a48); };
+    switch (loc) {
+      case 'okinawa':
+        for (const [x, z] of [[-4.6, 1.6], [-3.8, 3.6], [4.4, -3.6], [1.8, 4.6], [-2, 4.9]]) palm(x, z);
+        b.box(3.4, 0.2, 3.4, 2, 1.4, 1.6, C.white); b.box(3.4, 1.6, 3.4, 2.3, 0.4, 1.9, 0xc4512f); break;
+      case 'australia':
+        for (const [x, z] of [[-4.5, 1.8], [4.2, -3.8], [-3.4, 3.8], [2.2, 4.6]]) { b.box(x, 0.2, z, 0.3, 2.4, 0.3, 0xe6e0d2); b.box(x, 2.4, z, 1.3, 0.9, 1.3, 0x7fa05a); b.box(x + 0.2, 3.1, z, 0.8, 0.6, 0.8, 0x8fb06a); }
+        b.box(3.6, 0.2, 3.4, 0.5, 0.7, 0.8, 0xa06a3c); b.box(3.6, 0.9, 3.7, 0.35, 0.4, 0.35, 0xa06a3c); b.box(3.6, 0.2, 2.9, 0.15, 0.15, 0.6, 0xa06a3c); break;
+      case 'arizona':
+        for (const [x, z] of [[-4.5, 1.6], [-3.5, 3.8], [4.2, -3.6], [2.4, 4.6]]) { b.box(x, 0.2, z, 0.4, 2, 0.4, 0x3f8a4a); b.box(x + 0.45, 0.9, z, 0.5, 0.25, 0.3, 0x3f8a4a); b.box(x + 0.6, 1.1, z, 0.25, 0.6, 0.25, 0x3f8a4a); b.box(x - 0.4, 1.3, z, 0.4, 0.25, 0.3, 0x3f8a4a); b.box(x - 0.55, 1.5, z, 0.25, 0.5, 0.25, 0x3f8a4a); }
+        b.box(3.5, 0.2, 3.2, 2.2, 2.4, 1.8, 0xb8623a); b.box(3.5, 2.6, 3.2, 2.6, 0.3, 2.2, 0xc8724a); break;
+      case 'miyazaki':
+        for (const [x, z] of [[-4.5, 1.6], [4.3, -3.6], [-3.4, 3.8]]) tree(b, x, z, 0x2f6b3c, 0x3b7d48, 1.1);
+        b.box(2.6, 0.2, 3.8, 0.25, 2, 0.25, 0xd23a2a); b.box(4.2, 0.2, 3.8, 0.25, 2, 0.25, 0xd23a2a); b.box(3.4, 2.1, 3.8, 2.4, 0.25, 0.35, 0xd23a2a); b.box(3.4, 1.6, 3.8, 1.9, 0.18, 0.25, 0xd23a2a); break;
+      default: // 국내 (고흥·제주): 돌담 + 귤나무 + 컨테이너 라커룸
+        for (let i = -3; i <= 3; i++) b.box(i, 0.2, 5, 1, 0.6, 0.5, C.rock);
+        for (const [x, z] of [[-4.4, 1.6], [4.3, -3.6], [-3.4, 3.6]]) { b.box(x, 0.2, z, 0.3, 0.6, 0.3, C.trunk); b.box(x, 0.8, z, 1, 0.8, 1, 0x2f8a3c); for (let k = 0; k < 3; k++) b.box(x + jit(0.8), 1.1 + rnd() * 0.5, z + jit(0.8), 0.25, 0.25, 0.25, C.orange); }
+        b.box(3.4, 0.2, 3.2, 2.6, 1.1, 1.1, 0x2f7fd6); b.box(3.4, 1.3, 3.2, 2.6, 1.1, 1.1, C.orange); break;
+    }
+    const g = b.build(false);
+    // 운동장을 도는 선수 6명 (러닝)
+    const runners = [];
+    for (let i = 0; i < 6; i++) {
+      const rb = Builder(); rb.box(0, 0, 0, 0.35, 0.5, 0.25, C.white); rb.box(0, 0.5, 0, 0.3, 0.3, 0.3, C.skin); rb.box(0, 0.8, 0, 0.32, 0.1, 0.32, c1);
+      const m = rb.build(false); g.add(m); runners.push({ m, ph: i / 6 });
+    }
+    g.scale.setScalar(RIVAL_S);
+    return { g, runners };
+  }
+  function setCamp(c, color) {
+    if (camp && (!c || camp.loc !== c.loc || camp.color !== color)) { scene.remove(camp.g); camp = null; }
+    if (!c || camp) { if (camp) camp.d = c; return !!c; }
+    const [ux, uv, dist] = CAMP_AT[c.loc] || CAMP_AT.home;
+    camp = null; const f = frame();
+    const n = Math.hypot(ux, uv), hx = f.w / 2, hv = f.h / 2;
+    const reach = Math.min(Math.abs(ux / n) > 1e-3 ? hx / Math.abs(ux / n) : 1e9, Math.abs(uv / n) > 1e-3 ? hv / Math.abs(uv / n) : 1e9);
+    const [fx, fv] = toS(f.x, f.z), k = reach + dist;
+    const [x, z] = toW(fx + (ux / n) * k, fv + (uv / n) * k);
+    const ci = campIsland(c.loc, hex(color));
+    ci.g.position.set(x, 0, z); scene.add(ci.g); ci.g.userData.camp = 1;
+    camp = { ...ci, x, z, loc: c.loc, color, d: c };
+    return true;
+  }
   const FERRY_T = 26; // 한 번 건너는 데 26초 (출항 → 항해 → 입항 → 잠깐 정박)
   return {
-    items, groups, setGames, frame,
+    items, groups, setGames, frame, setCamp,
+    get camp() { return camp; },
     update(t) {
       for (const f of ferries) {
         const k = ((t / FERRY_T + f.ph) % 1), m = Math.min(1, k / 0.85), e = m * m * (3 - 2 * m);
@@ -212,6 +284,7 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
         f.g.rotation.z = Math.sin(t * 1.6 + f.ph * 7) * 0.04;
       }
       flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
+      if (camp) for (const q of camp.runners) { const a = t * 0.5 + q.ph * Math.PI * 2; q.m.position.set(-0.5 + Math.cos(a) * 2.9, 0.25 + Math.abs(Math.sin(t * 9 + q.ph * 20)) * 0.12, -0.5 + Math.sin(a) * 2.9); q.m.rotation.y = -a; }
       for (const bt of boats) { const a = t * 0.12 + bt.ph; bt.g.position.set(Math.cos(a) * bt.r, -0.85 + Math.sin(t * 2 + bt.ph) * 0.05, Math.sin(a) * bt.r); bt.g.rotation.y = -a; }
     },
     // 색·테마가 같으면 섬은 그대로 두고 순위·상대 표시만 바꿔요 (다시 지었으면 true)

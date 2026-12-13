@@ -2078,3 +2078,11 @@ body[data-sheet="peek"] .cm-grab::after { content: '▲ 눌러서 메뉴 펼치�
 .talk-res { text-align: center; }
 .talk-e { font-size: 56px; line-height: 1.1; margin: 4px 0 8px; animation: talkpop .5s ease-out; }
 @keyframes talkpop { 0% { transform: scale(.3); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* 캠프 시즌: 월드 위 캠프 섬 라벨 · 주차별 캠프 일지 */
+.isl .lbl.rv.camp { background: #fff4d6; border-color: #b07a12; }
+.isl .lbl.rv.camp em { background: #ffcf4a; color: #4a3200; }
+.campweeks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.campweeks li { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); font-size: 13px; opacity: 0; animation: campwk .45s ease-out forwards; }
+.campweeks li b { font-weight: 900; color: #ffd23f; }
+.campweeks li em { font-style: normal; font-weight: 900; color: #6fdc8c; }
+@keyframes campwk { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

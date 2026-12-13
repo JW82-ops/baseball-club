@@ -10,6 +10,7 @@ import { SUBS } from '../data/club.js';
 import { TRAINING_FOCUS } from '../data/constants.js';
 import { moodLabel } from '../engine/mood.js';
 import { gateFactors } from '../engine/biz.js';
+import { CAMP_LOCS, FALL_LOCS, campPlan, fallPlan } from '../engine/camp.js';
 
 let lastFocus = '', inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
@@ -86,7 +87,13 @@ function lifeData(t) {
   try { weather = gateFactors(state, t).find((f) => ['rain', 'hot', 'cold', 'fine', 'clear', 'dome'].includes(f.k))?.k || 'clear'; } catch { /* 날씨 계산 실패해도 섬은 그대로 */ }
   return { kind, opp, att, weather };
 }
-let rSig = '', gSig = '', lSig = '', pSig = '', worldNow = false, walkNow = false;
+// 캠프 섬: 스프링캠프 준비 중(camp)이거나 마무리 캠프를 정한 연봉협상 기간(contracts)에만
+function campData() {
+  if (state.phase === 'camp') { const k = campPlan(state).loc, L = CAMP_LOCS[k]; return L && { loc: k, ko: L.ko.replace(/ \(.*\)/, ''), icon: L.icon, kind: 'spring' }; }
+  if (state.phase === 'contracts' && state.fallPlan && !state.fallPlan.done && state.fallPlan.season === state.season) { const k = state.fallPlan.loc, L = FALL_LOCS[k]; if (L && k !== 'skip') return { loc: k, ko: L.ko.replace(/ \(.*\)| 교육리그/g, ''), icon: L.icon, kind: 'fall' }; }
+  return null;
+}
+let cSig = '', rSig = '', gSig = '', lSig = '', pSig = '', worldNow = false, walkNow = false;
 function onTap(id) {
   if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
   if (id.startsWith('talk:')) return runAction('ownerTalk', { pid: id.slice(5) });
@@ -96,6 +103,7 @@ function onTap(id) {
   if (go) { runAction('tab', { tab: 'club' }); return runAction('clubView', { v: go }); }
   if (id === 'train' || id === 'farm') return runAction('tab', { tab: 'develop' });
   if (id === 'league') return runAction('tab', { tab: 'league' });
+  if (id === 'camp') return runAction('tab', { tab: 'home' });
 }
 
 // render() 뒤에 불러요: 화면에 #island-slot이 있으면 섬을 붙이고, 없으면 멈춰 둬요
@@ -120,13 +128,13 @@ export async function syncIsland() {
     const st = islandState(t);
     sig = JSON.stringify(st);
     inst = mod.createIsland(host, {
-      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city, life: lifeData(t),
+      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city, life: lifeData(t), camp: campData(),
       colors: [hex(t.color2), hex(t.color)],
       season: SEASON_I[gameDate(state).season] ?? 0,
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
-    rSig = ''; gSig = ''; worldNow = false; walkNow = false; syncRivals(slot);
+    rSig = ''; gSig = ''; cSig = JSON.stringify(campData()); worldNow = false; walkNow = false; syncRivals(slot);
     lSig = JSON.stringify(lifeData(t)); pSig = JSON.stringify(roster(t));
     lastFocus = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; const fid0 = slot.dataset.focus; if (fid0) setTimeout(() => inst?.focus(fid0, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
@@ -152,6 +160,8 @@ function syncRivals(slot) {
   if (s2 !== rSig) { rSig = s2; try { inst.setRivals(rv, home); } catch (e) { console.warn('rivals', e); } }
   const gm = todayGames(), g2 = JSON.stringify(gm);
   if (g2 !== gSig) { gSig = g2; try { inst.setGames?.(gm); } catch (e) { console.warn('games', e); } }
+  const cd = campData(), c2 = JSON.stringify(cd);
+  if (c2 !== cSig) { cSig = c2; try { inst.setCamp?.(cd); } catch (e) { console.warn('camp', e); } }
   const w = slot.dataset.world === '1';
   if (w !== worldNow) { worldNow = w; inst.world(w); }
   const wk = slot.dataset.walk === '1';
