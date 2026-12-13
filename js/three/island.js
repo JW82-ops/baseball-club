@@ -903,9 +903,10 @@ function applyTime() {
   const cl = (a, b) => cA.setHex(a).lerp(cB.setHex(b), f);
   sun.color.copy(cl(A[1], B[1])); sun.intensity = lerp(A[2], B[2], f);
   hemi.color.copy(cl(A[3], B[3])); hemi.intensity = lerp(A[4], B[4], f);
-  root.style.background = cl(A[5], B[5]).getStyle();
+  if (EXT) { sun.intensity = Math.max(sun.intensity, 1.05); hemi.intensity = Math.max(hemi.intensity, 0.85); }
+  { const bg = cl(A[5], B[5]); if (EXT) bg.lerp(cB.setHex(0x4f86c6), 0.45 * lerp(A[7], B[7], f)); root.style.background = bg.getStyle(); }
   water.material.color.copy(cl(A[6], B[6]));
-  const n = lerp(A[7], B[7], f);
+  const n = lerp(A[7], B[7], f) * (EXT ? 0.55 : 1); // 게임 화면의 밤은 덜 어둡게
   winMat.emissiveIntensity = 1.15 * n; winMat.color.setHex(n > 0.5 ? 0x3a4a6a : 0x8cc8f0);
   lampMat.emissiveIntensity = 0.25 + 2 * n + (hour >= 17.5 && hour < 21.8 && (!life || life.kind === 'home') ? 0.9 : 0);
   if (rainy()) { sun.intensity *= 0.5; hemi.intensity *= 0.78; water.material.color.multiplyScalar(0.82); }
@@ -1254,7 +1255,7 @@ sheet.addEventListener('click', (e) => {
 });
 let current = null, bounce = null, bounceT = 0;
 function focusFor(b, sh = 0.4, zm = 1) {
-  const z = zm * (b.id === 'stadium' ? 1.9 : b.id === 'farm' || b.id === 'airport' ? 2.6 : 3.2);
+  const z = zm * (b.id === 'stadium' ? 1.9 : b.id === 'farm' || b.id === 'airport' ? 2.6 : 3.2) * (EXT ? 0.6 : 1); // 게임 화면에선 건물 주변까지 보이게 덜 당겨요
   const p = new THREE.Vector3(b.x, b.h * 0.35, b.lz ?? b.z);
   if (b.crew?.length) { b.group.updateMatrixWorld(true); const c = new THREE.Vector3(), q = new THREE.Vector3(); b.crew.forEach((w) => c.add(w.g.getWorldPosition(q))); c.divideScalar(b.crew.length); p.set(c.x, 1, c.z); }
   const down = new THREE.Vector3(0, -1, 0).applyQuaternion(cam.quaternion);

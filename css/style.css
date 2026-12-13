@@ -2056,3 +2056,8 @@ body[data-sheet="peek"] .dv-bubs { top: 44px; }
 @keyframes rvPulse { 0%, 100% { transform-origin: 50% 100%; box-shadow: 0 2px 0 var(--navy); } 50% { box-shadow: 0 2px 0 var(--navy), 0 0 0 4px rgba(255, 77, 61, .35); } }
 /* 가이드 띠가 고정된 섬 배경 위로 보이게 */
 .guidebar { position: relative; z-index: 2; }
+/* 접힌 시트도 아래 탭바 위로 손잡이·제목이 보이게 (예전엔 탭바에 완전히 가려 메뉴가 사라진 것처럼 보였어요) */
+body[data-sheet="peek"] .cm-sheet.tall { max-height: calc(17svh + 96px + var(--safe-b, 0px)) !important; padding-bottom: calc(96px + var(--safe-b, 0px)) !important; }
+body[data-sheet="peek"] .cm-grab::after { content: '▲ 눌러서 메뉴 펼치기'; display: block; text-align: center; font-size: 11px; font-weight: 800; color: rgba(255,255,255,.75); margin-top: 4px; }
+/* 구단 화면에서 리그 월드로 가는 버튼 */
+.cm-hd .cm-world { margin-left: auto; flex: none; font: inherit; font-size: 12px; font-weight: 900; color: #1d2b53; background: #ffd23f; border: 2px solid #0e1630; box-shadow: 0 2px 0 #0e1630; border-radius: 10px; padding: 4px 9px; }
