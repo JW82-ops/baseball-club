@@ -414,7 +414,7 @@ registerActions({
     }
     ui.tab = 'home'; ui.lineupSel = null; render(); window.scrollTo(0, 0);
   },
-  tab: (d) => { ui.tab = d.tab; ui.lineupSel = null; render(); window.scrollTo(0, 0); },
+  tab: (d) => { ui.tab = d.tab; ui.lineupSel = null; ui.world = false; render(); window.scrollTo(0, 0); },
   continueGame: () => { load(); upgradeSave(state); fillUserFirstTeam(state); save(); render(); },
   loadSlot: (d) => { setSlot(Number(d.n)); if (load()) { upgradeSave(state); fillUserFirstTeam(state); save(); ui.tab = 'home'; render(); window.scrollTo(0, 0); } else toast('세이브를 불러오지 못했어요', 'bad'); },
   newSlot: (d) => { title.creating = true; title.slot = Number(d.n); render(); window.scrollTo(0, 0); },

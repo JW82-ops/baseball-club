@@ -2039,3 +2039,18 @@ body[data-sheet="peek"] .dv-bubs { top: 44px; }
 .ab-stamp.win { color: #7be09b; } .ab-stamp.lose { color: #ff7a6b; }
 @keyframes abBump { 0% { transform: scale(1.25); } 100% { transform: none; } }
 @keyframes abStamp { to { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); } }
+
+/* ───────── 탐험형 월드 1단계: 리그 월드 ───────── */
+.lobby.world .lb-match, .lobby.world .lb-bottom, .lobby.world .lb-ticker { visibility: hidden; }
+.lobby.world .lb-rail .lb-r:not(.lb-wbtn) { display: none; }
+.lb-wbtn.on .ibtn { background: var(--gold, #ffd23f) !important; }
+.lobby > .lb-world { position: absolute; top: 2px; left: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; gap: 2px; padding: 7px 11px; border-radius: 12px; background: rgba(29, 43, 83, .92); border: 2px solid #0e1630; box-shadow: 0 3px 0 #0e1630; color: #fff; max-width: calc(100% - 64px); }
+.lb-world b { font-size: 14px; font-weight: 900; }
+.lb-world span { font-size: 11px; opacity: .85; }
+.isl.world .lbl:not(.rv) { display: none !important; }
+.isl.far.world .lbl.rv .nm, .isl.far.world .lbl.rv em { display: inline; }
+.isl .lbl.rv { font-size: 12px; padding: 3px 7px; }
+.isl .lbl.rv.me { background: var(--gold); }
+.isl .lbl.rv em.op { background: #ff4d3d; color: #fff; }
+.isl .lbl.rv.opp { animation: rvPulse 1.4s ease-in-out infinite; }
+@keyframes rvPulse { 0%, 100% { transform-origin: 50% 100%; box-shadow: 0 2px 0 var(--navy); } 50% { box-shadow: 0 2px 0 var(--navy), 0 0 0 4px rgba(255, 77, 61, .35); } }

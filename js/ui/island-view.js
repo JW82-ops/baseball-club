@@ -54,8 +54,23 @@ function roster(t) {
     q: LINES[i % LINES.length],
   }));
 }
+// 탐험형 월드: 바다 건너 상대 구단 섬 (순위 · 오늘 상대)
+const AI_ICON0 = { phoenix: '🔥', fox: '🦊', whale: '🐋', owl: '🦉', wolf: '🐺', beaver: '🦫', rocket: '🚀', tanger: '🍊', bunny: '🐰' };
+function rivalData() {
+  const rk = Object.fromEntries(standings(state).map((x) => [x.team.id, x.rank]));
+  const day = state.phase === 'regular' ? (state.schedule?.[state.day] || []) : [];
+  const g = day.find((x) => !x.played && (x.home === state.userTeamId || x.away === state.userTeamId));
+  const opp = g ? (g.home === state.userTeamId ? g.away : g.home) : null;
+  return state.teamOrder.filter((id) => id !== state.userTeamId).map((id) => {
+    const t = state.teams[id];
+    return { id, short: t.short, color: t.color, color2: t.color2, rank: rk[id] || 0, icon: AI_ICON0[id] || EMBLEM_EMO[t.emblemImg] || '⚾', opp: id === opp };
+  });
+}
+let rSig = '', worldNow = false;
 function onTap(id) {
   if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
+  if (id === 'world:home') return runAction('worldToggle');
+  if (id.startsWith('team:')) return runAction('openTeam', { id: id.slice(5) });
   const go = { stadium: 'facility', front: 'front', hof: 'museum', camp: 'staff', club: 'staff', dorm: 'staff', 'zone:team': 'facility' }[id];
   if (go) { runAction('tab', { tab: 'club' }); return runAction('clubView', { v: go }); }
   if (id === 'train' || id === 'farm') return runAction('tab', { tab: 'develop' });
@@ -84,12 +99,13 @@ export async function syncIsland() {
     const st = islandState(t);
     sig = JSON.stringify(st);
     inst = mod.createIsland(host, {
-      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`,
+      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(),
       colors: [hex(t.color2), hex(t.color)],
       season: SEASON_I[gameDate(state).season] ?? 0,
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
+    rSig = ''; worldNow = false; syncRivals(slot);
     lastFocus = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; const fid0 = slot.dataset.focus; if (fid0) setTimeout(() => inst?.focus(fid0, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
   }
@@ -98,7 +114,15 @@ export async function syncIsland() {
   if (s2 !== sig) { sig = s2; inst.apply(st); }
   const se = SEASON_I[gameDate(state).season] ?? 0;
   if (se !== lastSeason) { lastSeason = se; inst.setSeason(se); }
+  syncRivals(slot);
   { const f = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; if (f !== lastFocus) { lastFocus = f; const fid = slot.dataset.focus; f ? inst.focus(fid, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
+}
+function syncRivals(slot) {
+  if (!inst?.setRivals) return;
+  const rv = rivalData(), s2 = JSON.stringify(rv);
+  if (s2 !== rSig) { rSig = s2; try { inst.setRivals(rv); } catch (e) { console.warn('rivals', e); } }
+  const w = slot.dataset.world === '1';
+  if (w !== worldNow) { worldNow = w; inst.world(w); }
 }
 export function islandDebug() { return inst; }
 

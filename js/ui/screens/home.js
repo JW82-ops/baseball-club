@@ -277,8 +277,10 @@ function lobby(sg, title, opts = {}) {
   const sat = state.board?.sat;
   const news = state.news.slice(0, 6).map((n) => esc(n.text)).join('<i>⚾</i>');
   const bubbleAttrs = line.act ? `data-act="${line.act}"${line.tab ? ` data-tab="${line.tab}"` : ''} role="button"` : '';
-  return `<section class="lobby">
-    <div id="island-slot" class="island-bg"></div>
+  const world = !!ui.world;
+  return `<section class="lobby${world ? ' world' : ''}">
+    <div id="island-slot" class="island-bg"${world ? ' data-world="1"' : ''}></div>
+    ${world ? `<div class="lb-world"><b>🌏 리그 월드</b><span>섬을 누르면 그 구단 정보를 볼 수 있어요</span></div>` : ''}
     <div class="lb-top">
       ${sg ? lobbyMatch(sg, title) : `<div class="lb-match"><div class="lb-mh"><span>${title}</span></div><p class="lb-off">오늘은 경기가 없어요.</p></div>`}
       <div class="lb-rail">
@@ -286,6 +288,7 @@ function lobby(sg, title, opts = {}) {
         ${railBtn('lobbyBoard', 'club', '이사회', sat != null && sat < 40 ? '!' : '')}
         ${sg ? railBtn('openAnalysis', 'staff', '전력분석', prepDone() ? '✓' : '!') : railBtn('tab', 'mail', '메일', unread || '', 'data-tab="mail"')}
         ${railBtn('lobbyBrief', 'league', '순위', '')}
+        <button class="lb-r lb-wbtn${world ? ' on' : ''}" data-act="worldToggle" aria-label="${world ? '우리 섬으로' : '리그 월드'}"><span class="ibtn">${icon(world ? 'home' : 'world', 28)}</span></button>
       </div>
     </div>
     <div class="lb-bottom">
@@ -310,6 +313,7 @@ function fastSheet() {
     <div class="simbar mt"><button class="btn" data-act="simDays" data-n="6">1주</button><button class="btn" data-act="simDays" data-n="${Math.min(remain, 18)}">3주</button><button class="btn" data-act="simDays" data-n="${remain}">시즌 끝까지</button></div>`;
 }
 registerActions({
+  worldToggle: () => { ui.world = !ui.world; rerender(); },
   todoGo: () => { document.querySelector('.lb-more')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   lobbyEvent: () => openModal(eventCard()),
   lobbyMission: () => openModal(missionCard() || '<div class="panel empty">지금은 스폰서 미션이 없어요.</div>'),

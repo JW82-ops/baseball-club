@@ -104,7 +104,7 @@ export const ownerImg = (i) => {
   const o = OWNERS[((i ?? 0) % OWNER_COUNT + OWNER_COUNT) % OWNER_COUNT];
   return drawFigure({ ...looks(o.id, 'k', o.age || 33, { hairStyle: o.hairStyle, noBeard: true }), ...o, pants: '#3a3f4b', shoes: '#e8e8ee' });
 };
-const ICO = { build: '🏗️', club: '🏫', develop: '💪', fans: '❤️', home: '🏟️', league: '🏆', mail: '✉️', medical: '🩹', money: '💰', play: '⚾', quick: '⏩', roster: '👕', scout: '🔭', sponsor: '🤝', staff: '📋', week: '📅', c_crane: '🏗️', c_worker: '👷', c_props: '🧱' };
+const ICO = { build: '🏗️', club: '🏫', develop: '💪', fans: '❤️', home: '🏟️', league: '🏆', mail: '✉️', medical: '🩹', money: '💰', play: '⚾', quick: '⏩', roster: '👕', scout: '🔭', sponsor: '🤝', staff: '📋', week: '📅', c_crane: '🏗️', c_worker: '👷', c_props: '🧱', world: '🌏' };
 export const iconEmoji = (n) => ICO[n] || '⚾';
 export const iconImg = (n) => `img/ui/${n}.webp`;
 export const icon = (n, size = 22, cls = '') => `<span class="ico bico ${cls}" style="font-size:${Math.round(size * 0.82)}px;width:${size}px;height:${size}px" aria-hidden="true">${iconEmoji(n)}</span>`;

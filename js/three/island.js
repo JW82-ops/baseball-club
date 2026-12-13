@@ -2,6 +2,7 @@
 // createIsland(root, api): root 안에 섬을 그리고, 건물을 누르면 api.onTap(id)로 알려요
 import * as THREE from '../../lib/three/three.module.min.js';
 import { OrbitControls } from '../../lib/three/OrbitControls.js';
+import { createRivals, RING } from './rivals.js';
 
 const HUD = `<div id="stage"></div><div id="labels"></div><div id="toast"></div>
 <div class="isl-hidden" hidden><button id="bMoney"></button><button id="bDev"></button><div id="dev"><div id="seg"></div><div id="tseg"></div></div>
@@ -39,7 +40,8 @@ controls.enablePan = true; controls.enableDamping = true; controls.dampingFactor
 controls.screenSpacePanning = false;
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-const PAN_BOUNDS = [-42, 88, -36, 60];
+const PAN_HOME = [-42, 88, -36, 60];
+let PAN_BOUNDS = PAN_HOME;
 const _tgt = new THREE.Vector3();
 function clampPan() {
   _tgt.copy(controls.target);
@@ -116,9 +118,9 @@ function Builder() {
     lamp: (x, y, z, W, H, D) => l.push([x, y, z, W, H, D]),
     add: (m) => extra.push(m),
     flag(x, y, z) { const g = new THREE.BoxGeometry(1.4, 0.9, 0.08); g.translate(0.7, 0, 0); const m = new THREE.Mesh(g, flagMat); m.position.set(x, y, z); m.castShadow = true; extra.push(m); flags.push(m); },
-    build() {
+    build(shadow = true) {
       const g = new THREE.Group();
-      if (s.length) g.add(inst(s, solidMat, true));
+      if (s.length) g.add(inst(s, solidMat, true, shadow));
       if (w.length) g.add(inst(w, winMat, false, false));
       if (l.length) g.add(inst(l, lampMat, false, false));
       extra.forEach((e) => g.add(e));
@@ -259,7 +261,7 @@ for (const z of ZONES) {
   }
   z.buoys = bu.build(); scene.add(z.buoys);
 }
-const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: C.water, transparent: true, opacity: 0.93 }));
+const water = new THREE.Mesh(new THREE.PlaneGeometry(api.rivals ? 1600 : 600, api.rivals ? 1600 : 600), new THREE.MeshLambertMaterial({ color: C.water, transparent: true, opacity: 0.93 }));
 water.rotation.x = -Math.PI / 2; water.position.y = -2.3; water.receiveShadow = false; scene.add(water);
 const treeSpots = [];
 {
@@ -1211,7 +1213,7 @@ function close() {
 }
 { const k = (e) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); offs.push(() => removeEventListener('keydown', k)); }
 let fly = null;
-function flyTo(t, z) { fly = { t: 0, ft: controls.target.clone(), tt: t.clone(), fz: cam.zoom, tz: z, off: cam.position.clone().sub(controls.target) }; }
+function flyTo(t, z, done) { const pd = fly?.done; fly = { done: pd && done ? () => { pd(); done(); } : done || pd, t: 0, ft: controls.target.clone(), tt: t.clone(), fz: cam.zoom, tz: z, off: cam.position.clone().sub(controls.target) }; }
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let press = null;
@@ -1223,9 +1225,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!tap) return;
   { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
   ray.setFromCamera(ndc, cam);
-  const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g)], true);
+  const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g), ...(rivals?.groups || [])], true);
   if (hits.length) {
-    let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined) o = o.parent;
+    let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined && o.userData.rid === undefined) o = o.parent;
+    if (o?.userData.rid !== undefined) { openRival(o.userData.rid); return; }
     if (o?.userData.pid !== undefined) { openPlayer(o.userData.pid); return; }
     if (o) { open(o.userData.bid); return; }
   }
@@ -1244,6 +1247,62 @@ ROSTER.forEach((d, i) => {
 applySeason(api.season ?? 0);
 if (api.hour != null) hour = api.hour;
 applyTime();
+// ───────── 탐험형 월드: 바다 건너 상대 구단 섬 ─────────
+let rivals = null, worldOn = false;
+const W_CENTER = new THREE.Vector3(20, 0, 8);
+const camDirs = () => {
+  const f = new THREE.Vector3().subVectors(controls.target, cam.position); f.y = 0; f.normalize();
+  return { fwd: f, right: new THREE.Vector3(-f.z, 0, f.x) };
+};
+const rivalHtml = (d) => `${d.icon || '⚾'}<span class="nm"> ${d.short}</span><em>${d.rank ? d.rank + '위' : '-'}</em>${d.opp ? '<em class="op">오늘 상대</em>' : ''}`;
+let homeLbl = null;
+function rivalLabels() {
+  if (!homeLbl) { homeLbl = document.createElement('button'); homeLbl.className = 'lbl rv me'; homeLbl.innerHTML = `🏠<span class="nm"> 우리 섬</span>`; homeLbl.onclick = (e) => { e.stopPropagation(); api.onTap?.('world:home'); }; labels.appendChild(homeLbl); }
+  homeLbl.style.display = worldOn ? '' : 'none';
+  for (const r of rivals.items) {
+    if (!r.lbl) { r.lbl = document.createElement('button'); r.lbl.className = 'lbl rv'; const id = r.id; r.lbl.onclick = (e) => { e.stopPropagation(); openRival(id); }; labels.appendChild(r.lbl); }
+    r.lbl.innerHTML = rivalHtml(r.d); r.lbl.classList.toggle('opp', !!r.d.opp);
+    r.lbl.style.display = worldOn ? '' : 'none';
+  }
+}
+function setRivals(list) {
+  if (!list?.length) return;
+  if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right }); rivalLabels(); return; }
+  const old = rivals.items.map((r) => r.lbl);
+  if (rivals.setTeams(list)) old.forEach((l) => l?.remove());
+  rivalLabels();
+}
+function openRival(id) {
+  const r = rivals?.items.find((x) => x.id === id); if (!r) return;
+  bounce = { group: r.g, rv: true }; bounceT = 0;
+  api.onTap?.('team:' + id);
+}
+const W_BOUNDS = [W_CENTER.x - RING.rh - 70, W_CENTER.x + RING.rh + 70, W_CENTER.z - RING.rv - 60, W_CENTER.z + RING.rv + 60];
+const worldZoom = () => { const a = W() / H(), v = a < 1 ? 45 / a : Math.max(34, 45 / a); return Math.max(0.26, Math.min((v * a) / (RING.rh + 26), (v * 0.72) / (RING.rv + 24))); };
+function setWorld(on) {
+  if (!rivals || on === worldOn) return;
+  worldOn = on;
+  root.classList.toggle('world', on);
+  rivalLabels();
+  if (on && fly) fly.done = null;
+  if (on) { PAN_BOUNDS = [Math.min(W_BOUNDS[0], -60), Math.max(W_BOUNDS[1], 110), Math.min(W_BOUNDS[2], -60), Math.max(W_BOUNDS[3], 80)]; controls.minZoom = 0.24; flyTo(W_CENTER, worldZoom()); }
+  else flyTo(homeTarget(), homeZoom(), () => { PAN_BOUNDS = PAN_HOME; controls.minZoom = 0.8; });
+}
+// 폰이 버거워하면 자동으로 화질을 낮춰요 (처음 3초 평균 프레임으로 판단)
+let qT = 0, qN = 0, qDone = false;
+function autoQuality(dt) {
+  if (qDone) return;
+  qT += dt; qN++;
+  if (qT < 3) return;
+  qDone = true;
+  if (qT / qN > 1 / 38) {
+    renderer.setPixelRatio(1);
+    sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null;
+    frame();
+  }
+}
+try { if (api.rivals) setRivals(api.rivals); } catch (e) { console.warn('rivals', e); rivals = null; }
+
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
 const __dbg = ({ __island: (k) => root.querySelector(`#iseg [data-i=${k}]`).click(), __zone: (id) => openZone(ZB[id]), __zfinish: (id) => finishZone(ZB[id]), __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]) });
 const loop = () => {
@@ -1254,7 +1313,7 @@ const loop = () => {
     controls.target.lerpVectors(fly.ft, fly.tt, e);
     cam.position.copy(controls.target).add(fly.off);
     cam.zoom = lerp(fly.fz, fly.tz, e); cam.updateProjectionMatrix();
-    if (fly.t >= 1) fly = null;
+    if (fly.t >= 1) { const done = fly.done; fly = null; done?.(); }
   }
   // 공사 진행: 1초 = 1주
   tick += EXT ? 0 : dt;
@@ -1311,6 +1370,8 @@ const loop = () => {
   }
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
+  rivals?.update(t);
+  autoQuality(dt);
   controls.update();
   clampPan();
   root.classList.toggle('far', cam.zoom < (EXT ? 1.1 : 1.45));
@@ -1318,6 +1379,11 @@ const loop = () => {
   for (const b of BUILDINGS) {
     v3.set(b.x, b.h + 1.2, b.lz ?? b.z).project(cam);
     b.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`;
+  }
+  if (rivals && worldOn) { v3.set(0, 16, -12).project(cam); homeLbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`; }
+  if (rivals && worldOn) for (const r of rivals.items) {
+    v3.set(r.x, r.top, r.z).project(cam);
+    r.lbl.style.transform = `translate(${(v3.x * 0.5 + 0.5) * W()}px, ${(-v3.y * 0.5 + 0.5) * H()}px) translate(-50%, -100%)`;
   }
 };
 renderer.setAnimationLoop(loop);
@@ -1332,10 +1398,12 @@ return {
   toast, fireworks,
   resize: frame,
   focus: (id, sh, zm) => { const b = BY[id]; if (b) { const f = focusFor(b, sh, zm); flyTo(f.p, f.z); } },
-  home: () => flyTo(homeTarget(), homeZoom()),
+  home: () => (worldOn ? setWorld(false) : flyTo(homeTarget(), homeZoom())),
+  world: (on) => setWorld(!!on),
+  setRivals,
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },
-  dispose: () => { renderer.setAnimationLoop(null); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
+  dispose: () => { renderer.setAnimationLoop(null); rivals?.dispose(); homeLbl?.remove(); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
   debug: __dbg,
 };
 }
