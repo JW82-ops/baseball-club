@@ -478,7 +478,7 @@ function tripPanel() {
   }
   const can = ['regular', 'offseason', 'contracts'].includes(state.phase);
   return `${head}${can ? '' : '<p class="tiny faint">지금 기간에는 원정을 떠날 수 없어요</p>'}
-    <div class="tripgrid">${Object.entries(TRIPS).map(([k, T]) => { const c = tripCost(state, k); const poor = t.cash < c; const flags = (T.nat || ['KR']).map((n) => NATS[n]?.flag || '').join(''); return `<button class="tripc ${poor || !can ? 'off' : ''}" data-act="tripGo" data-k="${k}" ${!can ? 'disabled' : ''}>
+    <div class="tripgrid">${Object.entries(TRIPS).map(([k, T]) => { const c = tripCost(state, k); const poor = t.cash < c; const flags = (T.nat || ['KR']).map((n) => NATS[n]?.flag || '').filter((f) => f !== T.icon).join(''); return `<button class="tripc ${poor || !can ? 'off' : ''}" data-act="tripGo" data-k="${k}" ${!can ? 'disabled' : ''}>
       <span class="tc-ico">${T.icon}</span><span class="tc-flag">${flags}</span><b>${T.ko}</b><small>${T.desc}</small>
       <span class="tc-ft"><em>💰 ${formatMoney(c)}</em><em>⏱ ${T.weeks}주</em></span>${poor ? '<span class="tc-poor">자금 부족</span>' : ''}</button>`; }).join('')}</div>`;
 }
@@ -582,8 +582,11 @@ function finRows(L, defs, otherVal, otherLbl) {
 function cashChart(t) {
   const log = [...(t.cashLog || []), Math.round(t.cash)].slice(-12);
   if (log.length < 2) return '<p class="tiny faint fv-hint">경기가 한 주 지나면 주간 금고 그래프가 쌓여요</p>';
-  const hi = Math.max(...log, 1), lo = Math.min(0, ...log);
-  const h = (v) => Math.max(6, Math.round(((v - lo) / Math.max(1, hi - lo)) * 100));
+  // 변화가 보이게 최소~최대 범위로 스케일 (위아래 여유 15%)
+  const mx = Math.max(...log), mn = Math.min(...log);
+  const pad = Math.max((mx - mn) * 0.15, Math.abs(mx) * 0.02, 1);
+  const hi = mx + pad, lo = Math.min(mn - pad, mn >= 0 ? Math.max(0, mn - pad) : mn - pad);
+  const h = (v) => Math.max(8, Math.round(((v - lo) / Math.max(1, hi - lo)) * 100));
   return `<div class="fv-chart">${log.map((v, i) => `<span class="${v < 0 ? 'neg' : ''} ${i === log.length - 1 ? 'now' : ''}" style="height:${h(v)}%"></span>`).join('')}</div><div class="row between tiny faint"><span>${log.length - 1}주 전</span><span>지금</span></div>`;
 }
 function ledgerView(t) {
@@ -597,7 +600,7 @@ function ledgerView(t) {
   const outTot = (L.expense || 0) + (L.dividend || 0);
   const net = inTot - outTot;
   const log = t.cashLog || [];
-  const wk = log.length ? Math.round(t.cash) - log[log.length - 1] : null;
+  const wk = log.length >= 2 ? log[log.length - 1] - log[log.length - 2] : null; // 지난 한 주 동안 늘거나 준 돈
   const share = inTot + outTot > 0 ? Math.round((inTot / (inTot + outTot)) * 100) : 50;
   const ci = capInfo(state);
   const capPct = ci.used / Math.max(1, ci.limit);
@@ -606,7 +609,7 @@ function ledgerView(t) {
   return `
     <div class="fv-vault ${t.cash < 0 ? 'debt' : ''}">
       <div class="fv-top"><span class="fv-coin">🪙</span><div class="grow"><small>보유 자금</small><b class="disp">${formatMoney(t.cash)}</b></div>
-        <div class="fv-net"><small>이번 시즌</small><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : ''}${formatMoney(net)}</b>${wk != null ? `<small class="${wk >= 0 ? 'good' : 'bad'}">이번 주 ${wk >= 0 ? '▲' : '▼'} ${formatMoney(Math.abs(wk))}</small>` : ''}</div></div>
+        <div class="fv-net"><small>이번 시즌</small><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : ''}${formatMoney(net)}</b>${wk != null ? `<small class="${wk >= 0 ? 'good' : 'bad'}">지난 주 ${wk >= 0 ? '▲' : '▼'} ${formatMoney(Math.abs(wk))}</small>` : ''}</div></div>
       ${cashChart(t)}
       ${runway != null ? `<p class="tiny fv-hint">💡 지금 자금이면 연봉을 약 <b>${runway >= 52 ? '1년 이상' : `${runway}주`}</b> 더 줄 수 있어요</p>` : t.cash < 0 ? '<p class="tiny bad fv-hint">⚠️ 적자예요. 이사회 만족도가 떨어지고 있어요</p>' : ''}
     </div>
