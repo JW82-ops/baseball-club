@@ -280,6 +280,14 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
   const FERRY_T = 26; // 한 번 건너는 데 26초 (출항 → 항해 → 입항 → 잠깐 정박)
   return {
     items, groups, setGames, frame, setCamp,
+    // 구단주 배편: A(항구) → 섬 id 까지 다른 섬을 피해 가는 길 (u 0~1 → {x, z})
+    sail(A, id, obstacles = []) {
+      const it = items.find((x) => x.id === id); if (!it) return null;
+      const B = { x: it.x, z: it.z, r: ISLAND_R };
+      const others = [...obstacles, ...items.filter((x) => x.id !== id).map((x) => ({ x: x.x, z: x.z, rx: ISLAND_R + 3, rz: ISLAND_R + 3 }))];
+      const f = route(A, B, others); if (!f) return null;
+      return (u) => cub(f, f.t0 + (f.t1 - f.t0) * u);
+    },
     // 계절이 바뀌면 섬을 다시 지어요 (다시 지었으면 true)
     setSeason(sn) { if (sn === season) return false; season = sn; const list = items.map((x) => x.d); dispose(); build(list); return true; },
     get camp() { return camp; },

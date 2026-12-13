@@ -5,6 +5,7 @@ import { OrbitControls } from '../../lib/three/OrbitControls.js';
 import { createRivals, ISLAND_R } from './rivals.js';
 
 const HUD = `<div id="stage"></div><div id="labels"></div><div id="toast"></div>
+<div id="walkui" hidden><div id="joy"><i></i></div><button id="wMap" aria-label="빠른 이동">🗺️</button><button id="wAct" hidden></button><button id="wAct2" hidden></button><div id="wMenu" hidden></div></div>
 <div class="isl-hidden" hidden><button id="bMoney"></button><button id="bDev"></button><div id="dev"><div id="seg"></div><div id="tseg"></div></div>
 <div id="iseg"></div><div id="clock"></div><div id="score"></div><button id="bSeason"></button><button id="bPlay"></button><div id="sheet"></div></div>`;
 
@@ -1545,15 +1546,19 @@ function setWalk(on) {
     owner.g.position.set(PLAZA.x + 2, 0, PLAZA.z + 3); owner.g.rotation.y = Math.PI;
     if (fly) fly.done = null;
     flyTo(new THREE.Vector3(owner.g.position.x, 1, owner.g.position.z), 2.1);
-    toast('🚶 구단주 산책 · 선수를 누르면 다가가 말을 걸어요');
+    toast('🚶 조이스틱으로 걸어요 · 선수 옆에서 말 걸기');
+    walkUI.hidden = false;
   } else {
+    walkUI.hidden = true; wMenu.hidden = true; joyV.x = joyV.y = 0; keys.clear(); if (boat) endBoat(true);
     if (owner) { owner.g.visible = false; if (owner.target) owner.target.wait = 1; owner.target = null; }
     flyTo(homeTarget(), homeZoom());
   }
 }
 function updateOwner(dt, t) {
   if (!walkOn || !owner) return;
-  if (owner.path.length) walk(owner, dt, t, owner.path.length > 2 ? 13 : 7.5); // 다리 건너 멀리 갈 땐 빠르게
+  if (boat) { updateBoat(dt, t); return; }
+  if (manualMove(dt, t)) { /* 조이스틱·키보드로 걷는 중 */ }
+  else if (owner.path.length) walk(owner, dt, t, owner.path.length > 2 ? 13 : 7.5); // 다리 건너 멀리 갈 땐 빠르게
   else {
     owner.g.position.y = 0;
     const p = owner.target;
@@ -1567,11 +1572,173 @@ function updateOwner(dt, t) {
       else { p.path = []; p.wait = 40; owner.path = pathToPoint(pp.x, pp.z + 1.7); }
     }
   }
+  ctxT -= dt; if (ctxT <= 0) { ctxT = 0.2; updateContext(); }
   // 카메라가 구단주를 따라가요
   if (!fly) {
     const k = Math.min(1, dt * 2.5), dx = (owner.g.position.x - controls.target.x) * k, dz = (owner.g.position.z - controls.target.z) * k;
     controls.target.x += dx; controls.target.z += dz; cam.position.x += dx; cam.position.z += dz;
   }
+}
+// ───────── 직접 조작 모드: 조이스틱(폰)·WASD(PC)로 걷고, 다리로 선수단 섬, 항구에서 배로 다른 구단 섬 ─────────
+const walkUI = $('walkui'), joyEl = $('joy'), joyKnob = joyEl.querySelector('i'), wAct = $('wAct'), wAct2 = $('wAct2'), wMenu = $('wMenu'), wMap = $('wMap');
+const joyV = { x: 0, y: 0 }, keys = new Set();
+{
+  let pid = null;
+  const set = (e) => {
+    const r = joyEl.getBoundingClientRect(), R = r.width / 2;
+    let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; }
+    joyV.x = x; joyV.y = y; joyKnob.style.transform = `translate(${x * R * 0.55}px, ${y * R * 0.55}px)`;
+  };
+  joyEl.addEventListener('pointerdown', (e) => { pid = e.pointerId; joyEl.setPointerCapture?.(pid); set(e); e.preventDefault(); e.stopPropagation(); });
+  joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { set(e); e.preventDefault(); } });
+  const end = (e) => { if (e.pointerId !== pid) return; pid = null; joyV.x = joyV.y = 0; joyKnob.style.transform = ''; };
+  joyEl.addEventListener('pointerup', end); joyEl.addEventListener('pointercancel', end);
+  const kd = (e) => { if (!walkOn || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return; const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { keys.add(k); if (k !== 'shift') e.preventDefault(); } };
+  const ku = (e) => keys.delete(e.key.toLowerCase());
+  addEventListener('keydown', kd); addEventListener('keyup', ku); offs.push(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); });
+}
+// 걸을 수 있는 땅: 본섬 · 열린 선수단 섬 · 다리 / 막는 것: 지어진 건물
+const onBridge = (x, z) => ZONES.some((q) => q.open && q.rise === undefined && q.bridge && segDist(x, z, q.bridge) < 1.7);
+const blocked = (x, z) => BUILDINGS.some((b) => b.group.visible && lv[b.id] > 0 && inRect(x, z, b.rect, -0.6));
+const walkable = (x, z) => (inIsland(x, z) || onBridge(x, z) || ZONES.some((q) => q.open && q.rise === undefined && zoneLand(q, x, z)) || nearPier(x, z)) && !blocked(x, z);
+// 항구: 광장 남쪽 해변 끝의 선착장
+let PIER = null;
+{
+  let ze = 0; for (let z = 0; z < 40; z += 0.5) if (inIsland(0, z)) ze = z;
+  PIER = { x: 0, z: ze + 3.2 };
+  const b = Builder();
+  for (let i = 0; i < 6; i++) b.box(0, -0.45, ze - 0.5 + i, 2.2, 0.2, 0.95, C.plank);
+  for (const sx of [-1, 1]) for (const k of [1.5, 4.5]) b.box(sx, -2.2, ze + k, 0.2, 1.9, 0.2, C.wood2);
+  b.box(1.3, -0.25, ze + 4.6, 0.3, 0.5, 0.3, C.wood2);
+  b.box(-1.6, -0.3, ze + 1.2, 0.6, 0.6, 0.6, C.orange);
+  scene.add(b.build());
+}
+function nearPier(x, z) { return PIER && Math.abs(x - PIER.x) < 1.1 && z > PIER.z - 4 && z < PIER.z + 1.8; }
+function manualMove(dt, t) {
+  let ix = joyV.x, iy = joyV.y;
+  if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
+  if (keys.has('d') || keys.has('arrowright')) ix += 1;
+  if (keys.has('w') || keys.has('arrowup')) iy -= 1;
+  if (keys.has('s') || keys.has('arrowdown')) iy += 1;
+  let m = Math.hypot(ix, iy);
+  if (m < 0.12) return false;
+  if (m > 1) { ix /= m; iy /= m; m = 1; }
+  owner.path = []; if (owner.target) { owner.target.wait = 1; owner.target = null; }
+  const { fwd, right } = camDirs();
+  const run = m > 0.85 || keys.has('shift');
+  const sp = (run ? 7.5 : 4.2) * Math.max(0.35, m) * dt;
+  const vx = (right.x * ix - fwd.x * iy) * sp, vz = (right.z * ix - fwd.z * iy) * sp;
+  const o = owner.g.position;
+  if (walkable(o.x + vx, o.z + vz)) { o.x += vx; o.z += vz; }
+  else if (walkable(o.x + vx, o.z)) o.x += vx;
+  else if (walkable(o.x, o.z + vz)) o.z += vz;
+  owner.g.rotation.y = Math.atan2(vx, vz);
+  o.y = Math.abs(Math.sin(t * (run ? 14 : 10))) * 0.12;
+  return true;
+}
+// 지금 할 수 있는 일: 선수 옆 → 말 걸기, 건물 앞 → 들어가기, 선착장 → 배 타기
+let ctxT = 0, ctx = null;
+function updateContext() {
+  if (!owner || boat) return;
+  const o = owner.g.position;
+  let best = null, bd = 3;
+  for (const p of players) { if (!p.g.visible || p.hidden) continue; const d = Math.hypot(p.g.position.x - o.x, p.g.position.z - o.z); if (d < bd) { bd = d; best = { k: 'talk', p }; } }
+  if (!best) { bd = 3.4; for (const b of BUILDINGS) { if (!b.group.visible || !(lv[b.id] > 0) || !b.door) continue; const d = Math.hypot(b.door[0] - o.x, b.door[1] - o.z); if (d < bd) { bd = d; best = { k: 'enter', b }; } } }
+  if (!best && Math.hypot(PIER.x - o.x, PIER.z - o.z) < 4.2) best = { k: 'boat' };
+  const key = best ? best.k + (best.p?.d.id ?? best.b?.id ?? '') : '';
+  if (key === (ctx?.key || '')) return;
+  ctx = best ? { ...best, key } : null;
+  wAct.hidden = !ctx; wAct2.hidden = true;
+  if (ctx) wAct.textContent = ctx.k === 'talk' ? `💬 말 걸기 · ${ctx.p.d.n}` : ctx.k === 'enter' ? `${ctx.b.icon} 들어가기 · ${ctx.b.name}` : '⛴️ 배 타기';
+}
+wAct.onclick = (e) => {
+  e.stopPropagation();
+  if (boat?.arrived) { api.onTap?.('team:' + boat.id); return; }
+  if (!ctx) return;
+  if (ctx.k === 'talk') { const p = ctx.p, o = owner.g.position; p.path = []; p.wait = 6; owner.g.rotation.y = Math.atan2(p.g.position.x - o.x, p.g.position.z - o.z); p.g.rotation.y = Math.atan2(o.x - p.g.position.x, o.z - p.g.position.z); api.onTap?.('talk:' + p.d.id); }
+  else if (ctx.k === 'enter') { bounce = ctx.b; bounceT = 0; api.onTap?.(ctx.b.id); }
+  else boatMenu();
+};
+wAct2.onclick = (e) => { e.stopPropagation(); if (boat?.arrived) sailHome(); };
+// 빠른 이동 · 배편 메뉴
+const menuRow = (k, ico, nm, sub = '') => `<button data-go="${k}"><span>${ico}</span><b>${nm}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+function travelMenu() {
+  const rows = [menuRow('plaza', '⛲', '광장'), ...BUILDINGS.filter((b) => b.group.visible && lv[b.id] > 0 && b.door).map((b) => menuRow('b:' + b.id, b.icon, b.name)), menuRow('pier', '⚓', '항구', '다른 구단 섬으로 가는 배')];
+  openMenu('🗺️ 빠른 이동', rows.join(''));
+}
+function boatMenu() {
+  if (!rivals?.items.length) { toast('지금은 갈 수 있는 섬이 없어요'); return; }
+  const rows = rivals.items.slice().sort((a, b) => (a.d.rank || 99) - (b.d.rank || 99)).map((r) => menuRow('sail:' + r.id, r.d.icon || '⚾', r.d.short, `${r.d.rank ? r.d.rank + '위' : ''}${r.d.opp ? ' · 오늘 상대' : ''}`));
+  openMenu('⛴️ 어느 섬으로 갈까요?', rows.join(''));
+}
+function openMenu(title, html) { wMenu.innerHTML = `<div class="wm-h"><b>${title}</b><button data-go="x" aria-label="닫기">✕</button></div><div class="wm-l">${html}</div>`; wMenu.hidden = false; }
+wMenu.onclick = (e) => {
+  e.stopPropagation();
+  const k = e.target.closest('[data-go]')?.dataset.go; if (!k) return;
+  wMenu.hidden = true;
+  if (k === 'x') return;
+  if (k.startsWith('sail:')) return sailTo(k.slice(5));
+  const to = k === 'plaza' ? [PLAZA.x + 2, PLAZA.z + 2] : k === 'pier' ? [PIER.x, PIER.z - 3] : (() => { const b = BY[k.slice(2)]; return [b.door[0] + (PLAZA.x - b.door[0]) * 0.08, b.door[1] + 1.4]; })();
+  warpTo(to[0], to[1]);
+};
+wMap.onclick = (e) => { e.stopPropagation(); if (boat) return; travelMenu(); };
+function warpTo(x, z) {
+  owner.path = []; owner.target = null;
+  if (!walkable(x, z)) { for (let r = 0.5; r < 6; r += 0.5) { const a = [[0, r], [r, 0], [-r, 0], [0, -r]].find(([dx, dz]) => walkable(x + dx, z + dz)); if (a) { x += a[0]; z += a[1]; break; } } }
+  owner.g.position.set(x, 0, z);
+  root.classList.remove('warp'); void root.offsetWidth; root.classList.add('warp');
+  flyTo(new THREE.Vector3(x, 1, z), 2.1);
+}
+// 배 타고 다른 구단 섬으로: 항구 → 섬 (다른 섬은 피해서), 도착하면 구단 보기 / 우리 섬으로
+let boat = null;
+function makeBoat() {
+  const b = Builder(), c = api.colors?.[1] ?? C.navy;
+  b.box(0, 0, 0, 1.6, 0.6, 3.6, C.white); b.box(0, 0.05, 0, 1.62, 0.18, 3.62, c); b.box(0, 0.6, -0.3, 1.2, 0.9, 1.4, C.white); b.box(0, 1.5, -0.3, 1.3, 0.15, 1.5, c);
+  b.win(0, 0.95, 0.42, 0.9, 0.35, 0.05); b.box(0, 0.6, 1.4, 0.5, 0.25, 0.5, C.gold);
+  const g = b.build(); g.scale.setScalar(1.6); return g;
+}
+function sailTo(id) {
+  const r = rivals?.items.find((x) => x.id === id); if (!r) return;
+  const path = rivals.sail({ x: PIER.x, z: PIER.z + 1, r: 0.5 }, id, OUR().map((o, i) => (i === 0 ? { ...o, rx: o.rx - 6, rz: o.rz - 6 } : o)));
+  if (!path) { toast('그 섬으로 가는 뱃길을 찾지 못했어요'); return; }
+  let L = 0, pr = path(0); for (let i = 1; i <= 40; i++) { const q = path(i / 40); L += Math.hypot(q.x - pr.x, q.z - pr.z); pr = q; }
+  const g = makeBoat(); scene.add(g);
+  owner.g.visible = false; ctx = null; wAct.hidden = true; wAct2.hidden = true;
+  boat = { g, path, u: 0, dur: Math.max(4, Math.min(9, L / 22)), id, back: false, arrived: false, name: r.d.short };
+  PAN_BOUNDS = W_BOUNDS; controls.minZoom = 0.3;
+  flyTo(new THREE.Vector3(PIER.x, 0, PIER.z), 1);
+  toast(`⛴️ ${r.d.short} 섬으로 출발!`);
+}
+function sailHome() {
+  if (!boat) return;
+  boat.back = true; boat.arrived = false; boat.u = 0; wAct.hidden = true; wAct2.hidden = true;
+  toast('⛴️ 우리 섬으로 돌아가요');
+}
+function updateBoat(dt, t) {
+  const b = boat;
+  if (!b.arrived) {
+    b.u = Math.min(1, b.u + dt / b.dur);
+    const e = b.u * b.u * (3 - 2 * b.u), k = b.back ? 1 - e : e, k2 = b.back ? 1 - Math.min(1, e + 0.02) : Math.min(1, e + 0.02);
+    const p = b.path(k), q = b.path(k2);
+    b.g.position.set(p.x, -2.1 + Math.sin(t * 2.4) * 0.08, p.z);
+    if (q.x !== p.x || q.z !== p.z) b.g.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
+    b.g.rotation.z = Math.sin(t * 1.7) * 0.05;
+    if (!fly) { const dx = (p.x - controls.target.x) * Math.min(1, dt * 3), dz = (p.z - controls.target.z) * Math.min(1, dt * 3); controls.target.x += dx; controls.target.z += dz; cam.position.x += dx; cam.position.z += dz; }
+    if (b.u >= 1) {
+      if (b.back) { endBoat(); return; }
+      b.arrived = true; wAct.textContent = `🏟️ ${b.name} 구단 보기`; wAct.hidden = false; wAct2.textContent = '⛴️ 우리 섬으로'; wAct2.hidden = false;
+      toast(`🏝️ ${b.name} 섬에 도착했어요`);
+    }
+  } else b.g.position.y = -2.1 + Math.sin(t * 2.4) * 0.08;
+}
+function endBoat(quiet) {
+  if (!boat) return;
+  disposeGroup(boat.g); boat = null;
+  PAN_BOUNDS = worldOn ? W_BOUNDS : PAN_HOME; controls.minZoom = 0.8;
+  wAct.hidden = true; wAct2.hidden = true; ctx = null;
+  if (owner) { owner.g.visible = walkOn; owner.g.position.set(PIER.x, 0, PIER.z - 3); }
+  if (!quiet) { flyTo(new THREE.Vector3(PIER.x, 1, PIER.z - 3), 2.1); toast('⚓ 우리 섬 항구에 도착했어요'); }
 }
 // 폰이 버거워하면 자동으로 화질을 낮춰요 (처음 3초 평균 프레임으로 판단)
 let qT = 0, qN = 0, qDone = false;
@@ -1589,7 +1756,7 @@ function autoQuality(dt) {
 try { if (api.rivals) setRivals(api.rivals); if (api.camp) setCamp(api.camp); } catch (e) { console.warn('rivals', e); rivals = null; }
 
 const clock = new THREE.Clock(), v3 = new THREE.Vector3();
-const __dbg = ({ __island: (k) => root.querySelector(`#iseg [data-i=${k}]`).click(), __zone: (id) => openZone(ZB[id]), __zfinish: (id) => finishZone(ZB[id]), __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]) });
+const __dbg = ({ __island: (k) => root.querySelector(`#iseg [data-i=${k}]`).click(), __zone: (id) => openZone(ZB[id]), __zfinish: (id) => finishZone(ZB[id]), __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]), __joy: (x, y) => { joyV.x = x; joyV.y = y; }, __owner: () => owner && { x: owner.g.position.x, z: owner.g.position.z, vis: owner.g.visible }, __ctx: () => ctx?.key || '', __act: () => wAct.click(), __act2: () => wAct2.click(), __warp: warpTo, __sail: sailTo, __boat: () => boat && { arrived: boat.arrived, back: boat.back, u: boat.u }, __walkable: (x, z) => walkable(x, z), __pier: () => PIER, __menu: (k) => { if (k === 'travel') travelMenu(); else boatMenu(); return wMenu.textContent; } });
 const loop = () => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   if (fly) {

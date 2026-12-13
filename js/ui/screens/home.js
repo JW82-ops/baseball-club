@@ -283,7 +283,7 @@ function lobby(sg, title, opts = {}) {
   return `<section class="lobby${world ? ' world' : ''}${walk ? ' walk' : ''}">
     <div id="island-slot" class="island-bg"${world ? ' data-world="1"' : ''}${walk ? ' data-walk="1"' : ''}></div>
     ${world ? `<div class="lb-world"><b>🌏 리그 월드</b><span>섬을 누르면 그 구단 정보를 볼 수 있어요${sg && sg.away === user.id ? ' · ✈️ 오늘은 전세기로 원정 가요' : ''}</span></div>` : ''}
-    ${walk ? `<div class="lb-world"><b>🚶 구단주 산책</b><span>선수를 누르면 다가가 말을 걸어요 · 오늘 대화 ${tl}번 남음</span></div>` : ''}
+    ${walk ? `<div class="lb-world"><b>🚶 구단주 직접 조작</b><span>왼쪽 조이스틱(PC는 WASD)으로 걸어요 · 선수 옆에서 말 걸기 · 오늘 대화 ${tl}번 남음</span></div>` : ''}
     <div class="lb-top">
       ${sg ? lobbyMatch(sg, title) : `<div class="lb-match"><div class="lb-mh"><span>${title}</span></div><p class="lb-off">오늘은 경기가 없어요.</p></div>`}
       <div class="lb-rail">

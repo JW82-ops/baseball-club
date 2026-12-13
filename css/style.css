@@ -2086,3 +2086,26 @@ body[data-sheet="peek"] .cm-grab::after { content: '▲ 눌러서 메뉴 펼치�
 .campweeks li b { font-weight: 900; color: #ffd23f; }
 .campweeks li em { font-style: normal; font-weight: 900; color: #6fdc8c; }
 @keyframes campwk { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* 직접 조작 모드: 조이스틱 · 행동 버튼 · 빠른 이동 */
+.isl #walkui { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.isl #walkui[hidden] { display: none; }
+.isl #joy { position: absolute; left: 16px; bottom: calc(118px + var(--safe-b, 0px)); width: 118px; height: 118px; border-radius: 50%; background: rgba(14, 22, 48, .35); border: 3px solid rgba(255, 255, 255, .55); pointer-events: auto; touch-action: none; display: grid; place-items: center; }
+.isl #joy i { width: 50px; height: 50px; border-radius: 50%; background: #ffd23f; border: 3px solid #0e1630; box-shadow: 0 3px 0 #0e1630; transition: transform .05s; }
+.isl #wMap { position: absolute; right: 14px; bottom: calc(250px + var(--safe-b, 0px)); width: 50px; height: 50px; border-radius: 14px; font-size: 24px; background: #fffbea; border: 3px solid #0e1630; box-shadow: 0 3px 0 #0e1630; pointer-events: auto; }
+.isl #wAct, .isl #wAct2 { position: absolute; right: 14px; max-width: 60%; padding: 12px 16px; border-radius: 16px; font-size: 15px; font-weight: 900; color: #1d2b53; background: #ffd23f; border: 3px solid #0e1630; box-shadow: 0 4px 0 #0e1630; pointer-events: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: wpop .25s ease-out; }
+.isl #wAct { bottom: calc(150px + var(--safe-b, 0px)); }
+.isl #wAct2 { bottom: calc(198px + var(--safe-b, 0px)); background: #fffbea; }
+.isl #wAct[hidden], .isl #wAct2[hidden], .isl #wMenu[hidden] { display: none; }
+@keyframes wpop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.isl #wMenu { position: absolute; left: 12px; right: 12px; bottom: calc(118px + var(--safe-b, 0px)); max-height: 52%; display: flex; flex-direction: column; border-radius: 16px; background: rgba(20, 30, 62, .96); border: 3px solid #0e1630; box-shadow: 0 5px 0 #0e1630; pointer-events: auto; color: #fff; overflow: hidden; }
+.isl #wMenu .wm-h { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.isl #wMenu .wm-h b { font-size: 15px; font-weight: 900; }
+.isl #wMenu .wm-h button { color: #fff; font-size: 16px; padding: 2px 8px; }
+.isl #wMenu .wm-l { overflow-y: auto; padding: 6px; display: grid; gap: 4px; }
+.isl #wMenu .wm-l button { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 6px; text-align: left; padding: 9px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); color: #fff; }
+.isl #wMenu .wm-l button:active { background: rgba(255, 255, 255, .16); }
+.isl #wMenu .wm-l span { font-size: 20px; }
+.isl #wMenu .wm-l b { font-size: 14px; }
+.isl #wMenu .wm-l small { font-size: 11px; opacity: .75; }
+.isl.warp::after { content: ''; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: warpflash .45s ease-out forwards; z-index: 7; }
+@keyframes warpflash { from { opacity: .85; } to { opacity: 0; } }
