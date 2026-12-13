@@ -907,6 +907,7 @@ function applyTime() {
   if (EXT) { sun.intensity = Math.max(sun.intensity, 1.05); hemi.intensity = Math.max(hemi.intensity, 0.85); }
   { const bg = cl(A[5], B[5]); if (EXT) bg.lerp(cB.setHex(0x4f86c6), 0.45 * lerp(A[7], B[7], f)); root.style.background = bg.getStyle(); }
   water.material.color.copy(cl(A[6], B[6]));
+  if (season === 3) water.material.color.lerp(cB.setHex(0xa9cbe0), 0.35); else if (season === 1) water.material.color.lerp(cB.setHex(0x2fc4d6), 0.18);
   const n = lerp(A[7], B[7], f) * (EXT ? 0.55 : 1); // 게임 화면의 밤은 덜 어둡게
   winMat.emissiveIntensity = 1.15 * n; winMat.color.setHex(n > 0.5 ? 0x3a4a6a : 0x8cc8f0);
   lampMat.emissiveIntensity = 0.25 + 2 * n + (hour >= 17.5 && hour < 21.8 && (!life || life.kind === 'home') ? 0.9 : 0);
@@ -964,8 +965,24 @@ const particles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.12, 0.3),
 particles.frustumCulled = false; scene.add(particles);
 const pData = Array.from({ length: PMAX }, () => ({ x: (rnd() - 0.5) * 84, y: rnd() * 30, z: (rnd() - 0.5) * 70, s: rnd() * 6.28, r: rnd() * 6.28 }));
 const bSeason = $('bSeason');
+let seasonG = null, seasonHook = null; // seasonHook: 리그 월드 섬들도 계절 따라 다시 짓기 (월드 쪽에서 채워요)
+function seasonProps(i) {
+  if (seasonG) { disposeGroup(seasonG); seasonG = null; }
+  if (i !== 2 && i !== 3) return;
+  const b = Builder();
+  if (i === 3) {
+    b.box(-9, 0, 3.5, 1.3, 1.2, 1.3, C.white); b.box(-9, 1.2, 3.5, 0.9, 0.85, 0.9, C.white); b.box(-9, 2.05, 3.5, 0.6, 0.55, 0.6, C.white);
+    b.box(-9, 2.25, 3.82, 0.12, 0.12, 0.35, C.orange); b.box(-9.15, 2.38, 3.8, 0.1, 0.1, 0.04, 0x1a1a1a); b.box(-8.85, 2.38, 3.8, 0.1, 0.1, 0.04, 0x1a1a1a);
+    b.box(-9, 2.6, 3.5, 0.75, 0.12, 0.75, C.red); b.box(-9, 2.72, 3.5, 0.5, 0.35, 0.5, C.red);
+    for (const [x, z] of [[6, 4], [-4, 9.5], [9, 8], [-12, 7]]) { b.box(x, 0, z, 1.4, 0.35, 1, C.white); b.box(x + 0.2, 0.35, z, 0.8, 0.25, 0.6, C.white); }
+  } else for (const [x, z] of [[6, 4], [-4, 9.5], [9, 8], [-12, 7], [-7, 2]]) { b.box(x, 0, z, 1.2, 0.25, 0.9, 0xe8873a); b.box(x + 0.15, 0.25, z, 0.6, 0.2, 0.5, 0xd4542f); }
+  seasonG = b.build(); scene.add(seasonG);
+}
 function applySeason(i) {
+  const changed = season !== i;
   season = i; const se = SEASONS[i];
+  seasonProps(i);
+  if (changed) seasonHook?.(i);
   for (const [idx, par] of grassIdx) tilesMesh.setColorAt(idx, col.setHex(se.grass[par]));
   tilesMesh.instanceColor.needsUpdate = true;
   for (const z of ZONES) { for (const [idx, par] of z.grassIdx) z.mesh.setColorAt(idx, col.setHex(se.grass[par])); z.mesh.instanceColor.needsUpdate = true; }
@@ -1071,10 +1088,11 @@ function updatePlayer(p, dt, t) {
 // ───────── 살아 있는 섬 (탐험형 월드 3단계): 게임 데이터대로 움직여요 ─────────
 // life = { kind: 'home'|'away'|'off', opp, att(0~1 관중 비율), weather: 'rain'|'hot'|'cold'|'fine'|'clear'|'dome' }
 let life = api.life || null;
-const rainy = () => life?.weather === 'rain';
+const rainy = () => life?.weather === 'rain' || !!life?.monsoon;
+const rainN = () => (life?.weather === 'rain' ? RAIN_N : Math.round(RAIN_N * 0.45)); // 장마철엔 비가 가늘게 계속 와요
 const fanRate = () => (life ? Math.max(0.25, Math.min(1.3, life.att ?? 0.7)) : 1);
 function phaseToast(ph) {
-  const w = rainy() ? ' · 🌧️ 비' : life?.weather === 'hot' ? ' · 🥵 폭염' : '';
+  const w = life?.weather === 'rain' ? ' · 🌧️ 비' : life?.monsoon ? ' · ☔ 장마철' : life?.weather === 'hot' ? ' · 🥵 폭염' : '';
   if (ph === 'match' && life) {
     if (life.kind === 'home') return `🏟️ 홈경기 vs ${life.opp} · 관중 입장!${w}`;
     if (life.kind === 'away') return `🚌 ${life.opp} 원정 가는 날 · 섬은 조용해요${w}`;
@@ -1121,18 +1139,18 @@ function updateRain(dt) {
     rain.frustumCulled = false; scene.add(rain);
     rData = Array.from({ length: RAIN_N }, () => ({ x: (rnd() - 0.5) * 110, y: rnd() * 34, z: (rnd() - 0.5) * 90, v: 26 + rnd() * 10 }));
   }
-  rain.visible = true;
-  const cx = controls.target.x, cz = controls.target.z;
-  for (let i = 0; i < RAIN_N; i++) {
+  rain.visible = true; rain.count = rainN();
+  const cx = controls.target.x, cz = controls.target.z, sp = worldOn ? 3 : 1;
+  for (let i = 0; i < rain.count; i++) {
     const q = rData[i]; q.y -= q.v * dt;
     if (q.y < -2) { q.y = 30 + rnd() * 6; q.x = (rnd() - 0.5) * 110; q.z = (rnd() - 0.5) * 90; }
-    m4.makeTranslation(cx + q.x, q.y, cz + q.z); rain.setMatrixAt(i, m4);
+    m4.makeTranslation(cx + q.x * sp, q.y, cz + q.z * sp); rain.setMatrixAt(i, m4);
   }
   rain.instanceMatrix.needsUpdate = true;
 }
 function setLife(l) {
   const prev = life; life = l || null;
-  if (prev?.weather !== life?.weather) { applyTime(); particles.count = SEASONS[season].p && !rainy() ? SEASONS[season].p.n : 0; }
+  if (prev?.weather !== life?.weather || !!prev?.monsoon !== !!life?.monsoon) { applyTime(); particles.count = SEASONS[season].p && !rainy() ? SEASONS[season].p.n : 0; }
 }
 // 선수 데이터(훈련 종목·기분·컨디션·부상)가 바뀌면 같은 선수 모형에 바로 반영해요
 function setRoster(list) {
@@ -1369,10 +1387,14 @@ function rivalLabels() {
 const OUR = () => [{ x: 0, z: 0, rx: 38, rz: 31 }, { x: ZB.team.cx, z: ZB.team.cz, rx: ZB.team.rx + 5, rz: ZB.team.rz + 5 }];
 function setRivals(list, homeCity = api.homeCity) {
   if (!list?.length) return;
-  if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right, home: homeCity, obstacles: OUR() }); rivalLabels(); setBounds(); return; }
+  if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right, home: homeCity, obstacles: OUR(), season }); rivalLabels(); setBounds(); return; }
   const old = rivals.items.map((r) => r.lbl);
-  if (rivals.setTeams(list, homeCity)) { old.forEach((l) => l?.remove()); setGames(lastGames); if (campD) rivals.setCamp(campD, campColor()); setBounds(); }
+  if (rivals.setTeams(list, homeCity)) afterRebuild(old);
   rivalLabels();
+}
+seasonHook = (i) => { if (!rivals) return; const old = rivals.items.map((r) => r.lbl); if (rivals.setSeason(i)) { afterRebuild(old); rivalLabels(); } };
+function afterRebuild(old) {
+  old.forEach((l) => l?.remove()); setGames(lastGames); if (campD) rivals.setCamp(campD, campColor()); setBounds();
 }
 // 오늘 경기 배편: 우리 구단이면 우리 섬, 아니면 그 구단 섬
 let lastGames = [];
@@ -1615,13 +1637,13 @@ const loop = () => {
   for (let i = fans.length - 1; i >= 0; i--) { const f = fans[i]; walk(f, dt, t, f.sp); if (!f.path.length) { disposeGroup(f.g); fans.splice(i, 1); } }
   players.forEach((p) => { updatePlayer(p, dt, t); setEmo(p); });
   updateRain(dt);
-  const sp = SEASONS[season].p;
+  const sp = SEASONS[season].p, pSp = worldOn ? 3 : 1;
   if (sp) {
     for (let i = 0; i < sp.n; i++) {
       const q = pData[i];
       q.y -= sp.speed * dt * (0.7 + 0.12 * (i % 5)); q.x += Math.sin(t * 1.3 + q.s) * sp.sway * dt; q.r += dt * 2;
       if (q.y < 0) { q.y = 26 + rnd() * 4; q.x = (rnd() - 0.5) * 84; q.z = (rnd() - 0.5) * 70; }
-      m4.makeRotationY(q.r); m4.setPosition(q.x, q.y, q.z); particles.setMatrixAt(i, m4);
+      m4.makeRotationY(q.r); m4.setPosition(controls.target.x + q.x * pSp, q.y, controls.target.z + q.z * pSp); particles.setMatrixAt(i, m4);
     }
     particles.instanceMatrix.needsUpdate = true;
   }
@@ -1660,7 +1682,7 @@ return {
   el: root,
   apply: (d) => setPreset(d, true),
   setTime: (h) => { hour = h; applyTime(); },
-  setSeason: (i) => applySeason(i),
+  setSeason: (i) => { const ch = i !== season; applySeason(i); if (ch) toast(`${SEASONS[i].i} ${SEASONS[i].n}이 왔어요${i === 3 ? ' · 섬에 눈이 덮였어요' : i === 2 ? ' · 섬마다 단풍이 들었어요' : i === 0 ? ' · 벚꽃이 피었어요' : ''}`); },
   toast, fireworks,
   resize: frame,
   focus: (id, sh, zm) => { const b = BY[id]; if (b) { const f = focusFor(b, sh, zm); flyTo(f.p, f.z); } },

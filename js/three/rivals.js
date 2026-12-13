@@ -14,7 +14,10 @@ const CITY_LL = {
 const GEO_K = 60; // 위도 1도 = 60칸 (경도는 ×0.81)
 export const ISLAND_R = 6.4 * RIVAL_S;
 
-export function createRivals({ THREE, Builder, C, scene, center, teams, right, fwd, home, obstacles = [] }) {
+// 계절(0 봄 · 1 여름 · 2 가을 · 3 겨울)에 따라 잔디·나무 색이 바뀌고 겨울엔 눈이 덮여요
+const SEASON_GRASS = [[0x86cc60, 0x7cc35c], [0x7cc35c, 0x72b955], [0xb3b05a, 0xa6a24f], [0xeef3f6, 0xdfe8ee]];
+const AUTUMN = [0xe8873a, 0xd4542f, 0xf2c14e];
+export function createRivals({ THREE, Builder, C, scene, center, teams, right, fwd, home, obstacles = [], season = 1 }) {
   let seed = 4242;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = (a) => a[(rnd() * a.length) | 0];
@@ -23,13 +26,15 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
   const flags = [], boats = [], items = [], groups = [], mats = [];
   let ferries = [];
 
-  function tree(b, x, z, leaf, leaf2, s = 1) { b.box(x, 0.2, z, 0.4, 0.9 * s, 0.4, C.trunk); b.box(x, 0.2 + 0.9 * s, z, 1.4 * s, 1.1 * s, 1.4 * s, leaf); b.box(x + 0.15, 0.2 + 1.9 * s, z, 0.8 * s, 0.7 * s, 0.8 * s, leaf2); }
+  // 나무 색: 겨울엔 눈 덮인 잎, 가을엔 단풍, 봄엔 초록 나무에 벚꽃이 섞여요 (원래 테마 색은 그 계절에만 덮어써요)
+  const leafOf = (c, k) => (season === 3 ? (k ? 0xe8f1f5 : 0xdfe9ee) : season === 2 && (c === C.leaf || c === C.leaf2 || c === 0x2f6b3c || c === 0x2f8a3c || c === 0x7fa05a) ? AUTUMN[(k + ((c >> 4) & 3)) % 3] : season === 0 && c === C.leaf ? 0xffb7d5 : c);
+  function tree(b, x, z, leaf, leaf2, s = 1) { leaf = leafOf(leaf, 0); leaf2 = leafOf(leaf2, 1); b.box(x, 0.2, z, 0.4, 0.9 * s, 0.4, C.trunk); b.box(x, 0.2 + 0.9 * s, z, 1.4 * s, 1.1 * s, 1.4 * s, leaf); b.box(x + 0.15, 0.2 + 1.9 * s, z, 0.8 * s, 0.7 * s, 0.8 * s, leaf2); }
 
   function island(t) {
     seed = [...t.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7);
     const b = Builder(), c1 = hex(t.color), c2 = hex(t.color2), th = t.theme || THEMES[t.id] || 'metro';
-    const snow = th === 'snow';
-    const g1 = snow ? 0xeef3f6 : 0x7cc35c, g2 = snow ? 0xdfe8ee : 0x72b955;
+    const snow = th === 'snow' || season === 3;
+    const [g1, g2] = snow ? SEASON_GRASS[3] : SEASON_GRASS[season] || SEASON_GRASS[1];
     // 섬 바닥: 모래 테두리 + 잔디
     for (let x = -7; x <= 7; x++) for (let z = -7; z <= 7; z++) {
       const d = Math.hypot(x, z) + Math.sin(x * 1.7 + z) * 0.25;
@@ -50,6 +55,7 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
     for (const [x, z] of [[-3.3, -3.3], [3.3, -3.3], [-3.6, 2.6], [3.6, 2.6]]) { b.box(x, 0.2, z, 0.2, 3.6, 0.2, C.gray); b.lamp(x, 3.8, z, 0.8, 0.45, 0.8); }
     // 전광판
     b.box(0, 0.2, -4.4, 2.6, 2.4, 0.4, C.dark); b.lamp(0, 1.2, -4.18, 2.1, 1, 0.05);
+    if (season === 3) { b.box(0, 2.6, -4.4, 2.7, 0.2, 0.5, C.white); for (let i = 0; i < 20; i += 2) { const a = (i / 20) * Math.PI * 2; if (Math.sin(a) > 0.82) continue; b.box(Math.cos(a) * 3.9, 2.15, Math.sin(a) * 3.9, 1.05, 0.18, 1.05, C.white); } b.box(-1.5, 0.2, 5, 0.9, 0.9, 0.9, C.white); b.box(-1.5, 1.1, 5, 0.6, 0.6, 0.6, C.white); b.box(-1.5, 1.3, 5.32, 0.1, 0.1, 0.2, C.orange); }
     // 깃발
     b.box(4.7, 0.2, -1.4, 0.14, 4.4, 0.14, C.white);
     const fg = new THREE.BoxGeometry(1.6, 1, 0.08); fg.translate(0.8, 0, 0);
@@ -274,6 +280,8 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
   const FERRY_T = 26; // 한 번 건너는 데 26초 (출항 → 항해 → 입항 → 잠깐 정박)
   return {
     items, groups, setGames, frame, setCamp,
+    // 계절이 바뀌면 섬을 다시 지어요 (다시 지었으면 true)
+    setSeason(sn) { if (sn === season) return false; season = sn; const list = items.map((x) => x.d); dispose(); build(list); return true; },
     get camp() { return camp; },
     update(t) {
       for (const f of ferries) {

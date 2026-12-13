@@ -85,7 +85,9 @@ function lifeData(t) {
   const lg = t.lastGate, att = lg && lg.cap ? Math.round((lg.att / lg.cap) * 100) / 100 : 0.7;
   let weather = 'clear';
   try { weather = gateFactors(state, t).find((f) => ['rain', 'hot', 'cold', 'fine', 'clear', 'dome'].includes(f.k))?.k || 'clear'; } catch { /* 날씨 계산 실패해도 섬은 그대로 */ }
-  return { kind, opp, att, weather };
+  // 장마철(6월 하순~7월 하순): 섬에 가는 비가 계속 내려요
+  const gd = gameDate(state), monsoon = state.phase === 'regular' && ((gd.m === 6 && gd.d >= 20) || (gd.m === 7 && gd.d <= 25));
+  return { kind, opp, att, weather, ...(monsoon ? { monsoon: true } : {}) };
 }
 // 캠프 섬: 스프링캠프 준비 중(camp)이거나 마무리 캠프를 정한 연봉협상 기간(contracts)에만
 function campData() {
