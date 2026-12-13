@@ -347,7 +347,7 @@ async function animatePA(ev, outsBefore) {
     const chase = kind === 'hr' ? at(ev.dir.angle, 0.97) : land;
     tween(near, { x: near.x + (chase.x - near.x) * 0.85, y: near.y + (chase.y - near.y) * 0.85 }, flightDur * 0.95);
     if (kind === 'hr') { sc.cheer = true; sfx.homerun(); say('Home run!', { rate: 0.95, pitch: 0.8 }); if (userBatting(state, ui.live)) setTimeout(() => sfx.applause(2.4), 500); else setTimeout(() => sfx.boo(2.2), 500); }
-    anim.stad?.camCut?.(kind === 'hr' ? 'hr' : kind === 'gb' ? 'gb' : 'hit');
+    anim.stad?.camCut?.(kind === 'hr' ? (fast ? 'hr' : 'hrcine') : kind === 'gb' ? 'gb' : 'hit');
     const runnersDone = animateRunners(ev, flightDur);
     await tween(sc.ball, { x: land.x, y: land.y }, flightDur, { arc, linear: kind === 'gb' });
     if (kind === 'hr') {
@@ -359,6 +359,13 @@ async function animatePA(ev, outsBefore) {
     }
     await runnersDone;
     sc.ball.v = 0;
+    if (res === 'hr' && anim.stad && !fast) {
+      // 3D 하이라이트: 공이 떨어진 관중석을 비추는 동안 파도타기·불꽃을 보여주고 컷인으로 넘어가요
+      const mineHr = userBatting(state, ui.live);
+      const side = (ev.top ?? ui.live.top) ? 'away' : 'home';
+      if (mineHr) { anim.stad.wave?.(side, 2); anim.stad.barrage?.(ev.runs >= 4 ? 6 : 3); } else anim.stad.react?.(side, 1);
+      await wait(1100);
+    }
     if (res === 'hr') await cutin('hr', ev);
     const lbl = res === 'hr' ? '홈런!!' : res === 'hit' ? ({ 1: '안타', 2: '2루타', 3: '3루타' }[ev.hit] || '안타') : res === 'err' ? '실책!' : ev.dp ? '병살' : ev.text.includes('희생') ? '희생타' : '아웃';
     if (res === 'hit' || res === 'err') sfx.cheer(0.05, 0.8);
@@ -460,7 +467,17 @@ async function playOne() {
       else if (ev.type === 'steal' || (ev.type === 'out' && ev.cs)) await animateSteal(ev);
       else if (ev.seq) { anim.lastPA = { ev, snap, outsBefore }; await animatePA(ev, outsBefore); }
       else if (ev.type === 'half') { await wait(300); await banner(`${ev.inn}회${ev.top ? '초' : '말'}`, 'half', 900); }
-      else if (ev.type === 'walkoff') { anim.scene.cheer = true; sfx.homerun(); await cutin('walkoff', ev); }
+      else if (ev.type === 'walkoff') {
+        anim.scene.cheer = true; sfx.homerun();
+        if (anim.stad && speed() < 4) {
+          // 끝내기: 카메라가 경기장을 크게 돌고, 이긴 쪽 관중 파도타기 + 불꽃 연타
+          const mine = g.homeId === state.userTeamId;
+          anim.stad.camCut?.('walkoff'); anim.stad.barrage?.(mine ? 10 : 4); anim.stad.wave?.('home', 3);
+          if (mine) sfx.applause?.(3);
+          await wait(1600);
+        }
+        await cutin('walkoff', ev);
+      }
     }
   } catch (e) { console.warn(e); }
   anim.busy = false;

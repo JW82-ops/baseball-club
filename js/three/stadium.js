@@ -207,6 +207,11 @@ function paintCrowd(hc, ac) {
 paintCrowd(0x1d2b53, 0xd94b3d);
 crowdMesh.castShadow = true; scene.add(crowdMesh);
 const mood = { home: { hype: 0, boo: 0, gone: 0 }, away: { hype: 0, boo: 0, gone: 0 } };
+// 파도타기: 관중석을 홈 뒤쪽을 따라 한 바퀴 도는 순서(waveK)로 일어섰다 앉아요
+for (const c of crowd) { const a = polar(c.x, c.z).ang; c.waveK = a < 0 ? a + Math.PI * 2 : a; }
+const WK0 = Math.min(...crowd.map((c) => c.waveK)), WK1 = Math.max(...crowd.map((c) => c.waveK));
+let waveS = null; // { t, dur, lap }
+function wave(side = null, laps = 2) { waveS = { side, t: 0, lap: 1.9, dur: 1.9 * laps }; }
 const OTHER = { home: 'away', away: 'home' };
 const sc4 = new THREE.Matrix4();
 function updateCrowd(t) {
@@ -215,6 +220,7 @@ function updateCrowd(t) {
     const wave = Math.max(0, Math.sin(t * 7 - c.x * 0.35 * Math.sign(c.x) + c.seed * 0.3));
     let y = c.y + Math.max(0, Math.sin(t * 5 + c.seed)) * 0.07;
     y += md.hype * (0.25 + wave * 0.85); y -= md.boo * 0.28;
+    if (waveS && (!waveS.side || waveS.side === c.side)) { const front = WK0 - 0.5 + ((waveS.t % waveS.lap) / waveS.lap) * (WK1 - WK0 + 1); const d = (c.waveK - front) / 0.32; y += Math.exp(-d * d) * 1.5; }
     const xj = md.boo * Math.sin(t * 22 + c.seed) * 0.06;
     const s = c.leave < md.gone * 0.45 ? 0 : 1;
     m4.makeTranslation(c.x + xj, y, c.z); sc4.makeScale(s, s, s); m4.multiply(sc4); crowdMesh.setMatrixAt(i, m4);
@@ -302,14 +308,49 @@ for (let i = 0; i < TRAIL_N; i++) { const m = new THREE.Mesh(new THREE.BoxGeomet
 let trailT = 0, trailK = 0;
 // 중계 카메라 컷: 타구/홈런 때 공 쪽으로 줌 → 서서히 복귀 (+살짝 흔들림)
 let cut = null; // {k, t, dur, z, shake}
+const lastBall = new THREE.Vector3(0, 2, 0);
+const _off = new THREE.Vector3();
+// 시네마틱 컷: 홈런 = 타자 클로즈업 → 공 따라가기(카메라가 돌며) → 떨어진 관중석 → 복귀, 끝내기 = 경기장 한 바퀴 돌기
 function camCut(kind) {
+  if (kind === 'hrcine') { lastBall.set(HOMEP.x, 2, HOMEP.z - 6); cut = { k: kind, t: 0, dur: 3.4, z: 0, shake: 0.6 }; return; }
+  if (kind === 'walkoff') { cut = { k: kind, t: 0, dur: 4.2, z: 0, shake: 0 }; return; }
   cut = kind === 'clutch' ? { k: kind, t: 0, dur: 1.6, z: 0.6, shake: 0 } : kind === 'hr' ? { k: kind, t: 0, dur: 2.6, z: 0.42, shake: 0.5 } : kind === 'hit' ? { k: kind, t: 0, dur: 1.2, z: 0.22, shake: 0 } : { k: kind, t: 0, dur: 0.8, z: 0.14, shake: 0 };
 }
 const _look = new THREE.Vector3(), _t0 = new THREE.Vector3();
+function applyCine(dt) {
+  const c = CAMS[camMode];
+  const T = cut.t;
+  const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  _t0.set(...c.t);
+  let zoom = 1, rot = 0, shake = 0;
+  if (cut.k === 'hrcine') {
+    const pA = sm(0, 0.35, T), pB = sm(0.35, 1.5, T), pC = sm(1.5, 1.9, T), pD = sm(2.7, 3.4, T);
+    _look.set(HOMEP.x, 1.5, HOMEP.z - 1);                // 타자 클로즈업
+    if (ball.visible) lastBall.copy(ball.position);
+    _look.lerp(lastBall, pB);              // 공을 따라가요
+    _look.lerp(_t0, pD);                   // 원래 자리로
+    zoom = Math.max(1, 1 + (0.9 * pA - 0.4 * pB + 0.7 * pC) * (1 - pD));
+    rot = (0.55 * pB - 0.55 * pD) * (lastBall.x >= 0 ? 1 : -1); // 타구 쪽으로 카메라가 돌아가요
+    if (T > 1.5 && T < 2.4) shake = cut.shake * (1 - sm(1.5, 2.4, T));
+  } else {
+    const u = T / cut.dur;
+    const inOut = sm(0, 0.2, T) * (1 - sm(cut.dur - 0.8, cut.dur, T));
+    _look.copy(_t0);
+    zoom = 1 + 0.25 * inOut;
+    rot = Math.sin(u * Math.PI) * 1.1;   // 경기장을 크게 돌아보듯이
+  }
+  _off.set(...c.p).sub(_t0).applyAxisAngle(_yAxis, rot);
+  cam.position.copy(_look).add(_off);
+  if (shake) { cam.position.y += shake * Math.sin(T * 55); cam.position.x += shake * 0.6 * Math.cos(T * 47); }
+  cam.zoom = c.z * zoom;
+  cam.lookAt(_look); cam.updateProjectionMatrix();
+}
+const _yAxis = new THREE.Vector3(0, 1, 0);
 function applyCut(dt) {
   if (!cut) return;
   const c = CAMS[camMode];
   cut.t += dt;
+  if (cut.k === 'hrcine' || cut.k === 'walkoff') { applyCine(dt); if (cut.t >= cut.dur) { cut = null; setCam(camMode); } return; }
   const u = Math.min(1, cut.t / cut.dur);
   const w = cut.k === 'clutch' ? Math.min(1, u / 0.45) : u < 0.25 ? u / 0.25 : 1 - (u - 0.25) / 0.75; // 빠르게 들어가고 천천히 복귀 (승부처는 줌인 유지)
   const e = w * w * (3 - 2 * w);
@@ -375,11 +416,14 @@ function final(kind) {
   cast.final = kind; state.done = true;
   const sd = kind === 'win' ? userSide() : OTHER[userSide()];
   mood[sd].hype = 1; mood[OTHER[sd]].boo = 0.8; burst(sd, 'cheer', 6); burst(OTHER[sd], 'boo', 4);
+  if (kind === 'win') wave(sd, 3); // 이기면 우리 관중석 파도타기
 }
 
 // ───────── 매 프레임 ─────────
 const clock = new THREE.Clock();
 let tAcc = 0, finTick = 0;
+let barrageN = 0, barrageT = 0;
+function barrage(n = 6) { barrageN += n; barrageT = 0; }
 const prev = new WeakMap();
 function placeChar(c, x, z, y, face, dt, kindOverride, who, t) {
   const p = prev.get(c) || { x, z };
@@ -444,6 +488,8 @@ function update(sc, ctx = {}) {
   }
   for (const m of trail) if (m.visible) { m.userData.life -= dt * 3.2; m.material.opacity = Math.max(0, m.userData.life) * 0.55; m.scale.setScalar(0.5 + m.userData.life * 0.6); if (m.userData.life <= 0) m.visible = false; }
   applyCut(dt);
+  if (waveS) { waveS.t += dt; if (waveS.t >= waveS.dur) waveS = null; }
+  if (barrageN > 0) { barrageT -= dt; if (barrageT <= 0) { barrageN--; barrageT = 0.28 + Math.random() * 0.25; firework(); } }
   updateCrowd(t); updateFloats(dt); updateSparks(dt); boothStep(dt);
   water.position.y = -3.6 + Math.sin(t * 0.8) * 0.04;
   renderer.render(scene, cam);
@@ -452,7 +498,7 @@ function update(sc, ctx = {}) {
 resize(); setCam(0);
 return {
   update, resize, setTeams, board, final, react, firework, setNight,
-  camCut, pitch() { pitchT = 0; }, swing() { swingT = 0; },
+  camCut, wave, barrage, pitch() { pitchT = 0; }, swing() { swingT = 0; },
   cast(tone, text) { castSay(tone, text); },
   camToggle() { setCam(camMode + 1); },
   resetFinal() { state.done = false; cast.final = null; for (const sd of ['home', 'away']) Object.assign(mood[sd], { hype: 0, boo: 0, gone: 0 }); },
