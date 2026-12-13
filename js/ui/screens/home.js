@@ -283,7 +283,7 @@ function lobby(sg, title, opts = {}) {
   return `<section class="lobby${world ? ' world' : ''}${walk ? ' walk' : ''}">
     <div id="island-slot" class="island-bg"${world ? ' data-world="1"' : ''}${walk ? ' data-walk="1"' : ''}></div>
     ${world ? `<div class="lb-world"><b>🌏 리그 월드</b><span>섬을 누르면 그 구단 정보를 볼 수 있어요${sg && sg.away === user.id ? ' · ✈️ 오늘은 전세기로 원정 가요' : ''}</span></div>` : ''}
-    ${walk ? `<div class="lb-world"><b>🚶 구단주 직접 조작</b><span>왼쪽 조이스틱(PC는 WASD)으로 걸어요 · 선수 옆에서 말 걸기 · 오늘 대화 ${tl}번 남음</span></div>` : ''}
+    ${walk ? `<div class="walk-hud"><button class="wh-btn wh-x" data-act="walkToggle" aria-label="나가기">✕</button><button class="wh-btn wh-menu" data-act="walkMenu" aria-label="경영 바로가기">📋</button><span class="wh-chip">🚶 구단주 · 오늘 대화 ${tl}번 남음</span></div>` : ''}
     <div class="lb-top">
       ${sg ? lobbyMatch(sg, title) : `<div class="lb-match"><div class="lb-mh"><span>${title}</span></div><p class="lb-off">오늘은 경기가 없어요.</p></div>`}
       <div class="lb-rail">
@@ -316,9 +316,38 @@ function fastSheet() {
     <p class="small muted">이슈가 생기면 중간에 멈춰요.</p>
     <div class="simbar mt"><button class="btn" data-act="simDays" data-n="6">1주</button><button class="btn" data-act="simDays" data-n="${Math.min(remain, 18)}">3주</button><button class="btn" data-act="simDays" data-n="${remain}">시즌 끝까지</button></div>`;
 }
+const WALK_MENU = [
+  ['lineup', '📝', '라인업', '오늘 선발·타순'],
+  ['market', '🤝', '영입 시장', 'FA·외국인 선수'],
+  ['trade', '🔁', '트레이드', '다른 구단과 맞바꾸기'],
+  ['develop', '💪', '육성', '이번 주 훈련 계획'],
+  ['finance', '💰', '재정', '돈 들어오고 나가는 곳'],
+  ['standings', '🏆', '순위', '리그 순위표'],
+];
+// 순위는 리그 월드 화면 대신 순위표 창으로 보여줘요 (걷는 섬을 그대로 두려고)
+const WALK_GO = {
+  lineup: { tab: 'roster', rv: 'lineup' }, market: { tab: 'club', cv: 'market' }, trade: { tab: 'club', cv: 'trade' },
+  develop: { tab: 'develop', dv: 'week' }, finance: { tab: 'club', cv: 'finance' }, standings: { tab: 'league', lv: 'standings' },
+  facility: { tab: 'club', cv: 'facility' }, front: { tab: 'club', cv: 'front' }, museum: { tab: 'club', cv: 'museum' }, staff: { tab: 'club', cv: 'staff' }, train: { tab: 'develop', dv: 'week' },
+};
 registerActions({
   worldToggle: () => { ui.world = !ui.world; ui.walk = false; rerender(); },
-  walkToggle: () => { ui.walk = !ui.walk; ui.world = false; rerender(); },
+  // 🚶 구단주 시점: 화면 전체가 조작 화면으로 바뀌어요 (위 구단 정보·오른쪽 버튼·아래 탭은 숨김)
+  walkToggle: () => { ui.walk = !ui.walk; ui.walkSheet = false; ui.world = false; ui.tab = 'home'; rerender(); window.scrollTo(0, 0); },
+  // 걷다가 급한 경영 메뉴로 바로 가기 (닫으면 그 자리에서 다시 걸어요)
+  walkMenu: () => openModal(`<h2 class="disp" style="font-size:20px">📋 경영 바로가기</h2><p class="small muted">메뉴를 닫으면 그 자리에서 다시 걸어요.</p><div class="walk-menu mt">${WALK_MENU.map(([k, ic, l, sub]) => `<button class="wm-i" data-act="${k === 'standings' ? 'lobbyBrief' : 'walkSheet'}" data-k="${k}"><b>${ic}</b><span>${l}<small>${sub}</small></span></button>`).join('')}</div>`, { sheet: true }),
+  walkSheet: (d) => {
+    const m = WALK_GO[d.k] || {};
+    closeModal();
+    ui.walk = true; ui.walkSheet = true; ui.world = false;
+    ui.tab = m.tab || 'club';
+    if (m.cv) ui.clubView = m.cv;
+    if (m.rv) { ui.rosterView = m.rv; ui.lineupSel = null; }
+    if (m.dv) ui.devView = m.dv;
+    if (m.lv) ui.leagueView = m.lv;
+    rerender(); window.scrollTo(0, 0);
+  },
+  walkBack: () => { ui.walkSheet = false; ui.tab = 'home'; rerender(); window.scrollTo(0, 0); },
   todoGo: () => { document.querySelector('.lb-more')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   lobbyEvent: () => openModal(eventCard()),
   lobbyMission: () => openModal(missionCard() || '<div class="panel empty">지금은 스폰서 미션이 없어요.</div>'),

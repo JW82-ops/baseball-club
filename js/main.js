@@ -110,6 +110,9 @@ function render() {
   // 다른 화면으로 넘어가면 접어 둔 시트를 다시 펴요 (접힌 채로 남으면 메뉴가 안 보여 눌러도 안 넘어가는 것처럼 보여요)
   { const k = `${ui.tab}|${ui.clubView}|${ui.leagueView}|${ui.devView}|${ui.rosterView}`; if (k !== lastScreen) { lastScreen = k; if (document.body.dataset.sheet) delete document.body.dataset.sheet; } }
   document.body.dataset.tab = ui.live ? 'live' : (state ? ui.tab : 'title');
+  // 🚶 구단주 시점: 화면 전체를 조작 화면으로 (경영 메뉴를 보는 중이면 walk-sheet)
+  document.body.classList.toggle('walkmode', !!(state && ui.walk && !ui.live));
+  document.body.classList.toggle('walk-sheet', !!(state && ui.walk && ui.walkSheet && !ui.live));
   Promise.resolve().then(syncIsland); Promise.resolve().then(syncKoreaMap); Promise.resolve().then(syncDugout); // 구단 탭이면 3D 섬을 붙이고, 아니면 멈춰요
   const main = $('#main');
   if (!state) {
@@ -161,7 +164,7 @@ function render() {
     }
   }
   const screens = { home: renderHome, roster: renderRoster, develop: renderDevelop, league: renderLeague, club: renderClub, mail: renderMail };
-  main.innerHTML = guideBanner() + (screens[ui.tab] || renderHome)();
+  main.innerHTML = (ui.walk && ui.walkSheet ? '<button class="walk-back" data-act="walkBack">🚶 다시 걷기</button>' : guideBanner()) + (screens[ui.tab] || renderHome)();
   if (!atRoot()) ensureGuard();
   document.documentElement.style.setProperty('--hudH', `${$('#hud').offsetHeight}px`);
   setScene(sceneFor(ui.tab));
@@ -421,7 +424,7 @@ registerActions({
     }
     ui.tab = 'home'; ui.lineupSel = null; render(); window.scrollTo(0, 0);
   },
-  tab: (d) => { if (d.tab === 'league' && ui.tab !== 'league' && !d.keep) ui.leagueView = 'map'; ui.tab = d.tab; ui.lineupSel = null; ui.world = false; ui.walk = false; render(); window.scrollTo(0, 0); },
+  tab: (d) => { if (d.tab === 'league' && ui.tab !== 'league' && !d.keep) ui.leagueView = 'map'; ui.tab = d.tab; ui.lineupSel = null; ui.world = false; ui.walk = false; ui.walkSheet = false; render(); window.scrollTo(0, 0); },
   continueGame: () => { load(); upgradeSave(state); fillUserFirstTeam(state); save(); render(); },
   loadSlot: (d) => { setSlot(Number(d.n)); if (load()) { upgradeSave(state); fillUserFirstTeam(state); save(); ui.tab = 'home'; render(); window.scrollTo(0, 0); } else toast('세이브를 불러오지 못했어요', 'bad'); },
   newSlot: (d) => { title.creating = true; title.slot = Number(d.n); render(); window.scrollTo(0, 0); },

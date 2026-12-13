@@ -5,7 +5,7 @@ import { OrbitControls } from '../../lib/three/OrbitControls.js';
 import { createRivals, ISLAND_R } from './rivals.js';
 
 const HUD = `<div id="stage"></div><div id="labels"></div><div id="toast"></div>
-<div id="walkui" hidden><div id="joy"><i></i></div><button id="wMap" aria-label="빠른 이동">🗺️</button><button id="wAct" hidden></button><button id="wAct2" hidden></button><div id="wMenu" hidden></div></div>
+<div id="walkui" hidden><div id="joy"><i></i></div><button id="wMap" aria-label="지도 · 빠른 이동"><canvas width="152" height="152"></canvas><span>🗺️</span></button><button id="wAct" hidden></button><button id="wAct2" hidden></button><div id="wMenu" hidden></div></div>
 <div class="isl-hidden" hidden><button id="bMoney"></button><button id="bDev"></button><div id="dev"><div id="seg"></div><div id="tseg"></div></div>
 <div id="iseg"></div><div id="clock"></div><div id="score"></div><button id="bSeason"></button><button id="bPlay"></button><div id="sheet"></div></div>`;
 
@@ -1501,6 +1501,32 @@ function updatePlanes(dt) {
 }
 // 구단주 산책: 구단주가 섬을 걷고, 선수를 누르면 다가가 말을 걸어요
 let walkOn = false, owner = null;
+// 전체 화면 조작 모드: 들어갈 때 하늘에서 구단주 등 뒤로 내려오는 카메라, 경영 메뉴를 보는 동안엔 잠깐 멈춤
+const WALK_POLAR = 1.12, WALK_ZOOM = 3.1;
+let camAnim = null, walkHold = false;
+const _sph = new THREE.Spherical(), HOME_SPH = new THREE.Spherical().setFromVector3(new THREE.Vector3(80, 94, 45).sub(HOME_T));
+const wrapA = (a) => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+// 카메라를 목표 지점·확대·기울기·방향으로 부드럽게 옮겨요 (fp: 시작 기울기를 따로 줄 때)
+function animCam(tt, tz, tp, ta, dur, o = {}) {
+  _sph.setFromVector3(cam.position.clone().sub(controls.target));
+  fly = null;
+  camAnim = { t: 0, dur, ft: controls.target.clone(), tt: tt.clone(), fz: o.fz ?? cam.zoom, tz, fp: o.fp ?? _sph.phi, tp, fa: _sph.theta, ta: _sph.theta + wrapA(ta - _sph.theta), R: Math.max(80, _sph.radius), done: o.done };
+  controls.minPolarAngle = 0.05; controls.maxPolarAngle = 1.3; controls.enabled = false;
+}
+function stepCamAnim(dt) {
+  const a = camAnim; a.t = Math.min(1, a.t + dt / a.dur);
+  const e = a.t * a.t * (3 - 2 * a.t);
+  controls.target.lerpVectors(a.ft, a.tt, e);
+  // 기울기는 처음엔 천천히(하늘에서 내려다보다가) 끝에서 빠르게 눕혀요
+  const ep = Math.pow(e, 1.6);
+  cam.position.setFromSphericalCoords(a.R, lerp(a.fp, a.tp, ep), lerp(a.fa, a.ta, e)).add(controls.target);
+  cam.zoom = lerp(a.fz, a.tz, e); cam.updateProjectionMatrix(); cam.lookAt(controls.target);
+  if (a.t >= 1) {
+    camAnim = null; controls.enabled = true;
+    controls.minPolarAngle = walkOn ? 0.4 : 0.4; controls.maxPolarAngle = walkOn ? 1.3 : 1.15;
+    a.done?.();
+  }
+}
 function makeOwner() {
   const b = Builder(), suit = 0x1b2440;
   for (const sx of [-0.2, 0.2]) { b.box(sx, 0, 0.03, 0.34, 0.2, 0.5, 0x111111); b.box(sx, 0.2, 0, 0.32, 0.75, 0.34, suit); }
@@ -1550,20 +1576,31 @@ function setWalk(on) {
   walkOn = on; root.classList.toggle('walk', on);
   if (on) {
     if (!owner) { owner = { g: makeOwner(), path: [], seed: 7 }; scene.add(owner.g); }
-    owner.g.visible = true; owner.path = []; owner.target = null;
+    owner.g.visible = true; owner.path = []; owner.target = null; walkHold = false;
     owner.g.position.set(PLAZA.x + 2, 0, PLAZA.z + 3); owner.g.rotation.y = Math.PI;
     if (fly) fly.done = null;
-    flyTo(new THREE.Vector3(owner.g.position.x, 1, owner.g.position.z), 2.1);
-    toast('🚶 조이스틱으로 걸어요 · 선수 옆에서 말 걸기');
-    walkUI.hidden = false;
+    // 하늘 높이에서 내려다보다가 구단주 등 뒤로 쭉 내려와요 (시작할 때 하얀 번쩍임으로 장면을 바꿔요)
+    root.classList.remove('warp'); void root.offsetWidth; root.classList.add('warp');
+    animCam(new THREE.Vector3(owner.g.position.x, 1, owner.g.position.z), WALK_ZOOM, WALK_POLAR, owner.g.rotation.y + Math.PI, 1.8, { fz: ZK * 0.75, fp: 0.08, done: () => toast('🚶 조이스틱으로 걸어요 · 선수 옆에서 말 걸기') });
+    walkUI.hidden = false; drawMini(true);
   } else {
     walkUI.hidden = true; wMenu.hidden = true; joyV.x = joyV.y = 0; keys.clear(); if (boat) endBoat(true);
     if (owner) { owner.g.visible = false; if (owner.target) owner.target.wait = 1; owner.target = null; }
-    flyTo(homeTarget(), homeZoom());
+    walkHold = false;
+    animCam(homeTarget(), homeZoom(), HOME_SPH.phi, HOME_SPH.theta, 1.0);
   }
 }
+// 경영 메뉴를 보는 동안: 구단주는 그 자리에 서 있고 조작 버튼은 숨겨요. 메뉴를 닫으면 다시 구단주 쪽으로 카메라가 돌아와요
+function holdWalk(on) {
+  on = !!on;
+  if (!walkOn || on === walkHold) return;
+  walkHold = on;
+  walkUI.hidden = on;
+  if (on) { joyV.x = joyV.y = 0; keys.clear(); wMenu.hidden = true; if (owner?.target) owner.target = null; owner && (owner.path = []); }
+  else if (owner) { _sph.setFromVector3(cam.position.clone().sub(controls.target)); animCam(new THREE.Vector3(owner.g.position.x, 1, owner.g.position.z), WALK_ZOOM, WALK_POLAR, _sph.theta, 0.8); }
+}
 function updateOwner(dt, t) {
-  if (!walkOn || !owner) return;
+  if (!walkOn || !owner || walkHold) return;
   if (boat) { updateBoat(dt, t); return; }
   if (manualMove(dt, t)) { /* 조이스틱·키보드로 걷는 중 */ }
   else if (owner.path.length) walk(owner, dt, t, owner.path.length > 2 ? 13 : 7.5); // 다리 건너 멀리 갈 땐 빠르게
@@ -1580,9 +1617,9 @@ function updateOwner(dt, t) {
       else { p.path = []; p.wait = 40; owner.path = pathToPoint(pp.x, pp.z + 1.7); }
     }
   }
-  ctxT -= dt; if (ctxT <= 0) { ctxT = 0.2; updateContext(); }
+  ctxT -= dt; if (ctxT <= 0) { ctxT = 0.2; updateContext(); drawMini(); }
   // 카메라가 구단주를 따라가요
-  if (!fly) {
+  if (!fly && !camAnim) {
     const k = Math.min(1, dt * 2.5), dx = (owner.g.position.x - controls.target.x) * k, dz = (owner.g.position.z - controls.target.z) * k;
     controls.target.x += dx; controls.target.z += dz; cam.position.x += dx; cam.position.z += dz;
   }
@@ -1671,6 +1708,23 @@ wAct.onclick = (e) => {
 wAct2.onclick = (e) => { e.stopPropagation(); if (boat?.arrived) sailHome(); };
 // 빠른 이동 · 배편 메뉴
 const menuRow = (k, ico, nm, sub = '') => `<button data-go="${k}"><span>${ico}</span><b>${nm}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+// 오른쪽 위 작은 지도: 우리 섬(+선수단 섬)·다리·항구·구단주 위치와 바라보는 방향
+const miniCv = wMap.querySelector('canvas'), miniCtx = miniCv.getContext?.('2d');
+function drawMini(force) {
+  if (!miniCtx || !owner || (!force && (walkUI.hidden || !walkOn))) return;
+  const c = miniCtx, S = miniCv.width, x0 = -48, x1 = 98, z0 = -42, z1 = 72;
+  const sc = Math.min(S / (x1 - x0), S / (z1 - z0)), ox = (S - (x1 - x0) * sc) / 2, oz = (S - (z1 - z0) * sc) / 2;
+  const P = (x, z) => [ox + (x - x0) * sc, oz + (z - z0) * sc];
+  c.clearRect(0, 0, S, S);
+  c.fillStyle = '#2f8fc4'; c.fillRect(0, 0, S, S);
+  c.fillStyle = '#7fcf6a'; c.strokeStyle = '#e9d9a6'; c.lineWidth = 3;
+  for (const o of OUR()) { if (o !== OUR()[0] && !teamOpen()) continue; const [px, pz] = P(o.x, o.z); c.beginPath(); c.ellipse(px, pz, o.rx * sc, o.rz * sc, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  if (teamOpen()) { const [ax, az] = P(0, 0), [bx, bz] = P(ZB.team.cx, ZB.team.cz); c.strokeStyle = '#c8a36a'; c.lineWidth = 4; c.beginPath(); c.moveTo(ax, az); c.lineTo(bx, bz); c.stroke(); }
+  if (PIER) { const [px, pz] = P(PIER.x, PIER.z); c.fillStyle = '#8a5a2b'; c.fillRect(px - 4, pz - 3, 8, 9); }
+  const o = owner.g.position, [px, pz] = P(Math.max(x0, Math.min(x1, o.x)), Math.max(z0, Math.min(z1, o.z))), ry = owner.g.rotation.y;
+  c.fillStyle = '#ffd23f'; c.strokeStyle = '#0e1630'; c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(px + Math.sin(ry) * 11, pz + Math.cos(ry) * 11); c.lineTo(px + Math.sin(ry + 2.4) * 7, pz + Math.cos(ry + 2.4) * 7); c.lineTo(px + Math.sin(ry - 2.4) * 7, pz + Math.cos(ry - 2.4) * 7); c.closePath(); c.fill(); c.stroke();
+}
 function travelMenu() {
   const rows = [menuRow('plaza', '⛲', '광장'), ...BUILDINGS.filter((b) => b.group.visible && lv[b.id] > 0 && b.door).map((b) => menuRow('b:' + b.id, b.icon, b.name)), menuRow('pier', '⚓', '항구', '다른 구단 섬으로 가는 배')];
   openMenu('🗺️ 빠른 이동', rows.join(''));
@@ -1767,6 +1821,7 @@ const clock = new THREE.Clock(), v3 = new THREE.Vector3();
 const __dbg = ({ __island: (k) => root.querySelector(`#iseg [data-i=${k}]`).click(), __zone: (id) => openZone(ZB[id]), __zfinish: (id) => finishZone(ZB[id]), __open: open, __preset: setPreset, __time: (h) => { hour = h; applyTime(); }, __season: applySeason, __player: openPlayer, __start: (id) => startWork(BY[id]), __finish: (id) => finish(BY[id]), __joy: (x, y) => { joyV.x = x; joyV.y = y; }, __owner: () => owner && { x: owner.g.position.x, z: owner.g.position.z, vis: owner.g.visible }, __ctx: () => ctx?.key || '', __act: () => wAct.click(), __act2: () => wAct2.click(), __warp: warpTo, __sail: sailTo, __boat: () => boat && { arrived: boat.arrived, back: boat.back, u: boat.u }, __walkable: (x, z) => walkable(x, z), __pier: () => PIER, __menu: (k) => { if (k === 'travel') travelMenu(); else boatMenu(); return wMenu.textContent; } });
 const loop = () => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  if (camAnim) stepCamAnim(dt);
   if (fly) {
     fly.t = Math.min(1, fly.t + dt / 0.7);
     const e = ease(fly.t);
@@ -1865,6 +1920,7 @@ return {
   world: (on) => setWorld(!!on),
   setRivals, setGames, setLife, setRoster,
   walk: (on) => setWalk(!!on),
+  holdWalk,
   setCamp,
   react: (pid, e) => { const p = players.find((x) => x.d.id === pid); if (p) { p.reactE = e; p.reactT = 4.5; p.emo = undefined; } },
   pause: () => renderer.setAnimationLoop(null),

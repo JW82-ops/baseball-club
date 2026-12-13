@@ -133,6 +133,12 @@ function onTap(id) {
   if (id === 'world:home') return ui.tab === 'home' ? runAction('worldToggle') : runAction('tab', { tab: 'club' });
   if (id.startsWith('team:')) return runAction('openTeam', { id: id.slice(5) });
   const go = { stadium: 'facility', front: 'front', hof: 'museum', camp: 'staff', club: 'staff', dorm: 'staff', 'zone:team': 'facility' }[id];
+  // 구단주 시점으로 걷는 중이면: 건물 메뉴가 아래에서 올라오고, 닫으면 그 자리에서 다시 걸어요
+  if (ui.walk) {
+    if (go) return runAction('walkSheet', { k: go });
+    if (id === 'train' || id === 'farm') return runAction('walkSheet', { k: 'train' });
+    if (id === 'league') return runAction('lobbyBrief');
+  }
   if (go) { runAction('tab', { tab: 'club' }); return runAction('clubView', { v: go }); }
   if (id === 'train' || id === 'farm') return runAction('tab', { tab: 'develop' });
   if (id === 'league') return runAction('tab', { tab: 'league' });
@@ -192,7 +198,7 @@ export async function syncIsland() {
     const rs = roster(t), p2 = JSON.stringify(rs);
     if (p2 !== pSig) { pSig = p2; inst.setRoster?.(rs); }
   } catch (e) { console.warn('life', e); }
-  { const f = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; if (f !== lastFocus) { lastFocus = f; const fid = slot.dataset.focus; f ? inst.focus(fid, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
+  { const f = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; if (f !== lastFocus) { lastFocus = f; const fid = slot.dataset.focus; f ? inst.focus(fid, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : (ui.walk ? null : inst.home?.()); } }
 }
 function syncRivals(slot) {
   if (!inst?.setRivals) return;
@@ -205,8 +211,9 @@ function syncRivals(slot) {
   if (c2 !== cSig) { cSig = c2; try { inst.setCamp?.(cd); } catch (e) { console.warn('camp', e); } }
   const w = slot.dataset.world === '1';
   if (w !== worldNow) { worldNow = w; inst.world(w); }
-  const wk = slot.dataset.walk === '1';
+  const wk = !!(ui.walk && !ui.live);
   if (wk !== walkNow) { walkNow = wk; inst.walk?.(wk); }
+  inst.holdWalk?.(wk && !!ui.walkSheet);
 }
 export function islandDebug() { return inst; }
 

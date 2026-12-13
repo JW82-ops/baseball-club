@@ -2115,3 +2115,30 @@ html, body, #app { overflow-anchor: none; }
 .island-bg .isl-fail { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(86%, 320px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; border-radius: 16px; background: rgba(20, 30, 62, .92); border: 3px solid #0e1630; box-shadow: 0 5px 0 #0e1630; color: #fff; text-align: center; z-index: 2; pointer-events: auto; }
 .island-bg .isl-fail span { font-size: 13px; opacity: .85; }
 .island-bg .isl-fail small { font-size: 11px; opacity: .6; word-break: break-all; }
+/* ───────── 🚶 구단주 시점: 화면 전체 조작 모드 ───────── */
+body.walkmode:not(.walk-sheet) { overflow: hidden; }
+body.walkmode #hud, body.walkmode #tabs { display: none !important; }
+body.walkmode .lobby.walk > *:not(.island-bg):not(.walk-hud) { display: none !important; }
+body.walkmode .lobby.walk .island-bg { top: 0; bottom: 0; width: 100%; }
+.walk-hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+.walk-hud .wh-btn { position: absolute; left: 14px; width: 52px; height: 52px; border-radius: 15px; font-size: 22px; font-weight: 900; color: #1d2b53; background: #fffbea; border: 3px solid #0e1630; box-shadow: 0 3px 0 #0e1630; pointer-events: auto; display: grid; place-items: center; }
+.walk-hud .wh-x { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.walk-hud .wh-menu { top: calc(env(safe-area-inset-top, 0px) + 74px); }
+.walk-hud .wh-chip { position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 22px); max-width: calc(100% - 200px); padding: 6px 12px; border-radius: 999px; background: rgba(14, 22, 48, .78); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isl #wMap canvas { display: none; }
+body.walkmode .isl #joy { bottom: calc(28px + var(--safe-b, 0px)); }
+body.walkmode .isl #wMap { top: calc(env(safe-area-inset-top, 0px) + 12px); bottom: auto; right: 14px; width: 88px; height: 88px; padding: 0; overflow: hidden; border-radius: 16px; }
+body.walkmode .isl #wMap canvas { display: block; width: 100%; height: 100%; }
+body.walkmode .isl #wMap span { position: absolute; right: 3px; bottom: 1px; font-size: 14px; }
+body.walkmode .isl #wAct { bottom: calc(44px + var(--safe-b, 0px)); }
+body.walkmode .isl #wAct2 { bottom: calc(98px + var(--safe-b, 0px)); }
+body.walkmode .isl #wMenu { bottom: calc(24px + var(--safe-b, 0px)); }
+/* 경영 메뉴를 보는 동안: 위·아래 막대 없이 메뉴만, 왼쪽 위 '다시 걷기' */
+body.walk-sheet .walk-back { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 30; padding: 10px 14px; border-radius: 14px; font-size: 15px; font-weight: 900; color: #1d2b53; background: #ffd23f; border: 3px solid #0e1630; box-shadow: 0 3px 0 #0e1630; }
+body.walk-sheet #main { padding-top: calc(env(safe-area-inset-top, 0px) + 62px); }
+body.walk-sheet .cm-sheet.tall { padding-bottom: calc(18px + var(--safe-b, 0px)); }
+.walk-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.walk-menu .wm-i { display: flex; align-items: center; gap: 8px; padding: 12px 10px; border-radius: 14px; background: #fffbea; color: #1d2b53; border: 3px solid #0e1630; box-shadow: 0 3px 0 #0e1630; text-align: left; font-weight: 900; font-size: 15px; }
+.walk-menu .wm-i b { font-size: 24px; }
+.walk-menu .wm-i small { display: block; font-size: 11.5px; font-weight: 700; opacity: .7; }
+.lobby > .walk-hud { position: fixed; z-index: 5; }
