@@ -17,20 +17,52 @@ const RARITY = (hiG) => {
         : { k: 'n', ko: '새 식구', line: '꾸준히 키우면 쓸모 있는 선수가 될 거예요.' };
 };
 
-// opts: { title, sub, onDone }
+// ───────── 블록 상자 언박싱 ─────────
+// 상자를 3번 두드려 열어요. 두드릴수록 틈새 빛이 등급 색으로 바뀌고(드래프트 '색 변화' 긴장감),
+// 마지막에 뚜껑이 날아가며 빛기둥·블록 조각이 터지고 카드가 솟아올라요.
+// opts: { title, sub, btn, onDone }   여러 명은 showRevealQueue([{ p, title, sub, btn }], onDone)
+const RCOL = { n: '#fff6d8', a: '#5fd0ff', s: '#c58bff', ss: '#ffd23f' };
+let queue = [];
+let queueTotal = 0;
+let queueDone = null;
+export function showRevealQueue(items, onDone) {
+  queue = (items || []).filter((x) => x && x.p);
+  queueTotal = queue.length;
+  queueDone = onDone || null;
+  nextInQueue();
+}
+function nextInQueue() {
+  const it = queue.shift();
+  if (!it) { const cb = queueDone; queueDone = null; queueTotal = 0; if (cb) setTimeout(cb, 60); return; }
+  showReveal(it.p, { title: it.title, sub: it.sub, btn: it.btn, _q: true });
+}
+const cubeBurst = (n, col) => Array.from({ length: n }, (_, i) => {
+  const ang = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+  const d = 70 + Math.random() * 80;
+  const c = i % 3 === 0 ? col : i % 3 === 1 ? '#ffffff' : 'var(--tc)';
+  return `<i style="--dx:${Math.round(Math.cos(ang) * d)}px;--dy:${Math.round(Math.sin(ang) * d - 60)}px;--rz:${Math.round(Math.random() * 540 - 270)}deg;--dl:${(Math.random() * 0.12).toFixed(2)}s;background:${c}"></i>`;
+}).join('');
 export function showReveal(p, opts = {}) {
   if (!p) return;
+  if (!opts._q) { queue = []; queueTotal = 0; queueDone = opts.onDone || null; }
   const lv = scoutLevelOf(state);
   const est = potentialEstimate(p, lv);
   const r = RARITY(est.hiG);
   const color = (p.team && state.teams[p.team]?.color) || state.teams[state.userTeamId]?.color || '#2f7fd6';
   const potTxt = est.loG === est.hiG ? est.loG : `${est.loG}~${est.hiG}`;
-  window.__revealDone = opts.onDone || null;
-  openModal(`<div class="rv rv-${r.k}" style="--tc:${color}">
-    <div class="rv-head"><b>${esc(opts.title || '새 선수 영입')}</b><small>${esc(opts.sub || '')}</small></div>
-    <button class="rv-card" data-act="revealFlip" aria-label="카드 열기">
-      <span class="rv-in">
-        <span class="rv-face rv-back"><i class="rv-ball">⚾</i><b>?</b><small>눌러서 열기</small></span>
+  const idx = queueTotal ? queueTotal - queue.length : 0;
+  const more = queue.length > 0;
+  openModal(`<div class="rv rv-${r.k}" style="--tc:${color};--rc:${RCOL[r.k]}" data-taps="0">
+    <div class="rv-head"><b>${esc(opts.title || '새 선수 영입')}</b><small>${esc(opts.sub || '')}${queueTotal > 1 ? ` · ${idx}/${queueTotal}` : ''}</small></div>
+    <div class="rv-stage">
+      <span class="rv-beam"></span>
+      <span class="rv-burst">${cubeBurst(18, RCOL[r.k])}</span>
+      <button class="bx" data-act="revealTap" aria-label="상자 두드리기">
+        <span class="bx-glow"></span>
+        <span class="bx-lid"><i></i><i></i><i></i></span>
+        <span class="bx-body"><span class="bx-band"></span><span class="bx-lock">⚾</span><span class="bx-crack c1"></span><span class="bx-crack c2"></span><span class="bx-crack c3"></span></span>
+      </button>
+      <div class="rv-card">
         <span class="rv-face rv-front">
           <em class="rv-rar">${r.ko}</em>
           ${bodyHtml(playerImg(p), color, 'rv-body')}
@@ -39,37 +71,57 @@ export function showReveal(p, opts = {}) {
           <span class="rv-stats">${gradeTag(calcOvr(p))}<span class="pot">잠재 ${potTxt}</span></span>
           ${p.archKo ? `<span class="rv-arch">${esc(p.archKo)}</span>` : ''}
         </span>
-      </span>
-    </button>
-    <p class="rv-line" aria-live="polite"></p>
-    <button class="btn primary block rv-go" data-act="revealClose" data-line="${esc(r.line)}" hidden>구단에 합류</button>
-  </div>`, { sheet: false });
+      </div>
+    </div>
+    <p class="rv-line" aria-live="polite">상자를 <b>3번</b> 두드려 열어요</p>
+    <div class="rv-pips"><i></i><i></i><i></i></div>
+    <button class="linkish tiny rv-skip" data-act="revealSkip">바로 열기</button>
+    <button class="btn primary block rv-go" data-act="revealClose" data-line="${esc(r.line)}" hidden>${esc(opts.btn || '구단에 합류')}${more ? ' · 다음 상자 ›' : ''}</button>
+  </div>`, { sheet: false, onClose: afterReveal });
+}
+// 닫기(×)로 닫아도 다음 상자로 이어가요
+function afterReveal() {
+  if (queue.length) { setTimeout(nextInQueue, 120); return; }
+  const cb = queueDone;
+  queueDone = null; queueTotal = 0;
+  if (cb) setTimeout(cb, 60);
 }
 
+function openBox(rv) {
+  const k = ['ss', 's', 'a'].find((x) => rv.classList.contains(`rv-${x}`)) || 'n';
+  rv.classList.add('opening');
+  setTimeout(() => {
+    rv.classList.add('open');
+    if (k === 'ss') { sfx.win(); setTimeout(() => sfx.applause?.(1.4), 350); } else if (k === 's') sfx.levelup(); else if (k === 'a') sfx.coin(); else sfx.run?.();
+    navigator.vibrate?.(k === 'ss' ? [40, 60, 120] : k === 's' ? [30, 40, 60] : 20);
+  }, 260);
+  setTimeout(() => {
+    rv.classList.add('lit');
+    const go = rv.querySelector('.rv-go');
+    rv.querySelector('.rv-line').textContent = go.dataset.line || '';
+    rv.querySelector('.rv-skip')?.remove();
+    go.hidden = false;
+  }, 1100);
+}
 registerActions({
-  revealFlip: () => {
-    const card = document.querySelector('.rv-card');
-    if (!card || card.classList.contains('open') || card.classList.contains('shake')) return;
-    const rv = card.closest('.rv');
-    const k = ['ss', 's', 'a'].find((x) => rv.classList.contains(`rv-${x}`)) || 'n';
-    card.classList.add('shake');
-    sfx.click();
-    setTimeout(() => {
-      card.classList.remove('shake');
-      card.classList.add('open');
-      rv.classList.add('lit');
-      if (k === 'ss') sfx.win(); else if (k === 's') sfx.levelup(); else if (k === 'a') sfx.coin(); else sfx.click();
-      const go = rv.querySelector('.rv-go');
-      rv.querySelector('.rv-line').textContent = go.dataset.line || '';
-      go.hidden = false;
-    }, 650);
+  revealTap: () => {
+    const rv = document.querySelector('.rv');
+    if (!rv || rv.classList.contains('opening')) return;
+    const n = Number(rv.dataset.taps || 0) + 1;
+    rv.dataset.taps = String(n);
+    rv.classList.remove('hit1', 'hit2', 'hit3'); void rv.offsetWidth; rv.classList.add(`hit${n}`, `t${n}`);
+    rv.querySelectorAll('.rv-pips i').forEach((el, i) => el.classList.toggle('on', i < n));
+    // 두드릴 때마다 음이 올라가요
+    [() => sfx.mitt(), () => { sfx.mitt(); sfx.click(); }, () => sfx.bat()][Math.min(2, n - 1)]();
+    navigator.vibrate?.(12 * n);
+    const line = rv.querySelector('.rv-line');
+    if (n === 1) line.innerHTML = '틈새로 빛이 새어 나와요… <b>2번</b> 더!';
+    else if (n === 2) line.innerHTML = rv.classList.contains('rv-n') ? '조금만 더! <b>1번</b> 남았어요' : '어? 빛 색깔이 달라요… <b>1번</b> 더!';
+    if (n >= 3) openBox(rv);
   },
-  revealClose: () => {
-    const cb = window.__revealDone;
-    window.__revealDone = null;
-    closeModal();
-    if (cb) setTimeout(cb, 60);
-  },
+  revealSkip: () => { const rv = document.querySelector('.rv'); if (rv && !rv.classList.contains('opening')) { rv.classList.add('t1', 't2', 't3'); openBox(rv); } },
+  revealClose: () => closeModal(),
+
 });
 
 // 은퇴 세레모니: 스포트라이트 아래 통산 기록·한마디·영구결번을 차례로 보여줘요

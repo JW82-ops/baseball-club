@@ -56,6 +56,7 @@ export function finishTrip(state, force = false) {
       p.origin = '독립리그'; p.team = t.id; p.level = 2; p.devContract = true; p.salary = 3000; p.contract = { years: 1, type: 'dev' };
       p.tripFind = true;
       state.players[p.id] = p; t.roster.push(p.id);
+      state.pendingReveals = [...(state.pendingReveals || []), { pid: p.id, title: `${T.icon} ${T.ko} 발굴`, sub: '육성선수로 합류', btn: '구단에 합류' }];
       lines.push(`${p.name}(${p.type === 'P' ? '투수' : p.pos}, ${p.age}세, OVR ${calcOvr(p)})을(를) 육성선수로 데려왔어요.`);
     }
   } else {
@@ -67,6 +68,7 @@ export function finishTrip(state, force = false) {
       p.origin = NATS[nat]?.ko || nat; p.foreign = true; p.market = 'foreign'; p.scoutPick = true; p.tripFind = true;
       p.salary = foreignSalary(p); p.feeDisc = 0.7;
       state.players[p.id] = p; state.foreignPool = [...(state.foreignPool || []), p.id];
+      state.pendingReveals = [...(state.pendingReveals || []), { pid: p.id, title: `${T.icon} ${T.ko} 발굴`, sub: '외국인 시장에 30% 할인으로 등록', btn: '영입 시장에서 보기' }];
       lines.push(`${p.name}(${NATS[nat]?.ko || nat} · ${type === 'P' ? '투수' : p.pos}, OVR ${calcOvr(p)}) — 외국인 시장에 30% 할인으로 올렸어요.`);
     }
   }

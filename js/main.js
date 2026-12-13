@@ -1,4 +1,4 @@
-import { showReveal, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
+import { showReveal, showRevealQueue, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
 import { syncIsland, syncKoreaMap, syncDugout } from './ui/island-view.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
@@ -118,6 +118,12 @@ function render() {
   $('#tabs').hidden = !!ui.live;
   renderHud();
   if (state.ending) { $('#tabs').hidden = true; main.innerHTML = endingHtml(); return; }
+  // 스카우트 원정 발굴 등 쌓인 언박싱을 차례로 보여줘요
+  if (state.pendingReveals?.length && !ui.live && !isModalOpen() && !(state.recap && !state.recap.seen && state.phase === 'offseason')) {
+    const items = state.pendingReveals.map((x) => ({ ...x, p: state.players[x.pid] })).filter((x) => x.p);
+    state.pendingReveals = [];
+    if (items.length) setTimeout(() => showRevealQueue(items), 450);
+  }
   if (state.recap && !state.recap.seen && state.phase === 'offseason' && !ui.live) { state.recap.seen = true; setTimeout(() => openModal(recapHtml(), { sheet: true }), 300); }
   if (ui.live) {
     ensureGuard();
@@ -500,8 +506,10 @@ registerActions({
   cancelSponsor: (d) => confirmBox('계약을 해지하면 시즌 금액의 30%를 위약금으로 내야 해요. 해지할까요?', '해지', () => { const fee = cancelSponsor(state, d.s); commit(`계약 해지 (위약금 ${formatMoney(fee || 0)})`); }, 'danger'),
   signPlayer: (d) => {
     const r = signPlayer(state, userTeam(state), d.pid, assignNumber);
-    if (r.ok) { sfx.coin(); closeModal(); }
+    if (r.ok) closeModal();
     commit(r.msg, r.ok ? 'good' : 'bad');
+    const p = state.players[d.pid];
+    if (r.ok && p) showReveal(p, { title: p.foreign ? '외국인 선수 영입' : '새 선수 영입', sub: `연봉 ${formatMoney(p.salary)}` });
   },
   faSheet: (d) => { negStart(d.pid, 'fa'); openModal(offerSheet()); },
   negoSheet: (d) => { negStart(d.pid, 'nego'); openModal(offerSheet()); },
@@ -570,7 +578,7 @@ registerActions({
   toggleInnCap: (d) => { const p = state.players[d.pid]; p.innCap = d.checked; save(); toast(d.checked ? `${p.name} 이닝 관리 ON` : `${p.name} 이닝 관리 OFF`); },
   setRehab: (d) => { const p = state.players[d.pid]; if (p?.injury) p.injury.plan = d.v; commit(`${p.name} 재활: ${REHAB[d.v].ko}`); },
   sendWinter: (d) => { const err = sendWinter(state, d.pid, d.k); if (err) return toast(err, 'bad'); commit(); },
-  claimWaiver: (d) => { const err = claimWaiver(state, d.pid); if (err) return toast(err, 'bad'); fillUserFirstTeam(state); commit(`${state.players[d.pid].name} 웨이버 클레임 성공!`, 'good'); },
+  claimWaiver: (d) => { const err = claimWaiver(state, d.pid); if (err) return toast(err, 'bad'); fillUserFirstTeam(state); commit(`${state.players[d.pid].name} 웨이버 클레임 성공!`, 'good'); showReveal(state.players[d.pid], { title: '📋 웨이버 클레임 성공', sub: '2군으로 합류' }); },
   signDev: (d) => { const err = signDev(state, d.pid); if (err) return toast(err, 'bad'); commit(`${state.players[d.pid].name} 육성선수 계약`, 'good'); },
   convertDev: (d) => { const err = convertDev(state, d.pid); if (err) return toast(err, 'bad'); save(); openModal(renderPlayer(d.pid)); render(); toast(`${state.players[d.pid].name} 정식 선수 전환!`, 'good'); },
   secondPick: (d) => { const err = secondDraftPick(state, d.pid); if (err) return toast(err, 'bad'); commit(`2차 드래프트: ${state.players[d.pid].name} 지명`, 'good'); },
