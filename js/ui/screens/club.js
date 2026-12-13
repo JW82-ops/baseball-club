@@ -134,7 +134,7 @@ function bizView(t) {
 import { slot as curSlot } from '../../core/store.js';
 import { staffImg, bodyHtml, icon, ownerImg } from '../portraits.js';
 import { ensureFront, frontLv, DEPTS, DEPT_COST, DEPT_UPKEEP, REGIONS, satLabel, goalProgress, boardSupportBase } from '../../engine/front.js';
-import { flagOf } from '../../data/nations.js';
+import { flagOf, NATS } from '../../data/nations.js';
 import { capInfo } from '../../engine/kborules.js';
 
 const TAB_ICO = { museum: 'league', biz: 'fans', front: 'club', facility: 'build', staff: 'staff', sponsor: 'sponsor', region: 'home', market: 'scout', trade: 'roster', hof: 'league', achv: 'fans', finance: 'money' };
@@ -462,10 +462,33 @@ function marketCard(p, isFA) {
     <span class="gcp-n"><b>${flag}${esc(p.name)}</b><small>${posShort(p)} · ${p.age}세</small><small class="mk-pr">${price}</small></span></button>`;
 }
 function tripPanel() {
+  const t = userTeam(state);
   const tr = state.trip;
-  if (tr) { const T = TRIPS[tr.k]; const left = Math.max(0, tr.due - weekAbs(state)); return `<div class="panel trip-now"><b>🧳 ${T.icon} ${T.ko}</b> <span class="tiny muted">원정 중 · ${tr.off ? '캠프 시작 때 귀국' : `${left}주 뒤 귀국`}</span><p class="tiny muted mt">${T.desc}</p></div>`; }
-  return `<div class="sec-h"><h2>🧳 스카우트 원정</h2><span class="sub">스카우트 실력이 좋을수록 많이 찾아요</span></div>
-    <div class="campopts">${Object.entries(TRIPS).map(([k, T]) => `<button class="campopt" data-act="tripGo" data-k="${k}"><b>${T.icon} ${T.ko}</b><small>${T.desc}</small><em>${formatMoney(tripCost(state, k))} · ${T.weeks}주</em></button>`).join('')}</div>`;
+  const sl = scoutLevelOf(state);
+  const stars = Math.max(1, Math.min(5, Math.round((sl / 8) * 5)));
+  const head = `<div class="sec-h"><h2>✈️ 스카우트 원정</h2><span class="sub">팀장 안목 <b class="amber">${'★'.repeat(stars)}</b><span class="faint">${'★'.repeat(5 - stars)}</span></span></div>`;
+  if (tr) {
+    const T = TRIPS[tr.k];
+    const total = Math.max(1, tr.due - tr.at);
+    const left = Math.max(0, tr.due - weekAbs(state));
+    const done = tr.off ? 0 : Math.min(total, total - left);
+    return `${head}<div class="trip-pass"><div class="tp-ico">${T.icon}</div><div class="grow"><small>✈️ 원정 중</small><b>${T.ko}</b>
+      <div class="tp-weeks mt">${Array.from({ length: total }, (_, i) => `<i class="${i < done ? 'on' : ''}">${i === done && !tr.off ? '✈️' : ''}</i>`).join('')}<span>🏠</span></div>
+      <p class="tiny muted mt">${tr.off ? '스프링캠프가 시작될 때 결과를 갖고 돌아와요' : left ? `${left}주 뒤 귀국해요. 결과는 메일로 와요` : '이번 주에 귀국해요'}</p></div></div>`;
+  }
+  const can = ['regular', 'offseason', 'contracts'].includes(state.phase);
+  return `${head}${can ? '' : '<p class="tiny faint">지금 기간에는 원정을 떠날 수 없어요</p>'}
+    <div class="tripgrid">${Object.entries(TRIPS).map(([k, T]) => { const c = tripCost(state, k); const poor = t.cash < c; const flags = (T.nat || ['KR']).map((n) => NATS[n]?.flag || '').join(''); return `<button class="tripc ${poor || !can ? 'off' : ''}" data-act="tripGo" data-k="${k}" ${!can ? 'disabled' : ''}>
+      <span class="tc-ico">${T.icon}</span><span class="tc-flag">${flags}</span><b>${T.ko}</b><small>${T.desc}</small>
+      <span class="tc-ft"><em>💰 ${formatMoney(c)}</em><em>⏱ ${T.weeks}주</em></span>${poor ? '<span class="tc-poor">자금 부족</span>' : ''}</button>`; }).join('')}</div>`;
+}
+function waiverCards(t) {
+  const list = (state.waivers || []).filter((w) => w.from !== t.id && state.players[w.pid]);
+  if (!list.length) return '<div class="panel empty mt">지금 공시된 선수가 없어요. 다른 구단이 선수를 방출하면 여기에 떠요.</div>';
+  return `<div class="gcgrid mt">${list.map((w) => { const p = state.players[w.pid]; const dd = Math.max(0, 6 - (state.day - w.day)); const fee = Math.round((p.salary || 3000) * 0.3 / 100) * 100; return `<div class="wvc">
+    <button class="gcp pros ${p.foreign ? 'fx' : p.age <= 23 ? 'yg' : 'tm'}" data-act="openPlayer" data-pid="${p.id}"><img src="${playerImg(p)}" alt="" loading="lazy"><span class="gcp-pot">${calcOvr(p)}</span><span class="wv-d ${dd <= 1 ? 'hot' : ''}">D-${dd}</span>
+      <span class="gcp-n"><b>${esc(p.name)}</b><small>${posShort(p)} · ${p.age}세 · 전 ${esc(state.teams[w.from]?.short || '')}</small></span></button>
+    <button class="btn sm primary block" data-act="claimWaiver" data-pid="${p.id}" ${t.cash < fee ? 'disabled' : ''}>📋 클레임 ${formatMoney(fee)}</button></div>`; }).join('')}</div>`;
 }
 function marketView(t) {
   const fp = (state.foreignPool || []).map((id) => state.players[id]).filter((p) => p && !p.team);
@@ -477,8 +500,8 @@ function marketView(t) {
     <p class="tiny faint">즉시 전력감이지만 연봉이 비싸요. 금액은 계약금이고, 연봉은 매주 나눠 나가요.</p>
     ${fp.length ? `<div class="gcgrid mt">${fp.map((p) => marketCard(p, false)).join('')}</div>` : '<div class="panel empty mt">이번 시즌 시장이 닫혔어요.</div>'}
     <div class="sec-h mt-l"><h2>📋 웨이버 공시</h2><button class="linkish" data-act="learn" data-k="waiver">웨이버란?</button></div>
-    <p class="tiny faint">다른 구단이 방출한 선수예요. 공시 후 7일 안에 클레임하면 잔여 연봉 일부를 내고 데려올 수 있어요.</p>
-    <div class="panel plist mt">${(state.waivers || []).filter((w) => w.from !== t.id && state.players[w.pid]).map((w) => { const p = state.players[w.pid]; return `<div class="prow">${avatar(p, '#5f6f66', 38)}<div class="grow"><div class="nm">${esc(p.name)} <span class="tiny muted">전 ${esc(state.teams[w.from]?.short || '')}</span></div><div class="meta">${posShort(p)} · ${p.age}세 · OVR ${calcOvr(p)} · D-${Math.max(0, 6 - (state.day - w.day))}</div></div><button class="btn sm primary" data-act="claimWaiver" data-pid="${p.id}">클레임 ${formatMoney(Math.round((p.salary || 3000) * 0.3 / 100) * 100)}</button></div>`; }).join('') || '<div class="empty">지금 공시된 선수가 없어요.</div>'}</div>`;
+    <p class="tiny faint">다른 구단이 방출한 선수예요. D-day 안에 클레임하면 잔여 연봉 30%를 내고 2군으로 데려와요. 카드를 누르면 선수 정보를 볼 수 있어요.</p>
+    ${waiverCards(t)}`;
 }
 
 // ───────── 트레이드 ─────────

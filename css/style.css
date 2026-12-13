@@ -1924,3 +1924,30 @@ body[data-sheet="peek"] .dv-bubs { top: 44px; }
 .fv-cap i.on { background: #5fd0ff; box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35); }
 .fv-cap i.warn { background: var(--amber); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35); }
 .fv-cap i.over { background: #ff4d4d; box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35); }
+
+/* 영입: 스카우트 원정 출국 게이트 + 웨이버 블록 카드 */
+.tripgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tripc { position: relative; display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 10px 8px; background: var(--board-2); border: 2px solid var(--edge); border-radius: 14px; box-shadow: 0 3px 0 var(--edge); color: var(--chalk); }
+.tripc:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+.tripc:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tripc.off { opacity: .55; }
+.tc-ico { display: grid; place-items: center; width: 40px; height: 40px; font-size: 24px; background: #8fd3ff; border: 2px solid var(--edge); border-radius: 10px; box-shadow: 0 2px 0 var(--edge), inset 0 4px 0 rgba(255, 255, 255, .4); margin-bottom: 2px; }
+.tc-flag { position: absolute; top: 8px; right: 8px; font-size: 15px; letter-spacing: 1px; }
+.tripc b { font-size: 13px; font-weight: 900; }
+.tripc small { font-size: 10.5px; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tc-ft { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.tc-ft em { font-style: normal; font-size: 11px; font-weight: 900; color: var(--board); background: var(--amber); border: 2px solid var(--edge); border-radius: 7px; padding: 0 5px; }
+.tc-ft em + em { background: var(--chalk); }
+.tc-poor { position: absolute; top: 34px; left: 6px; font-size: 10px; font-weight: 900; color: #fff; background: #e8452c; border: 2px solid var(--edge); border-radius: 6px; padding: 0 4px; transform: rotate(-6deg); }
+.trip-pass { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: linear-gradient(180deg, #2f6fb0, #26508f); border: 2px solid var(--edge); border-radius: 14px; box-shadow: 0 3px 0 var(--edge); }
+.trip-pass small { font-size: 11px; color: #cfe8ff; font-weight: 800; } .trip-pass b { display: block; font-size: 15px; font-weight: 900; }
+.tp-ico { display: grid; place-items: center; width: 50px; height: 50px; flex: none; font-size: 30px; background: #8fd3ff; border: 2px solid var(--edge); border-radius: 12px; box-shadow: 0 3px 0 var(--edge); }
+.tp-weeks { display: flex; align-items: center; gap: 4px; }
+.tp-weeks i { flex: 1; height: 20px; display: grid; place-items: center; font-style: normal; font-size: 13px; background: rgba(14, 22, 48, .5); border: 2px solid var(--edge); border-radius: 5px; }
+.tp-weeks i.on { background: #7be09b; box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35); }
+.tp-weeks span { font-size: 16px; }
+.wvc { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.wvc .gcp { width: 100%; }
+.wvc .btn { padding: 5px 2px; font-size: 11px; white-space: nowrap; }
+.wv-d { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 900; color: var(--board); background: var(--chalk); border: 2px solid var(--edge); border-radius: 7px; padding: 0 5px; }
+.wv-d.hot { background: #ff7a6b; color: #fff; }
