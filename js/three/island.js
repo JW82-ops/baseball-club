@@ -1269,8 +1269,21 @@ function setRivals(list) {
   if (!list?.length) return;
   if (!rivals) { const { fwd, right } = camDirs(); rivals = createRivals({ THREE, Builder, C, scene, center: W_CENTER, teams: list, fwd, right }); rivalLabels(); return; }
   const old = rivals.items.map((r) => r.lbl);
-  if (rivals.setTeams(list)) old.forEach((l) => l?.remove());
+  if (rivals.setTeams(list)) { old.forEach((l) => l?.remove()); setGames(lastGames); }
   rivalLabels();
+}
+// 오늘 경기 배편: 우리 구단이면 우리 섬, 아니면 그 구단 섬
+let lastGames = [];
+function setGames(games) {
+  lastGames = games || [];
+  if (!rivals) return;
+  const posOf = (id) => {
+    const r = rivals.items.find((x) => x.id === id);
+    if (r) return { x: r.x, z: r.z, r: 6.4 * 3.4 };
+    return { x: 0, z: 0, r: 31 };
+  };
+  const teamOf = (id) => rivals.items.find((x) => x.id === id)?.d || { color: api.colors ? '#' + api.colors[1].toString(16).padStart(6, '0') : '#1d2b53', color2: '#ffffff' };
+  rivals.setGames(lastGames, posOf, teamOf, [{ x: 0, z: 0, rx: 38, rz: 31 }, { x: ZB.team.cx, z: ZB.team.cz, rx: ZB.team.rx + 5, rz: ZB.team.rz + 5 }]);
 }
 function openRival(id) {
   const r = rivals?.items.find((x) => x.id === id); if (!r) return;
@@ -1400,7 +1413,7 @@ return {
   focus: (id, sh, zm) => { const b = BY[id]; if (b) { const f = focusFor(b, sh, zm); flyTo(f.p, f.z); } },
   home: () => (worldOn ? setWorld(false) : flyTo(homeTarget(), homeZoom())),
   world: (on) => setWorld(!!on),
-  setRivals,
+  setRivals, setGames,
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },
   dispose: () => { renderer.setAnimationLoop(null); rivals?.dispose(); homeLbl?.remove(); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },

@@ -194,14 +194,14 @@ function rivalsView() {
         <button class="btn sm ghost block mt" data-act="openTeam" data-id="${r.tid}">구단 정보 보기</button></div>`; }).join('')}`;
 }
 export function renderLeague() {
-  const segs = [['map', '지도'], ['standings', '순위'], ['rivals', '라이벌'], ['leaders', '개인기록'], ['learn', '야구 교실'], ['schedule', '일정'], ['paper', '신문'], ['records', '기록실'], ['history', '역대']].map(([k, l]) => `<button class="${ui.leagueView === k ? 'on' : ''}" data-act="leagueView" data-v="${k}">${l}</button>`).join('');
-  if (ui.leagueView === 'map') return `<section class="lobby clubmap"><div id="kmap-slot" class="island-bg"></div><div class="cm-sheet mini"><div class="seg scrollseg">${segs}</div><p class="tiny faint center" style="margin:6px 0 0">구단을 누르면 전력·상대전적·핵심 선수를 볼 수 있어요</p></div></section>`;
-  return `<section class="lobby clubmap"><div id="kmap-slot" class="island-bg dim"></div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div><div class="seg scrollseg">${segs}</div><div class="mt">${{ standings: () => standingsView(), rivals: rivalsView, leaders: leadersView, learn: learnView, schedule: scheduleView, history: historyView, paper: paperView, records: recordsView }[ui.leagueView]()}</div></div></section>`;
+  const segs = [['map', '🌏 월드'], ['standings', '순위'], ['rivals', '라이벌'], ['leaders', '개인기록'], ['learn', '야구 교실'], ['schedule', '일정'], ['paper', '신문'], ['records', '기록실'], ['history', '역대']].map(([k, l]) => `<button class="${ui.leagueView === k ? 'on' : ''}" data-act="leagueView" data-v="${k}">${l}</button>`).join('');
+  if (ui.leagueView === 'map') return `<section class="lobby clubmap"><div id="island-slot" class="island-bg" data-world="1"></div><div class="cm-sheet mini"><div class="seg scrollseg">${segs}</div><p class="tiny faint center" style="margin:6px 0 0">섬을 누르면 전력·상대전적·핵심 선수를 볼 수 있어요 · 바다 위 배는 오늘 원정 가는 팀이에요</p></div></section>`;
+  return `<section class="lobby clubmap"><div id="island-slot" class="island-bg dim" data-world="1"></div><div class="cm-sheet tall"><div class="cm-grab"><span></span></div><div class="seg scrollseg">${segs}</div><div class="mt">${{ standings: () => standingsView(), rivals: rivalsView, leaders: leadersView, learn: learnView, schedule: scheduleView, history: historyView, paper: paperView, records: recordsView }[ui.leagueView]()}</div></div></section>`;
 }
 export function renderLeagueOld() {
   return `
   <section class="sec">
-    <div class="seg scrollseg">${[['map', '지도'], ['standings', '순위'], ['rivals', '라이벌'], ['leaders', '개인기록'], ['learn', '야구 교실'], ['schedule', '일정'], ['paper', '신문'], ['records', '기록실'], ['history', '역대']].map(([k, l]) => `<button class="${ui.leagueView === k ? 'on' : ''}" data-act="leagueView" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="seg scrollseg">${[['map', '🌏 월드'], ['standings', '순위'], ['rivals', '라이벌'], ['leaders', '개인기록'], ['learn', '야구 교실'], ['schedule', '일정'], ['paper', '신문'], ['records', '기록실'], ['history', '역대']].map(([k, l]) => `<button class="${ui.leagueView === k ? 'on' : ''}" data-act="leagueView" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="mt">${{ map: mapView, standings: () => standingsView(),  rivals: rivalsView, leaders: leadersView, learn: learnView, schedule: scheduleView, history: historyView, paper: paperView, records: recordsView }[ui.leagueView]()}</div>
   </section>`;
 }

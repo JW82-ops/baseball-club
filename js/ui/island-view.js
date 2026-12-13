@@ -66,10 +66,14 @@ function rivalData() {
     return { id, short: t.short, color: t.color, color2: t.color2, rank: rk[id] || 0, icon: AI_ICON0[id] || EMBLEM_EMO[t.emblemImg] || '⚾', opp: id === opp };
   });
 }
-let rSig = '', worldNow = false;
+function todayGames() {
+  if (state.phase !== 'regular') return [];
+  return (state.schedule?.[state.day] || []).filter((g) => !g.played).map((g) => ({ home: g.home, away: g.away }));
+}
+let rSig = '', gSig = '', worldNow = false;
 function onTap(id) {
   if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
-  if (id === 'world:home') return runAction('worldToggle');
+  if (id === 'world:home') return ui.tab === 'home' ? runAction('worldToggle') : runAction('tab', { tab: 'club' });
   if (id.startsWith('team:')) return runAction('openTeam', { id: id.slice(5) });
   const go = { stadium: 'facility', front: 'front', hof: 'museum', camp: 'staff', club: 'staff', dorm: 'staff', 'zone:team': 'facility' }[id];
   if (go) { runAction('tab', { tab: 'club' }); return runAction('clubView', { v: go }); }
@@ -105,7 +109,7 @@ export async function syncIsland() {
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
-    rSig = ''; worldNow = false; syncRivals(slot);
+    rSig = ''; gSig = ''; worldNow = false; syncRivals(slot);
     lastFocus = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; const fid0 = slot.dataset.focus; if (fid0) setTimeout(() => inst?.focus(fid0, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
   }
@@ -121,6 +125,8 @@ function syncRivals(slot) {
   if (!inst?.setRivals) return;
   const rv = rivalData(), s2 = JSON.stringify(rv);
   if (s2 !== rSig) { rSig = s2; try { inst.setRivals(rv); } catch (e) { console.warn('rivals', e); } }
+  const gm = todayGames(), g2 = JSON.stringify(gm);
+  if (g2 !== gSig) { gSig = g2; try { inst.setGames?.(gm); } catch (e) { console.warn('games', e); } }
   const w = slot.dataset.world === '1';
   if (w !== worldNow) { worldNow = w; inst.world(w); }
 }

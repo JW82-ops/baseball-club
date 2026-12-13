@@ -14,6 +14,7 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
   const jit = (a) => (rnd() - 0.5) * a;
   const hex = (s) => parseInt(String(s || '#1d2b53').replace('#', ''), 16);
   const flags = [], boats = [], items = [], groups = [], mats = [];
+  let ferries = [];
 
   function tree(b, x, z, leaf, leaf2, s = 1) { b.box(x, 0.2, z, 0.4, 0.9 * s, 0.4, C.trunk); b.box(x, 0.2 + 0.9 * s, z, 1.4 * s, 1.1 * s, 1.4 * s, leaf); b.box(x + 0.15, 0.2 + 1.9 * s, z, 0.8 * s, 0.7 * s, 0.8 * s, leaf2); }
 
@@ -104,12 +105,51 @@ export function createRivals({ THREE, Builder, C, scene, center, teams, right, f
 
   function dispose() {
     for (const g of groups) { scene.remove(g); g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); }
-    mats.forEach((m) => m.dispose());
+    mats.forEach((m) => m.dispose()); clearFerries();
     groups.length = 0; items.length = 0; flags.length = 0; boats.length = 0; mats.length = 0;
   }
+  // 오늘 경기: 원정팀 배가 홈팀 섬으로 건너가요 (posOf(id) → {x, z, r}: 섬 중심과 반지름)
+  function ferryMesh(t) {
+    const b = Builder(), c1 = hex(t?.color), c2 = hex(t?.color2);
+    b.box(0, 0, 0, 1.3, 0.55, 3.2, c1); b.box(0, 0.55, -0.2, 1.1, 0.6, 1.6, C.white); b.box(0, 1.15, -0.2, 1.15, 0.12, 1.65, c2 === 0xffffff ? 0xeef2f6 : c2);
+    for (const sx of [-0.56, 0.56]) b.box(sx, 0.72, -0.2, 0.03, 0.26, 1.3, 0xbfe3ff);
+    b.box(0, 0.55, 1.2, 0.5, 0.06, 0.5, C.white); b.lamp(0, 1.27, -0.6, 0.25, 0.2, 0.25);
+    const g = b.build(false); g.scale.setScalar(2.1); g.traverse((o) => { o.castShadow = false; o.receiveShadow = false; }); return g;
+  }
+  function clearFerries() { for (const f of ferries) { scene.remove(f.g); f.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); } ferries = []; }
+  const bez = (f, e) => { const u = 1 - e; return { x: u * u * f.a.x + 2 * u * e * f.c.x + e * e * f.b.x, z: u * u * f.a.z + 2 * u * e * f.c.z + e * e * f.b.z }; };
+  // 배가 섬 위로 지나가지 않게: 곧은 길이 섬에 걸리면 옆으로 휘어 돌아가요
+  function route(a, b, obst) {
+    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, px = -dz / L, pz = dx / L;
+    const hit = (f) => { for (let k = 1; k < 20; k++) { const p = bez(f, k / 20); if (obst.some((o) => ((p.x - o.x) / o.rx) ** 2 + ((p.z - o.z) / o.rz) ** 2 < 1)) return true; } return false; };
+    for (const off of [0, 30, -30, 55, -55, 85, -85, 120, -120, 160, -160, 200, -200]) { const f = { a, b, c: { x: mx + px * off, z: mz + pz * off } }; if (!hit(f)) return f.c; }
+    return { x: mx + px * 120, z: mz + pz * 120 };
+  }
+  function setGames(games, posOf, teamOf, obstacles = []) {
+    clearFerries();
+    games.forEach((gm, i) => {
+      const A = posOf(gm.away), B = posOf(gm.home);
+      if (!A || !B) return;
+      const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+      const a = { x: A.x + ux * (A.r + 3), z: A.z + uz * (A.r + 3) }, b = { x: B.x - ux * (B.r + 3), z: B.z - uz * (B.r + 3) };
+      const others = [...obstacles, ...items.filter((it) => it.id !== gm.home && it.id !== gm.away).map((it) => ({ x: it.x, z: it.z, rx: 6.4 * RIVAL_S + 4, rz: 6.4 * RIVAL_S + 4 }))]
+        .filter((o) => Math.hypot(o.x - A.x, o.z - A.z) > 1 && Math.hypot(o.x - B.x, o.z - B.z) > 1);
+      const c = route(a, b, others);
+      const g = ferryMesh(teamOf(gm.away)); scene.add(g);
+      ferries.push({ g, a, b, c, ph: i * 0.137 });
+    });
+  }
+  const FERRY_T = 26; // 한 번 건너는 데 26초 (출항 → 항해 → 입항 → 잠깐 정박)
   return {
-    items, groups,
+    items, groups, setGames,
     update(t) {
+      for (const f of ferries) {
+        const k = ((t / FERRY_T + f.ph) % 1), m = Math.min(1, k / 0.85), e = m * m * (3 - 2 * m);
+        const p = bez(f, e), q = bez(f, Math.min(1, e + 0.01));
+        f.g.position.set(p.x, -2.2 + Math.sin(t * 2.2 + f.ph * 9) * 0.08, p.z);
+        if (q.x !== p.x || q.z !== p.z) f.g.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
+        f.g.rotation.z = Math.sin(t * 1.6 + f.ph * 7) * 0.04;
+      }
       flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
       for (const bt of boats) { const a = t * 0.12 + bt.ph; bt.g.position.set(Math.cos(a) * bt.r, -0.85 + Math.sin(t * 2 + bt.ph) * 0.05, Math.sin(a) * bt.r); bt.g.rotation.y = -a; }
     },
