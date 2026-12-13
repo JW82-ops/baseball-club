@@ -171,7 +171,9 @@ function render() {
 }
 let lastPhase = null;
 // 스크롤하면 상단 HUD를 얇게 접어서 본문 공간을 넓혀요
-{ let mini = false; addEventListener('scroll', () => { const v = scrollY > 48; if (v !== mini) { mini = v; $('#hud')?.classList.toggle('mini', v); } }, { passive: true }); }
+// 접을 때(90px 넘게 내림)와 펼 때(20px 안쪽)의 기준을 따로 둬요. 기준이 하나면 HUD가 줄어든 만큼 화면이 밀려 올라가
+// 다시 펴지고, 펴지면 또 접히는 걸 끝없이 반복해서 아이폰에서 화면이 떨렸어요
+{ let mini = false; addEventListener('scroll', () => { const v = mini ? scrollY > 20 : scrollY > 90; if (v !== mini) { mini = v; $('#hud')?.classList.toggle('mini', v); } }, { passive: true }); }
 // 로비 말고 다른 탭에서는 위쪽 띠로 가이드를 보여줘요
 function guideBanner() {
   const st = guideStep(state);

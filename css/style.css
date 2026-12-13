@@ -2109,3 +2109,9 @@ body[data-sheet="peek"] .cm-grab::after { content: '▲ 눌러서 메뉴 펼치�
 .isl #wMenu .wm-l small { font-size: 11px; opacity: .75; }
 .isl.warp::after { content: ''; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: warpflash .45s ease-out forwards; z-index: 7; }
 @keyframes warpflash { from { opacity: .85; } to { opacity: 0; } }
+/* HUD가 접히고 펴질 때 브라우저가 스크롤 위치를 따라 옮기지 않게 (떨림 방지) */
+html, body, #app { overflow-anchor: none; }
+/* 3D 섬을 못 띄웠을 때 안내 */
+.island-bg .isl-fail { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(86%, 320px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; border-radius: 16px; background: rgba(20, 30, 62, .92); border: 3px solid #0e1630; box-shadow: 0 5px 0 #0e1630; color: #fff; text-align: center; z-index: 2; pointer-events: auto; }
+.island-bg .isl-fail span { font-size: 13px; opacity: .85; }
+.island-bg .isl-fail small { font-size: 11px; opacity: .6; word-break: break-all; }

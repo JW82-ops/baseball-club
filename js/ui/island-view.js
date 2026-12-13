@@ -13,6 +13,37 @@ import { gateFactors } from '../engine/biz.js';
 import { CAMP_LOCS, FALL_LOCS, campPlan, fallPlan } from '../engine/camp.js';
 
 let lastFocus = '', inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
+// 3D 섬을 못 띄웠을 때: 조용히 빈 하늘만 남기지 않고, 잠깐 뒤 다시 시도하고, 그래도 안 되면 '다시 불러오기' 버튼을 보여 줘요
+let failN = 0, failT = 0, failAt = 0, failMsg = '', lostN = 0, lostAt = 0;
+function clearFail(slot) { slot?.classList.remove('island-fail'); slot?.querySelector('.isl-fail')?.remove(); }
+function showFail(slot) {
+  slot.classList.add('island-fail');
+  if (slot.querySelector('.isl-fail')) return;
+  const box = document.createElement('div');
+  box.className = 'isl-fail';
+  box.innerHTML = `<b>🏝️ 섬 그림을 불러오지 못했어요</b><span>게임은 그대로 할 수 있어요</span><button class="btn sm primary" type="button">다시 불러오기</button>${failMsg ? `<small>${failMsg}</small>` : ''}`;
+  box.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); failN = 0; lostN = 0; clearFail(slot); syncIsland(); });
+  slot.appendChild(box);
+}
+function islandFailed(slot, e, retry) {
+  failN++; failAt = Date.now(); loading = null;
+  failMsg = String(e?.message || e || '').replace(/[<>&]/g, '').slice(0, 90);
+  try { console.warn('island', e); } catch { /* noop */ }
+  if (failN <= 3) { clearTimeout(failT); failT = setTimeout(retry, 1200 * failN); return; }
+  showFail(slot);
+}
+// 폰이 3D 화면(WebGL)을 강제로 끊었을 때(메모리 부족 등): 섬을 새로 만들어요. 1분에 3번 넘게 끊기면 버튼으로 맡겨요
+function islandLost() {
+  const now = Date.now();
+  if (now - lostAt > 60000) lostN = 0;
+  lostAt = now; lostN++;
+  try { inst?.dispose(); } catch { /* noop */ }
+  inst = null; host?.remove(); host = null;
+  const slot = document.getElementById('island-slot');
+  if (!slot) return;
+  if (lostN > 3) { failN = 3; islandFailed(slot, new Error('3D 화면이 자꾸 끊겨요'), () => syncIsland()); return; }
+  setTimeout(() => syncIsland(), 700);
+}
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
 const POS = { C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자', SP: '선발 투수', RP: '불펜 투수' };
 const SEASON_I = { spring: 0, summer: 1, fall: 2, autumn: 2, winter: 3 };
@@ -122,19 +153,27 @@ export async function syncIsland() {
   }
   slot.appendChild(host);
   if (!inst) {
+    if (failN > 3 && Date.now() - failAt < 15000) { showFail(slot); return; }
     if (!loading) loading = import('../three/island.js');
     let mod;
-    try { mod = await loading; } catch { slot.classList.add('island-fail'); return; }
+    try { mod = await loading; } catch (e) { islandFailed(slot, e, () => syncIsland()); return; }
     if (inst) return syncIsland();
     if (!slot.isConnected) return;
     const st = islandState(t);
     sig = JSON.stringify(st);
-    inst = mod.createIsland(host, {
-      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city, life: lifeData(t), camp: campData(),
-      colors: [hex(t.color2), hex(t.color)],
-      season: SEASON_I[gameDate(state).season] ?? 0,
-      hour: state.phase === 'regular' ? 9 : 13,
-    });
+    try {
+      inst = mod.createIsland(host, {
+        onTap, onLost: islandLost, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city, life: lifeData(t), camp: campData(),
+        colors: [hex(t.color2), hex(t.color)],
+        season: SEASON_I[gameDate(state).season] ?? 0,
+        hour: state.phase === 'regular' ? 9 : 13,
+      });
+    } catch (e) {
+      inst = null; host.innerHTML = '';
+      islandFailed(slot, e, () => syncIsland());
+      return;
+    }
+    failN = 0; clearFail(slot);
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
     rSig = ''; gSig = ''; cSig = JSON.stringify(campData()); worldNow = false; walkNow = false; syncRivals(slot);
     lSig = JSON.stringify(lifeData(t)); pSig = JSON.stringify(roster(t));
@@ -179,9 +218,9 @@ async function titleIsland(slot) {
   slot.appendChild(host);
   if (!inst) {
     if (!loading) loading = import('../three/island.js');
-    let mod; try { mod = await loading; } catch { return; }
+    let mod; try { mod = await loading; } catch { loading = null; return; }
     if (inst) return;
-    inst = mod.createIsland(host, { onTap: () => {}, initial: 3, name: '드림 파크', season: 0, hour: 16 });
+    try { inst = mod.createIsland(host, { onTap: () => {}, initial: 3, name: '드림 파크', season: 0, hour: 16 }); } catch (e) { inst = null; host.innerHTML = ''; console.warn('title island', e); }
     return;
   }
   inst.resize(); inst.resume();

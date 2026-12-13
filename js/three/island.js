@@ -60,8 +60,12 @@ const ZK = EXT ? 1.5 : 1; // 게임 화면의 섬 창은 작아서 더 가까이
 const homeZoom = () => { const pt = W() < H(); return ZK * (ZB.team.open ? (pt ? 0.84 : 0.72) : (pt ? 1.3 : 1.0)); };
 const homeTarget = () => (ZB.team.open ? new THREE.Vector3(28, 0, 15) : HOME_T);
 cam.zoom = ZK * (W() < H() ? 1.3 : 1.0);
+let lastWH = '';
 function frame() {
   const w = W(), h = H(), a = w / h;
+  // 크기가 그대로면 캔버스를 다시 만들지 않아요 (아이폰은 스크롤할 때마다 resize가 와서, 매번 지우면 화면이 깜빡여요)
+  if (`${w}x${h}x${renderer.getPixelRatio()}` === lastWH) return;
+  lastWH = `${w}x${h}x${renderer.getPixelRatio()}`;
   const v = a < 1 ? 45 / a : Math.max(34, 45 / a);
   cam.left = -v * a; cam.right = v * a; cam.top = v; cam.bottom = -v;
   cam.updateProjectionMatrix();
@@ -69,6 +73,10 @@ function frame() {
 }
 addEventListener('resize', frame);
 const offs = [() => removeEventListener('resize', frame)];
+// 폰이 3D 화면(WebGL)을 끊으면 알려서 섬을 새로 만들게 해요
+const onLost = (e) => { e.preventDefault(); renderer.setAnimationLoop(null); setTimeout(() => api.onLost?.(), 0); };
+renderer.domElement.addEventListener('webglcontextlost', onLost);
+offs.push(() => renderer.domElement.removeEventListener('webglcontextlost', onLost));
 
 const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x5d7a3a, 1.2);
 scene.add(hemi);
