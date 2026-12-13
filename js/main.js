@@ -459,6 +459,7 @@ registerActions({
   synInfo: (d) => toast(`${SYNERGIES[d.k].icon} ${SYNERGIES[d.k].ko}: ${SYNERGIES[d.k].desc}`),
   facSel: (d) => { ui.facSel = d.v; render(); },
   clubView: (d) => { ui.clubView = d.v; render(); window.scrollTo(0, 0); },
+  finTab: (d) => { ui.finTab = d.v; render(); },
   upgradeBld: (d) => {
     const t = userTeam(state);
     const next = bNext(t, d.k);

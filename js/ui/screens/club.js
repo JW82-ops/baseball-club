@@ -543,42 +543,74 @@ function hofView(t, inMuseum = false) {
 }
 
 // ───────── 재정 ─────────
-function financeView(t) {
+// 장부 항목: [키들, 아이콘, 이름, 색]
+const FIN_IN = [[['ticket'], '🎟️', '입장 수입', '#ffd23f'], [['merch'], '🧢', '굿즈·VIP', '#ff9f43'], [['broadcast'], '📺', '중계권', '#5fd0ff'], [['sponsorPay', 'sponsor'], '🤝', '스폰서', '#7be09b'], [['partner', 'city'], '🏛️', '지역·시청', '#c9a7ff'], [['support'], '🏢', '모기업 지원', '#9fb4ff'], [['prize'], '🏆', '상금', '#ffe680']];
+const FIN_OUT = [[['salary'], '💵', '선수 연봉', '#ff7a6b'], [['staffPay', 'staff'], '🧢', '감독·스태프', '#ff9f8f'], [['facility'], '🏗️', '시설 공사', '#ffb35c'], [['upkeep'], '🔧', '시설 유지', '#e0a96d'], [['front'], '🏢', '프런트 운영', '#d98cff'], [['signing', 'trade'], '✍️', '영입·트레이드', '#ff6fa5'], [['camp', 'training'], '⛺', '캠프·특훈', '#7fb0ff'], [['promo', 'region'], '📣', '이벤트·홍보', '#ffd166'], [['capTax'], '⚖️', '캡 제재금', '#ff4d4d'], [['dividend'], '🏦', '모기업 환수', '#9aa6c8']];
+const finSum = (L, ks) => ks.reduce((a, k) => a + (Number(L[k]) || 0), 0);
+// 작은 블록 막대: 10칸 중 몇 칸 채웠는지
+const cubes = (v, max, color, n = 10) => { const on = v > 0 ? Math.max(1, Math.round((v / Math.max(1, max)) * n)) : 0; return `<span class="fcubes">${Array.from({ length: n }, (_, i) => `<i${i < on ? ` style="background:${color}"` : ''}></i>`).join('')}</span>`; };
+function finRows(L, defs, otherVal, otherLbl) {
+  const rows = defs.map(([ks, ico, ko, c]) => [ico, ko, finSum(L, ks), c]);
+  if (otherVal > 0) rows.push(['➕', otherLbl, otherVal, '#8f9cc8']);
+  const live = rows.filter((r) => r[2] > 0).sort((x, y) => y[2] - x[2]);
+  const max = live[0]?.[2] || 1;
+  return live.length ? live.map(([ico, ko, v, c]) => `<div class="frow"><span class="fr-i">${ico}</span><b>${ko}</b>${cubes(v, max, c)}<em>${formatMoney(v)}</em></div>`).join('') : '<p class="tiny faint center">아직 기록이 없어요</p>';
+}
+function cashChart(t) {
+  const log = [...(t.cashLog || []), Math.round(t.cash)].slice(-12);
+  if (log.length < 2) return '<p class="tiny faint fv-hint">경기가 한 주 지나면 주간 금고 그래프가 쌓여요</p>';
+  const hi = Math.max(...log, 1), lo = Math.min(0, ...log);
+  const h = (v) => Math.max(6, Math.round(((v - lo) / Math.max(1, hi - lo)) * 100));
+  return `<div class="fv-chart">${log.map((v, i) => `<span class="${v < 0 ? 'neg' : ''} ${i === log.length - 1 ? 'now' : ''}" style="height:${h(v)}%"></span>`).join('')}</div><div class="row between tiny faint"><span>${log.length - 1}주 전</span><span>지금</span></div>`;
+}
+function ledgerView(t) {
+  const L = t.ledger || {};
   const payroll = teamPlayers(state, t).reduce((s, p) => s + p.salary, 0);
-  const L = t.ledger;
-  return `${installCard()}
-    <div class="panel">
-      <div class="kv" style="margin-top:0">
-        <div><span>보유 자금</span><b class="${t.cash < 0 ? 'bad' : ''}">${formatMoney(t.cash)}</b></div>
-        <div><span>팬</span><b>${formatFans(t.fans)}</b></div>
-        <div><span>총 연봉</span><b>${formatMoney(payroll)}</b></div>
-        <div><span>입장 수입</span><b>${formatMoney(L.ticket)}</b></div>
-        <div><span>굿즈·VIP</span><b>${formatMoney(L.merch)}</b></div>
-        <div><span>중계권</span><b>${formatMoney(L.broadcast || 0)}</b></div>
-        <div><span>스폰서 후원</span><b>${formatMoney((L.sponsorPay || 0) + (L.sponsor || 0))}</b></div>
-        <div><span>연봉 지출</span><b>${formatMoney(L.salary)}</b></div>
-        <div><span>스태프 비용</span><b>${formatMoney((L.staffPay || 0) + (L.staff || 0))}</b></div>
-        <div><span>시설 투자</span><b>${formatMoney(L.facility || 0)}</b></div>
-        <div><span>프런트 운영</span><b>${formatMoney(L.front || 0)}</b></div>
-        <div><span>시설 유지비</span><b>${formatMoney(L.upkeep || 0)}</b></div>
-        <div><span>모기업 환수</span><b>${formatMoney(L.dividend || 0)}</b></div>
-        <div><span>모기업 지원금</span><b>${formatMoney(L.support || 0)}</b></div>
-      </div>
-      ${(() => { const ci = capInfo(state); const pct = Math.min(130, Math.round(ci.used / Math.max(1, ci.limit) * 100)); return `<div class="mt"><div class="row between"><span class="small">샐러리캡 (연봉 상위 40명) <button class="linkish" data-act="learn" data-k="cap">?</button></span><b class="small ${ci.used > ci.limit ? 'bad' : ''}">${formatMoney(ci.used)} / ${formatMoney(ci.limit)}</b></div><div class="satbar mt capbar ${ci.used > ci.limit ? 'over' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div><p class="tiny faint mt">시즌이 끝날 때 상한을 넘으면 초과액의 50%(2년 연속이면 100%)를 제재금으로 내요.</p></div>`; })()}
-      <p class="small muted mt">${LEAGUES[state.league || 'KBO'].flag} ${LEAGUES[state.league || 'KBO'].ko} · 구장 ${t.capacity.toLocaleString()}석${t.lastAttendance ? ` · 최근 홈 관중 ${t.lastAttendance.toLocaleString()}명` : ''}</p>
-      <p class="tiny muted mt">티켓 가격·이벤트·굿즈는 <button class="linkish" data-act="clubView" data-v="biz">관중·수익</button>에서 정해요.</p>
+  const inKnown = FIN_IN.reduce((a, d) => a + finSum(L, d[0]), 0) - (L.prize || 0);
+  const outKnown = FIN_OUT.reduce((a, d) => a + finSum(L, d[0]), 0) - (L.dividend || 0);
+  const otherIn = Math.max(0, (L.income || 0) - inKnown);
+  const otherOut = Math.max(0, (L.expense || 0) - outKnown);
+  const inTot = (L.income || 0) + (L.prize || 0);
+  const outTot = (L.expense || 0) + (L.dividend || 0);
+  const net = inTot - outTot;
+  const log = t.cashLog || [];
+  const wk = log.length ? Math.round(t.cash) - log[log.length - 1] : null;
+  const share = inTot + outTot > 0 ? Math.round((inTot / (inTot + outTot)) * 100) : 50;
+  const ci = capInfo(state);
+  const capPct = ci.used / Math.max(1, ci.limit);
+  const capOn = Math.min(10, Math.round(capPct * 10));
+  const runway = payroll > 0 && t.cash > 0 ? Math.floor(t.cash / (payroll / 52)) : null;
+  return `
+    <div class="fv-vault ${t.cash < 0 ? 'debt' : ''}">
+      <div class="fv-top"><span class="fv-coin">🪙</span><div class="grow"><small>보유 자금</small><b class="disp">${formatMoney(t.cash)}</b></div>
+        <div class="fv-net"><small>이번 시즌</small><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : ''}${formatMoney(net)}</b>${wk != null ? `<small class="${wk >= 0 ? 'good' : 'bad'}">이번 주 ${wk >= 0 ? '▲' : '▼'} ${formatMoney(Math.abs(wk))}</small>` : ''}</div></div>
+      ${cashChart(t)}
+      ${runway != null ? `<p class="tiny fv-hint">💡 지금 자금이면 연봉을 약 <b>${runway >= 52 ? '1년 이상' : `${runway}주`}</b> 더 줄 수 있어요</p>` : t.cash < 0 ? '<p class="tiny bad fv-hint">⚠️ 적자예요. 이사회 만족도가 떨어지고 있어요</p>' : ''}
     </div>
-    <div class="sec-h mt-l"><h2>유니폼 디자인</h2></div>
-    <div class="panel">
+    <div class="fv-split mt"><div class="fv-sbar"><i class="in" style="width:${share}%"></i><i class="out" style="width:${100 - share}%"></i></div>
+      <div class="row between small"><span class="good">⬆ 수입 <b>${formatMoney(inTot)}</b></span><span class="bad">지출 <b>${formatMoney(outTot)}</b> ⬇</span></div></div>
+    <div class="fv-box mt"><div class="fv-h good">⬆ 수입</div>${finRows(L, FIN_IN, otherIn, '기본 후원·기타')}</div>
+    <div class="fv-box mt"><div class="fv-h bad">⬇ 지출</div>${finRows(L, FIN_OUT, otherOut, '기타 지출')}</div>
+    <div class="fv-box mt"><div class="row between"><b class="small">⚖️ 샐러리캡 <button class="linkish" data-act="learn" data-k="cap">?</button></b><b class="small ${capPct > 1 ? 'bad' : ''}">${formatMoney(ci.used)} / ${formatMoney(ci.limit)}</b></div>
+      <div class="fv-cap mt">${Array.from({ length: 10 }, (_, i) => `<i class="${i < capOn ? (capPct > 1 ? 'over' : capPct > 0.9 ? 'warn' : 'on') : ''}"></i>`).join('')}</div>
+      <p class="tiny faint mt">${capPct > 1 ? `상한을 ${formatMoney(ci.used - ci.limit)} 넘었어요. 시즌이 끝날 때 넘은 금액의 50%(2년 연속이면 100%)를 제재금으로 내요.` : `연봉 상위 40명 합계예요. 여유 ${formatMoney(ci.limit - ci.used)}.`}</p></div>
+    <p class="tiny muted mt">${LEAGUES[state.league || 'KBO'].flag} ${LEAGUES[state.league || 'KBO'].ko} · 구장 ${t.capacity.toLocaleString()}석${t.lastAttendance ? ` · 최근 홈 관중 ${t.lastAttendance.toLocaleString()}명` : ''} · 팬 ${formatFans(t.fans)} · 총 연봉 ${formatMoney(payroll)}</p>
+    <button class="btn sm block mt" data-act="clubView" data-v="biz">🎟️ 티켓 가격·이벤트·굿즈 정하러 가기</button>`;
+}
+function uniformView(t) {
+  return `
+        <div class="panel">
       <div class="row gap">${av({ id: 'uniform-preview', team: t.id, bats: 'R' }, t.color, 64)}
         <div class="grow"><p class="small">메인 컬러</p><div class="swatches mt">${CLUB_COLORS.map((c, i) => `<button aria-label="${c.name}" class="${t.color === c.primary ? 'on' : ''}" style="background:${c.primary};width:30px;height:30px" data-act="setUniform" data-k="color" data-v="${i}"></button>`).join('')}</div></div></div>
       <p class="small mt">상의 패턴</p>
       <div class="seg mt">${[['solid', '단색'], ['pin', '핀스트라이프'], ['stripe', '가슴 라인']].map(([k, l]) => `<button class="${(t.uniform?.pattern || 'solid') === k ? 'on' : ''}" data-act="setUniform" data-k="pattern" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="small mt">모자</p>
       <div class="seg mt">${[['solid', '단색'], ['two', '투톤']].map(([k, l]) => `<button class="${(t.uniform?.cap || 'solid') === k ? 'on' : ''}" data-act="setUniform" data-k="cap" data-v="${k}">${l}</button>`).join('')}</div>
-    </div>
-    <div class="sec-h mt-l"><h2>설정</h2></div>
-    <div class="panel">
+    </div>`;
+}
+function settingsView() {
+  return `${installCard()}
+        <div class="panel">
       <p class="small">소리 <span class="tiny faint">(효과음 ${soundOn() ? '켜짐' : '꺼짐'} · 배경음악 ${musicOn() ? '켜짐' : '꺼짐'})</span></p>
       <div class="row gap mt"><button class="btn sm grow" data-act="toggleSound">효과음 ${soundOn() ? '끄기' : '켜기'}</button><button class="btn sm grow" data-act="toggleMusic">배경음악 ${musicOn() ? '끄기' : '켜기'}</button><button class="btn sm grow" data-act="toggleVoice">블록 목소리 ${voiceOn() ? '끄기' : '켜기'}</button></div>
       <div class="row gap mt"><button class="btn sm grow" data-act="testVoice">🔊 블록 목소리 테스트</button></div>
@@ -601,6 +633,12 @@ function financeView(t) {
         <button class="btn sm danger" data-act="resetGame">처음부터 다시</button>
       </div>
     </div>`;
+}
+function financeView(t) {
+  const ft = ui.finTab || 'ledger';
+  const tabs = [['ledger', '💰', '장부'], ['uniform', '👕', '유니폼'], ['settings', '⚙️', '설정']];
+  const body = ft === 'uniform' ? uniformView(t) : ft === 'settings' ? settingsView() : ledgerView(t);
+  return `<div class="fchips fin-tabs">${tabs.map(([k, ico, ko]) => `<button class="fchip ${ft === k ? 'on' : ''}" data-act="finTab" data-v="${k}"><span>${ico}</span><b>${ko}</b></button>`).join('')}</div>${body}`;
 }
 
 function achvView() {

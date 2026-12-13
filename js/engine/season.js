@@ -303,6 +303,7 @@ export function weeklyCycle(state, opts = {}) {
     }
     userFinanceWeek(state);
     payWeeklySponsors(state, weeksInSeason(state));
+    user.cashLog = [...(user.cashLog || []), Math.round(user.cash)].slice(-12); // 재정 화면 주간 금고 그래프
     weeklyPaper(state, ws);
     midSeasonInternational(state);
     state.flags = state.flags || {};
