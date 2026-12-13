@@ -17,7 +17,7 @@ const ROUND = 8; // 마지막 입찰 뒤 이만큼(초) 아무도 안 올리면 
 let A = null; // 진행 중인 경매
 let timer = null;
 
-const nameOf = (tid) => (tid === 'me' ? state.teams[state.userTeamId].short : state.teams[tid]?.short || '');
+const nameOf = (tid) => (tid === 'me' ? '우리 구단' : state.teams[tid]?.short || '');
 function bidderRow() {
   const me = state.teams[state.userTeamId];
   const all = [{ tid: 'me', team: me }, ...A.bidders.map((b) => ({ tid: b.tid, team: state.teams[b.tid], b }))];
