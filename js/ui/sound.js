@@ -1,4 +1,5 @@
-// Web Audio 합성 효과음 (외부 파일 없음)
+// Web Audio 효과음: 경기장 소리는 진짜 녹음(assets/sfx), 나머지는 합성
+// 녹음 파일을 못 불러오면 예전 합성 소리로 자동으로 대신해요
 let ctx = null;
 let enabled = true;
 try { enabled = localStorage.getItem('bc_sound') !== 'off'; } catch { /* noop */ }
@@ -76,6 +77,7 @@ function ensure() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    loadSamples(ctx);
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
@@ -116,11 +118,60 @@ function noise(dur, gain = 0.1, freq = 1200, q = 0.8, when = 0, attack = 0.005) 
   src.start(t); src.stop(t + dur + 0.02);
 }
 
+// ───────── 진짜 효과음: Higgsfield로 만든 경기장 녹음 8개 (assets/sfx) ─────────
+const SAMPLE_NAMES = ['bat', 'mitt', 'crowd', 'cheer', 'homerun', 'boo', 'applause', 'chant'];
+const SBASE = new URL('../../assets/sfx/', import.meta.url);
+const samples = {};
+let sampleLoad = null;
+function decode(c, ab) {
+  return new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+}
+function loadSamples(c) {
+  if (sampleLoad || typeof fetch !== 'function') return sampleLoad;
+  sampleLoad = Promise.all(SAMPLE_NAMES.map(async (n) => {
+    try {
+      const r = await fetch(new URL(`${n}.mp3`, SBASE));
+      if (!r.ok) return;
+      samples[n] = await decode(c, await r.arrayBuffer());
+    } catch { /* 합성 소리로 대신 */ }
+  })).then(() => {
+    // 녹음이 늦게 도착했으면 이미 깔린 합성 관중 소리를 진짜 녹음으로 바꿔요
+    if (crowd && !crowd.real && samples.crowd) {
+      const lvl = crowd.level; const mult = crowd.g.gain.value / crowd.base;
+      stopCrowd(); startCrowd(lvl); setCrowd(mult);
+    }
+  });
+  return sampleLoad;
+}
+export function samplesReady() { return SAMPLE_NAMES.filter((n) => samples[n]).length; }
+// 녹음 재생: 없으면 null을 돌려줘서 합성 소리로 대신하게 해요
+function sample(name, gain = 1, { when = 0, rate = 1, dur = 0, loop = false } = {}) {
+  const c = ensure(); const b = samples[name];
+  if (!c || !b) return null;
+  const t = c.currentTime + when;
+  const src = c.createBufferSource(); src.buffer = b; src.loop = loop; src.playbackRate.value = rate;
+  const g = c.createGain(); g.gain.setValueAtTime(gain, t);
+  if (dur && !loop && dur < b.duration / rate) {
+    g.gain.setValueAtTime(gain, t + Math.max(0, dur - 0.45));
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    src.stop(t + dur + 0.05);
+  }
+  src.connect(g); g.connect(c.destination); src.start(t);
+  return { src, g };
+}
+
 // 관중 함성 배경음: 낮게 깔리는 웅성거림 + 가끔 파도처럼 커지는 소리
 let crowd = null;
 export function startCrowd(level = 0.025) {
   const c = ensure();
   if (!c || crowd) return;
+  if (samples.crowd) {
+    // 진짜 관중 웅성거림을 계속 반복하고, 가끔 작은 환호가 파도처럼 지나가요
+    const base = level * 12;
+    const s = sample('crowd', base, { loop: true });
+    crowd = { src: s.src, g: s.g, base, level, real: true, swell: setInterval(() => { if (Math.random() < 0.22) sample('cheer', level * 4, { dur: 1.8, rate: 0.9 + Math.random() * 0.2 }); }, 3200) };
+    return;
+  }
   const len = c.sampleRate * 3;
   const buf = c.createBuffer(1, len, c.sampleRate);
   const d = buf.getChannelData(0);
@@ -130,7 +181,7 @@ export function startCrowd(level = 0.025) {
   const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.5;
   const g = c.createGain(); g.gain.value = level;
   src.connect(f); f.connect(g); g.connect(c.destination); src.start();
-  crowd = { src, g, base: level, swell: setInterval(() => { if (Math.random() < 0.35) noise(1.6, level * 1.6, 1300, 0.5, 0, 0.5); }, 2600) };
+  crowd = { src, g, base: level, level, real: false, swell: setInterval(() => { if (Math.random() < 0.35) noise(1.6, level * 1.6, 1300, 0.5, 0, 0.5); }, 2600) };
 }
 export function setCrowd(mult = 1) {
   if (!crowd || !ctx) return;
@@ -146,24 +197,24 @@ export function stopCrowd() {
 export const sfx = {
   click: () => tone(720, 'sine', 0.05, 0.04),
   pitch: () => noise(0.12, 0.05, 2400, 1.2),
-  mitt: () => { noise(0.06, 0.18, 900, 1.5); tone(140, 'sine', 0.08, 0.12); },
+  mitt: () => { if (sample('mitt', 0.85)) return; noise(0.06, 0.18, 900, 1.5); tone(140, 'sine', 0.08, 0.12); },
   ball: () => tone(320, 'triangle', 0.07, 0.05),
   foul: () => { noise(0.05, 0.12, 2000, 2); tone(400, 'triangle', 0.06, 0.05); },
-  bat: () => { noise(0.05, 0.35, 3000, 2); tone(180, 'triangle', 0.12, 0.18, 0, 80); },
+  bat: () => { if (sample('bat', 0.95)) return; noise(0.05, 0.35, 3000, 2); tone(180, 'triangle', 0.12, 0.18, 0, 80); },
   out: () => tone(200, 'sawtooth', 0.14, 0.05, 0, 120),
-  cheer: (gain = 0.08, dur = 1.4) => { noise(dur, gain, 1100, 0.4, 0, 0.15); noise(dur * 0.8, gain * 0.6, 2600, 0.6, 0.1, 0.2); },
+  cheer: (gain = 0.08, dur = 1.4) => { if (sample('cheer', Math.min(0.9, gain * 9), { dur: dur + 0.6 })) return; noise(dur, gain, 1100, 0.4, 0, 0.15); noise(dur * 0.8, gain * 0.6, 2600, 0.6, 0.1, 0.2); },
   homerun: () => {
     [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 'triangle', 0.3, 0.12, i * 0.09));
-    noise(2.2, 0.12, 1100, 0.35, 0.05, 0.25);
+    if (!sample('homerun', 0.9, { when: 0.05 })) noise(2.2, 0.12, 1100, 0.35, 0.05, 0.25);
   },
   run: () => { tone(660, 'square', 0.08, 0.04); tone(880, 'square', 0.1, 0.04, 0.08); },
   strikeout: () => { tone(260, 'sawtooth', 0.12, 0.06); tone(180, 'sawtooth', 0.2, 0.06, 0.1); },
   win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 'sine', 0.35, 0.12, i * 0.12)),
   loss: () => [400, 350, 300, 240].forEach((f, i) => tone(f, 'triangle', 0.3, 0.08, i * 0.13)),
   levelup: () => [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 'triangle', 0.18, 0.08, i * 0.07)),
-  chant: () => { [0, 0.18, 0.36, 0.7, 0.88].forEach((w) => noise(0.06, 0.12, 1800, 1.2, w)); },
-  boo: (dur = 1.6) => { if (voice) VOICES.boo(); noise(dur, 0.1, 280, 0.6, 0, 0.35); noise(dur * 0.9, 0.06, 520, 0.8, 0.1, 0.4); tone(170, 'sawtooth', dur * 0.8, 0.035, 0, 110); },
-  applause: (dur = 1.6) => { if (voice) VOICES.cheer(); for (let i = 0; i < 14; i++) noise(0.05, 0.07, 2600 + Math.random() * 1400, 1.1, (i / 14) * dur * 0.9 + Math.random() * 0.06); noise(dur, 0.05, 2200, 0.5, 0, 0.3); },
+  chant: () => { if (sample('chant', 0.8)) return; [0, 0.18, 0.36, 0.7, 0.88].forEach((w) => noise(0.06, 0.12, 1800, 1.2, w)); },
+  boo: (dur = 1.6) => { if (voice) VOICES.boo(); if (sample('boo', 0.7, { dur: dur + 0.4 })) return; noise(dur, 0.1, 280, 0.6, 0, 0.35); noise(dur * 0.9, 0.06, 520, 0.8, 0.1, 0.4); tone(170, 'sawtooth', dur * 0.8, 0.035, 0, 110); },
+  applause: (dur = 1.6) => { if (voice) VOICES.cheer(); if (sample('applause', 0.75, { dur: dur + 0.4 })) return; for (let i = 0; i < 14; i++) noise(0.05, 0.07, 2600 + Math.random() * 1400, 1.1, (i / 14) * dur * 0.9 + Math.random() * 0.06); noise(dur, 0.05, 2200, 0.5, 0, 0.3); },
   whistle: (n = 1) => { for (let i = 0; i < n; i++) { const w = i * 0.42; tone(2950, 'sine', 0.3, 0.09, w, 3150); tone(3050, 'sine', 0.3, 0.05, w, 3250); noise(0.3, 0.025, 4500, 1.5, w); } },
   coin: () => { tone(988, 'square', 0.07, 0.04); tone(1319, 'square', 0.2, 0.04, 0.07); },
 };
