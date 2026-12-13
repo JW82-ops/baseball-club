@@ -54,7 +54,7 @@ function roster(t) {
   return [...first, ...(rookie ? [rookie] : [])].map((p, i) => ({
     id: p.id, n: p.name, num: p.num ?? i + 1, o: calcOvr(p), inj: !!p.injury,
     fk: p.focus || 'balanced', fi: p.focus && p.focus !== 'balanced' ? TRAINING_FOCUS[p.focus]?.icon : '💪',
-    cond: Math.round(p.cond ?? 100), mo: (p.mood ?? 70) >= 85 || (p.mood ?? 70) < 50 ? moodLabel(p.mood).e : null,
+    cond: Math.round(p.cond ?? 100), mo: (p.morale ?? 70) >= 85 || (p.morale ?? 70) < 50 ? moodLabel(p.morale).e : null,
     pos: `${POS[p.pos] || (p.type === 'P' ? '투수' : '야수')}${p === rookie ? ' · 신인' : ''}`,
     q: LINES[i % LINES.length],
   }));
@@ -86,9 +86,10 @@ function lifeData(t) {
   try { weather = gateFactors(state, t).find((f) => ['rain', 'hot', 'cold', 'fine', 'clear', 'dome'].includes(f.k))?.k || 'clear'; } catch { /* 날씨 계산 실패해도 섬은 그대로 */ }
   return { kind, opp, att, weather };
 }
-let rSig = '', gSig = '', lSig = '', pSig = '', worldNow = false;
+let rSig = '', gSig = '', lSig = '', pSig = '', worldNow = false, walkNow = false;
 function onTap(id) {
   if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
+  if (id.startsWith('talk:')) return runAction('ownerTalk', { pid: id.slice(5) });
   if (id === 'world:home') return ui.tab === 'home' ? runAction('worldToggle') : runAction('tab', { tab: 'club' });
   if (id.startsWith('team:')) return runAction('openTeam', { id: id.slice(5) });
   const go = { stadium: 'facility', front: 'front', hof: 'museum', camp: 'staff', club: 'staff', dorm: 'staff', 'zone:team': 'facility' }[id];
@@ -125,7 +126,7 @@ export async function syncIsland() {
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
-    rSig = ''; gSig = ''; worldNow = false; syncRivals(slot);
+    rSig = ''; gSig = ''; worldNow = false; walkNow = false; syncRivals(slot);
     lSig = JSON.stringify(lifeData(t)); pSig = JSON.stringify(roster(t));
     lastFocus = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; const fid0 = slot.dataset.focus; if (fid0) setTimeout(() => inst?.focus(fid0, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
@@ -153,6 +154,8 @@ function syncRivals(slot) {
   if (g2 !== gSig) { gSig = g2; try { inst.setGames?.(gm); } catch (e) { console.warn('games', e); } }
   const w = slot.dataset.world === '1';
   if (w !== worldNow) { worldNow = w; inst.world(w); }
+  const wk = slot.dataset.walk === '1';
+  if (wk !== walkNow) { walkNow = wk; inst.walk?.(wk); }
 }
 export function islandDebug() { return inst; }
 

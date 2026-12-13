@@ -2061,3 +2061,20 @@ body[data-sheet="peek"] .cm-sheet.tall { max-height: calc(17svh + 96px + var(--s
 body[data-sheet="peek"] .cm-grab::after { content: '▲ 눌러서 메뉴 펼치기'; display: block; text-align: center; font-size: 11px; font-weight: 800; color: rgba(255,255,255,.75); margin-top: 4px; }
 /* 구단 화면에서 리그 월드로 가는 버튼 */
 .cm-hd .cm-world { margin-left: auto; flex: none; font: inherit; font-size: 12px; font-weight: 900; color: #1d2b53; background: #ffd23f; border: 2px solid #0e1630; box-shadow: 0 2px 0 #0e1630; border-radius: 10px; padding: 4px 9px; }
+/* 탐험형 월드 4단계: 구단주 산책 */
+.lobby.walk .lb-match, .lobby.walk .lb-bottom, .lobby.walk .lb-ticker { visibility: hidden; }
+.lobby.walk .lb-rail .lb-r:not(.lb-kbtn) { display: none; }
+.lb-kbtn.on .ibtn, .lb-wbtn.on .ibtn { outline: 3px solid #ffd23f; }
+.talk-h { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.talk-h img { width: 52px; height: 52px; border-radius: 12px; image-rendering: pixelated; background: #e8eefc; }
+.talk-h b { display: block; font-size: 17px; font-weight: 900; }
+.talk-h small { font-size: 12px; opacity: .8; }
+.talk-opts { display: grid; gap: 8px; margin-top: 10px; }
+.talk-o { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid #0e1630; background: #fffbea; box-shadow: 0 3px 0 #0e1630; color: #1d2b53; }
+.talk-o span { grid-row: 1 / 3; font-size: 24px; }
+.talk-o b { font-size: 15px; font-weight: 900; }
+.talk-o small { font-size: 12px; opacity: .75; }
+.talk-o:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e1630; }
+.talk-res { text-align: center; }
+.talk-e { font-size: 56px; line-height: 1.1; margin: 4px 0 8px; animation: talkpop .5s ease-out; }
+@keyframes talkpop { 0% { transform: scale(.3); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }

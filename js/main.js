@@ -1,7 +1,8 @@
 import { openAuction } from './ui/screens/auction.js';
 import { isContested } from './engine/auction.js';
 import { showReveal, showRevealQueue, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
-import { syncIsland, syncKoreaMap, syncDugout } from './ui/island-view.js';
+import { syncIsland, syncKoreaMap, syncDugout, islandDebug } from './ui/island-view.js';
+import { TALKS, TALK_MAX, talksToday, canTalk, ownerTalk } from './engine/owner.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
 import { formatMoney, formatFans } from './core/util.js';
 import { ui, setRenderer, rerender } from './ui/ui-state.js';
@@ -45,7 +46,7 @@ import { tradeOpinions, tradeOpinionEffect } from './engine/clubhouse.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview } from './engine/contracts.js';
 import { npcImg, playerImg } from './ui/portraits.js';
 import { evaluateTrade, executeTrade } from './engine/trade.js';
-import { addMoodEvent } from './engine/mood.js';
+import { addMoodEvent, moodLabel } from './engine/mood.js';
 import { proceedToDraft, userGameToday, currentPostGame } from './engine/season.js';
 import { settleFA } from './engine/market.js';
 import { applyEnlist } from './engine/military.js';
@@ -56,7 +57,7 @@ import { signPlayer } from './engine/market.js';
 import { assignNumber, induct, passHof } from './engine/hof.js';
 import { upgradeSave } from './engine/migrate.js';
 import { computeSynergies, SYNERGIES } from './engine/synergy.js';
-import { BUILDINGS, SUBS, STAFF_ROLES } from './data/club.js';
+import { BUILDINGS, SUBS, STAFF_ROLES, PERSONALITIES } from './data/club.js';
 import { autoLineup, autoPitching, autoAssignLevels, ensureLineupValid, canPromote, canDemote, teamOvr, battingOrder } from './engine/roster.js';
 import { calcOvr } from './engine/player.js';
 import { icon } from './ui/portraits.js';
@@ -417,7 +418,7 @@ registerActions({
     }
     ui.tab = 'home'; ui.lineupSel = null; render(); window.scrollTo(0, 0);
   },
-  tab: (d) => { if (d.tab === 'league' && ui.tab !== 'league' && !d.keep) ui.leagueView = 'map'; ui.tab = d.tab; ui.lineupSel = null; ui.world = false; render(); window.scrollTo(0, 0); },
+  tab: (d) => { if (d.tab === 'league' && ui.tab !== 'league' && !d.keep) ui.leagueView = 'map'; ui.tab = d.tab; ui.lineupSel = null; ui.world = false; ui.walk = false; render(); window.scrollTo(0, 0); },
   continueGame: () => { load(); upgradeSave(state); fillUserFirstTeam(state); save(); render(); },
   loadSlot: (d) => { setSlot(Number(d.n)); if (load()) { upgradeSave(state); fillUserFirstTeam(state); save(); ui.tab = 'home'; render(); window.scrollTo(0, 0); } else toast('세이브를 불러오지 못했어요', 'bad'); },
   newSlot: (d) => { title.creating = true; title.slot = Number(d.n); render(); window.scrollTo(0, 0); },
@@ -660,6 +661,27 @@ registerActions({
 
   // 선수
   openPlayer: (d) => openModal(renderPlayer(d.pid, { draft: d.draft === '1' })),
+  // 구단주 산책: 섬에서 선수에게 다가가 말을 걸어요
+  ownerTalk: (d) => {
+    const p = state.players[d.pid]; if (!p) return;
+    const P = PERSONALITIES[p.personality] || PERSONALITIES.diligent, ml = moodLabel(p.morale), ok = canTalk(state, p.id);
+    const used = talksToday(state).length;
+    openModal(`<div class="talk"><div class="talk-h"><img src="${playerImg(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(p.pos || '')} · ${P.icon} ${P.ko} · 기분 ${ml.e} ${ml.ko}</small></div></div>
+      ${ok.ok ? `<p class="small muted">무슨 말을 건넬까요? 성격에 따라 반응이 달라요. (오늘 ${used}/${TALK_MAX})</p>
+      <div class="talk-opts">${Object.entries(TALKS).map(([k, t]) => `<button class="talk-o" data-act="ownerSay" data-pid="${p.id}" data-k="${k}"><span>${t.icon}</span><b>${t.ko}</b><small>“${t.say}”</small></button>`).join('')}</div>`
+      : `<p class="small muted mt">${ok.why}</p><div class="row gap mt"><button class="btn" data-act="openPlayer" data-pid="${p.id}">선수 정보</button><button class="btn ghost" data-act="closeTalk">산책 계속하기</button></div>`}</div>`, { sheet: true });
+  },
+  ownerSay: (d) => {
+    const p = state.players[d.pid], r = ownerTalk(state, p, d.k); if (!r) return;
+    save();
+    islandDebug()?.react?.(p.id, r.e);
+    const diff = r.after - r.before;
+    openModal(`<div class="talk talk-res"><div class="talk-e">${r.e}</div><p><b>${esc(p.name)}</b> “${esc(r.line)}”</p>
+      <p class="small ${diff > 0 ? 'good' : diff < 0 ? 'bad' : 'muted'}">기분 ${r.before} → ${r.after}${r.hint ? ` · ${r.hint}` : ''}</p>
+      <div class="row gap mt"><button class="btn" data-act="closeTalk">산책 계속하기</button><button class="btn ghost" data-act="openPlayer" data-pid="${p.id}">선수 정보</button></div></div>`, { sheet: true });
+    rerender();
+  },
+  closeTalk: () => closeModal(),
   setFocus: (d) => {
     const p = state.players[d.pid];
     p.focus = d.v;

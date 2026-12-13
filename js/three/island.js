@@ -784,6 +784,7 @@ function zoneLabel(z) {
 }
 let curZone = null;
 function openZone(z) {
+  if (walkOn) return;
   if (api.onTap) { api.onTap('zone:' + z.id); return; }
   current = null; curPlayer = null; curZone = z; renderZone();
   sheet.classList.add('open'); root.classList.add('sheet');
@@ -917,7 +918,10 @@ function applyTime() {
   root.querySelectorAll('#tseg button').forEach((x) => x.classList.toggle('on', phaseKey(+x.dataset.h) === ph));
   if (ph !== lastPh) {
     if (lastPh) toast(phaseToast(ph));
-    if (lastPh) { if (ph === 'match') setTimeout(() => sendBus(true), 1800); if (lastPh === 'match' && ph === 'night') setTimeout(() => sendBus(false), 1800); }
+    if (lastPh) {
+      if (ph === 'match') { awayTrip = life?.kind === 'away'; setTimeout(() => sendBus(true), 1800); if (awayTrip) setTimeout(() => sendPlane(true), 4200); }
+      if (lastPh === 'match' && ph === 'night') { if (awayTrip) { sendPlane(false); setTimeout(() => sendBus(false), 5200); } else setTimeout(() => sendBus(false), 1800); awayTrip = false; }
+    }
     lastPh = ph;
     players.forEach((p) => { route(p); p.wait = rnd() * 2.5; });
     if (ph !== 'match') { match.h = match.a = match.inn = 0; match.done = false; }
@@ -1049,6 +1053,7 @@ function walk(o, dt, t, speed) {
   g.position.y = Math.abs(Math.sin(t * 10 + (o.seed || 0))) * 0.12;
 }
 function updatePlayer(p, dt, t) {
+  if (p.reactT > 0) p.reactT -= dt;
   p.g.userData.mk.position.y = 2.95 + Math.sin(t * 3 + p.d.num) * 0.12;
   if (p.wait > 0) { p.wait -= dt; return; }
   if (p.path.length) {
@@ -1090,6 +1095,7 @@ function emoMat(e) {
   return emoMats.get(e);
 }
 function playerEmo(p) {
+  if (p.reactT > 0) return p.reactE;
   if (!life) return null;
   const d = p.d, ph = phaseKey();
   if (d.inj) return '🩹';
@@ -1263,6 +1269,7 @@ function focusFor(b, sh = 0.4, zm = 1) {
 }
 function open(id) {
   const b = BY[id];
+  if (walkOn) { ownerToBuilding(b); return; }
   if (api.onTap) { bounce = b; bounceT = 0; api.onTap(id); return; }
   curZone = null; curPlayer = null; ZONES.forEach((q) => q.lbl.classList.remove('on'));
   current = b; render();
@@ -1273,6 +1280,7 @@ function open(id) {
 }
 let curPlayer = null;
 function openPlayer(i) {
+  if (walkOn) { ownerToPlayer(players[i]); return; }
   if (api.onTap) { api.onTap('player:' + (players[i]?.d.id ?? i)); return; }
   const p = players[i]; current = null; curZone = null; curPlayer = p;
   const where = p.hidden ? '경기에 나가 있어요' : p.path.length ? `${p.dest.name}(으)로 가는 중` : `${p.dest.name}에 있어요`;
@@ -1304,6 +1312,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!tap) return;
   { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
   ray.setFromCamera(ndc, cam);
+  if (walkOn) { walkTap(); return; }
   const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g), ...(rivals?.groups || [])], true);
   if (hits.length) {
     let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined && o.userData.rid === undefined) o = o.parent;
@@ -1363,7 +1372,8 @@ function setGames(games) {
     return { x: 0, z: 0, r: 31 };
   };
   const teamOf = (id) => rivals.items.find((x) => x.id === id)?.d || { color: api.colors ? '#' + api.colors[1].toString(16).padStart(6, '0') : '#1d2b53', color2: '#ffffff' };
-  rivals.setGames(lastGames, posOf, teamOf, OUR());
+  // 우리 원정 경기는 배 대신 구단 전세기로 날아가요
+  rivals.setGames(lastGames.filter((g) => rivals.items.some((r) => r.id === g.away)), posOf, teamOf, OUR());
 }
 function openRival(id) {
   const r = rivals?.items.find((x) => x.id === id); if (!r) return;
@@ -1391,6 +1401,142 @@ function setWorld(on) {
   if (on && fly) fly.done = null;
   if (on) { PAN_BOUNDS = W_BOUNDS; const z = worldZoom(); controls.minZoom = Math.min(0.8, z * 0.8); flyTo(W_TGT, z); }
   else flyTo(homeTarget(), homeZoom(), () => { PAN_BOUNDS = PAN_HOME; controls.minZoom = 0.8; });
+}
+// ───────── 탐험형 월드 4단계: 원정 전세기 · 구단주 산책 ─────────
+let awayTrip = false;
+function makePlane(sc = 1) {
+  const b = Builder(), c1 = api.colors?.[1] ?? C.navy, c2 = api.colors?.[0] ?? C.white;
+  b.box(0, 0, 0, 1.1, 1.1, 5.2, C.white); b.box(0, 0.05, 0, 1.12, 0.22, 5.22, c1);
+  b.box(0, 0.15, 2.75, 0.8, 0.8, 0.5, C.white); b.box(0, 0.45, 2.55, 0.7, 0.3, 0.32, 0x26354f);
+  b.box(0, 0.3, 0.2, 6.4, 0.16, 1.3, C.white); b.box(0, 0.32, 0.2, 6.5, 0.1, 0.35, c1);
+  for (const x of [-1.7, 1.7]) b.box(x, -0.3, 0.4, 0.5, 0.5, 1.1, c2);
+  b.box(0, 0.9, -2.3, 0.16, 1.5, 0.9, c1); b.box(0, 0.6, -2.4, 2.4, 0.12, 0.7, C.white);
+  for (let z = -1.6; z <= 1.8; z += 0.7) for (const x of [-0.56, 0.56]) b.win(x, 0.45, z, 0.04, 0.22, 0.3);
+  const g = b.build(); g.scale.setScalar(sc); g.rotation.order = 'YXZ';
+  return g;
+}
+// 오늘 상대 섬 방향 (모르면 오른쪽 위로)
+function oppDir() {
+  const r = rivals?.items.find((x) => x.d.opp);
+  const v = r ? new THREE.Vector3(r.x, 0, r.z) : new THREE.Vector3(1, 0, -1);
+  return v.setY(0).normalize();
+}
+const planes = [];
+// 우리 섬: 구장 위에서 이륙해 상대 섬 쪽으로 날아가요 (돌아올 땐 반대로)
+function sendPlane(out) {
+  if (EXT && !life) return;
+  const g = makePlane(1), dir = oppDir();
+  const A = new THREE.Vector3(BY.stadium.x, 3, BY.stadium.z + 6), B = A.clone().addScaledVector(dir, 170).setY(46);
+  scene.add(g);
+  planes.push({ g, from: out ? A : B, to: out ? B : A, t: 0, dur: 8, out });
+  toast(out ? `✈️ 구단 전세기 출발 → ${life?.opp || '원정'}` : '✈️ 원정 마치고 섬으로 돌아왔어요');
+}
+let wPlane = null;
+function updatePlanes(dt) {
+  for (let i = planes.length - 1; i >= 0; i--) {
+    const q = planes[i]; q.t = Math.min(1, q.t + dt / q.dur);
+    const e = q.out ? q.t * q.t : 1 - (1 - q.t) * (1 - q.t);
+    const prev = q.g.position.clone();
+    q.g.position.lerpVectors(q.from, q.to, e);
+    const d = q.g.position.clone().sub(prev);
+    if (d.lengthSq() > 1e-6) { q.g.rotation.y = Math.atan2(d.x, d.z); q.g.rotation.x = -Math.atan2(d.y, Math.hypot(d.x, d.z)); }
+    q.g.rotation.z = Math.sin(q.t * 6) * 0.06;
+    if (q.t >= 1) { disposeGroup(q.g); planes.splice(i, 1); }
+  }
+  // 리그 월드: 원정 가는 날이면 우리 섬 → 상대 섬으로 전세기가 오가요
+  const r = worldOn && life?.kind === 'away' ? rivals?.items.find((x) => x.d.opp) : null;
+  if (!r) { if (wPlane) wPlane.g.visible = false; return; }
+  if (!wPlane) { wPlane = { g: makePlane(3.2), t: 0 }; scene.add(wPlane.g); }
+  const w = wPlane; w.g.visible = true; w.t = (w.t + dt / 9) % 1;
+  const u = Math.min(1, w.t / 0.85), A = new THREE.Vector3(0, 6, 0), B = new THREE.Vector3(r.x, 6, r.z);
+  const prev = w.g.position.clone();
+  w.g.position.lerpVectors(A, B, u); w.g.position.y = 6 + Math.sin(u * Math.PI) * 38;
+  w.g.visible = w.t < 0.85;
+  const d = w.g.position.clone().sub(prev);
+  if (d.lengthSq() > 1e-6) { w.g.rotation.y = Math.atan2(d.x, d.z); w.g.rotation.x = -Math.atan2(d.y, Math.hypot(d.x, d.z)); }
+}
+// 구단주 산책: 구단주가 섬을 걷고, 선수를 누르면 다가가 말을 걸어요
+let walkOn = false, owner = null;
+function makeOwner() {
+  const b = Builder(), suit = 0x1b2440;
+  for (const sx of [-0.2, 0.2]) { b.box(sx, 0, 0.03, 0.34, 0.2, 0.5, 0x111111); b.box(sx, 0.2, 0, 0.32, 0.75, 0.34, suit); }
+  b.box(0, 0.95, 0, 0.92, 0.72, 0.52, suit); b.box(0, 1.1, 0.24, 0.3, 0.55, 0.06, C.white); b.box(0, 1.05, 0.27, 0.12, 0.5, 0.04, C.gold);
+  for (const sx of [-0.58, 0.58]) { b.box(sx, 1.0, 0, 0.24, 0.62, 0.28, suit); b.box(sx, 0.8, 0, 0.24, 0.2, 0.28, C.skin); }
+  b.box(0, 1.65, 0, 0.8, 0.72, 0.74, C.skin);
+  b.box(0, 2.3, 0, 0.84, 0.16, 0.8, 0x9aa0a8); b.box(0, 1.95, -0.36, 0.84, 0.5, 0.1, 0x9aa0a8);
+  b.box(-0.18, 1.95, 0.375, 0.09, 0.14, 0.02, 0x1a1a1a); b.box(0.18, 1.95, 0.375, 0.09, 0.14, 0.02, 0x1a1a1a);
+  b.box(0, 1.98, 0.38, 0.62, 0.05, 0.02, 0x1a1a1a);
+  const g = b.build();
+  const sp = new THREE.Sprite(emoMat('👑')); sp.scale.set(1.2, 1.2, 1); sp.position.y = 3.2; g.add(sp);
+  return g;
+}
+function zoneAt(x, z) { for (const q of ZONES) if (q.open && q.rise === undefined && ((x - q.cx) / q.rx) ** 2 + ((z - q.cz) / q.rz) ** 2 < 1.05) return q.id; return null; }
+function pathToPoint(x, z) {
+  const o = owner.g.position, zf = zoneAt(o.x, o.z), zt = zoneAt(x, z);
+  if (zf === zt) return [[x, z]];
+  if (!zf) { const q = ZB[zt]; return [[PLAZA.x, PLAZA.z], ...q.via, [q.bridge[2], q.bridge[3]], [q.plaza[0], q.plaza[1]], [x, z]]; }
+  if (!zt) return [...backPath(zf), [PLAZA.x, PLAZA.z], [x, z]];
+  return [[x, z]];
+}
+function ownerToBuilding(b) {
+  if (!owner || !b?.door) return;
+  owner.target = null; owner.path = pathToPoint(b.door[0], b.door[1] + 1.2);
+  bounce = b; bounceT = 0;
+}
+function ownerToPlayer(p) {
+  if (!owner || !p) return;
+  if (p.hidden) { toast(`🏟️ ${p.d.n} 선수는 경기에 나가 있어요`); return; }
+  p.path = []; p.wait = 40;
+  const o = owner.g.position, pp = p.g.position, d = Math.hypot(o.x - pp.x, o.z - pp.z) || 1;
+  const near = zoneAt(o.x, o.z) === zoneAt(pp.x, pp.z);
+  const sx = pp.x + (near ? ((o.x - pp.x) / d) * 1.7 : 0), sz = pp.z + (near ? ((o.z - pp.z) / d) * 1.7 : 1.7);
+  owner.target = p; owner.tries = 0; owner.path = pathToPoint(sx, sz);
+  toast(`🚶 ${p.d.n} 선수에게 가는 중…`);
+}
+function walkTap() {
+  const hits = ray.intersectObjects([...BUILDINGS.filter((b) => b.group.visible).map((b) => b.group), ...players.filter((p) => p.g.visible).map((p) => p.g)], true);
+  if (!hits.length) return;
+  let o = hits[0].object; while (o && o.userData.bid === undefined && o.userData.pid === undefined) o = o.parent;
+  if (o?.userData.pid !== undefined) ownerToPlayer(players[o.userData.pid]);
+  else if (o) ownerToBuilding(BY[o.userData.bid]);
+}
+function setWalk(on) {
+  if (on === walkOn) return;
+  if (on && worldOn) setWorld(false);
+  walkOn = on; root.classList.toggle('walk', on);
+  if (on) {
+    if (!owner) { owner = { g: makeOwner(), path: [], seed: 7 }; scene.add(owner.g); }
+    owner.g.visible = true; owner.path = []; owner.target = null;
+    owner.g.position.set(PLAZA.x + 2, 0, PLAZA.z + 3); owner.g.rotation.y = Math.PI;
+    if (fly) fly.done = null;
+    flyTo(new THREE.Vector3(owner.g.position.x, 1, owner.g.position.z), 2.1);
+    toast('🚶 구단주 산책 · 선수를 누르면 다가가 말을 걸어요');
+  } else {
+    if (owner) { owner.g.visible = false; if (owner.target) owner.target.wait = 1; owner.target = null; }
+    flyTo(homeTarget(), homeZoom());
+  }
+}
+function updateOwner(dt, t) {
+  if (!walkOn || !owner) return;
+  if (owner.path.length) walk(owner, dt, t, owner.path.length > 2 ? 13 : 7.5); // 다리 건너 멀리 갈 땐 빠르게
+  else {
+    owner.g.position.y = 0;
+    const p = owner.target;
+    if (p) {
+      const pp = p.g.position, o = owner.g.position, d = Math.hypot(pp.x - o.x, pp.z - o.z);
+      if (d < 2.9) {
+        owner.target = null; p.wait = 6;
+        owner.g.rotation.y = Math.atan2(pp.x - o.x, pp.z - o.z); p.g.rotation.y = Math.atan2(o.x - pp.x, o.z - pp.z);
+        api.onTap?.('talk:' + p.d.id);
+      } else if (++owner.tries > 3 || p.hidden) { owner.target = null; toast(`${p.d.n} 선수가 자리를 떠났어요`); }
+      else { p.path = []; p.wait = 40; owner.path = pathToPoint(pp.x, pp.z + 1.7); }
+    }
+  }
+  // 카메라가 구단주를 따라가요
+  if (!fly) {
+    const k = Math.min(1, dt * 2.5), dx = (owner.g.position.x - controls.target.x) * k, dz = (owner.g.position.z - controls.target.z) * k;
+    controls.target.x += dx; controls.target.z += dz; cam.position.x += dx; cam.position.z += dz;
+  }
 }
 // 폰이 버거워하면 자동으로 화질을 낮춰요 (처음 3초 평균 프레임으로 판단)
 let qT = 0, qN = 0, qDone = false;
@@ -1476,6 +1622,7 @@ const loop = () => {
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 3 + i) * 0.35; });
   water.position.y = -2.3 + Math.sin(t * 0.8) * 0.05;
   rivals?.update(t);
+  updateOwner(dt, t); updatePlanes(dt, t);
   autoQuality(dt);
   controls.update();
   clampPan();
@@ -1506,6 +1653,8 @@ return {
   home: () => (worldOn ? setWorld(false) : flyTo(homeTarget(), homeZoom())),
   world: (on) => setWorld(!!on),
   setRivals, setGames, setLife, setRoster,
+  walk: (on) => setWalk(!!on),
+  react: (pid, e) => { const p = players.find((x) => x.d.id === pid); if (p) { p.reactE = e; p.reactT = 4.5; p.emo = undefined; } },
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },
   dispose: () => { renderer.setAnimationLoop(null); rivals?.dispose(); homeLbl?.remove(); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
