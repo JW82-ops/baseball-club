@@ -177,6 +177,13 @@ let lastPhase = null;
 // 접을 때(90px 넘게 내림)와 펼 때(20px 안쪽)의 기준을 따로 둬요. 기준이 하나면 HUD가 줄어든 만큼 화면이 밀려 올라가
 // 다시 펴지고, 펴지면 또 접히는 걸 끝없이 반복해서 아이폰에서 화면이 떨렸어요
 { let mini = false; addEventListener('scroll', () => { const v = mini ? scrollY > 20 : scrollY > 90; if (v !== mini) { mini = v; $('#hud')?.classList.toggle('mini', v); } }, { passive: true }); }
+// 🚶 전체 화면 조작 중엔 페이지가 스크롤되지 않게 막아요 (아이폰은 body overflow:hidden만으론 끌려 내려가요). 아래에서 올라온 창·메뉴 안은 그대로 스크롤
+document.addEventListener('touchmove', (e) => {
+  const b = document.body;
+  if (!b.classList.contains('walkmode') || b.classList.contains('walk-sheet')) return;
+  if (e.target.closest?.('#modal, #wMenu, .cm-sheet')) return;
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
 // 로비 말고 다른 탭에서는 위쪽 띠로 가이드를 보여줘요
 function guideBanner() {
   const st = guideStep(state);

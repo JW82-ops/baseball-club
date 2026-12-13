@@ -1639,6 +1639,9 @@ const joyV = { x: 0, y: 0 }, keys = new Set();
   joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { set(e); e.preventDefault(); } });
   const end = (e) => { if (e.pointerId !== pid) return; pid = null; joyV.x = joyV.y = 0; joyKnob.style.transform = ''; };
   joyEl.addEventListener('pointerup', end); joyEl.addEventListener('pointercancel', end);
+  // 아이폰: 조이스틱을 당길 때 페이지가 같이 스크롤되지 않게 터치 기본 동작을 막아요 (포인터 이벤트는 그대로 와요)
+  const stopTouch = (e) => { if (e.cancelable) e.preventDefault(); };
+  joyEl.addEventListener('touchstart', stopTouch, { passive: false }); joyEl.addEventListener('touchmove', stopTouch, { passive: false });
   const kd = (e) => { if (!walkOn || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return; const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { keys.add(k); if (k !== 'shift') e.preventDefault(); } };
   const ku = (e) => keys.delete(e.key.toLowerCase());
   addEventListener('keydown', kd); addEventListener('keyup', ku); offs.push(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); });
