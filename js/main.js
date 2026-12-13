@@ -1,3 +1,5 @@
+import { openAuction } from './ui/screens/auction.js';
+import { isContested } from './engine/auction.js';
 import { showReveal, showRevealQueue, showRetireCeremony, showAwardsCeremony } from './ui/screens/reveal.js';
 import { syncIsland, syncKoreaMap, syncDugout } from './ui/island-view.js';
 import { state, setState, save, load, hasSave, wipe, exportSave, importSave, setSlot, slot as curSlot } from './core/store.js';
@@ -511,7 +513,7 @@ registerActions({
     const p = state.players[d.pid];
     if (r.ok && p) showReveal(p, { title: p.foreign ? '외국인 선수 영입' : '새 선수 영입', sub: `연봉 ${formatMoney(p.salary)}` });
   },
-  faSheet: (d) => { negStart(d.pid, 'fa'); openModal(offerSheet()); },
+  faSheet: (d) => { if (isContested(state.players[d.pid]) && openAuction(d.pid)) return; negStart(d.pid, 'fa'); openModal(offerSheet()); },
   negoSheet: (d) => { negStart(d.pid, 'nego'); openModal(offerSheet()); },
   offerYears: (d) => { ui.neg.yrs = Number(d.v); openModal(offerSheet(), { keepScroll: true }); },
   negStep: (d) => { const n = ui.neg; n.sal = Math.max(100, Math.round((n.sal + n.ask * Number(d.d)) / 100) * 100); openModal(offerSheet(), { keepScroll: true }); },

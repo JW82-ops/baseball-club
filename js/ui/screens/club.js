@@ -457,8 +457,9 @@ function marketCard(p, isFA) {
   const price = isFA ? `요구 ${formatMoney(p.askSalary || p.salary)}` : formatMoney(signingFee(p));
   const tone = p.foreign ? 'fx' : p.age <= 23 ? 'yg' : 'tm';
   const flag = p.scoutPick ? '⭐' : p.tripFind ? '🧳' : '';
-  return `<button class="gcp pros ${tone}" data-act="${isFA ? 'faSheet' : 'openPlayer'}" data-pid="${p.id}">
-    <img src="${playerImg(p)}" alt="" loading="lazy"><span class="gcp-pot">${calcOvr(p)}</span>
+  const war = isFA && (p.rivalBid || p.hotBid);
+  return `<button class="gcp pros ${tone} ${war ? 'war' : ''}" data-act="${isFA ? 'faSheet' : 'openPlayer'}" data-pid="${p.id}">
+    <img src="${playerImg(p)}" alt="" loading="lazy"><span class="gcp-pot">${calcOvr(p)}</span>${war ? '<span class="gcp-war">⚔️ 입찰</span>' : ''}
     <span class="gcp-n"><b>${flag}${esc(p.name)}</b><small>${posShort(p)} · ${p.age}세</small><small class="mk-pr">${price}</small></span></button>`;
 }
 function tripPanel() {
@@ -495,7 +496,7 @@ function marketView(t) {
   const fa = (state.faPool || []).map((id) => state.players[id]).filter((p) => p && !p.team);
   return `${tripPanel()}<div class="mt-l"></div>
     <div class="sec-h"><h2>FA 시장</h2><span class="sub">${fa.length ? `${fa.length}명` : '오프시즌에 열려요'}</span></div>
-    ${fa.length ? `<p class="tiny faint">연봉과 계약 기간을 제시해 협상해요. 4번 거절당하면 다른 구단으로 가요. 캠프가 시작되면 남은 FA는 다른 구단과 계약해요.</p><div class="gcgrid mt">${fa.sort((a, b) => calcOvr(b) - calcOvr(a)).map((p) => marketCard(p, true)).join('')}</div>` : '<div class="panel empty">시즌이 끝나고 계약 협상이 마감되면 FA 선수들이 시장에 나와요.</div>'}
+    ${fa.length ? `<p class="tiny faint">연봉과 계약 기간을 제시해 협상해요. 4번 거절당하면 다른 구단으로 가요. <b class="amber">⚔️ 입찰</b> 표시가 붙은 선수는 다른 구단과 실시간 입찰 전쟁으로 데려와요. 캠프가 시작되면 남은 FA는 다른 구단과 계약해요.</p><div class="gcgrid mt">${fa.sort((a, b) => calcOvr(b) - calcOvr(a)).map((p) => marketCard(p, true)).join('')}</div>` : '<div class="panel empty">시즌이 끝나고 계약 협상이 마감되면 FA 선수들이 시장에 나와요.</div>'}
     <div class="sec-h mt-l"><h2>외국인 선수</h2><span class="sub">보유 ${foreignCount(state, t)}/${foreignMax(state)}${newClubPerk(state) ? ' · 신생팀 +1' : ''}</span></div>
     <p class="tiny faint">즉시 전력감이지만 연봉이 비싸요. 금액은 계약금이고, 연봉은 매주 나눠 나가요.</p>
     ${fp.length ? `<div class="gcgrid mt">${fp.map((p) => marketCard(p, false)).join('')}</div>` : '<div class="panel empty mt">이번 시즌 시장이 닫혔어요.</div>'}

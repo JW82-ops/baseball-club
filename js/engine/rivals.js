@@ -136,7 +136,20 @@ export function rivalFA(state) {
     contest.askSalary = Math.round((contest.askSalary || contest.salary) * 1.12 / 100) * 100;
     out.push(`${o.short} ${sp.name} 단장이 FA ${contest.name}에게도 관심을 보여 몸값이 올랐어요 (경쟁 중)`);
   }
+  // 인기 FA 두 명에는 다른 구단도 달려들어 입찰 전쟁이 붙어요
+  const ai = state.teamOrder.filter((id) => id !== state.userTeamId);
+  for (const p of pool.filter((x) => x !== snipe && x !== contest && calcOvr(x) >= 65).slice(0, 2)) {
+    p.hotBid = pick(ai.filter((id) => id !== p.prevTeam));
+    out.push(`⚔️ FA ${p.name}에게 ${state.teams[p.hotBid].short} 등 여러 구단이 달려들었어요. 영입 시장에서 입찰 전쟁으로 결판나요`);
+  }
+  if (contest) out.push(`⚔️ ${contest.name}은(는) ${o.short}와(과) 입찰 전쟁으로 데려와야 해요`);
   return out;
+}
+// 입찰 전쟁 결과가 라이벌 단장과의 앙숙 지수에 남아요
+export function rivalWonAuction(state, tid, p, theyWon) {
+  const r = rivalOf(state, tid);
+  if (!r) return;
+  addG(r, theyWon ? 3 : 6, theyWon ? `${p.name} 입찰 전쟁에서 이김` : `${p.name} 입찰 전쟁에서 짐`, state);
 }
 export function rivalSigned(state, p) {
   if (!p?.rivalBid) return '';
