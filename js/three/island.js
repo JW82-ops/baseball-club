@@ -1718,7 +1718,7 @@ function drawMini(force) {
   c.clearRect(0, 0, S, S);
   c.fillStyle = '#2f8fc4'; c.fillRect(0, 0, S, S);
   c.fillStyle = '#7fcf6a'; c.strokeStyle = '#e9d9a6'; c.lineWidth = 3;
-  for (const o of OUR()) { if (o !== OUR()[0] && !teamOpen()) continue; const [px, pz] = P(o.x, o.z); c.beginPath(); c.ellipse(px, pz, o.rx * sc, o.rz * sc, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  for (const [i, o] of OUR().entries()) { if (i > 0 && !teamOpen()) continue; const [px, pz] = P(o.x, o.z); c.beginPath(); c.ellipse(px, pz, o.rx * sc, o.rz * sc, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
   if (teamOpen()) { const [ax, az] = P(0, 0), [bx, bz] = P(ZB.team.cx, ZB.team.cz); c.strokeStyle = '#c8a36a'; c.lineWidth = 4; c.beginPath(); c.moveTo(ax, az); c.lineTo(bx, bz); c.stroke(); }
   if (PIER) { const [px, pz] = P(PIER.x, PIER.z); c.fillStyle = '#8a5a2b'; c.fillRect(px - 4, pz - 3, 8, 9); }
   const o = owner.g.position, [px, pz] = P(Math.max(x0, Math.min(x1, o.x)), Math.max(z0, Math.min(z1, o.z))), ry = owner.g.rotation.y;
