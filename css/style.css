@@ -2054,3 +2054,5 @@ body[data-sheet="peek"] .dv-bubs { top: 44px; }
 .isl .lbl.rv em.op { background: #ff4d3d; color: #fff; }
 .isl .lbl.rv.opp { animation: rvPulse 1.4s ease-in-out infinite; }
 @keyframes rvPulse { 0%, 100% { transform-origin: 50% 100%; box-shadow: 0 2px 0 var(--navy); } 50% { box-shadow: 0 2px 0 var(--navy), 0 0 0 4px rgba(255, 77, 61, .35); } }
+/* 가이드 띠가 고정된 섬 배경 위로 보이게 */
+.guidebar { position: relative; z-index: 2; }

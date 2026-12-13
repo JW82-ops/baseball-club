@@ -7,6 +7,9 @@ import { gameDate } from '../engine/calendar.js';
 import { standings } from '../engine/league.js';
 import { EMBLEM_EMO } from '../data/teams.js';
 import { SUBS } from '../data/club.js';
+import { TRAINING_FOCUS } from '../data/constants.js';
+import { moodLabel } from '../engine/mood.js';
+import { gateFactors } from '../engine/biz.js';
 
 let lastFocus = '', inst = null, host = null, sig = '', loading = null, lastSeason = null, mode = null;
 const hex = (c) => parseInt(String(c || '#1d2b53').replace('#', ''), 16);
@@ -50,6 +53,8 @@ function roster(t) {
   const rookie = ps.filter((p) => p.level === 2 && p.age <= 21).sort((a, b) => calcOvr(b) - calcOvr(a))[0];
   return [...first, ...(rookie ? [rookie] : [])].map((p, i) => ({
     id: p.id, n: p.name, num: p.num ?? i + 1, o: calcOvr(p), inj: !!p.injury,
+    fk: p.focus || 'balanced', fi: p.focus && p.focus !== 'balanced' ? TRAINING_FOCUS[p.focus]?.icon : '💪',
+    cond: Math.round(p.cond ?? 100), mo: (p.mood ?? 70) >= 85 || (p.mood ?? 70) < 50 ? moodLabel(p.mood).e : null,
     pos: `${POS[p.pos] || (p.type === 'P' ? '투수' : '야수')}${p === rookie ? ' · 신인' : ''}`,
     q: LINES[i % LINES.length],
   }));
@@ -70,7 +75,18 @@ function todayGames() {
   if (state.phase !== 'regular') return [];
   return (state.schedule?.[state.day] || []).filter((g) => !g.played).map((g) => ({ home: g.home, away: g.away }));
 }
-let rSig = '', gSig = '', worldNow = false;
+// 살아 있는 섬: 오늘 홈경기·원정·쉬는 날, 관중 비율, 날씨
+function lifeData(t) {
+  const day = state.phase === 'regular' ? (state.schedule?.[state.day] || []) : [];
+  const g = day.find((x) => !x.played && (x.home === t.id || x.away === t.id));
+  const kind = !g ? 'off' : g.home === t.id ? 'home' : 'away';
+  const opp = g ? state.teams[g.home === t.id ? g.away : g.home]?.short || '' : '';
+  const lg = t.lastGate, att = lg && lg.cap ? Math.round((lg.att / lg.cap) * 100) / 100 : 0.7;
+  let weather = 'clear';
+  try { weather = gateFactors(state, t).find((f) => ['rain', 'hot', 'cold', 'fine', 'clear', 'dome'].includes(f.k))?.k || 'clear'; } catch { /* 날씨 계산 실패해도 섬은 그대로 */ }
+  return { kind, opp, att, weather };
+}
+let rSig = '', gSig = '', lSig = '', pSig = '', worldNow = false;
 function onTap(id) {
   if (id.startsWith('player:')) return runAction('openPlayer', { pid: id.slice(7) });
   if (id === 'world:home') return ui.tab === 'home' ? runAction('worldToggle') : runAction('tab', { tab: 'club' });
@@ -103,13 +119,14 @@ export async function syncIsland() {
     const st = islandState(t);
     sig = JSON.stringify(st);
     inst = mod.createIsland(host, {
-      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city,
+      onTap, initial: st, roster: roster(t), name: `${t.short} 파크`, rivals: rivalData(), homeCity: t.city, life: lifeData(t),
       colors: [hex(t.color2), hex(t.color)],
       season: SEASON_I[gameDate(state).season] ?? 0,
       hour: state.phase === 'regular' ? 9 : 13,
     });
     lastSeason = SEASON_I[gameDate(state).season] ?? 0;
     rSig = ''; gSig = ''; worldNow = false; syncRivals(slot);
+    lSig = JSON.stringify(lifeData(t)); pSig = JSON.stringify(roster(t));
     lastFocus = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; const fid0 = slot.dataset.focus; if (fid0) setTimeout(() => inst?.focus(fid0, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined), 400);
     return;
   }
@@ -119,6 +136,12 @@ export async function syncIsland() {
   const se = SEASON_I[gameDate(state).season] ?? 0;
   if (se !== lastSeason) { lastSeason = se; inst.setSeason(se); }
   syncRivals(slot);
+  try {
+    const lf = lifeData(t), l2 = JSON.stringify(lf);
+    if (l2 !== lSig) { lSig = l2; inst.setLife?.(lf); }
+    const rs = roster(t), p2 = JSON.stringify(rs);
+    if (p2 !== pSig) { pSig = p2; inst.setRoster?.(rs); }
+  } catch (e) { console.warn('life', e); }
   { const f = slot.dataset.focus ? `${slot.dataset.focus}|${slot.dataset.shift}|${slot.dataset.zoom}` : ''; if (f !== lastFocus) { lastFocus = f; const fid = slot.dataset.focus; f ? inst.focus(fid, +slot.dataset.shift || undefined, +slot.dataset.zoom || undefined) : inst.home?.(); } }
 }
 function syncRivals(slot) {

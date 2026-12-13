@@ -907,14 +907,15 @@ function applyTime() {
   water.material.color.copy(cl(A[6], B[6]));
   const n = lerp(A[7], B[7], f);
   winMat.emissiveIntensity = 1.15 * n; winMat.color.setHex(n > 0.5 ? 0x3a4a6a : 0x8cc8f0);
-  lampMat.emissiveIntensity = 0.25 + 2 * n + (hour >= 17.5 && hour < 21.8 ? 0.9 : 0);
+  lampMat.emissiveIntensity = 0.25 + 2 * n + (hour >= 17.5 && hour < 21.8 && (!life || life.kind === 'home') ? 0.9 : 0);
+  if (rainy()) { sun.intensity *= 0.5; hemi.intensity *= 0.78; water.material.color.multiplyScalar(0.82); }
   const az = ((hour - 6) / 12) * Math.PI;
   sun.position.set(-Math.cos(az) * 70, Math.max(28, Math.sin(az) * 85), 35);
   const ph = phaseKey(), hh = Math.floor(hour), mm = Math.floor((hour - hh) * 6) * 10;
   clockEl.textContent = `${PH[ph][0]} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${PH[ph][1]}`;
   root.querySelectorAll('#tseg button').forEach((x) => x.classList.toggle('on', phaseKey(+x.dataset.h) === ph));
   if (ph !== lastPh) {
-    if (lastPh) toast(`${PH[ph][0]} ${PH[ph][1]}${ph === 'match' ? ' · 관중 입장 시작!' : ''}`);
+    if (lastPh) toast(phaseToast(ph));
     if (lastPh) { if (ph === 'match') setTimeout(() => sendBus(true), 1800); if (lastPh === 'match' && ph === 'night') setTimeout(() => sendBus(false), 1800); }
     lastPh = ph;
     players.forEach((p) => { route(p); p.wait = rnd() * 2.5; });
@@ -964,7 +965,7 @@ function applySeason(i) {
   tilesMesh.instanceColor.needsUpdate = true;
   for (const z of ZONES) { for (const [idx, par] of z.grassIdx) z.mesh.setColorAt(idx, col.setHex(se.grass[par])); z.mesh.instanceColor.needsUpdate = true; }
   buildTrees(se);
-  particles.material.color.setHex(se.p?.c ?? 0xffffff); particles.count = se.p ? se.p.n : 0;
+  particles.material.color.setHex(se.p?.c ?? 0xffffff); particles.count = se.p && !rainy() ? se.p.n : 0;
   bSeason.textContent = `${se.i} ${se.n}`;
 }
 bSeason.onclick = () => { applySeason((season + 1) % 4); toast(`${SEASONS[season].i} ${SEASONS[season].n}이 왔어요`); };
@@ -1022,7 +1023,8 @@ function destFor(p) {
   let ids;
   if (!teamOpen()) ids = ph === 'match' ? ['stadium'] : ph === 'night' || d.inj ? ['camp'] : ['camp', 'camp', 'stadium'];
   else if (d.inj) ids = ph === 'night' ? ['dorm', 'club'] : ['club'];
-  else if (ph === 'morning') ids = /투수/.test(d.pos) ? ['train'] : ['train', 'train', 'farm'];
+  else if (ph === 'morning') ids = d.fk ? (d.fk === 'rest' || (d.cond ?? 100) < 45 ? ['dorm'] : d.fk === 'fielding' || d.fk === 'speed' ? ['farm', 'train'] : ['train']) : /투수/.test(d.pos) ? ['train'] : ['train', 'train', 'farm'];
+  else if (ph === 'match' && life?.kind === 'off') ids = ['club', 'dorm', 'train'];
   else if (ph === 'day') ids = ['club', 'club', 'train', 'dorm'];
   else if (ph === 'match') ids = d.pos.includes('신인') ? ['farm', 'train'] : ['stadium'];
   else ids = ['dorm', 'club'];
@@ -1060,11 +1062,86 @@ function updatePlayer(p, dt, t) {
   }
 }
 
+// ───────── 살아 있는 섬 (탐험형 월드 3단계): 게임 데이터대로 움직여요 ─────────
+// life = { kind: 'home'|'away'|'off', opp, att(0~1 관중 비율), weather: 'rain'|'hot'|'cold'|'fine'|'clear'|'dome' }
+let life = api.life || null;
+const rainy = () => life?.weather === 'rain';
+const fanRate = () => (life ? Math.max(0.25, Math.min(1.3, life.att ?? 0.7)) : 1);
+function phaseToast(ph) {
+  const w = rainy() ? ' · 🌧️ 비' : life?.weather === 'hot' ? ' · 🥵 폭염' : '';
+  if (ph === 'match' && life) {
+    if (life.kind === 'home') return `🏟️ 홈경기 vs ${life.opp} · 관중 입장!${w}`;
+    if (life.kind === 'away') return `🚌 ${life.opp} 원정 가는 날 · 섬은 조용해요${w}`;
+    return `☀️ 경기 없는 날 · 자유 시간${w}`;
+  }
+  if (ph === 'morning' && life) return `🌅 아침 훈련 · 훈련 계획대로 흩어져요${w}`;
+  return `${PH[ph][0]} ${PH[ph][1]}${ph === 'match' ? ' · 관중 입장 시작!' : ''}`;
+}
+// 선수 머리 위 아이콘: 재활 🩹 · 아침엔 훈련 종목 · 지치면 💦 · 기분이 아주 좋거나 나쁘면 표정
+const emoMats = new Map();
+function emoMat(e) {
+  if (!emoMats.has(e)) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    if (x) { x.font = '50px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 32, 36); }
+    emoMats.set(e, new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  }
+  return emoMats.get(e);
+}
+function playerEmo(p) {
+  if (!life) return null;
+  const d = p.d, ph = phaseKey();
+  if (d.inj) return '🩹';
+  if (ph === 'morning' && d.fi) return d.fi;
+  if ((d.cond ?? 100) < 45) return '💦';
+  return d.mo || null;
+}
+function setEmo(p) {
+  const e = playerEmo(p);
+  if (e === p.emo) return;
+  p.emo = e;
+  if (e && !p.sp) { p.sp = new THREE.Sprite(emoMat(e)); p.sp.scale.set(1.4, 1.4, 1); p.sp.position.y = 3.35; p.g.add(p.sp); }
+  if (p.sp) { p.sp.visible = !!e; if (e) p.sp.material = emoMat(e); }
+  p.g.userData.mk.visible = !e;
+}
+// 비 오는 날: 섬 위로 빗줄기
+const RAIN_N = 260;
+let rain = null, rData = null;
+function updateRain(dt) {
+  if (!rainy()) { if (rain) rain.visible = false; return; }
+  if (!rain) {
+    rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0.55 }), RAIN_N);
+    rain.frustumCulled = false; scene.add(rain);
+    rData = Array.from({ length: RAIN_N }, () => ({ x: (rnd() - 0.5) * 110, y: rnd() * 34, z: (rnd() - 0.5) * 90, v: 26 + rnd() * 10 }));
+  }
+  rain.visible = true;
+  const cx = controls.target.x, cz = controls.target.z;
+  for (let i = 0; i < RAIN_N; i++) {
+    const q = rData[i]; q.y -= q.v * dt;
+    if (q.y < -2) { q.y = 30 + rnd() * 6; q.x = (rnd() - 0.5) * 110; q.z = (rnd() - 0.5) * 90; }
+    m4.makeTranslation(cx + q.x, q.y, cz + q.z); rain.setMatrixAt(i, m4);
+  }
+  rain.instanceMatrix.needsUpdate = true;
+}
+function setLife(l) {
+  const prev = life; life = l || null;
+  if (prev?.weather !== life?.weather) { applyTime(); particles.count = SEASONS[season].p && !rainy() ? SEASONS[season].p.n : 0; }
+}
+// 선수 데이터(훈련 종목·기분·컨디션·부상)가 바뀌면 같은 선수 모형에 바로 반영해요
+function setRoster(list) {
+  for (const d of list || []) {
+    const p = players.find((x) => x.d.id === d.id); if (!p) continue;
+    const injChanged = !!p.d.inj !== !!d.inj;
+    p.d = { ...p.d, ...d };
+    if (injChanged) { const pos = p.g.position.clone(), rot = p.g.rotation.y; disposeGroup(p.g); p.g = makePlayer(p.d); p.g.userData.pid = players.indexOf(p); p.g.position.copy(pos); p.g.rotation.y = rot; scene.add(p.g); p.sp = null; p.emo = undefined; route(p); }
+  }
+}
+
 // ───────── 경기날: 관중 입장 · 실시간 스코어 ─────────
 const fans = []; let fanAcc = 0;
 const FAN_SRC = () => pick([[-14, 20], [14, 20], [0, 22], [-26, 8], [26, -4], [-8, 16], [8, 17]]);
 function spawnFan(leaving) {
-  if (fans.length > 70) return;
+  if (fans.length > 20 + 50 * Math.min(1, fanRate())) return;
   const g = makeNpc(); scene.add(g);
   const sd = BY.stadium.door, st = leaving ? [sd[0] + (rnd() - 0.5) * 3, sd[1]] : FAN_SRC();
   const end = leaving ? FAN_SRC() : [sd[0] + (rnd() - 0.5) * 2.5, sd[1] - 0.6];
@@ -1073,6 +1150,7 @@ function spawnFan(leaving) {
 }
 const match = { h: 0, a: 0, inn: 0, done: false, acc: 0 };
 function updateMatch(dt) {
+  if (life) { scoreEl.hidden = true; return; }
   if (hour >= 18 && hour < 21.3) {
     match.inn = Math.min(9, 1 + Math.floor(((hour - 18) / 3.3) * 9));
     match.acc += dt;
@@ -1373,9 +1451,10 @@ const loop = () => {
   applyTime();
   updateMatch(dt);
   fanAcc += dt;
-  if (fanAcc > 0.16) { fanAcc = 0; if (hour >= 16.8 && hour < 18.4) spawnFan(false); else if (hour >= 21.4 && hour < 22.4) spawnFan(true); }
+  if (fanAcc > 0.16 / fanRate()) { fanAcc = 0; if (!life || life.kind === 'home') { if (hour >= 16.8 && hour < 18.4) spawnFan(false); else if (hour >= 21.4 && hour < 22.4) spawnFan(true); } }
   for (let i = fans.length - 1; i >= 0; i--) { const f = fans[i]; walk(f, dt, t, f.sp); if (!f.path.length) { disposeGroup(f.g); fans.splice(i, 1); } }
-  players.forEach((p) => updatePlayer(p, dt, t));
+  players.forEach((p) => { updatePlayer(p, dt, t); setEmo(p); });
+  updateRain(dt);
   const sp = SEASONS[season].p;
   if (sp) {
     for (let i = 0; i < sp.n; i++) {
@@ -1425,7 +1504,7 @@ return {
   focus: (id, sh, zm) => { const b = BY[id]; if (b) { const f = focusFor(b, sh, zm); flyTo(f.p, f.z); } },
   home: () => (worldOn ? setWorld(false) : flyTo(homeTarget(), homeZoom())),
   world: (on) => setWorld(!!on),
-  setRivals, setGames,
+  setRivals, setGames, setLife, setRoster,
   pause: () => renderer.setAnimationLoop(null),
   resume: () => { clockT.getDelta(); frame(); renderer.setAnimationLoop(loop); },
   dispose: () => { renderer.setAnimationLoop(null); rivals?.dispose(); homeLbl?.remove(); offs.forEach((f) => f()); renderer.dispose(); renderer.forceContextLoss?.(); root.innerHTML = ''; },
