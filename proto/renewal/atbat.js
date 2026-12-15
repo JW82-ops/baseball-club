@@ -85,7 +85,7 @@ function makePlayer(src, { kind = 'home', glove = false } = {}) {
   const clipAct = clipTracks.length ? true : null;
   const sampleClip = (t) => { for (const c of clipTracks) { const v = c.it.evaluate(t); if (c.prop === 'quaternion') c.bone.quaternion.fromArray(v).normalize(); else c.bone.position.fromArray(v); } };
   const qd = new THREE.Quaternion(), qa = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), pq = new THREE.Quaternion(), bq = new THREE.Quaternion();
-  const P = all.map(() => new THREE.Quaternion()), PP = V(), rw = V();
+  const P = all.map(() => new THREE.Quaternion()), PP = V(), rw = V(), CQ = new THREE.Quaternion(), CP = V();
   function aim(b, child, want) {
     const bw = b.getWorldPosition(V()), cw = child.getWorldPosition(V());
     const q = new THREE.Quaternion().setFromUnitVectors(cw.sub(bw).normalize(), want.clone().sub(bw).normalize());
@@ -110,8 +110,8 @@ function makePlayer(src, { kind = 'home', glove = false } = {}) {
         all.forEach((b, i) => P[i].copy(b.quaternion)); PP.copy(B.hips.position);
         sampleClip(self.clipT);
         const w = smooth(self.clipW);
-        all.forEach((b, i) => b.quaternion.slerpQuaternions(P[i], b.quaternion, w));
-        B.hips.position.lerpVectors(PP, B.hips.position, w);
+        all.forEach((b, i) => { CQ.copy(b.quaternion); b.quaternion.copy(P[i]).slerp(CQ, w); });
+        CP.copy(B.hips.position); B.hips.position.copy(PP).lerp(CP, w);
       }
       body.position.y = 0; root.updateMatrixWorld(true);
       if (self.ground) {
@@ -160,14 +160,14 @@ function RUN(t, speed = 1) {
 
 // ── 타자 스윙 (타자 기준 좌표: 앞 +z, 투수 쪽 +x, 발바닥 0) — 0초 = 배트에 맞는 순간 ──
 const SW = {
-  grip: track([[-9, [-0.16, 1.66, 0.36]], [-0.42, [-0.16, 1.66, 0.36]], [-0.22, [-0.3, 1.74, 0.22]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [0.9, [0.2, 1.62, -0.02]], [9, [0.2, 1.62, -0.02]]]),
-  dir: track([[-9, [-0.28, 0.88, -0.42]], [-0.42, [-0.28, 0.88, -0.42]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [9, [0.2, 0.6, -0.78]]]),
-  yaw: track([[-9, -0.32], [-0.42, -0.32], [-0.22, -0.45], [-0.08, -0.1], [0, 0.55], [0.12, 1.05], [0.3, 1.2], [9, 1.2]]),
-  legL: track([[-9, [-0.22, 0, 0.2]], [-0.4, [-0.22, 0, 0.2]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [9, [-0.05, 0, 0.3]]]),
-  shinL: track([[-9, 0.4], [-0.4, 0.4], [-0.26, 0.9], [-0.12, 0.25], [0, 0.1], [9, 0.1]]),
-  legR: track([[-9, [-0.22, 0, -0.2]], [-0.1, [-0.22, 0, -0.2]], [0.05, [-0.1, 0.5, -0.25]], [0.3, [0.05, 0.9, -0.15]], [9, [0.05, 0.9, -0.15]]]),
-  shinR: track([[-9, 0.45], [-0.1, 0.45], [0.05, 0.7], [0.3, 0.55], [9, 0.55]]),
-  drop: track([[-9, 0.12], [-0.4, 0.12], [-0.12, 0.18], [0.1, 0.1], [9, 0.08]]),
+  grip: track([[-9, [-0.16, 1.66, 0.36]], [-0.42, [-0.16, 1.66, 0.36]], [-0.22, [-0.3, 1.74, 0.22]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [-0.16, 1.66, 0.36]], [9, [-0.16, 1.66, 0.36]]]),
+  dir: track([[-9, [-0.28, 0.88, -0.42]], [-0.42, [-0.28, 0.88, -0.42]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [-0.28, 0.88, -0.42]], [9, [-0.28, 0.88, -0.42]]]),
+  yaw: track([[-9, -0.32], [-0.42, -0.32], [-0.22, -0.45], [-0.08, -0.1], [0, 0.55], [0.12, 1.05], [0.3, 1.2], [1.1, 1.2], [1.7, -0.32], [9, -0.32]]),
+  legL: track([[-9, [-0.22, 0, 0.2]], [-0.4, [-0.22, 0, 0.2]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [1.1, [-0.05, 0, 0.3]], [1.7, [-0.22, 0, 0.2]], [9, [-0.22, 0, 0.2]]]),
+  shinL: track([[-9, 0.4], [-0.4, 0.4], [-0.26, 0.9], [-0.12, 0.25], [0, 0.1], [1.1, 0.1], [1.7, 0.4], [9, 0.4]]),
+  legR: track([[-9, [-0.22, 0, -0.2]], [-0.1, [-0.22, 0, -0.2]], [0.05, [-0.1, 0.5, -0.25]], [0.3, [0.05, 0.9, -0.15]], [1.1, [0.05, 0.9, -0.15]], [1.7, [-0.22, 0, -0.2]], [9, [-0.22, 0, -0.2]]]),
+  shinR: track([[-9, 0.45], [-0.1, 0.45], [0.05, 0.7], [0.3, 0.55], [1.1, 0.55], [1.7, 0.45], [9, 0.45]]),
+  drop: track([[-9, 0.12], [-0.4, 0.12], [-0.12, 0.18], [0.1, 0.1], [1.1, 0.08], [1.7, 0.12], [9, 0.12]]),
 };
 const BATLEN = 1.3;
 function batterPose(t) {
@@ -256,11 +256,11 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
   const REL = 1.6, CLIP_MAX = 3.98, FLY = 0.46;  // 투구 동작: 1.6초에 공을 놓고, 4초에 처음 자세로 돌아와요
   const plan = [{ k: 'ball' }, { k: 'miss' }, { k: 'hr' }];
   const G = { home: 2, away: 3, b: 0, s: 0, o: 2 };
-  let T = 0, ph = 'set', pt = 0, step = 0, swingT = null, hit = null, trot = null, batDrop = null, cheer = 0, catchPop = 0;
+  let T = 0, ph = 'set', pt = 0, step = 0, swingAt = null, hit = null, trot = null, batDrop = null, cheer = 0, catchPop = 0;
   const ballFrom = V(), ballTo = V(), tmpV = V();
   function reset() {
     G.home = 2; G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
-    step = 0; hit = null; trot = null; batDrop = null; swingT = null; cheer = 0; ball.visible = false; trail.visible = false; fx.reset();
+    step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; ball.visible = false; trail.visible = false; fx.reset();
     batter.root.position.set(-1.4, 0, 0.05); batter.root.rotation.y = Math.PI / 2; batter.dropY = 0;
     if (bat.parent !== batter.root) batter.root.add(bat);
     runner1.root.position.set(B1.x - 1.2, 0, B1.z + 0.6); runner1.root.rotation.y = -Math.PI * 0.75;
@@ -279,7 +279,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
     dt = Math.min(dt, 1 / 20); T += dt; pt += dt;
     const cur = plan[Math.min(step, plan.length - 1)];
     // ─ 투수 ─
-    if (ph === 'set') { pitcher.clipW = 1; pitcher.clipT = 0; if (pt > (step === 0 ? 2.6 : 1.3)) { ph = 'pitch'; pt = 0; swingT = null; } }
+    if (ph === 'set') { pitcher.clipW = 1; pitcher.clipT = 0; if (pt > (step === 0 ? 2.6 : 1.3)) { ph = 'pitch'; pt = 0; swingAt = null; } }
     if (ph === 'pitch') {
       pitcher.clipW = 1; pitcher.clipT = Math.min(pt, CLIP_MAX);
       if (pt >= REL && !ball.visible && !hit) {
@@ -290,7 +290,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
         onSpeed(138 + Math.floor(Math.random() * 13));
         // 소리는 '맞는 순간·잡는 순간'에 맞춰 미리 예약해요 (늦지 않게)
         if (cur.k === 'hr') at('bat', FLY * 0.86 - (pt - REL), 1); else at('mitt', FLY - (pt - REL), 0.75);
-        if (cur.k !== 'ball') swingT = REL + FLY * (cur.k === 'hr' ? 0.86 : 0.93);
+        if (cur.k !== 'ball') swingAt = T + FLY * (cur.k === 'hr' ? 0.86 : 0.93) - (pt - REL);
       }
       if (ball.visible && !hit) {
         const k = (pt - REL) / FLY;
@@ -308,7 +308,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
 
     // ─ 타자 (배트를 먼저 정하고, 두 손이 손잡이를 잡게) ─
     if (!trot) {
-      const sT = swingT != null ? (hit ? hit.t + 0.0 : pt - swingT) : -9;
+      const sT = swingAt != null ? T - swingAt : -9;
       const bp = batterPose(sT);
       batter.dropY = bp.drop; batter.pose(bp.pose);
       const grip = bp.grip, dir = bp.dir;
