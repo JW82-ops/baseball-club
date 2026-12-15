@@ -138,7 +138,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   // ── 카메라 컷 ──
   const tall = () => host.clientWidth / Math.max(1, host.clientHeight) < 1;
   const CUTS = {
-    main: () => { const p = tall(); cam.fov = p ? 27 : 21; cam.position.set(p ? -0.6 : -1.2, p ? 5.0 : 4.6, MOUND - 7); cam.lookAt(p ? -0.55 : -0.4, p ? 1.35 : 1.5, 0); },
+    main: () => { const p = tall(); cam.fov = p ? 31 : 24; cam.position.set(p ? 0.6 : -1.5, p ? 4.4 : 3.6, MOUND - 6.5); cam.lookAt(p ? -0.45 : -0.5, p ? 1.55 : 1.6, 0); },
     hero: () => { cam.fov = tall() ? 44 : 30; cam.position.set(batter.position.x + 4.4, 1.3, batter.position.z - 2.6); cam.lookAt(batter.position.x, 1.5, batter.position.z + 0.3); },
     wide: () => { cam.fov = tall() ? 60 : 40; cam.position.set(2, 10, 14); cam.lookAt(0, 0, -16); },
   };
@@ -219,5 +219,5 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
     r.render(sc, cam);
   }
   reset();
-  return { frame, resize, debug: { cut, setPhase: (p, t = 0, sw = false) => { ph = p; pt = t; swung = sw; }, setSpeed: (v) => { speed = v; }, setStep: (n) => { step = n; } } };
+  return { frame, resize, debug: { cut, setPhase: (p, t = 0, sw = false) => { ph = p; pt = t; swung = sw; }, setSpeed: (v) => { speed = v; }, setStep: (n) => { step = n; }, camAt: (p, t, fov = 30) => { cutName = 'dbg'; CUTS.dbg = () => { cam.fov = fov; cam.position.set(...p); cam.lookAt(...t); }; cut('dbg'); } } };
 }
