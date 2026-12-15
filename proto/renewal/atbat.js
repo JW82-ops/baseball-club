@@ -77,8 +77,13 @@ function makePlayer(src, { kind = 'home', glove = false } = {}) {
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
   const len = (a, b) => a.getWorldPosition(V()).distanceTo(b.getWorldPosition(V()));
   const L = { upL: len(B.armL, B.foreL), loL: len(B.foreL, B.handL), upR: len(B.armR, B.foreR), loR: len(B.foreR, B.handR) };
-  const mixer = new THREE.AnimationMixer(model);
-  const clipAct = src.animations[0] ? mixer.clipAction(src.animations[0]) : null; if (clipAct) { clipAct.play(); clipAct.paused = true; }
+  // 모델에 든 동작(투구)을 직접 꺼내 써요 (AnimationMixer는 같은 값이면 다시 안 써서, 매 프레임 자세를 새로 잡는 이 방식과 안 맞아요)
+  const clipTracks = (src.animations[0]?.tracks || []).map((tr) => {
+    const dot = tr.name.lastIndexOf('.'), node = tr.name.slice(0, dot), prop = tr.name.slice(dot + 1);
+    return { bone: bones[node], prop, it: tr.createInterpolant() };
+  }).filter((x) => x.bone && (x.prop === 'quaternion' || x.prop === 'position'));
+  const clipAct = clipTracks.length ? true : null;
+  const sampleClip = (t) => { for (const c of clipTracks) { const v = c.it.evaluate(t); if (c.prop === 'quaternion') c.bone.quaternion.fromArray(v).normalize(); else c.bone.position.fromArray(v); } };
   const qd = new THREE.Quaternion(), qa = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), pq = new THREE.Quaternion(), bq = new THREE.Quaternion();
   const P = all.map(() => new THREE.Quaternion()), PP = V(), rw = V();
   function aim(b, child, want) {
@@ -103,7 +108,7 @@ function makePlayer(src, { kind = 'home', glove = false } = {}) {
       }
       if (clipAct && self.clipW > 0) {
         all.forEach((b, i) => P[i].copy(b.quaternion)); PP.copy(B.hips.position);
-        clipAct.time = self.clipT; mixer.update(0);
+        sampleClip(self.clipT);
         const w = smooth(self.clipW);
         all.forEach((b, i) => b.quaternion.slerpQuaternions(P[i], b.quaternion, w));
         B.hips.position.lerpVectors(PP, B.hips.position, w);
