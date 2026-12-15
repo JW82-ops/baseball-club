@@ -43,6 +43,7 @@ body { font-family: 'Jua', system-ui, sans-serif; }
 @keyframes pulse { 50% { opacity: .55 } }
 #note { right: 1%; top: 76.5%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(31,44,74,.7); border-radius: .6cqw; padding: .2cqw .7cqw; }
 #game { right: 1.1%; top: 12.5%; z-index: 7; font-size: 1.9cqw; color: #1f2c4a; background: #f4e7c9; border: .25cqw solid #a8343a; border-radius: .5cqw; padding: .5cqw 1.2cqw .35cqw; box-shadow: 0 .3cqw 0 #6b2a24; text-decoration: none; animation: gpulse 1.6s infinite alternate ease-in-out; }
+#game2 { right: 1.1%; top: 19.5%; z-index: 7; font-size: 1.5cqw; color: #fff; background: #2d63c8; border: .25cqw solid #fff; border-radius: 2cqw; padding: .45cqw 1.2cqw .3cqw; box-shadow: 0 .3cqw 0 rgba(10,25,60,.55); text-decoration: none; }
 #game:active { transform: translateY(.2cqw); box-shadow: 0 .1cqw 0 #6b2a24; }
 @keyframes gpulse { to { box-shadow: 0 .3cqw 0 #6b2a24, 0 0 1.2cqw rgba(255,214,110,.9); } }
 #v1 { right: 1%; top: 72.2%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(168,52,58,.85); border-radius: .6cqw; padding: .2cqw .7cqw; text-decoration: none; }
@@ -77,6 +78,7 @@ body { font-family: 'Jua', system-ui, sans-serif; }
   <div id="note" class="abs">시제품 · 2c 시안 사무실</div>
   <a id="v1" class="abs" href="./v1.html">이전 3D 시제품</a>
   <a id="game" class="abs" href="./atbat.html">⚾ 경기 중계 보기</a>
+  <a id="game2" class="abs" href="./atbat-classic.html">⚾ 원작 형식으로 보기</a>
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>구단 사무실은 가로 화면으로 만들었어요</small></div>
 <div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)"></div>
