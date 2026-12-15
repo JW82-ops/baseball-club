@@ -174,7 +174,7 @@ try {
     onCount: (g) => { S.b = g.b; S.s = g.s; S.o = g.o; if (g.b === 0 && g.s === 0) S.bases = [1, 0, 1]; drawBoard(); },
     onSpeed: (v) => { $('kmh').textContent = v; $('spd').classList.remove('new'); void $('spd').offsetWidth; $('spd').classList.add('new'); },
     onHR: () => { $('hrTxt').classList.remove('on'); void $('hrTxt').offsetWidth; $('hrTxt').classList.add('on'); },
-    onCut: (n) => { st.classList.toggle('follow', n !== 'main'); if (n === 'follow') { $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); swell(0.6, 2); } },
+    onCut: (n) => { st.classList.toggle('follow', n !== 'main'); if (n === 'main') $('hrTxt').classList.remove('on'); if (n === 'follow') { $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); swell(0.6, 2); } },
   });
 } catch (e) {
   $('load').textContent = '3D를 시작하지 못했어요: ' + (e?.message || e); throw e;
