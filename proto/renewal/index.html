@@ -12,7 +12,9 @@
 /* 2c 시안 사무실 화면: 그림 배경 위에 비서·버튼·상태줄만 얹어요. 좌표는 시안(1344×752) 기준 % */
 :root { --cream:#f6ecd4; --navy:#1f2c4a; --brick:#a8343a; --led:#ffb627; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-html, body { height: 100%; background: #140b06; overflow: hidden; font-family: 'Jua', system-ui, sans-serif; }
+html, body { height: 100%; background: #140b06; overflow: hidden; }
+body::before { content: ''; position: fixed; inset: -40px; background: url('../../assets/office2c/plate.webp') center / cover; filter: blur(18px) brightness(.45); }
+body { font-family: 'Jua', system-ui, sans-serif; }
 #stage { position: absolute; left: 50%; top: 50%; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); container-type: size; overflow: hidden; background: #3a2214 url('../../assets/office2c/plate.webp') center / 100% 100% no-repeat; }
 .abs { position: absolute; }
 /* 상태줄 */
@@ -29,14 +31,14 @@ html, body { height: 100%; background: #140b06; overflow: hidden; font-family: '
 #sec.hop { animation: hop .5s; }
 @keyframes hop { 0% { transform: translateY(0) } 30% { transform: translateY(-2.5%) scaleY(1.02) } 60% { transform: translateY(0) scaleY(.98) } 100% { transform: none } }
 /* 아래: 초상 + 말풍선 */
-#face { left: 22.3%; top: 78.7%; width: 11.3%; aspect-ratio: 1; border-radius: 50%; z-index: 6; background: #f3dfc0 url('../../assets/office2c/face.webp') center 30% / 118% auto no-repeat; border: .55cqw solid var(--brick); box-shadow: 0 0 0 .3cqw #e9d3a8, 0 .5cqw .6cqw rgba(0,0,0,.45), inset 0 0 0 .25cqw #7a1e24; }
-#bubble { left: 36.0%; top: 83.0%; width: 61.2%; height: 13.8%; z-index: 6; background: var(--cream); border-radius: 1.2cqw; border: .45cqw solid var(--brick); box-shadow: inset 0 0 0 .35cqw var(--cream), inset 0 0 0 .55cqw #c98a6a, 0 .5cqw .6cqw rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 3cqw; font-size: 2.4cqw; color: var(--navy); }
+#face { left: 22.3%; top: 78.7%; width: 11.3%; aspect-ratio: 1; border-radius: 50%; z-index: 6; background: #f3dfc0 url('../../assets/office2c/face.webp') center 18% / 104% auto no-repeat; border: .55cqw solid var(--brick); box-shadow: 0 0 0 .3cqw #e9d3a8, 0 .5cqw .6cqw rgba(0,0,0,.45), inset 0 0 0 .25cqw #7a1e24; }
+#bubble { left: 36.0%; top: 83.0%; width: 61.2%; height: 13.8%; z-index: 6; background: var(--cream); border-radius: 1.2cqw; border: .45cqw solid var(--brick); box-shadow: inset 0 0 0 .35cqw var(--cream), inset 0 0 0 .55cqw #c98a6a, 0 .5cqw .6cqw rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 3cqw; font-size: 2.75cqw; color: var(--navy); }
 #bubble::before { content: ''; position: absolute; left: -1.9cqw; top: 50%; width: 1.9cqw; height: 2.2cqw; transform: translateY(-50%); background: var(--brick); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 #bubble::after { content: ''; position: absolute; left: -1.2cqw; top: 50%; width: 1.4cqw; height: 1.4cqw; transform: translateY(-50%); background: var(--cream); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 #bubble b { position: absolute; right: 1.6cqw; bottom: .8cqw; font-size: 1.5cqw; color: var(--brick); animation: nod 1s infinite; opacity: 0; }
 #bubble.done b { opacity: 1; }
 @keyframes nod { 50% { transform: translateY(.3cqw) } }
-#hint { left: 50%; top: 22%; transform: translateX(-50%); z-index: 7; font-size: 1.5cqw; color: var(--cream); background: rgba(31,44,74,.8); border-radius: 99px; padding: .35cqw 1.3cqw .2cqw; pointer-events: none; animation: pulse 1.6s infinite; }
+#hint { left: 50%; top: 77.5%; transform: translateX(-50%); z-index: 7; font-size: 1.5cqw; color: var(--cream); background: rgba(31,44,74,.8); border-radius: 99px; padding: .35cqw 1.3cqw .2cqw; pointer-events: none; animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: .55 } }
 #note { right: 1%; top: 12.5%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(31,44,74,.7); border-radius: .6cqw; padding: .2cqw .7cqw; }
 #v1 { right: 1%; top: 16.3%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(168,52,58,.85); border-radius: .6cqw; padding: .2cqw .7cqw; text-decoration: none; }
