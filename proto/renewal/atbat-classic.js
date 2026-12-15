@@ -224,7 +224,7 @@ export function createClassic(host, { say = () => {}, sfx = () => {}, at = () =>
   const look = V(), camPos = V();
   function cut(n) {
     cutName = n;
-    if (n === 'main') { cam.fov = 15; cam.position.set(-0.7, 7.4, MOUND - 15); look.set(-0.4, 0.9, -1.5); cam.lookAt(look); setSun(0, -6, 16); }
+    if (n === 'main') { cam.fov = 18; cam.position.set(-0.6, 7.2, MOUND - 14); look.set(-0.35, -0.9, -4.5); cam.lookAt(look); setSun(0, -6, 16); }
     else setSun(0, -18, 46);
     cam.updateProjectionMatrix(); onCut(n);
   }
