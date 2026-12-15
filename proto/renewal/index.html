@@ -12,10 +12,11 @@
 /* 2c 시안 사무실 화면: 그림 배경 위에 비서·버튼·상태줄만 얹어요. 좌표는 시안(1344×752) 기준 % */
 :root { --cream:#f6ecd4; --navy:#1f2c4a; --brick:#a8343a; --led:#ffb627; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-html, body { height: 100%; background: #140b06; overflow: hidden; }
+html, body { height: 100%; background: #140b06; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; }
 body::before { content: ''; position: fixed; inset: -40px; background: url('../../assets/office2c/plate.webp') center / cover; filter: blur(18px) brightness(.45); }
 body { font-family: 'Jua', system-ui, sans-serif; }
-#stage { position: absolute; left: 50%; top: 50%; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); container-type: size; overflow: hidden; background: #3a2214 url('../../assets/office2c/plate.webp') center / 100% 100% no-repeat; }
+#stage { position: fixed; left: 50%; top: 50%; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); container-type: size; overflow: hidden; background: #3a2214 url('../../assets/office2c/plate.webp') center / 100% 100% no-repeat; }
 .abs { position: absolute; }
 /* 상태줄 */
 #bar { left: 0; top: 0; width: 100%; height: 11.17%; background: url('../../assets/office2c/bar.webp') 0 0 / 100% 100% no-repeat; z-index: 5; }
@@ -40,8 +41,11 @@ body { font-family: 'Jua', system-ui, sans-serif; }
 @keyframes nod { 50% { transform: translateY(.3cqw) } }
 #hint { left: 50%; top: 77.5%; transform: translateX(-50%); z-index: 7; font-size: 1.5cqw; color: var(--cream); background: rgba(31,44,74,.8); border-radius: 99px; padding: .35cqw 1.3cqw .2cqw; pointer-events: none; animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: .55 } }
-#note { right: 1%; top: 12.5%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(31,44,74,.7); border-radius: .6cqw; padding: .2cqw .7cqw; }
-#v1 { right: 1%; top: 16.3%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(168,52,58,.85); border-radius: .6cqw; padding: .2cqw .7cqw; text-decoration: none; }
+#note { right: 1%; top: 76.5%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(31,44,74,.7); border-radius: .6cqw; padding: .2cqw .7cqw; }
+#game { right: 1.1%; top: 12.5%; z-index: 7; font-size: 1.9cqw; color: #1f2c4a; background: #f4e7c9; border: .25cqw solid #a8343a; border-radius: .5cqw; padding: .5cqw 1.2cqw .35cqw; box-shadow: 0 .3cqw 0 #6b2a24; text-decoration: none; animation: gpulse 1.6s infinite alternate ease-in-out; }
+#game:active { transform: translateY(.2cqw); box-shadow: 0 .1cqw 0 #6b2a24; }
+@keyframes gpulse { to { box-shadow: 0 .3cqw 0 #6b2a24, 0 0 1.2cqw rgba(255,214,110,.9); } }
+#v1 { right: 1%; top: 72.2%; z-index: 7; font-size: 1.05cqw; color: var(--cream); background: rgba(168,52,58,.85); border-radius: .6cqw; padding: .2cqw .7cqw; text-decoration: none; }
 /* 세로 안내 */
 #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #1c120b; color: var(--cream); font-size: 20px; text-align: center; padding: 30px; }
 #rotate .ph { width: 74px; height: 120px; border: 6px solid var(--cream); border-radius: 14px; position: relative; animation: turn 2.2s ease-in-out infinite; }
@@ -72,8 +76,10 @@ body { font-family: 'Jua', system-ui, sans-serif; }
   <div id="hint" class="abs">비서를 눌러 보세요</div>
   <div id="note" class="abs">시제품 · 2c 시안 사무실</div>
   <a id="v1" class="abs" href="./v1.html">이전 3D 시제품</a>
+  <a id="game" class="abs" href="./game.html">⚾ 경기 중계 보기</a>
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>구단 사무실은 가로 화면으로 만들었어요</small></div>
+<div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)"></div>
 <div id="load">구단 사무실 여는 중…</div>
 <script>
 // 호출: 이 페이지 하나. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요 (데이터는 화면 안에서만).
@@ -171,11 +177,21 @@ document.querySelectorAll('.tk').forEach((b) => b.addEventListener('click', () =
 const pre = ['plate', 'bar', 'face', 'sec_base', 'sec_blink', 'sec_talk', 'sec_wave', 'btn0', 'btn1', 'btn2', 'btn3', 'btn4', 'btn5']
   .map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `../../assets/office2c/${n}.webp`; }));
 Promise.all([...pre, document.fonts.ready]).then(() => {
-  drawBar(); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450);
+  drawBar(); $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 450);
   say('구단주님, 이번 주는 홈 개막 3연전이에요!');
   requestAnimationFrame(frame); window.PROTO_READY = 1;
 });
-addEventListener('resize', () => { for (const id in ledCache) led($(id), ledCache[id]); });
+// 사파리 주소창·탭바를 뺀 '실제로 보이는' 영역에 16:9로 맞춰 넣어요 (양옆 노치 여백 포함)
+function fit() {
+  const vv = window.visualViewport, W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight;
+  const ps = getComputedStyle($('safe')), sl = parseFloat(ps.paddingLeft) || 0, sr = parseFloat(ps.paddingRight) || 0;
+  const aw = Math.max(100, W - sl - sr), w = Math.min(aw, H * 16 / 9), h = w * 9 / 16, st = $('stage');
+  st.style.width = w + 'px'; st.style.left = ((vv ? vv.offsetLeft : 0) + sl + (aw - w) / 2) + 'px'; st.style.top = ((vv ? vv.offsetTop : 0) + (H - h) / 2) + 'px'; st.style.transform = 'none';
+  for (const id in ledCache) led($(id), ledCache[id]);
+}
+addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+fit();
 </script>
 </body>
 </html>
