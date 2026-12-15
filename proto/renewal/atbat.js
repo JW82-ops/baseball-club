@@ -25,18 +25,26 @@ function track(keys) {
   };
 }
 
-// ── 유니폼 다시 칠하기 (원정·심판) ──
+// ── 유니폼 다시 칠하기 (원정·심판) ── 크림색 옷감과 진한 빨강 장식만 골라 부드럽게 바꿔요 (피부·볼터치·머리는 그대로)
 function recolor(map, kind) {
   const img = map.image, c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
-  const cloth = kind === 'ump' ? [62, 64, 72] : [38, 54, 98], trim = kind === 'ump' ? [26, 27, 32] : [24, 33, 62];
+  const cloth = kind === 'ump' ? [70, 72, 80] : [40, 58, 104], trim = kind === 'ump' ? [24, 25, 30] : [228, 222, 206];
+  const ss = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
   for (let i = 0; i < a.length; i += 4) {
     const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
-    if (mx > 150 && sat < 0.24 && gg > r * 0.8) { const k = mx / 232; a[i] = cloth[0] * k; a[i + 1] = cloth[1] * k; a[i + 2] = cloth[2] * k; }      // 크림색 옷감
-    else if (r > gg + 60 && r > b + 45 && mx < 205 && sat > 0.55) { const k = r / 170; a[i] = trim[0] * k; a[i + 1] = trim[1] * k; a[i + 2] = trim[2] * k; } // 진한 빨강 장식
+    let hue = 0; if (mx > mn) { if (mx === r) hue = 60 * (((gg - b) / (mx - mn)) % 6); else if (mx === gg) hue = 60 * ((b - r) / (mx - mn) + 2); else hue = 60 * ((r - gg) / (mx - mn) + 4); } if (hue < 0) hue += 360;
+    const wC = ss(0.36, 0.22, sat) * ss(24, 33, hue) * ss(35, 75, mx) * (hue < 75 ? 1 : 0);
+    const wR = ss(0.42, 0.58, sat) * ss(0.86, 0.66, mx / 255) * (hue < 14 || hue > 335 ? 1 : 0);
+    const l = mx / 235;
+    if (wC > 0) { a[i] += (cloth[0] * l - r) * wC; a[i + 1] += (cloth[1] * l - gg) * wC; a[i + 2] += (cloth[2] * l - b) * wC; }
+    else if (wR > 0) { const k = Math.min(1.15, mx / 150); a[i] += (trim[0] * k - r) * wR; a[i + 1] += (trim[1] * k - gg) * wR; a[i + 2] += (trim[2] * k - b) * wR; }
   }
   g.putImageData(d, 0, 0);
-  const t = map.clone(); t.image = c; t.needsUpdate = true; return t;
+  // 주의: map.clone()은 그림 원본을 같이 써서 홈 유니폼까지 바뀌어요 → 새 텍스처로
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.channel = map.channel; t.anisotropy = 4;
+  return t;
 }
 
 // ── 선수 하나: 뼈에 '세상 축 기준' 회전을 주고, 모델 동작(투구)과 부드럽게 섞어요 ──
@@ -262,7 +270,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
     trail.position.copy(to).addScaledVector(d, -len / 2); trail.quaternion.setFromUnitVectors(V(0, 1, 0), d.negate());
   }
 
-  function frame(dt) {
+  function frame(dt, noRender) {
     dt = Math.min(dt, 1 / 20); T += dt; pt += dt;
     const cur = plan[Math.min(step, plan.length - 1)];
     // ─ 투수 ─
@@ -330,7 +338,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
     fx.update(dt);
     cheer = Math.max(0, cheer - dt * 0.12); stadium.update(T, cheer);
     fillL.position.copy(cam.position).add(V(0, 4, 0)); fillL.target.position.copy(look);
-    r.render(sc, cam);
+    if (!noRender) r.render(sc, cam);
   }
 
   // ── 홈런 ──
