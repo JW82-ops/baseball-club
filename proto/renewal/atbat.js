@@ -34,8 +34,8 @@ function recolor(map, kind) {
   for (let i = 0; i < a.length; i += 4) {
     const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
     let hue = 0; if (mx > mn) { if (mx === r) hue = 60 * (((gg - b) / (mx - mn)) % 6); else if (mx === gg) hue = 60 * ((b - r) / (mx - mn) + 2); else hue = 60 * ((r - gg) / (mx - mn) + 4); } if (hue < 0) hue += 360;
-    const wC = ss(0.36, 0.22, sat) * ss(24, 33, hue) * ss(35, 75, mx) * (hue < 75 ? 1 : 0);
-    const wR = ss(0.42, 0.58, sat) * ss(0.86, 0.66, mx / 255) * (hue < 14 || hue > 335 ? 1 : 0);
+    const wC = ss(0.335, 0.27, sat) * ss(16.5, 22, hue) * ss(46, 40, hue) * ss(45, 80, mx);   // 크림 옷감: 색조 20~40°, 채도 0.3 아래 (피부는 채도 0.35 위)
+    const wR = ss(0.5, 0.62, sat) * ss(60, 100, mx) * (hue < 12 || hue > 330 ? 1 : 0);          // 진한 빨강: 채도 높고 너무 어둡지 않은 것 (신발 제외)
     const l = mx / 235;
     if (wC > 0) { a[i] += (cloth[0] * l - r) * wC; a[i + 1] += (cloth[1] * l - gg) * wC; a[i + 2] += (cloth[2] * l - b) * wC; }
     else if (wR > 0) { const k = Math.min(1.15, mx / 150); a[i] += (trim[0] * k - r) * wR; a[i + 1] += (trim[1] * k - gg) * wR; a[i + 2] += (trim[2] * k - b) * wR; }
@@ -433,7 +433,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
   return {
     frame, resize, reset,
     lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
-    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; } },
+    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump } },
   };
 }
 
