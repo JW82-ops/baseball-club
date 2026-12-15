@@ -177,7 +177,7 @@ document.querySelectorAll('.tk').forEach((b) => b.addEventListener('click', () =
 const pre = ['plate', 'bar', 'face', 'sec_base', 'sec_blink', 'sec_talk', 'sec_wave', 'btn0', 'btn1', 'btn2', 'btn3', 'btn4', 'btn5']
   .map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `../../assets/office2c/${n}.webp`; }));
 Promise.all([...pre, document.fonts.ready]).then(() => {
-  drawBar(); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450);
+  drawBar(); $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 450);
   say('구단주님, 이번 주는 홈 개막 3연전이에요!');
   requestAnimationFrame(frame); window.PROTO_READY = 1;
 });

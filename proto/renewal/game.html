@@ -209,7 +209,7 @@ addEventListener('orientationchange', () => setTimeout(fit, 300));
 fit();
 
 const pre = ['plateA', 'plateH', 'p0', 'p1', 'p2', 'b0', 'b1', 'b2', 'cu', 'hr', 'hrt', 'sb', 'speed', 'caster'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = A + n + '.webp'; }));
-Promise.all([...pre, document.fonts.ready]).then(() => { fit(); drawBoard(); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); window.PROTO_READY = 1; loop(); });
+Promise.all([...pre, document.fonts.ready]).then(() => { fit(); drawBoard(); $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 450); window.PROTO_READY = 1; loop(); });
 </script>
 </body>
 </html>
