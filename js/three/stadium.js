@@ -282,7 +282,9 @@ function teamSpec(jersey, cap) {
 let sides = { home: { jersey: '#f6f6f2', cap: '#1d2b53' }, away: { jersey: '#d94b3d', cap: '#8c1f17' } };
 const pool = { sig: '', fielders: {}, batter: null, runners: {}, ump: null, def: null, off: null };
 const people = new THREE.Group(); scene.add(people);
-function mk(sd, face = 0) { const c = makeChar(teamSpec(sd.jersey, sd.cap)); c.scale.setScalar(CH_SCALE); c.userData.face = face; people.add(c); return c; }
+// api.makeChar(spec, role)가 있으면 그걸로 선수를 만들어요 (시제품 /proto/renewal/ 에서 새 캐릭터를 끼우는 자리). 없으면 기존 블록 선수.
+const mkChar = (spec, role) => (api.makeChar ? api.makeChar(spec, role) : makeChar(spec));
+function mk(sd, face = 0, role = 'fielder') { const c = mkChar(teamSpec(sd.jersey, sd.cap), role); c.scale.setScalar(CH_SCALE); c.userData.face = face; people.add(c); return c; }
 function rebuild(offSide) {
   const sig = `${offSide}|${sides.home.jersey}${sides.home.cap}${sides.away.jersey}${sides.away.cap}`;
   if (pool.sig === sig) return;
@@ -290,9 +292,9 @@ function rebuild(offSide) {
   while (people.children.length) people.remove(people.children[0]);
   pool.fielders = {}; pool.runners = {}; pool.batter = null;
   pool.off = sides[offSide]; pool.def = sides[OTHER[offSide]];
-  pool.batter = mk(pool.off, Math.PI / 2);
+  pool.batter = mk(pool.off, Math.PI / 2, 'batter');
   const dark = '#222831';
-  const ump = makeChar({ ...SPECS.player, cap: dark, bill: dark, top: dark, sleeveColor: dark, pants: '#555b66', socks: dark, belt: dark, frontTex: (g) => px(g, 0, 0, dark, 16, 14), backTex: (g) => px(g, 0, 0, dark, 16, 14) });
+  const ump = mkChar({ ...SPECS.player, cap: dark, bill: dark, top: dark, sleeveColor: dark, pants: '#555b66', socks: dark, belt: dark, frontTex: (g) => px(g, 0, 0, dark, 16, 14), backTex: (g) => px(g, 0, 0, dark, 16, 14) }, 'umpire');
   ump.scale.setScalar(CH_SCALE); ump.position.set(0, 0.5, HOMEP.z + 2.6); ump.rotation.y = Math.PI; people.add(ump); pool.ump = ump;
 }
 const baseY = 0.5;
@@ -444,7 +446,7 @@ function update(sc, ctx = {}) {
   for (const f of sc.fielders || []) {
     seen.add(f.pos);
     let c = pool.fielders[f.pos];
-    if (!c) c = pool.fielders[f.pos] = mk(pool.def);
+    if (!c) c = pool.fielders[f.pos] = mk(pool.def, 0, f.pos === 'P' ? 'pitcher' : f.pos === 'C' ? 'catcher' : 'fielder');
     const wx = f.pos === 'C' ? 0 : toX(f.x), wz = f.pos === 'C' ? HOMEP.z + 1.4 : toZ(f.y);
     const toHome = Math.atan2(HOMEP.x - wx, HOMEP.z - wz);
     if (f.pos === 'P') placeChar(c, wx, wz, 1.0, toHome, dt, pitchT < 2.7 ? 'pitch' : null, 0, pitchT < 2.7 ? pitchT : t);
@@ -462,7 +464,7 @@ function update(sc, ctx = {}) {
   const rseen = new Set();
   for (const r of sc.runners || []) {
     rseen.add(r.pid);
-    let c = pool.runners[r.pid]; if (!c) c = pool.runners[r.pid] = mk(pool.off);
+    let c = pool.runners[r.pid]; if (!c) c = pool.runners[r.pid] = mk(pool.off, 0, 'runner');
     c.visible = (r.a ?? 1) > 0.15;
     placeChar(c, toX(r.x), toZ(r.y), baseY, Math.atan2(HOMEP.x - toX(r.x), HOMEP.z - toZ(r.y)), dt, null, r.x, t);
   }
