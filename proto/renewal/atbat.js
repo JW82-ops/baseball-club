@@ -367,9 +367,10 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
       fielders.forEach((f) => { if (f.k === 'LF' || f.k === 'CF') f.moved = true; });
     }
     if (cutName === 'follow') {
-      look.lerp(ball.position, 1 - Math.exp(-dt * 5));
-      camPos.lerp(V(4, 6 + Math.min(t, 2.5) * 2.2, 11), 1 - Math.exp(-dt * 1.1));
-      cam.position.copy(camPos); cam.fov = THREE.MathUtils.lerp(cam.fov, 50, 1 - Math.exp(-dt * 2)); cam.lookAt(look); cam.updateProjectionMatrix();
+      // 공을 따라가되, 하늘만 보이지 않게 관중석·외야가 늘 같이 보이도록 낮춰서 봐요
+      look.lerp(V(ball.position.x * 0.9, Math.min(ball.position.y * 0.45 + 2.5, 11), ball.position.z), 1 - Math.exp(-dt * 5));
+      camPos.lerp(V(4, 7 + Math.min(t, 2.5) * 1.6, 13), 1 - Math.exp(-dt * 1.1));
+      cam.position.copy(camPos); cam.fov = THREE.MathUtils.lerp(cam.fov, 52, 1 - Math.exp(-dt * 2)); cam.lookAt(look); cam.updateProjectionMatrix();
       fielders.forEach((f) => {
         if (!f.moved) return;
         const tgt = V(hit.land.x * (f.k === 'LF' ? 0.78 : 0.45), 0, -47);
@@ -479,12 +480,12 @@ function buildStadium(sc, crowdImg) {
     const g = new THREE.Group();
     for (let i = 0; i < rows; i++) {
       const y = 2.6 + i * 1.6, z = -(i * 2.1 + 1.2);
-      box(width, 0.3, 2.1, Lm(0x8d8478), 0, y - 0.15, z, g);
+      box(width, 0.3, 2.1, Lm(0x2f5a3e), 0, y - 0.15, z, g);
       const tt = t.clone(); tt.wrapS = THREE.RepeatWrapping; tt.repeat.set(width / 26, 1); tt.offset.x = Math.random(); tt.needsUpdate = true;
-      const m = add(new THREE.Mesh(new THREE.PlaneGeometry(width, 2.2), new THREE.MeshLambertMaterial({ map: tt })), 0, y + 1.0, z + 0.4, g);
+      const m = add(new THREE.Mesh(new THREE.PlaneGeometry(width, 2.2), new THREE.MeshBasicMaterial({ map: tt })), 0, y + 1.0, z + 0.4, g);
       fans.push({ m, y: y + 1.0, ph: rnd(0, 6) });
     }
-    box(width, rows * 1.6 + 3, 0.6, Lm(0x6d655c), 0, (rows * 1.6 + 3) / 2, -(rows * 2.1 + 1.6), g);
+    box(width, rows * 1.6 + 3, 0.6, Lm(0x355f45), 0, (rows * 1.6 + 3) / 2, -(rows * 2.1 + 1.6), g);
     return g;
   };
   const place = (g, x, z) => { g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); group.add(g); };
