@@ -1,0 +1,548 @@
+// 진짜 3D 타석 한 장면 (시제품)
+// 투구(모델에 든 투구 동작) → 볼 → 헛스윙 → 홈런 스윙(뼈를 직접 움직이는 스윙) → 타구 추적 → 주루·득점 → 반복
+// 중계 화면(투수 뒤)은 2안 구장 그림 위에 3D 선수만 그리고, 타구 뒤부터는 3D 구장 전체를 그려요.
+// 호출: proto/renewal/atbat.html 하나뿐. 지금 게임(js/three/*)과 세이브는 읽지도 바꾸지도 않아요.
+import * as THREE from '../../lib/three/three.module.min.js';
+import { GLTFLoader } from '../../lib/three/addons/GLTFLoader.js';
+import { clone as skClone } from '../../lib/three/addons/SkeletonUtils.js';
+
+const H = 2.75;                    // 선수 키 (구장 단위)
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp01 = (t) => Math.max(0, Math.min(1, t));
+const smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
+
+// ── 키프레임: [[시간, 값(숫자|배열)], …] 을 캣멀롬으로 부드럽게 ──
+function track(keys) {
+  return (t) => {
+    if (t <= keys[0][0]) return keys[0][1];
+    const n = keys.length;
+    if (t >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 1; while (keys[i][0] < t) i++;
+    const k0 = keys[Math.max(0, i - 2)][1], k1 = keys[i - 1][1], k2 = keys[i][1], k3 = keys[Math.min(n - 1, i + 1)][1];
+    const u = (t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]);
+    const cr = (a, b, c, d) => { const u2 = u * u, u3 = u2 * u; return 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3); };
+    return Array.isArray(k1) ? k1.map((_, j) => cr(k0[j], k1[j], k2[j], k3[j])) : cr(k0, k1, k2, k3);
+  };
+}
+
+// ── 유니폼 다시 칠하기 (원정·심판) ── 크림색 옷감과 진한 빨강 장식만 골라 부드럽게 바꿔요 (피부·볼터치·머리는 그대로)
+function recolor(map, kind) {
+  const img = map.image, c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  const cloth = kind === 'ump' ? [70, 72, 80] : [40, 58, 104], trim = kind === 'ump' ? [24, 25, 30] : [228, 222, 206];
+  const ss = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
+    let hue = 0; if (mx > mn) { if (mx === r) hue = 60 * (((gg - b) / (mx - mn)) % 6); else if (mx === gg) hue = 60 * ((b - r) / (mx - mn) + 2); else hue = 60 * ((r - gg) / (mx - mn) + 4); } if (hue < 0) hue += 360;
+    const wC = ss(0.335, 0.27, sat) * ss(16.5, 22, hue) * ss(46, 40, hue) * ss(45, 80, mx);   // 크림 옷감: 색조 20~40°, 채도 0.3 아래 (피부는 채도 0.35 위)
+    const wR = ss(0.5, 0.62, sat) * ss(60, 100, mx) * (hue < 12 || hue > 330 ? 1 : 0);          // 진한 빨강: 채도 높고 너무 어둡지 않은 것 (신발 제외)
+    const l = mx / 235;
+    if (wC > 0) { a[i] += (cloth[0] * l - r) * wC; a[i + 1] += (cloth[1] * l - gg) * wC; a[i + 2] += (cloth[2] * l - b) * wC; }
+    else if (wR > 0) { const k = Math.min(1.15, mx / 150); a[i] += (trim[0] * k - r) * wR; a[i + 1] += (trim[1] * k - gg) * wR; a[i + 2] += (trim[2] * k - b) * wR; }
+  }
+  g.putImageData(d, 0, 0);
+  // 주의: map.clone()은 그림 원본을 같이 써서 홈 유니폼까지 바뀌어요 → 새 텍스처로
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.channel = map.channel; t.anisotropy = 4;
+  return t;
+}
+
+// ── 선수 하나: 뼈에 '세상 축 기준' 회전을 주고, 모델 동작(투구)과 부드럽게 섞어요 ──
+const JN = { hips: 'Hips', spine: 'Spine', chest: 'Spine02', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', armR: 'RightArm', foreR: 'RightForeArm', legL: 'LeftUpLeg', shinL: 'LeftLeg', footL: 'LeftFoot', legR: 'RightUpLeg', shinR: 'RightLeg', footR: 'RightFoot' };
+function makePlayer(src, { kind = 'home', glove = false } = {}) {
+  const model = skClone(src.scene);
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
+  model.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(model), s = H / (bb.max.y - bb.min.y);
+  model.scale.multiplyScalar(s); model.position.y = -bb.min.y * s;
+  const maps = new Map();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
+    o.material = o.material.clone(); o.material.metalness = 0; o.material.roughness = 0.75;
+    if (kind !== 'home' && o.material.map) { const m = o.material.map; if (!maps.has(m)) maps.set(m, recolor(m, kind)); o.material.map = maps.get(m); }
+  });
+  model.updateMatrixWorld(true);
+  const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const B = {}; for (const k in JN) B[k] = bones[JN[k]];
+  B.handL = bones.LeftHand; B.handR = bones.RightHand; B.toeL = bones.LeftToeBase; B.toeR = bones.RightToeBase;
+  const rest = new Map(), pw = new Map(), corr = new Map();
+  const tmp = V(), tmp2 = V(), down = V(0, -1, 0);
+  for (const k in JN) {
+    const b = B[k]; rest.set(b, b.quaternion.clone());
+    const q = new THREE.Quaternion(); b.parent.getWorldQuaternion(q); pw.set(b, q);
+    if (k === 'armL' || k === 'armR') { b.getWorldPosition(tmp); B[k === 'armL' ? 'foreL' : 'foreR'].getWorldPosition(tmp2); corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down)); }
+  }
+  const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
+  const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
+  const len = (a, b) => a.getWorldPosition(V()).distanceTo(b.getWorldPosition(V()));
+  const L = { upL: len(B.armL, B.foreL), loL: len(B.foreL, B.handL), upR: len(B.armR, B.foreR), loR: len(B.foreR, B.handR) };
+  // 모델에 든 동작(투구)을 직접 꺼내 써요 (AnimationMixer는 같은 값이면 다시 안 써서, 매 프레임 자세를 새로 잡는 이 방식과 안 맞아요)
+  const clipTracks = (src.animations[0]?.tracks || []).map((tr) => {
+    const dot = tr.name.lastIndexOf('.'), node = tr.name.slice(0, dot), prop = tr.name.slice(dot + 1);
+    return { bone: bones[node], prop, it: tr.createInterpolant() };
+  }).filter((x) => x.bone && (x.prop === 'quaternion' || x.prop === 'position'));
+  const clipAct = clipTracks.length ? true : null;
+  const sampleClip = (t) => { for (const c of clipTracks) { const v = c.it.evaluate(t); if (c.prop === 'quaternion') c.bone.quaternion.fromArray(v).normalize(); else c.bone.position.fromArray(v); } };
+  const qd = new THREE.Quaternion(), qa = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), pq = new THREE.Quaternion(), bq = new THREE.Quaternion();
+  const P = all.map(() => new THREE.Quaternion()), PP = V(), rw = V(), CQ = new THREE.Quaternion(), CP = V();
+  function aim(b, child, want) {
+    const bw = b.getWorldPosition(V()), cw = child.getWorldPosition(V());
+    const q = new THREE.Quaternion().setFromUnitVectors(cw.sub(bw).normalize(), want.clone().sub(bw).normalize());
+    b.getWorldQuaternion(bq); b.parent.getWorldQuaternion(pq);
+    b.quaternion.copy(pq.invert().multiply(q.multiply(bq)));
+    b.updateMatrixWorld(true);
+  }
+  const self = {
+    root, model, B, L, clipW: 0, clipT: 0, ground: true, dropY: 0,
+    // pose: { spine:[x,y,z], … } 각 마디를 세상 축 기준(선수가 +z를 볼 때)으로 돌려요. 팔은 아래로 내린 게 0
+    pose(p) {
+      all.forEach((b, i) => { b.quaternion.copy(saveQ[i]); b.position.copy(saveP[i]); });
+      for (const k in JN) {
+        let v = p[k]; const b = B[k];
+        if (!v) { if (k !== 'armL' && k !== 'armR') continue; v = [0, 0, 0]; }
+        e.set(v[0], v[1], v[2], 'YXZ'); qd.setFromEuler(e);
+        const c = corr.get(b); if (c) qd.multiply(c);
+        const w = pw.get(b); qa.copy(w).invert().multiply(qd).multiply(w);
+        b.quaternion.copy(qa).multiply(rest.get(b));
+      }
+      if (clipAct && self.clipW > 0) {
+        all.forEach((b, i) => P[i].copy(b.quaternion)); PP.copy(B.hips.position);
+        sampleClip(self.clipT);
+        const w = smooth(self.clipW);
+        all.forEach((b, i) => { CQ.copy(b.quaternion); b.quaternion.copy(P[i]).slerp(CQ, w); });
+        CP.copy(B.hips.position); B.hips.position.copy(PP).lerp(CP, w);
+      }
+      body.position.y = 0; root.updateMatrixWorld(true);
+      if (self.ground) {
+        root.getWorldPosition(rw);
+        const sy = root.getWorldScale(tmp).y;
+        const f = (Math.min(B.toeL.getWorldPosition(tmp).y, B.toeR.getWorldPosition(tmp2).y) - rw.y) / sy;
+        body.position.y = footRest - f - self.dropY;
+        root.updateMatrixWorld(true);
+      }
+    },
+    // 팔 두 마디 IK: 손을 target(세상 좌표)으로, pole 쪽으로 팔꿈치
+    reach(side, target, pole) {
+      const up = B['arm' + side], lo = B['fore' + side], hd = B['hand' + side];
+      const sc = root.getWorldScale(tmp).y, l1 = L['up' + side] * sc, l2 = L['lo' + side] * sc;
+      const S = up.getWorldPosition(V()), d0 = target.clone().sub(S); let d = d0.length();
+      d = Math.max(0.01, Math.min(d, (l1 + l2) * 0.999)); const u = d0.normalize();
+      const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+      const pv = pole.clone().sub(S); pv.sub(u.clone().multiplyScalar(pv.dot(u))).normalize();
+      const E = S.clone().add(u.clone().multiplyScalar(a)).add(pv.multiplyScalar(h));
+      const Tn = S.clone().add(u.clone().multiplyScalar(d));
+      aim(up, lo, E); aim(lo, hd, Tn);
+    },
+  };
+  if (glove) {
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.8 }));
+    gl.scale.set(1, 1.15, 0.6); gl.castShadow = true;
+    const ws = B.handL.getWorldScale(V()); gl.scale.multiplyScalar(1 / ws.x);
+    B.handL.add(gl); self.glove = gl;
+  }
+  return self;
+}
+
+// 팔 아래로·다리 곧게 = 0. 자주 쓰는 자세들
+const IDLE = (t, ph = 0) => ({ spine: [0.03 + Math.sin(t * 2 + ph) * 0.015, 0, 0], armL: [0, 0, 0.18], armR: [0, 0, -0.18], foreL: [-0.25, 0, 0], foreR: [-0.25, 0, 0], legL: [0, 0, 0.05], legR: [0, 0, -0.05] });
+const READY = (t, ph = 0) => ({ spine: [0.42, 0, 0], head: [-0.3, 0, 0], legL: [-0.5, 0, 0.22], shinL: [0.75, 0, 0], legR: [-0.5, 0, -0.22], shinR: [0.75, 0, 0], armL: [-0.55, 0, 0.35], foreL: [-0.6, 0, 0], armR: [-0.55, 0, -0.35], foreR: [-0.6, 0, 0], hips: [0, Math.sin(t * 1.5 + ph) * 0.05, 0] });
+function RUN(t, speed = 1) {
+  const f = t * 2.3 * Math.PI * 2 * speed, s = Math.sin(f), c = Math.cos(f);
+  return {
+    spine: [0.3, -s * 0.12, 0], head: [-0.2, s * 0.1, 0],
+    legL: [-0.95 * s - 0.15, 0, 0.06], shinL: [0.35 + 0.95 * Math.max(0, -Math.sin(f - 0.9)), 0, 0], footL: [-0.2, 0, 0],
+    legR: [0.95 * s - 0.15, 0, -0.06], shinR: [0.35 + 0.95 * Math.max(0, Math.sin(f - 0.9)), 0, 0], footR: [-0.2, 0, 0],
+    armL: [0.85 * s, 0, 0.2], foreL: [-1.45, 0, 0], armR: [-0.85 * s, 0, -0.2], foreR: [-1.45, 0, 0],
+    hips: [0, s * 0.1, 0], _bob: Math.abs(c) * 0.12,
+  };
+}
+
+// ── 타자 스윙 (타자 기준 좌표: 앞 +z, 투수 쪽 +x, 발바닥 0) — 0초 = 배트에 맞는 순간 ──
+const SW = {
+  grip: track([[-9, [-0.16, 1.66, 0.36]], [-0.42, [-0.16, 1.66, 0.36]], [-0.22, [-0.3, 1.74, 0.22]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [-0.16, 1.66, 0.36]], [9, [-0.16, 1.66, 0.36]]]),
+  dir: track([[-9, [-0.28, 0.88, -0.42]], [-0.42, [-0.28, 0.88, -0.42]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [-0.28, 0.88, -0.42]], [9, [-0.28, 0.88, -0.42]]]),
+  yaw: track([[-9, -0.32], [-0.42, -0.32], [-0.22, -0.45], [-0.08, -0.1], [0, 0.55], [0.12, 1.05], [0.3, 1.2], [1.1, 1.2], [1.7, -0.32], [9, -0.32]]),
+  legL: track([[-9, [-0.22, 0, 0.2]], [-0.4, [-0.22, 0, 0.2]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [1.1, [-0.05, 0, 0.3]], [1.7, [-0.22, 0, 0.2]], [9, [-0.22, 0, 0.2]]]),
+  shinL: track([[-9, 0.4], [-0.4, 0.4], [-0.26, 0.9], [-0.12, 0.25], [0, 0.1], [1.1, 0.1], [1.7, 0.4], [9, 0.4]]),
+  legR: track([[-9, [-0.22, 0, -0.2]], [-0.1, [-0.22, 0, -0.2]], [0.05, [-0.1, 0.5, -0.25]], [0.3, [0.05, 0.9, -0.15]], [1.1, [0.05, 0.9, -0.15]], [1.7, [-0.22, 0, -0.2]], [9, [-0.22, 0, -0.2]]]),
+  shinR: track([[-9, 0.45], [-0.1, 0.45], [0.05, 0.7], [0.3, 0.55], [1.1, 0.55], [1.7, 0.45], [9, 0.45]]),
+  drop: track([[-9, 0.12], [-0.4, 0.12], [-0.12, 0.18], [0.1, 0.1], [1.1, 0.08], [1.7, 0.12], [9, 0.12]]),
+};
+const BATLEN = 1.3;
+function batterPose(t) {
+  const y = SW.yaw(t);
+  return {
+    pose: { hips: [0, y * 0.55, 0], spine: [0.22, y * 0.25, 0], chest: [0, y * 0.25, 0], head: [-0.05, 1.35 - y * 0.9, 0], legL: SW.legL(t), shinL: [SW.shinL(t), 0, 0], legR: SW.legR(t), shinR: [SW.shinR(t), 0, 0] },
+    grip: V(...SW.grip(t)), dir: V(...SW.dir(t)).normalize(), drop: SW.drop(t),
+  };
+}
+
+// ── 장면 ──
+export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sfx = () => {}, at = () => {}, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {} }) {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0x000000, 0);
+  host.appendChild(r.domElement);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 500);
+
+  sc.add(new THREE.HemisphereLight(0xfff4e2, 0x7f8a58, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff0d6, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+  sc.add(sun, sun.target);
+  const fillL = new THREE.DirectionalLight(0xffffff, 0.7); sc.add(fillL, fillL.target);
+  const setSun = (cx, cz, span) => { sun.position.set(cx - 10, 26, cz - 14); sun.target.position.set(cx, 0, cz); Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix(); };
+
+  const gltf = await new GLTFLoader().loadAsync(modelUrl);
+  const stadium = buildStadium(sc, crowdImg);
+  const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
+  shadowGround.rotation.x = -Math.PI / 2; shadowGround.receiveShadow = true; sc.add(shadowGround);
+
+  const add = (p, x, z, ry) => { p.root.position.set(x, 0, z); p.root.rotation.y = ry; sc.add(p.root); return p; };
+  const pitcher = add(makePlayer(gltf, { kind: 'away', glove: true }), 0, 0, 0);
+  const batter = add(makePlayer(gltf, { kind: 'home' }), -1.4, 0.05, Math.PI / 2);
+  const catcher = add(makePlayer(gltf, { kind: 'away', glove: true }), 0.05, 1.25, Math.PI);
+  const ump = add(makePlayer(gltf, { kind: 'ump' }), 0.25, 2.25, Math.PI);
+  const runner1 = add(makePlayer(gltf, { kind: 'home' }), 0, 0, 0), runner3 = add(makePlayer(gltf, { kind: 'home' }), 0, 0, 0);
+  const { B1, B2, B3, HOME, D } = stadium;
+  const FP = { '1B': [B1.x - 2.2, B1.z - 3.2], '2B': [6.5, -2 * D + 4.5], SS: [-7, -2 * D + 4.5], '3B': [B3.x + 2.2, B3.z - 3.2], LF: [-18, -37], CF: [0, -41], RF: [18, -37] };
+  const fielders = Object.entries(FP).map(([k, [x, z]], i) => ({ k, i, p: add(makePlayer(gltf, { kind: 'away', glove: true }), x, z, 0), home: V(x, 0, z) }));
+  const everyone = [pitcher, batter, catcher, ump, runner1, runner3, ...fielders.map((f) => f.p)];
+  // 배트 (타자 기준 좌표에 둬요)
+  const bat = new THREE.Group();
+  { const wood = new THREE.MeshStandardMaterial({ color: 0xd9b27a, roughness: 0.55 }), grip = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.8 });
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.42, 10), grip); h.position.y = 0.21; bat.add(h);
+    const k = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), grip); k.scale.y = 0.5; bat.add(k);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.036, BATLEN - 0.42, 14), wood); b.position.y = 0.42 + (BATLEN - 0.42) / 2; bat.add(b);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), wood); cap.position.y = BATLEN; bat.add(cap);
+    bat.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
+  batter.root.add(bat);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfbfbf6, roughness: 0.4, emissive: 0x333333 }));
+  ball.castShadow = true; sc.add(ball); ball.visible = false;
+  const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.005, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }));
+  sc.add(trail); trail.visible = false;
+  const fx = fireworks(sc);
+
+  // ── 카메라 컷 ── 중계(투수 뒤): 구장 그림의 홈·타석선에 맞춰 잰 카메라. 투수는 그림 속 투수판에 서도록 작게
+  const RUBBER_MAIN = V(0.97, 0, -7.33), MOUND = V(0, 0.36, -14);
+  const MAIN = { pos: V(-0.389, 0.862, -13.067), yaw: 6.298 * Math.PI / 180, pitch: -1.451 * Math.PI / 180, fov: 24.21 };
+  let cutName = 'main';
+  const look = V(), camPos = V();
+  // 투구 동작은 모델의 +x 쪽으로 던져요 → 모델 +x가 홈을 보게
+  const faceHome = (p, from) => { p.root.rotation.y = Math.atan2(-(0 - from.z), 0 - from.x); };
+  function cut(n) {
+    cutName = n; const main = n === 'main';
+    stadium.group.visible = !main; shadowGround.visible = main;
+    sc.background = main ? null : stadium.sky; sc.fog = main ? null : stadium.fog;
+    fielders.forEach((f) => { f.p.root.visible = !main; }); runner1.root.visible = runner3.root.visible = !main;
+    if (main) {
+      cam.fov = MAIN.fov; cam.position.copy(MAIN.pos);
+      const f = V(Math.sin(MAIN.yaw) * Math.cos(MAIN.pitch), Math.sin(MAIN.pitch), Math.cos(MAIN.yaw) * Math.cos(MAIN.pitch));
+      look.copy(cam.position).add(f.multiplyScalar(14)); cam.lookAt(look); cam.updateProjectionMatrix();
+      setSun(0, -3, 12);
+      pitcher.root.scale.setScalar(0.55); pitcher.root.position.copy(RUBBER_MAIN); faceHome(pitcher, RUBBER_MAIN);
+    } else {
+      setSun(0, -18, 46);
+      pitcher.root.scale.setScalar(1); pitcher.root.position.copy(MOUND); faceHome(pitcher, MOUND);
+    }
+    onCut(n);
+  }
+  function resize() {
+    const w = host.clientWidth || 640, h = host.clientHeight || 360;
+    r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+
+  // ── 진행 ──
+  const REL = 1.6, CLIP_MAX = 3.98, FLY = 0.46;  // 투구 동작: 1.6초에 공을 놓고, 4초에 처음 자세로 돌아와요
+  const plan = [{ k: 'ball' }, { k: 'miss' }, { k: 'hr' }];
+  const G = { home: 2, away: 3, b: 0, s: 0, o: 2 };
+  let T = 0, ph = 'set', pt = 0, step = 0, swingAt = null, hit = null, trot = null, batDrop = null, cheer = 0, catchPop = 0;
+  const ballFrom = V(), ballTo = V(), tmpV = V();
+  function reset() {
+    G.home = 2; G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
+    step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; ball.visible = false; trail.visible = false; fx.reset();
+    batter.root.position.set(-1.4, 0, 0.05); batter.root.rotation.y = Math.PI / 2; batter.dropY = 0;
+    if (bat.parent !== batter.root) batter.root.add(bat);
+    runner1.root.position.set(B1.x - 1.2, 0, B1.z + 0.6); runner1.root.rotation.y = -Math.PI * 0.75;
+    runner3.root.position.set(B3.x + 1.2, 0, B3.z + 0.6); runner3.root.rotation.y = Math.PI * 0.75;
+    fielders.forEach((f) => { f.p.root.position.copy(f.home); f.p.root.rotation.y = 0; f.moved = false; });
+    cut('main'); say('7회말 2사 1, 3루! 한 점 뒤진 한강 매화, 타석엔 4번 타자예요.');
+    ph = 'set'; pt = 0;
+  }
+  function trailOn(from, to) {
+    const d = to.clone().sub(from); const len = Math.min(d.length(), 1.6); if (len < 0.05) { trail.visible = false; return; }
+    trail.visible = true; trail.scale.set(1, len, 1); d.normalize();
+    trail.position.copy(to).addScaledVector(d, -len / 2); trail.quaternion.setFromUnitVectors(V(0, 1, 0), d.negate());
+  }
+
+  function frame(dt, noRender) {
+    dt = Math.min(dt, 1 / 20); T += dt; pt += dt;
+    const cur = plan[Math.min(step, plan.length - 1)];
+    // ─ 투수 ─
+    if (ph === 'set') { pitcher.clipW = 1; pitcher.clipT = 0; if (pt > (step === 0 ? 2.6 : 1.3)) { ph = 'pitch'; pt = 0; swingAt = null; } }
+    if (ph === 'pitch') {
+      pitcher.clipW = 1; pitcher.clipT = Math.min(pt, CLIP_MAX);
+      if (pt >= REL && !ball.visible && !hit) {
+        pitcher.B.handR.getWorldPosition(ballFrom); ball.visible = true;
+        catcher.root.localToWorld(ballTo.set(-0.05, 0.98, 0.62));
+        if (cur.k === 'ball') ballTo.x += 0.5;          // 바깥쪽으로 빠지는 공
+        if (cur.k === 'miss') ballTo.y -= 0.3;          // 뚝 떨어지는 공
+        onSpeed(138 + Math.floor(Math.random() * 13));
+        // 소리는 '맞는 순간·잡는 순간'에 맞춰 미리 예약해요 (늦지 않게)
+        if (cur.k === 'hr') at('bat', FLY * 0.86 - (pt - REL), 1); else at('mitt', FLY - (pt - REL), 0.75);
+        if (cur.k !== 'ball') swingAt = T + FLY * (cur.k === 'hr' ? 0.86 : 0.93) - (pt - REL);
+      }
+      if (ball.visible && !hit) {
+        const k = (pt - REL) / FLY;
+        ball.position.lerpVectors(ballFrom, ballTo, Math.min(k, 1)); ball.position.y += Math.sin(clamp01(k) * Math.PI) * 0.18;
+        trailOn(ballFrom, ball.position);
+        if (cur.k === 'hr' && k >= 0.86) startHit();
+        else if (k >= 1) {
+          ball.visible = false; trail.visible = false; catchPop = 0.18;
+          if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.'); }
+          onCount(G); ph = 'after'; pt = 0;
+        }
+      }
+    }
+    if (ph === 'after') { pitcher.clipW = 1; pitcher.clipT = Math.min(REL + FLY + pt, CLIP_MAX); if (pt > 1.9) { step++; ph = 'set'; pt = 0; } }
+
+    // ─ 타자 (배트를 먼저 정하고, 두 손이 손잡이를 잡게) ─
+    if (!trot) {
+      const sT = swingAt != null ? T - swingAt : -9;
+      const bp = batterPose(sT);
+      batter.dropY = bp.drop; batter.pose(bp.pose);
+      const grip = bp.grip, dir = bp.dir;
+      if (!batDrop) {
+        bat.position.copy(grip).addScaledVector(dir, -0.16); bat.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+        const gL = batter.root.localToWorld(grip.clone().addScaledVector(dir, -0.05));
+        const gR = batter.root.localToWorld(grip.clone().addScaledVector(dir, 0.08));
+        const elb = batter.root.localToWorld(V(0, 0.5, 0.35));
+        batter.reach('L', gL, elb); batter.reach('R', gR, elb);
+      }
+    }
+    // ─ 포수 · 심판 ─
+    catchPop = Math.max(0, catchPop - dt);
+    catcher.pose({ spine: [0.38, 0, 0], head: [-0.32, 0, 0], legL: [-1.5, 0, 0.42], shinL: [2.35, 0, 0], footL: [-0.6, 0, 0], legR: [-1.5, 0, -0.42], shinR: [2.35, 0, 0], footR: [-0.6, 0, 0] });
+    const mt = catcher.root.localToWorld(V(-0.05, 0.98, 0.62));
+    if (ball.visible && !hit && ph === 'pitch') mt.lerp(ballTo, smooth((pt - REL) / FLY));
+    if (catchPop > 0) mt.add(V(0, 0, 0.14 * catchPop / 0.18).applyQuaternion(catcher.root.quaternion));
+    catcher.reach('L', mt, catcher.root.localToWorld(V(0.7, 0.5, 0.2)));
+    catcher.reach('R', catcher.root.localToWorld(V(-0.38, 0.9, 0.25)), catcher.root.localToWorld(V(-0.8, 1.0, 0)));
+    ump.pose({ spine: [0.55, 0, 0], head: [-0.45, 0, 0], legL: [-0.85, 0, 0.3], shinL: [1.3, 0, 0], legR: [-0.85, 0, -0.3], shinR: [1.3, 0, 0] });
+    ump.reach('L', ump.root.localToWorld(V(0.3, 0.95, 0.42)), ump.root.localToWorld(V(0.8, 1.2, 0)));
+    ump.reach('R', ump.root.localToWorld(V(-0.3, 0.95, 0.42)), ump.root.localToWorld(V(-0.8, 1.2, 0)));
+
+    // ─ 타구 · 주루 ─
+    if (hit) hitFrame(dt);
+    if (hit) { pitcher.clipW = 1; pitcher.clipT = Math.min(REL + FLY * 0.86 + hit.t, CLIP_MAX); }
+    pitcher.pose({});
+    if (cutName !== 'main') {
+      fielders.forEach((f) => { if (!f.moved) { f.p.pose(READY(T, f.i)); if (hit) f.p.root.lookAt(ball.position.x, 0, ball.position.z); } });
+      if (!trot) for (const rr of [runner1, runner3]) rr.pose({ ...READY(T, 2), armL: [-0.3, 0, 0.5], armR: [-0.3, 0, -0.5] });
+    }
+    fx.update(dt);
+    cheer = Math.max(0, cheer - dt * 0.12); stadium.update(T, cheer);
+    fillL.position.copy(cam.position).add(V(0, 4, 0)); fillL.target.position.copy(look);
+    if (!noRender) r.render(sc, cam);
+  }
+
+  // ── 홈런 ──
+  function startHit() {
+    hit = { t: 0, p0: ball.position.clone(), land: V(-21, 8.5, -60), apex: 24, dur: 2.8, over: false };
+    say('쳤습니다! 크게, 크게~'); cheer = 1; stadium.roar();
+    ph = 'hit'; pt = 0;
+  }
+  function hitFrame(dt) {
+    hit.t += dt; const t = hit.t;
+    const k = Math.min(1, t / hit.dur);
+    const p = V().lerpVectors(hit.p0, hit.land, k); p.y = hit.p0.y + (hit.land.y - hit.p0.y) * k + 4 * hit.apex * k * (1 - k);
+    if (!hit.over) { trailOn(ball.position.clone(), p); ball.position.copy(p); }
+    // 중계 화면으로 스윙 끝까지 0.45초 보여 주고 → 홈 뒤 높은 곳에서 공을 따라가요
+    if (t > 0.45 && cutName === 'main') {
+      cut('follow'); camPos.set(2.4, 3.4, 8); look.copy(ball.position); cam.fov = 40;
+      batDrop = { t: 0 }; const wp = bat.getWorldPosition(V()), wq = bat.getWorldQuaternion(new THREE.Quaternion());
+      sc.add(bat); bat.position.copy(wp); bat.quaternion.copy(wq);
+      bat.userData.v = V(0, 2.2, 0).add(V(-1.5, 0, 0.5).applyQuaternion(batter.root.quaternion));
+      trot = makeTrot();
+      fielders.forEach((f) => { if (f.k === 'LF' || f.k === 'CF') f.moved = true; });
+    }
+    if (cutName === 'follow') {
+      // 공을 따라가되, 하늘만 보이지 않게 관중석·외야가 늘 같이 보이도록 낮춰서 봐요
+      look.lerp(V(ball.position.x * 0.9, Math.min(ball.position.y * 0.45 + 2.5, 11), ball.position.z), 1 - Math.exp(-dt * 5));
+      camPos.lerp(V(4, 7 + Math.min(t, 2.5) * 1.6, 13), 1 - Math.exp(-dt * 1.1));
+      cam.position.copy(camPos); cam.fov = THREE.MathUtils.lerp(cam.fov, 52, 1 - Math.exp(-dt * 2)); cam.lookAt(look); cam.updateProjectionMatrix();
+      fielders.forEach((f) => {
+        if (!f.moved) return;
+        const tgt = V(hit.land.x * (f.k === 'LF' ? 0.78 : 0.45), 0, -47);
+        const d = tgt.clone().sub(f.p.root.position);
+        if (d.length() > 0.5 && !hit.over) { d.normalize(); f.p.root.position.addScaledVector(d, dt * 7.5); f.p.root.rotation.y = Math.atan2(d.x, d.z); f.p.pose(RUN(T, 1.1)); }
+        else { f.p.root.lookAt(ball.position.x, 0, ball.position.z); f.p.pose({ ...IDLE(T, f.i), head: [-0.7, 0, 0] }); }
+      });
+    }
+    if (!hit.over && k >= 1) {
+      hit.over = true; ball.visible = false; trail.visible = false;
+      onHR(); sfx('homerun', 0.9); cheer = 1;
+      fx.burst(hit.land.clone().add(V(0, 10, 0))); fx.burst(V(16, 24, -62)); setTimeout(() => hit && fx.burst(V(-30, 22, -50)), 450); setTimeout(() => hit && fx.burst(V(2, 28, -66)), 900);
+      say('넘어갑니다~! 역전 3점 홈런!');
+    }
+    if (hit.over && cutName === 'follow' && t > hit.dur + 1.5) { cut('wide'); camPos.set(-8, 15, 20); look.set(0, 0, -12); cam.fov = 44; }
+    if (cutName === 'wide') {
+      camPos.lerp(V(-2, 13, 16), 1 - Math.exp(-dt * 0.35));
+      look.lerp(V(trot.focus.x * 0.6, 0, trot.focus.z * 0.6 - 5), 1 - Math.exp(-dt * 1.5));
+      cam.position.copy(camPos); cam.lookAt(look); cam.updateProjectionMatrix();
+      fielders.forEach((f) => { if (f.moved) f.p.pose({ ...IDLE(T, f.i), spine: [0.3, 0, 0], head: [0.35, 0, 0] }); });
+    }
+    if (batDrop) {
+      batDrop.t += dt; const v = bat.userData.v;
+      if (bat.position.y > 0.06 || v.y > 0) { v.y -= 12 * dt; bat.position.addScaledVector(v, dt); bat.rotateX(dt * 7); }
+      else { bat.position.y = 0.06; bat.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.8)), 1 - Math.exp(-dt * 12)); }
+    }
+    if (trot) trotFrame(dt);
+  }
+  function makeTrot() {
+    const path = (p, bases) => [p.root.position.clone(), ...bases];
+    return {
+      runners: [
+        { p: batter, path: path(batter, [B1, B2, B3, HOME]), speed: 9.5, wait: 0.35, k: 0, i: 0 },
+        { p: runner1, path: path(runner1, [B2, B3, HOME]), speed: 9, wait: 0.15, k: 0, i: 0 },
+        { p: runner3, path: path(runner3, [HOME]), speed: 6.5, wait: 0.05, k: 0, i: 0 },
+      ], focus: V(), done: false, t: 0,
+    };
+  }
+  function trotFrame(dt) {
+    trot.t += dt; let all = true; const f = V(); let n = 0;
+    for (const rr of trot.runners) {
+      const root = rr.p.root;
+      if (rr.i >= rr.path.length - 1) {
+        rr.p.dropY = 0;
+        rr.p.pose({ ...IDLE(T, 1), armL: [-2.7 + Math.sin(T * 8) * 0.2, 0, 0.3], armR: [-2.7 - Math.sin(T * 8) * 0.2, 0, -0.3], foreL: [-0.1, 0, 0], foreR: [-0.1, 0, 0] });
+        continue;
+      }
+      all = false; f.add(root.position); n++;
+      if (trot.t < rr.wait) { const rp = RUN(T, 0.5); rr.p.pose(rp); continue; }
+      const a = rr.path[rr.i], b = rr.path[rr.i + 1], seg = Math.max(0.01, a.distanceTo(b));
+      rr.k += dt * rr.speed / seg;
+      root.position.lerpVectors(a, b, Math.min(1, rr.k));
+      const yaw = Math.atan2(b.x - a.x, b.z - a.z); root.rotation.y += Math.atan2(Math.sin(yaw - root.rotation.y), Math.cos(yaw - root.rotation.y)) * Math.min(1, dt * 10);
+      const rp = RUN(T, rr.speed / 8.5); rr.p.dropY = -rp._bob * 0.6; rr.p.pose(rp);
+      if (rr.k >= 1) {
+        rr.k = 0; rr.i++;
+        if (b === HOME) { G.home++; onScore(G.home, G.away); sfx('cheer', 0.6); cheer = 1; say(G.home === 3 ? '3루 주자 홈인! 동점이에요!' : G.home === 4 ? '1루 주자도 들어와요! 역전!' : '타자까지 홈인! 5대 3, 경기를 뒤집었어요!'); }
+      }
+    }
+    if (n) trot.focus.copy(f.divideScalar(n));
+    if (all && !trot.done) { trot.done = true; trot.end = trot.t; }
+    if (trot.done && trot.t - trot.end > 2.8) reset();
+  }
+
+  reset();
+  return {
+    frame, resize, reset,
+    lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
+    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump } },
+  };
+}
+
+// ── 3D 구장 (타구 뒤 화면) ── 관중·광고판·전광판은 2안 구장 그림에서 잘라 붙여서 중계 화면과 같은 느낌으로
+function buildStadium(sc, crowdImg) {
+  const group = new THREE.Group(); sc.add(group);
+  const tex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
+  const crop = (x, y, w, h) => tex(Math.round(w / 2), Math.round(h / 2), (g, cw, ch) => g.drawImage(crowdImg, x, y, w, h, 0, 0, cw, ch));
+  const Lm = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const add = (m, x = 0, y = 0, z = 0, p = group) => { m.position.set(x, y, z); p.add(m); return m; };
+  const box = (w, h, d, m, x, y, z, p) => { const b = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m), x, y, z, p); b.receiveShadow = true; return b; };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const sky = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4d86c6'); gr.addColorStop(0.6, '#a7cbe8'); gr.addColorStop(1, '#eadfbe'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const fog = new THREE.Fog(0xcfd8d6, 120, 280);
+  const grassT = tex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#4f8d3b' : '#5fa347'; g.fillRect(0, i * h / 8, w, h / 8); } for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(25,55,15,${rnd(0.04, 0.1)})`; g.fillRect(rnd(0, w), rnd(0, h), 1, 2); } }, [14, 14]);
+  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshLambertMaterial({ map: grassT })), 0, 0, -30); ground.rotation.x = -Math.PI / 2; ground.rotation.z = Math.PI / 4; ground.receiveShadow = true;
+  const dirtT = tex(256, 256, (g, w, h) => { g.fillStyle = '#b5774a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${rnd(80, 140)},${rnd(45, 80)},${rnd(25, 45)},${rnd(0.08, 0.22)})`; g.fillRect(rnd(0, w), rnd(0, h), 2, 2); } }, [5, 5]);
+  const dirt = new THREE.MeshLambertMaterial({ map: dirtT });
+  const flat = (geo, m, x, z, y = 0.01) => { const o = add(new THREE.Mesh(geo, m), x, y, z); o.rotation.x = -Math.PI / 2; o.receiveShadow = true; return o; };
+  const MOUND = -14, BASE = 20.5, D = BASE / Math.SQRT2;
+  const B1 = V(D, 0, -D), B2 = V(0, 0, -2 * D), B3 = V(-D, 0, -D), HOME = V(0, 0, 0);
+  flat(new THREE.CircleGeometry(4.6, 48), dirt, 0, 0, 0.02);
+  flat(new THREE.RingGeometry(2 * D * 0.86, 2 * D * 1.12, 64, 1, Math.PI * 1.25, Math.PI * 0.5), dirt, 0, 0, 0.012);
+  for (const b of [B1, B2, B3]) flat(new THREE.CircleGeometry(2.4, 32), dirt, b.x, b.z, 0.015);
+  for (const [a, b] of [[HOME, B1], [B1, B2], [B2, B3], [B3, HOME]]) { const m = flat(new THREE.PlaneGeometry(1.9, a.distanceTo(b)), dirt, (a.x + b.x) / 2, (a.z + b.z) / 2, 0.014); m.rotation.z = Math.atan2(-(b.x - a.x), -(b.z - a.z)); }
+  const mound = add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 0.36, 40), dirt), 0, 0.18, MOUND); mound.receiveShadow = true;
+  const white = Lm(0xf7f4ea);
+  box(0.7, 0.06, 0.18, white, 0, 0.39, MOUND + 0.2);
+  for (const s of [1, -1]) flat(new THREE.PlaneGeometry(0.14, 120), white, s * 42.4, -42.4, 0.03).rotation.z = -s * Math.PI / 4;
+  for (const s of [1, -1]) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.3, 2.3)), new THREE.LineBasicMaterial({ color: 0xffffff })); l.rotation.x = -Math.PI / 2; add(l, s * 1.35, 0.035, 0); }
+  const plate = new THREE.Shape([[-0.32, 0], [0.32, 0], [0.32, -0.3], [0, -0.55], [-0.32, -0.3]].map(([x, y]) => new THREE.Vector2(x, y)));
+  flat(new THREE.ShapeGeometry(plate), white, 0, -0.3, 0.04);
+  for (const b of [B1, B2, B3]) box(0.55, 0.12, 0.55, white, b.x, 0.06, b.z).rotation.y = Math.PI / 4;
+  // 관중석: 그림 속 관중을 띠로 잘라 계단 위에
+  const crowdL = crop(0, 186, 1005, 252), crowdR = crop(1527, 186, 521, 252);
+  const fans = [];
+  const stand = (width, rows, t) => {
+    const g = new THREE.Group();
+    for (let i = 0; i < rows; i++) {
+      const y = 2.6 + i * 1.6, z = -(i * 2.1 + 1.2);
+      box(width, 0.3, 2.1, Lm(0x2f5a3e), 0, y - 0.15, z, g);
+      const tt = t.clone(); tt.wrapS = THREE.RepeatWrapping; tt.repeat.set(width / 26, 1); tt.offset.x = Math.random(); tt.needsUpdate = true;
+      const m = add(new THREE.Mesh(new THREE.PlaneGeometry(width, 2.2), new THREE.MeshBasicMaterial({ map: tt })), 0, y + 1.0, z + 0.4, g);
+      fans.push({ m, y: y + 1.0, ph: rnd(0, 6) });
+    }
+    box(width, rows * 1.6 + 3, 0.6, Lm(0x355f45), 0, (rows * 1.6 + 3) / 2, -(rows * 2.1 + 1.6), g);
+    return g;
+  };
+  const place = (g, x, z) => { g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); group.add(g); };
+  const FR = 54, wallM = Lm(0x2f5a3e);
+  const adL = crop(19, 447, 642, 140), adR = crop(1704, 452, 344, 129);
+  for (let a = -45; a < 45; a += 3) {
+    const t = (a + 1.5) * Math.PI / 180, x = -Math.sin(t) * FR, z = -Math.cos(t) * FR;
+    box(2.85, 3, 0.4, wallM, x, 1.5, z).rotation.y = t;
+    box(2.85, 0.16, 0.5, Lm(0xe0a93a), x, 3.05, z).rotation.y = t;
+  }
+  [[-24, adL, 6.4], [-8, adR, 4], [10, adL, 6.4], [26, adR, 4]].forEach(([deg, m, w]) => { const t = deg * Math.PI / 180, x = -Math.sin(t) * (FR - 0.25), z = -Math.cos(t) * (FR - 0.25); add(new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), new THREE.MeshLambertMaterial({ map: m })), x, 1.4, z).rotation.y = t; });
+  for (const s of [-1, 1]) box(0.3, 16, 0.3, Lm(0xe0a93a), s * FR * Math.SQRT1_2, 8, -FR * Math.SQRT1_2);
+  for (const a of [-0.66, -0.22, 0.22, 0.66]) place(stand(30, 7, a < 0 ? crowdL : crowdR), -Math.sin(a) * (FR + 2), -Math.cos(a) * (FR + 2));
+  for (const s of [-1, 1]) { const g = stand(34, 6, s < 0 ? crowdL : crowdR); g.position.set(s * 30, 0, 2); g.rotation.y = -s * Math.PI / 2 * 0.85; group.add(g); }
+  // 전광판: 그림 속 '한강 매화 구장' 건물
+  const sbT = crop(1015, 112, 512, 325);
+  add(new THREE.Mesh(new THREE.PlaneGeometry(24, 15.2), new THREE.MeshBasicMaterial({ map: sbT, fog: false })), 0, 22, -FR - 22);
+  box(24, 4, 1, Lm(0x2c4a38), 0, 13, -FR - 22.6);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+  const tower = (x, z) => { const g = add(new THREE.Group(), x, 0, z); for (const dx of [-0.7, 0.7]) box(0.3, 32, 0.3, Lm(0x3d5a48), dx, 16, 0, g); for (let y = 2; y < 32; y += 2.4) box(1.6, 0.14, 0.14, Lm(0x3d5a48), 0, y, 0, g); box(5.4, 3, 0.6, Lm(0x2c3d33), 0, 33, 0, g); for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) add(new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), lamp), -1.8 + i * 1.2, 32.3 + k * 1.3, 0.32, g); g.rotation.y = Math.atan2(-x, -z); return g; };
+  tower(-36, -52); tower(36, -52);
+  const cloudT = tex(256, 128, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,0.95)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(40 + i * 22 + rnd(-6, 6), 70 + rnd(-18, 12), rnd(22, 38), 0, 7); g.fill(); } });
+  for (let i = 0; i < 8; i++) { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ map: cloudT, transparent: true, depthWrite: false, fog: false })), rnd(-140, 140), rnd(45, 80), -150 - rnd(0, 40)); m.lookAt(0, 0, 0); }
+  let roar = 0;
+  return {
+    group, sky, fog, B1, B2, B3, HOME, D,
+    roar() { roar = 1; },
+    update(T, cheer) { roar = Math.max(roar - 0.004, 0); const c = Math.max(cheer, roar); fans.forEach((f) => { f.m.position.y = f.y + Math.abs(Math.sin(T * (4 + c * 7) + f.ph)) * (0.03 + c * 0.35); }); },
+  };
+}
+
+// ── 불꽃놀이 ──
+function fireworks(sc) {
+  const N = 900, geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  pts.frustumCulled = false; sc.add(pts);
+  const palette = [[1, 0.85, 0.4], [1, 0.4, 0.35], [1, 1, 0.95], [0.55, 0.75, 1]];
+  let next = 0;
+  for (let i = 0; i < N; i++) pos[i * 3 + 1] = -999;
+  return {
+    reset() { for (let i = 0; i < N; i++) { life[i] = 0; pos[i * 3 + 1] = -999; } geo.attributes.position.needsUpdate = true; },
+    burst(at) {
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      for (let k = 0; k < 180; k++) {
+        const i = next; next = (next + 1) % N;
+        const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = 9 + Math.random() * 5, q = Math.sqrt(1 - u * u);
+        pos.set([at.x, at.y, at.z], i * 3); vel.set([q * Math.cos(th) * s, u * s, q * Math.sin(th) * s], i * 3); col.set(c, i * 3); life[i] = 1.6 + Math.random() * 0.6;
+      }
+    },
+    update(dt) {
+      for (let i = 0; i < N; i++) {
+        if (life[i] <= 0) continue; life[i] -= dt;
+        vel[i * 3 + 1] -= 6 * dt; for (let a = 0; a < 3; a++) { vel[i * 3 + a] *= 1 - dt * 1.2; pos[i * 3 + a] += vel[i * 3 + a] * dt; }
+        if (life[i] <= 0) pos[i * 3 + 1] = -999;
+      }
+      geo.attributes.position.needsUpdate = true;
+    },
+  };
+}
