@@ -173,7 +173,7 @@ const office = (() => {
   // 비서 (책상 뒤에 앉은 높이)
   const SEC = { top: '#f2e6cc', stripe: '#b8323a', skirt: '#1f2c4a', hair: '#1c1614', shoes: '#b8323a' };
   const sec = secMake ? secMake(SEC, 'secretary') : makeChibi(SEC, 'secretary');
-  sec.scale.setScalar(secMake ? 1.02 : 1.25); sec.position.set(0, secMake ? 0.02 : 0.05, -0.6); sc.add(sec);
+  sec.scale.setScalar(secMake ? 1.12 : 1.25); sec.position.set(0, secMake ? 0.02 : 0.05, -0.6); sc.add(sec);
   // 책상
   const desk = new THREE.Group(); desk.position.set(0, 0, 0.9); sc.add(desk);
   box(4.6, 0.16, 1.7, L(0x7a4a2a), 0, 1.38, 0, desk); box(4.4, 1.3, 0.12, L(0x5a341c), 0, 0.68, 0.78, desk);

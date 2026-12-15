@@ -36,6 +36,21 @@ export async function loadRigged(url) {
   return make;
 }
 
+// 원정 유니폼: 텍스처의 크림색 옷감은 회청색, 진한 빨강(글씨·양말)은 남색으로 바꿔요. 피부·볼터치는 그대로
+const awayCache = new WeakMap();
+function awayMap(map) {
+  if (awayCache.has(map)) return awayCache.get(map);
+  const img = map.image, c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], gg = a[i + 1], b = a[i + 2];
+    if (r > 150 && r - b < 55 && gg > r * 0.86) { const k = (r + gg + b) / 3 / 235; a[i] = 168 * k; a[i + 1] = 182 * k; a[i + 2] = 206 * k; }
+    else if (r < 205 && r > gg + 55 && r > b + 45) { const k = r / 180; a[i] = 34 * k; a[i + 1] = 52 * k; a[i + 2] = 96 * k; }
+  }
+  g.putImageData(d, 0, 0);
+  const t = map.clone(); t.image = c; t.needsUpdate = true; awayCache.set(map, t); return t;
+}
+
 function build(model, role, spec, clips = []) {
   const root = new THREE.Group();
   const wrap = new THREE.Group(); root.add(wrap); // apply()가 wrap.position.y = rootY*U 로 써요
@@ -81,6 +96,7 @@ function build(model, role, spec, clips = []) {
   model.traverse((o) => { if (o.isSkinnedMesh) o.onBeforeRender = sync; });
   // 원정팀(상대) 유니폼: 아직 전용 색 모델이 없어 살짝 푸른빛으로만 구분 (시제품)
   if (spec.tint) model.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(spec.tint)); } });
+  if (spec.away) model.traverse((o) => { if (o.isMesh && o.material?.map) { o.material = o.material.clone(); o.material.map = awayMap(o.material.map); } });
   // 손뼈에 붙이는 소품: 뼈의 크기·방향을 되돌려서 몸 기준 크기·방향으로 달아요
   const items = {};
   const M = (c) => new THREE.MeshToonMaterial({ color: c });

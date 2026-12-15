@@ -122,7 +122,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   box(2, 8.5, 1, L(0x1d2e25), -5, 4.25, 0, sbd); box(2, 8.5, 1, L(0x1d2e25), 5, 4.25, 0, sbd);
 
   // ── 사람들 ── (make = 뼈대 있는 3D 모델 또는 임시 모델 공장)
-  const HOMEC = { top: '#f6f6f2' }, AWAY = { top: '#2b3d66', tint: '#9fb4e6' }, UMP = { top: '#333333', tint: '#5d5d66' };
+  const HOMEC = { top: '#f6f6f2' }, AWAY = { top: '#2b3d66', away: true }, UMP = { top: '#333333', tint: '#5d5d66' };
   const P = (spec, role, x, z, rotY, y = 0) => { const c = make(spec, role); c.position.set(x, y, z); c.rotation.y = rotY; sc.add(c); c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return c; };
   const pitcher = P(AWAY, 'pitcher', 0.25, MOUND, 0, 0.36);
   const catcher = P(AWAY, 'catcher', 0, 1.45, Math.PI);
