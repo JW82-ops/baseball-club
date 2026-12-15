@@ -37,7 +37,8 @@ html, body { height: 100%; overflow: hidden; background: #2a1a10; font-family: '
 .talk .card small { display: block; color: var(--brick); font-size: 13px; }
 .tap { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 2; color: var(--cream); font-size: 14px; background: rgba(31,44,74,.75); border-radius: 99px; padding: 3px 10px 1px; pointer-events: none; animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: .35 } }
-.lv-3d { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #8fd3ff, #d6f1ff 60%, #bfe6ff); }
+.lv-3d { position: absolute; inset: 0; overflow: hidden; background: #a9c9e2; }
+.lv-3d > canvas { width: 100% !important; height: 100% !important; display: block; }
 .lv-3d .st-view, .lv-3d .st-floats { position: absolute; inset: 0; }
 .lv-3d .st-view canvas { width: 100% !important; height: 100% !important; display: block; }
 .lv-3d .st-floats { pointer-events: none; overflow: hidden; }
@@ -100,7 +101,7 @@ html, body { height: 100%; overflow: hidden; background: #2a1a10; font-family: '
 import * as THREE from '../../lib/three/three.module.min.js';
 import { pose, apply, setExpr } from '../../js/three/blockchar.js';
 import { makeChibi } from '../../js/three/chibichar.js';
-import { createStadium } from '../../js/three/stadium.js';
+import { createBroadcast } from './broadcast.js';
 import { loadRigged } from '../../js/three/rigchar.js';
 
 const $ = (id) => document.getElementById(id);
@@ -239,80 +240,33 @@ const office = (() => {
   return { frame, resize };
 })();
 
-// ═════════ 경기 중계 ═════════
+// ═════════ 경기 중계 ═════════ (투수 뒤 방송 카메라 · broadcast.js)
 const game = (() => {
   const host = $('stad');
-  const away = (spec) => spec.top && spec.top.toLowerCase() !== '#f6f6f2';
-  const mkC = (spec, role) => (playerMake && role !== 'umpire' ? playerMake(away(spec) ? { ...spec, tint: '#c9d6ff' } : spec, role) : makeChibi(spec, role));
-  const st = createStadium(host, { userSide: 'home', makeChar: mkC });
-  st.setTeams({ short: '매화', color: '#b8323a', color2: '#1f2c4a' }, { short: '갈매기', color: '#2d6fb0', color2: '#1f2c4a' });
-  st.board({ home: '매화', away: '갈매기', h: 3, a: 2, inn: 7, top: false, outs: 1 });
+  const mk = (spec, role) => (playerMake ? playerMake(spec, role) : makeChibi(spec, role));
   const castFace = playerMake ? playerMake({}, 'runner') : makeChibi({ top: '#7a2a30', hair: '#2a1f1d' }, 'secretary');
   const renderCast = portrait($('face2'), castFace, 2.15);
-  // 논리 좌표 (live.js와 같은 360×320, 홈 (180,296))
-  const HOME = { x: 180, y: 296 }, R = 218, BD = 74;
-  const BASES = [{ x: HOME.x + BD * 0.707, y: HOME.y - BD * 0.707 }, { x: HOME.x, y: HOME.y - BD * 1.414 }, { x: HOME.x - BD * 0.707, y: HOME.y - BD * 0.707 }, { ...HOME }];
-  const MOUND = { x: HOME.x, y: HOME.y - BD * 0.66 };
-  const at = (deg, d) => { const a = deg * Math.PI / 180; return { x: HOME.x + Math.sin(a) * R * d, y: HOME.y - Math.cos(a) * R * d }; };
-  const FP = { P: MOUND, C: { x: HOME.x, y: HOME.y + 12 }, '1B': at(40, 0.44), '2B': at(14, 0.58), SS: at(-14, 0.58), '3B': at(-40, 0.44), LF: at(-29, 0.8), CF: at(0, 0.86), RF: at(29, 0.8) };
-  const sc = { fielders: [], batter: null, runners: [], ball: { v: false }, cheer: false };
-  const resetField = () => { sc.fielders = Object.keys(FP).map((k) => ({ pos: k, ...FP[k] })); sc.runners = [{ pid: 'r1', ...BASES[0], a: 1 }, { pid: 'r3', ...BASES[2], a: 1 }]; sc.batter = { x: HOME.x - 9, y: HOME.y, a: 1 }; sc.ball = { v: false }; };
-  resetField();
-  const lerp = (a, b, k) => a + (b - a) * k;
-  const cnt = { b: 0, s: 0, o: 1 };
-  const showCount = () => { for (const [k] of [['b'], ['s'], ['o']]) document.querySelectorAll(`.sb .cnt .${k} i`).forEach((el, i) => el.classList.toggle('on', i < cnt[k])); };
-  showCount();
-  let castTalk = 0, score = { h: 3, a: 2 };
-  const cast = (txt) => { $('cast').textContent = txt; castTalk = 2.4; };
-  const plan = [{ k: 'ball', say: '초구… 바깥쪽 볼!' }, { k: 'miss', say: '헛스윙! 1볼 1스트라이크.' }, { k: 'hr', say: '쳤습니다! 크게, 크게~ 넘어갑니다!' }];
-  let step = 0, ph = 'wait', pt = 0, trot = null, swung = false;
+  let castTalk = 0;
+  const cnt = { b: 0, s: 0, o: 2 };
+  const showCount = (c) => { for (const k of ['b', 's', 'o']) document.querySelectorAll(`.sb .cnt .${k} i`).forEach((el, i) => el.classList.toggle('on', i < c[k])); };
+  const bc = createBroadcast(host, {
+    make: mk,
+    say: (t) => { $('cast').textContent = t; castTalk = 2.4; },
+    sfx: play,
+    onScore: (n) => { $('sH').textContent = n; },
+    onCount: showCount,
+    onBig: () => { const big = $('big'); big.classList.remove('on'); void big.offsetWidth; big.classList.add('on'); },
+  });
   function update(dt) {
-    pt += dt; castTalk -= dt;
-    const cur = plan[step];
-    if (ph === 'wait' && pt > 1.2) { ph = 'pitch'; pt = 0; swung = false; st.pitch(); }
-    else if (ph === 'pitch') {
-      const rel = 1.42, fly = 0.45; // 투구 동작 1.42초쯤 공을 놓고 0.45초 뒤 홈
-      if (pt > rel && pt < rel + fly) { const k = (pt - rel) / fly; sc.ball = { v: true, x: lerp(MOUND.x, HOME.x, k), y: lerp(MOUND.y, HOME.y - 2, k), h: 6 + Math.sin(k * Math.PI) * 4 }; }
-      if (cur.k !== 'ball' && !swung && pt > rel + fly - 0.62) { swung = true; st.swing(); }
-      if (pt >= rel + fly) {
-        if (cur.k === 'ball' || cur.k === 'miss') { cnt[cur.k === 'ball' ? 'b' : 's']++; sc.ball = { v: false }; play('mitt', 0.6); cast(cur.say); ph = 'wait'; pt = 0; step++; }
-        else {
-          play('bat', 0.9); setTimeout(() => play('homerun', 0.8), 250); cast(cur.say);
-          st.camCut('hrcine'); st.react('home', 1); st.wave('home', 2); st.barrage(8); sc.cheer = true;
-          const big = $('big'); big.classList.remove('on'); void big.offsetWidth; big.classList.add('on');
-          ph = 'hr'; pt = 0;
-        }
-        showCount();
-      }
-    } else if (ph === 'hr') {
-      const dur = 2.6, k = Math.min(1, pt / dur), land = at(-18, 1.25);
-      sc.ball = { v: k < 1, x: lerp(HOME.x, land.x, k), y: lerp(HOME.y - 4, land.y, k), h: Math.sin(k * Math.PI) * 150 + (1 - k) * 8 };
-      for (const f of sc.fielders) if (f.pos === 'LF' || f.pos === 'CF') { const tg = at(f.pos === 'LF' ? -22 : -8, 0.98); const kk = Math.min(1, pt / 1.8); f.x = lerp(FP[f.pos].x, tg.x, kk); f.y = lerp(FP[f.pos].y, tg.y, kk); }
-      if (pt > 0.6 && !trot) {
-        trot = [{ who: sc.batter, path: [BASES[0], BASES[1], BASES[2], BASES[3]] }, { who: sc.runners[0], path: [BASES[1], BASES[2], BASES[3]] }, { who: sc.runners[1], path: [BASES[3]] }]
-          .map((o) => ({ ...o, from: { x: o.who.x, y: o.who.y }, i: 0, k: 0 }));
-      }
-      if (trot) {
-        let done = true;
-        for (const tr of trot) {
-          if (tr.i >= tr.path.length) continue; done = false;
-          tr.k += dt / 1.6; const a = tr.i === 0 ? tr.from : tr.path[tr.i - 1], b = tr.path[tr.i];
-          tr.who.x = lerp(a.x, b.x, Math.min(1, tr.k)); tr.who.y = lerp(a.y, b.y, Math.min(1, tr.k));
-          if (tr.k >= 1) { tr.k = 0; tr.i++; if (b === BASES[3]) { score.h++; $('sH').textContent = score.h; st.board({ h: score.h }); st.react('home', 0.6); tr.who.a = 0; } }
-        }
-        if (done && pt > 3) { ph = 'cele'; pt = 0; cast('역전 3점 홈런! 오늘의 영웅이에요!'); }
-      }
-    } else if (ph === 'cele' && pt > 3.2) {
-      step = 0; cnt.b = 0; cnt.s = 0; showCount(); score = { h: 3, a: 2 }; $('sH').textContent = 3; st.board({ h: 3 }); trot = null; sc.cheer = false; resetField(); ph = 'wait'; pt = 0; cast('다시 7회말, 1루와 3루에 주자가 있어요.');
-    }
-    st.update(sc, { offIsHome: true });
-    const now = performance.now() / 1000, flap = Math.floor(now * 8) % 2 === 0;
-    setExpr(castFace, castTalk > 0 ? (flap ? 'cheertalk' : 'cheer') : 'normal');
+    castTalk -= dt;
+    bc.frame(dt);
+    const now = performance.now() / 1000;
     apply(castFace, pose(castTalk > 0 ? 'talkhype' : 'idle', now, 0), dt);
     renderCast();
   }
-  return { update, resize: () => st.resize() };
+  return { update, resize: () => bc.resize(), bc };
 })();
+window.BC = game.bc;
 
 // ───── 탭 + 루프 ─────
 let cur = 'office';

@@ -30,12 +30,13 @@ export async function loadRigged(url) {
   const proto = gltf.scene;
   proto.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material.metalness = 0; o.material.roughness = Math.max(0.55, o.material.roughness ?? 0.6); } } });
   const bones = []; proto.traverse((o) => { if (o.isBone) bones.push(o.name); });
-  const make = (spec = {}, role = 'fielder') => build(skClone(proto), role, spec);
+  const clips = gltf.animations || [];
+  const make = (spec = {}, role = 'fielder') => build(skClone(proto), role, spec, clips);
   make.boneNames = bones;
   return make;
 }
 
-function build(model, role, spec) {
+function build(model, role, spec, clips = []) {
   const root = new THREE.Group();
   const wrap = new THREE.Group(); root.add(wrap); // apply()가 wrap.position.y = rootY*U 로 써요
   wrap.add(model);
@@ -62,7 +63,12 @@ function build(model, role, spec) {
   for (const k of ['body', 'head', 'armL', 'armR', 'legL', 'legR']) j[k] = new THREE.Group();
   j.handL = B.handL || new THREE.Group(); j.handR = B.handR || new THREE.Group();
   const qd = new THREE.Quaternion(), qa = new THREE.Quaternion(), qpInv = new THREE.Quaternion();
+  // 모델에 들어 있는 동작(환호·손 흔들기)을 틀 때는 pose() 대신 그 동작이 뼈를 움직여요
+  const allRest = bones.map((b) => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+  const mixer = new THREE.AnimationMixer(model); let act = null;
+  const clip = { on: false };
   function sync() {
+    if (clip.on) return;
     for (const k of ['body', 'head', 'armL', 'armR', 'legL', 'legR']) {
       const b = B[k]; if (!b) continue;
       qd.setFromEuler(j[k].rotation);
@@ -86,6 +92,14 @@ function build(model, role, spec) {
   if ((role === 'fielder' || role === 'pitcher' || role === 'catcher') && B.handL) {
     const glove = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), M(0x8b5a2b)); glove.scale.set(inv, inv * 1.1, inv * 0.7); B.handL.add(glove); items.glove = glove;
   }
-  root.userData = { s: spec, j, faces: { normal: null }, faceMat: { map: null, needsUpdate: false }, items, expr: 'normal', role, rigged: true, bones: B };
+  const play = (i = 0, once = false) => {
+    const c = clips[i]; if (!c) return 0;
+    if (act) act.stop();
+    act = mixer.clipAction(c); act.reset(); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); act.clampWhenFinished = true; act.play();
+    clip.on = true; return c.duration;
+  };
+  const stop = () => { if (act) act.stop(); act = null; clip.on = false; for (const [b, p, q, sc] of allRest) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(sc); } };
+  const tick = (dt) => { if (clip.on) mixer.update(dt); };
+  root.userData = { play, stop, tick, clipNames: clips.map((c) => c.name), s: spec, j, faces: { normal: null }, faceMat: { map: null, needsUpdate: false }, items, expr: 'normal', role, rigged: true, bones: B };
   return root;
 }
