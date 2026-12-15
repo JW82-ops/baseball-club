@@ -65,17 +65,19 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   box(60, 0.18, 0.7, L(0xe8d9b5), 0, 2.45, WALLZ + 0.25);
   ads.forEach((d, i) => { const w = 8.4, h = 1.8; add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), board(w, h, d)), -17 + i * 11.3, 1.2, WALLZ - 0.02).rotation.y = Math.PI; });
   // 관중: 캔버스에 동글 얼굴을 줄줄이 그려 층마다 한 장씩, 들썩이게
-  const fanT = (wid) => tex(1024, 128, (g, w, h) => {
-    g.fillStyle = '#4a3a30'; g.fillRect(0, 0, w, h);
-    for (let x = 8; x < w; x += 22) {
-      const y = h * 0.5 + rnd(-6, 6), team = Math.random() < 0.72;
-      g.fillStyle = team ? (Math.random() < 0.6 ? C.cream : C.brick) : C.navy; g.beginPath(); g.roundRect(x - 9, y + 6, 18, 40, 6); g.fill();
-      g.fillStyle = ['#f6d3b3', '#eec3a0', '#f9dcc0'][Math.floor(rnd(0, 3))]; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
-      g.fillStyle = team ? C.brick : C.navy; g.beginPath(); g.arc(x, y - 3, 9.5, Math.PI, 0); g.fill(); g.fillRect(x - 2, y - 4, 13, 3);
-      g.fillStyle = '#2a1f1d'; g.fillRect(x - 4, y + 1, 2, 2); g.fillRect(x + 2, y + 1, 2, 2);
-      if (Math.random() < 0.12) { g.fillStyle = team ? C.brick : C.navy; g.fillRect(x + 6, y - 30, 2, 26); g.fillStyle = team ? C.cream : '#e8eef6'; g.fillRect(x + 8, y - 30, 16, 11); }
+  const fanT = (wid) => tex(512, 128, (g, w, h) => {
+    g.fillStyle = '#9a8b78'; g.fillRect(0, 0, w, h); g.fillStyle = '#857766'; g.fillRect(0, h * 0.78, w, h * 0.22);
+    for (let x = 14; x < w; x += 30) {
+      const y = h * 0.42 + rnd(-5, 5), team = Math.random() < 0.72;
+      g.fillStyle = team ? (Math.random() < 0.6 ? C.cream : C.brick) : C.navy; g.beginPath(); g.roundRect(x - 12, y + 10, 24, 50, 8); g.fill();
+      g.fillStyle = ['#f6d3b3', '#eec3a0', '#f9dcc0'][Math.floor(rnd(0, 3))]; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill();
+      g.beginPath(); g.arc(x - 14, y + 2, 4, 0, 7); g.arc(x + 14, y + 2, 4, 0, 7); g.fill();
+      g.fillStyle = team ? C.brick : C.navy; g.beginPath(); g.arc(x, y - 4, 14.5, Math.PI, 0); g.fill(); g.fillRect(x - 3, y - 6, 19, 4);
+      g.fillStyle = '#2a1f1d'; g.fillRect(x - 6, y + 1, 3, 3); g.fillRect(x + 3, y + 1, 3, 3);
+      g.fillStyle = '#e88a8a'; g.beginPath(); g.arc(x, y + 8, 3, 0, Math.PI); g.fill();
+      if (Math.random() < 0.15) { g.fillStyle = '#5a4a3a'; g.fillRect(x + 10, y - 44, 2, 40); g.fillStyle = team ? C.cream : '#e8eef6'; g.fillRect(x + 12, y - 44, 22, 15); if (team) plum(g, x + 23, y - 37, 6, C.brick); }
     }
-  }, [wid / 22, 1]);
+  }, [wid / 9, 1]);
   const fans = [];
   // 관중석 한 덩어리: 그룹의 +z 방향이 홈 쪽을 봐요. rows 줄은 -z 방향으로 올라가요
   const stand = (width, rows) => {
@@ -136,7 +138,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   // ── 카메라 컷 ──
   const tall = () => host.clientWidth / Math.max(1, host.clientHeight) < 1;
   const CUTS = {
-    main: () => { const p = tall(); cam.fov = p ? 34 : 19; cam.position.set(-2.2, p ? 4.0 : 4.3, MOUND - 11); cam.lookAt(-0.5, p ? 2.1 : 1.8, 1); },
+    main: () => { const p = tall(); cam.fov = p ? 27 : 21; cam.position.set(p ? -0.6 : -1.2, p ? 5.0 : 4.6, MOUND - 7); cam.lookAt(p ? -0.55 : -0.4, p ? 1.35 : 1.5, 0); },
     hero: () => { cam.fov = tall() ? 44 : 30; cam.position.set(batter.position.x + 4.4, 1.3, batter.position.z - 2.6); cam.lookAt(batter.position.x, 1.5, batter.position.z + 0.3); },
     wide: () => { cam.fov = tall() ? 60 : 40; cam.position.set(2, 10, 14); cam.lookAt(0, 0, -16); },
   };
@@ -147,7 +149,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   // ── 진행 ──
   const plan = [{ k: 'ball', say: '초구… 바깥쪽 볼!' }, { k: 'miss', say: '헛스윙! 1볼 1스트라이크.' }, { k: 'hr', say: '쳤습니다! 크게, 크게~ 넘어갑니다!' }];
   const cnt = { b: 0, s: 0, o: 2 };
-  let step = 0, ph = 'wait', pt = 0, T = 0, swung = false, cheer = 0, score = 3, ballV = null, trot = null;
+  let speed = 1, step = 0, ph = 'wait', pt = 0, T = 0, swung = false, cheer = 0, score = 3, ballV = null, trot = null;
   const rel = 1.42, fly = 0.46, hand = new THREE.Vector3(), mitt = new THREE.Vector3(0, 1.0, 1.05), lerp = THREE.MathUtils.lerp;
   const rigged = (c) => !!c.userData.play;
   function reset() {
@@ -161,7 +163,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   }
   const BATR = { ...pose('idle', 0, 2), armLx: -1.0, armRx: -1.0, armLz: -0.55, armRz: 0.55, bodyY: 0.55, headY: -0.5 };
   function frame(dt) {
-    T += dt; pt += dt;
+    T += dt * speed; pt += dt * speed;
     const cur = plan[step];
     let pP = pose('idle', T, 0), bP = { ...BATR, bodyX: Math.sin(T * 2) * 0.02 };
     if (ph === 'wait') { if (pt > 1.4) { ph = 'pitch'; pt = 0; swung = false; } }
@@ -217,5 +219,5 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
     r.render(sc, cam);
   }
   reset();
-  return { frame, resize, debug: { cut, setPhase: (p, t = 0) => { ph = p; pt = t; } } };
+  return { frame, resize, debug: { cut, setPhase: (p, t = 0, sw = false) => { ph = p; pt = t; swung = sw; }, setSpeed: (v) => { speed = v; }, setStep: (n) => { step = n; } } };
 }
