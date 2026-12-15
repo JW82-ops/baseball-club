@@ -26,6 +26,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   sc.background = tex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f8fc4'); gr.addColorStop(0.55, '#a9c9e2'); gr.addColorStop(1, '#f2dfb8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   sc.fog = new THREE.Fog(0xd9d4bf, 90, 220);
   sc.add(new THREE.HemisphereLight(0xfff6e6, 0x6c7a48, 1.5));
+  const fill = new THREE.DirectionalLight(0xfff4e0, 0.8); sc.add(fill, fill.target); // 카메라 쪽에서 비추는 보조광
   const sun = new THREE.DirectionalLight(0xffeccc, 2.4); sun.position.set(-18, 34, -12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 }); sun.shadow.bias = -0.0006; sun.target.position.set(0, 0, -10); sc.add(sun, sun.target);
 
@@ -216,6 +217,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
     cheer = Math.max(0, cheer - dt * 0.07);
     fans.forEach((f) => { f.m.position.y = f.y + Math.abs(Math.sin(T * (4 + cheer * 6) + f.ph)) * (0.04 + cheer * 0.35); });
     flags.forEach((f, i) => { const p = f.geometry.attributes.position; for (let v = 0; v < p.count; v++) { const x = p.getX(v); p.setZ(v, Math.sin(T * 5 + x * 2.5 + i) * 0.12 * (0.9 - x)); } p.needsUpdate = true; });
+    fill.position.copy(cam.position).add(new THREE.Vector3(0, 3, 0)); fill.target.position.set(0, 1, 0);
     r.render(sc, cam);
   }
   reset();
