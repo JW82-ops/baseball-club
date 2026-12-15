@@ -37,7 +37,7 @@ body { position: fixed; inset: 0; font-family: 'Jua', system-ui, sans-serif; }
 .row.b u.on { background: #49d65c; box-shadow: 0 0 .6cqw #49d65c; }
 .row.s u.on { background: #ffd23a; box-shadow: 0 0 .6cqw #ffd23a; }
 .row.o u.on { background: #ff4a3a; box-shadow: 0 0 .6cqw #ff4a3a; }
-#spd { right: 3.2%; top: 31.5%; width: 12%; height: 8%; z-index: 10; display: flex; align-items: center; justify-content: center; font-size: 2.3cqw; color: var(--ink); background: #fff; border: .38cqw solid var(--pan); border-radius: 2cqw; box-shadow: 0 .35cqw 0 rgba(10,25,60,.45); }
+#spd { position: absolute; right: 3.2%; top: 31.5%; width: 12%; height: 8%; z-index: 10; display: flex; align-items: center; justify-content: center; font-size: 2.3cqw; color: var(--ink); background: #fff; border: .38cqw solid var(--pan); border-radius: 2cqw; box-shadow: 0 .35cqw 0 rgba(10,25,60,.45); }
 #spd small { font-size: 1.3cqw; margin-left: .2cqw; }
 #spd.new { animation: tick .4s; }
 @keyframes tick { 30% { transform: scale(1.15) } }
@@ -53,7 +53,7 @@ body { position: fixed; inset: 0; font-family: 'Jua', system-ui, sans-serif; }
 #bBar.hot { animation: hot .5s 4 alternate; }
 @keyframes hot { to { box-shadow: 0 0 2cqw #ffd84a, 0 .45cqw 0 rgba(10,25,60,.55); } }
 /* 얼굴 + 말풍선 */
-#face { left: 1.2%; bottom: 2%; width: 13%; aspect-ratio: 1; z-index: 12; border-radius: 50%; background: #ffe9b8 center / 108% no-repeat; border: .45cqw solid #fff; box-shadow: 0 .45cqw 0 rgba(10,25,60,.55), inset 0 0 0 .35cqw var(--pan); }
+#face { position: absolute; left: 1.2%; bottom: 2%; width: 13%; aspect-ratio: 1; z-index: 12; border-radius: 50%; background: #ffe9b8 center / 108% no-repeat; border: .45cqw solid #fff; box-shadow: 0 .45cqw 0 rgba(10,25,60,.55), inset 0 0 0 .35cqw var(--pan); }
 #face.talk { animation: nod .26s infinite alternate; }
 @keyframes nod { to { transform: translateY(-3%) rotate(-2deg) } }
 #face b { position: absolute; left: 50%; bottom: -1.2cqw; transform: translateX(-50%); font-size: 1.3cqw; color: #fff; background: var(--pan); border: .22cqw solid #fff; border-radius: 1cqw; padding: .1cqw .8cqw; white-space: nowrap; }
