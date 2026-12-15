@@ -1,0 +1,91 @@
+// 뼈대 있는 3D 모델(GLB)을 blockchar와 같은 뼈대 이름으로 감싸는 어댑터
+// stadium.js / blockchar.js의 pose()·apply()가 j.body·head·armL·armR·legL·legR 회전을 정하면,
+// 그 회전을 '세상 기준 축'으로 해석해서 실제 뼈(Hips/Spine/Head/LeftArm…)에 옮겨 줘요.
+// 호출: proto/renewal/index.html (loadRigged로 불러 makeChar 대신 넘김)
+import * as THREE from '../../lib/three/three.module.min.js';
+import { GLTFLoader } from '../../lib/three/addons/GLTFLoader.js';
+import { clone as skClone } from '../../lib/three/addons/SkeletonUtils.js';
+
+const U = 1 / 8;
+const TARGET_H = 22 * U; // blockchar와 같은 키
+const PICK = {
+  body: [/^spine$/i, /spine0?1?$/i, /spine/i],
+  head: [/^head$/i, /head/i],
+  armL: [/^left_?arm$/i, /left.*upper.*arm/i, /l.*upperarm/i, /leftarm/i],
+  armR: [/^right_?arm$/i, /right.*upper.*arm/i, /r.*upperarm/i, /rightarm/i],
+  legL: [/^left_?up_?leg$/i, /left.*thigh/i, /leftupleg/i, /l.*thigh/i],
+  legR: [/^right_?up_?leg$/i, /right.*thigh/i, /rightupleg/i, /r.*thigh/i],
+  handL: [/^left_?hand$/i, /lefthand/i, /l.*hand$/i],
+  handR: [/^right_?hand$/i, /righthand/i, /r.*hand$/i],
+  foreL: [/^left_?fore_?arm$/i, /leftforearm/i, /l.*forearm/i],
+  foreR: [/^right_?fore_?arm$/i, /rightforearm/i, /r.*forearm/i],
+};
+function findBone(bones, key) {
+  for (const re of PICK[key]) { const b = bones.find((x) => re.test(x.name)); if (b) return b; }
+  return null;
+}
+
+export async function loadRigged(url) {
+  const gltf = await new GLTFLoader().loadAsync(url);
+  const proto = gltf.scene;
+  proto.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material.metalness = 0; o.material.roughness = Math.max(0.55, o.material.roughness ?? 0.6); } } });
+  const bones = []; proto.traverse((o) => { if (o.isBone) bones.push(o.name); });
+  const make = (spec = {}, role = 'fielder') => build(skClone(proto), role, spec);
+  make.boneNames = bones;
+  return make;
+}
+
+function build(model, role, spec) {
+  const root = new THREE.Group();
+  const wrap = new THREE.Group(); root.add(wrap); // apply()가 wrap.position.y = rootY*U 로 써요
+  wrap.add(model);
+  model.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(model); const h = bb.max.y - bb.min.y || 1;
+  const s = TARGET_H / h; model.scale.multiplyScalar(s); model.position.y = -bb.min.y * s;
+  model.updateMatrixWorld(true);
+  const bones = []; model.traverse((o) => { if (o.isBone) bones.push(o); });
+  const B = {}; for (const k of Object.keys(PICK)) B[k] = findBone(bones, k);
+  // 쉬는 자세를 기억하고, 팔은 아래로 내린 자세를 0으로 삼아요
+  const rest = new Map(), parentW = new Map(), corr = new Map();
+  const down = new THREE.Vector3(0, -1, 0), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+  for (const k of ['body', 'head', 'armL', 'armR', 'legL', 'legR']) {
+    const b = B[k]; if (!b) continue;
+    rest.set(b, b.quaternion.clone());
+    const pw = new THREE.Quaternion(); b.parent.getWorldQuaternion(pw); parentW.set(b, pw);
+    const fore = B[k === 'armL' ? 'foreL' : 'foreR'];
+    if ((k === 'armL' || k === 'armR') && fore) {
+      b.getWorldPosition(tmp); fore.getWorldPosition(tmp2);
+      corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down));
+    }
+  }
+  const j = {};
+  for (const k of ['body', 'head', 'armL', 'armR', 'legL', 'legR']) j[k] = new THREE.Group();
+  j.handL = B.handL || new THREE.Group(); j.handR = B.handR || new THREE.Group();
+  const qd = new THREE.Quaternion(), qa = new THREE.Quaternion(), qpInv = new THREE.Quaternion();
+  function sync() {
+    for (const k of ['body', 'head', 'armL', 'armR', 'legL', 'legR']) {
+      const b = B[k]; if (!b) continue;
+      qd.setFromEuler(j[k].rotation);
+      const c = corr.get(b); if (c) qd.multiply(c);
+      const pw = parentW.get(b); qpInv.copy(pw).invert();
+      qa.copy(qpInv).multiply(qd).multiply(pw);
+      b.quaternion.copy(qa).multiply(rest.get(b));
+    }
+  }
+  model.traverse((o) => { if (o.isSkinnedMesh) o.onBeforeRender = sync; });
+  // 원정팀(상대) 유니폼: 아직 전용 색 모델이 없어 살짝 푸른빛으로만 구분 (시제품)
+  if (spec.tint) model.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(spec.tint)); } });
+  const items = {}, inv = 1 / s;
+  const M = (c) => new THREE.MeshToonMaterial({ color: c });
+  if (role === 'batter' && B.handR) {
+    const bat = new THREE.Group();
+    const g1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.4, 10), M(0x3b2a1a)); g1.position.y = 0.2; bat.add(g1);
+    const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 1.05, 12), M(0xd8b27a)); g2.position.y = 0.9; bat.add(g2);
+    bat.scale.setScalar(inv); bat.rotation.set(-0.6, 0, 0.3); B.handR.add(bat); items.bat = bat;
+  }
+  if ((role === 'fielder' || role === 'pitcher' || role === 'catcher') && B.handL) {
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), M(0x8b5a2b)); glove.scale.set(inv, inv * 1.1, inv * 0.7); B.handL.add(glove); items.glove = glove;
+  }
+  root.userData = { s: spec, j, faces: { normal: null }, faceMat: { map: null, needsUpdate: false }, items, expr: 'normal', role, rigged: true, bones: B };
+  return root;
+}

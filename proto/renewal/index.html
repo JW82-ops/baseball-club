@@ -91,7 +91,7 @@ html, body { height: 100%; overflow: hidden; background: #2a1a10; font-family: '
       <div class="big" id="big">홈런!</div>
       <div class="talk"><div class="face" id="face2"></div><div class="card"><small>캐스터</small><span id="cast">7회말, 1루와 3루에 주자가 있어요.</span></div></div>
     </section>
-    <div class="note" id="note">시제품 · 임시 모델</div>
+    <div class="note" id="note">시제품</div>
     <div class="err" id="err"></div>
   </div>
   <div class="tabs"><button class="on" data-v="office">🏢 구단 사무실</button><button data-v="game">⚾ 경기 중계</button></div>
@@ -101,8 +101,12 @@ import * as THREE from '../../lib/three/three.module.min.js';
 import { pose, apply, setExpr } from '../../js/three/blockchar.js';
 import { makeChibi } from '../../js/three/chibichar.js';
 import { createStadium } from '../../js/three/stadium.js';
+import { loadRigged } from '../../js/three/rigchar.js';
 
 const $ = (id) => document.getElementById(id);
+// 3D 생성 모델(뼈대 있음)이 있으면 쓰고, 없으면 임시 모델로
+const tryLoad = (u) => loadRigged(u).catch((e) => { console.warn('모델 없음', u, e); return null; });
+const [playerMake, secMake] = await Promise.all([tryLoad('../../assets/models/player.glb?v=1'), tryLoad('../../assets/models/secretary.glb?v=1')]);
 const fail = (e) => { const el = $('err'); el.style.display = 'grid'; el.textContent = '3D를 시작하지 못했어요: ' + (e?.message || e); console.error(e); };
 window.addEventListener('error', (e) => fail(e.error || e.message));
 
@@ -167,8 +171,8 @@ const office = (() => {
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.1, 0.36, 16), gold); cup.position.set(-3.6, 2.55, wallZ + 0.3); sc.add(cup);
   // 비서 (책상 뒤에 앉은 높이)
   const SEC = { top: '#f2e6cc', stripe: '#b8323a', skirt: '#1f2c4a', hair: '#1c1614', shoes: '#b8323a' };
-  const sec = makeChibi(SEC, 'secretary');
-  sec.scale.setScalar(1.25); sec.position.set(0, 0.05, -0.6); sc.add(sec);
+  const sec = secMake ? secMake(SEC, 'secretary') : makeChibi(SEC, 'secretary');
+  sec.scale.setScalar(secMake ? 1.45 : 1.25); sec.position.set(0, secMake ? -0.15 : 0.05, -0.6); sc.add(sec);
   // 책상
   const desk = new THREE.Group(); desk.position.set(0, 0, 0.9); sc.add(desk);
   box(4.6, 0.16, 1.7, L(0x7a4a2a), 0, 1.38, 0, desk); box(4.4, 1.3, 0.12, L(0x5a341c), 0, 0.68, 0.78, desk);
@@ -180,7 +184,7 @@ const office = (() => {
   const lampM = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), L(0x2f6b3a, { side: THREE.DoubleSide })); lampM.position.set(1.9, 2.25, -0.35); lampM.rotation.x = Math.PI; desk.add(lampM);
   box(0.06, 0.8, 0.06, gold, 1.9, 1.85, -0.35, desk);
 
-  const secFace = makeChibi(SEC, 'secretary');
+  const secFace = secMake ? secMake(SEC, 'secretary') : makeChibi(SEC, 'secretary');
   const renderFace = portrait($('face'), secFace, 2.15);
 
   const lines = {
@@ -238,10 +242,12 @@ const office = (() => {
 // ═════════ 경기 중계 ═════════
 const game = (() => {
   const host = $('stad');
-  const st = createStadium(host, { userSide: 'home', makeChar: makeChibi });
+  const away = (spec) => spec.top && spec.top.toLowerCase() !== '#f6f6f2';
+  const mkC = (spec, role) => (playerMake && role !== 'umpire' ? playerMake(away(spec) ? { ...spec, tint: '#c9d6ff' } : spec, role) : makeChibi(spec, role));
+  const st = createStadium(host, { userSide: 'home', makeChar: mkC });
   st.setTeams({ short: '매화', color: '#b8323a', color2: '#1f2c4a' }, { short: '갈매기', color: '#2d6fb0', color2: '#1f2c4a' });
   st.board({ home: '매화', away: '갈매기', h: 3, a: 2, inn: 7, top: false, outs: 1 });
-  const castFace = makeChibi({ top: '#7a2a30', hair: '#2a1f1d' }, 'secretary');
+  const castFace = playerMake ? playerMake({}, 'runner') : makeChibi({ top: '#7a2a30', hair: '#2a1f1d' }, 'secretary');
   const renderCast = portrait($('face2'), castFace, 2.15);
   // 논리 좌표 (live.js와 같은 360×320, 홈 (180,296))
   const HOME = { x: 180, y: 296 }, R = 218, BD = 74;
@@ -325,6 +331,7 @@ const clock = new THREE.Clock();
   if (cur === 'office') office.frame(dt); else game.update(dt);
   requestAnimationFrame(loop);
 })();
+$('note').textContent = `시제품 · ${playerMake ? '3D 선수 모델' : '임시 선수'} · ${secMake ? '3D 비서 모델' : '임시 비서'}`;
 window.PROTO_READY = 1;
 </script>
 </body>
