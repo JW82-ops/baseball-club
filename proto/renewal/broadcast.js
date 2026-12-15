@@ -138,7 +138,7 @@ export function createBroadcast(host, { make, say = () => {}, sfx = () => {}, on
   // ── 카메라 컷 ──
   const tall = () => host.clientWidth / Math.max(1, host.clientHeight) < 1;
   const CUTS = {
-    main: () => { const p = tall(); cam.fov = p ? 31 : 24; cam.position.set(p ? 0.6 : -1.5, p ? 4.4 : 3.6, MOUND - 6.5); cam.lookAt(p ? -0.45 : -0.5, p ? 1.55 : 1.6, 0); },
+    main: () => { const p = tall(); cam.fov = p ? 34 : 24; cam.position.set(p ? -1.0 : -1.6, 3.0, MOUND - 5.5); cam.lookAt(p ? -0.55 : -0.5, p ? 1.75 : 1.6, 0); },
     hero: () => { cam.fov = tall() ? 44 : 30; cam.position.set(batter.position.x + 4.4, 1.3, batter.position.z - 2.6); cam.lookAt(batter.position.x, 1.5, batter.position.z + 0.3); },
     wide: () => { cam.fov = tall() ? 60 : 40; cam.position.set(2, 10, 14); cam.lookAt(0, 0, -16); },
   };

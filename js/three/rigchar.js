@@ -81,16 +81,23 @@ function build(model, role, spec, clips = []) {
   model.traverse((o) => { if (o.isSkinnedMesh) o.onBeforeRender = sync; });
   // 원정팀(상대) 유니폼: 아직 전용 색 모델이 없어 살짝 푸른빛으로만 구분 (시제품)
   if (spec.tint) model.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(spec.tint)); } });
-  const items = {}, inv = 1 / s;
+  // 손뼈에 붙이는 소품: 뼈의 크기·방향을 되돌려서 몸 기준 크기·방향으로 달아요
+  const items = {};
   const M = (c) => new THREE.MeshToonMaterial({ color: c });
+  const attach = (bone, obj, dir) => {
+    const ws = new THREE.Vector3(); bone.getWorldScale(ws); obj.scale.multiplyScalar(1 / (ws.x || 1));
+    const wq = new THREE.Quaternion(); bone.getWorldQuaternion(wq);
+    const want = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    obj.quaternion.copy(wq.invert().multiply(want)); bone.add(obj);
+  };
   if (role === 'batter' && B.handR) {
     const bat = new THREE.Group();
-    const g1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.4, 10), M(0x3b2a1a)); g1.position.y = 0.2; bat.add(g1);
-    const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 1.05, 12), M(0xd8b27a)); g2.position.y = 0.9; bat.add(g2);
-    bat.scale.setScalar(inv); bat.rotation.set(-0.6, 0, 0.3); B.handR.add(bat); items.bat = bat;
+    const g1 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.38, 10), M(0x3b2a1a)); g1.position.y = 0.05; bat.add(g1);
+    const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.045, 0.95, 12), M(0xd8b27a)); g2.position.y = 0.7; bat.add(g2);
+    attach(B.handR, bat, new THREE.Vector3(0.15, 0.35, 1)); items.bat = bat;
   }
   if ((role === 'fielder' || role === 'pitcher' || role === 'catcher') && B.handL) {
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), M(0x8b5a2b)); glove.scale.set(inv, inv * 1.1, inv * 0.7); B.handL.add(glove); items.glove = glove;
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), M(0x8b5a2b)); glove.scale.set(1, 1.1, 0.7); attach(B.handL, glove, new THREE.Vector3(0, -1, 0)); items.glove = glove;
   }
   const play = (i = 0, once = false) => {
     const c = clips[i]; if (!c) return 0;
