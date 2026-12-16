@@ -442,7 +442,7 @@ function floatBody(model, B, hi, height, kind, num) {
   // 바지: 아래 반쪽 알 + 허리띠 (엉덩이뼈를 따라가요)
   const pm = new THREE.MeshStandardMaterial({ color: U.pants, roughness: 0.8 });
   const ph = waist - pantsBot;
-  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), pm); pants.scale.set(W * 0.98, ph, D * 0.98); pants.position.set(cx, waist + ph * 0.3, cz); put(B.hips, pants);
+  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), pm); pants.scale.set(W * 0.98, ph, D * 0.98); pants.position.set(cx, waist, cz); put(B.hips, pants);
   const belt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.6 }));
   belt.rotation.x = Math.PI / 2; belt.scale.set(W * 1.0, D * 1.0, 1); belt.position.set(cx, waist, cz); put(B.hips, belt);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(W * 0.16, W * 0.1, W * 0.05), new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 0.3, metalness: 0.6 }));
