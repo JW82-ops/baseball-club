@@ -68,7 +68,7 @@ function addFace(model, B, tex, face, fwd, body = 'B') {
   const up = V(0, 1, 0), side = V().crossVectors(up, fwd).normalize();
   const rc = new THREE.Raycaster();
   const parts = new THREE.Group();
-  const put = (name, half, x, y, w, lift = 0.012) => {
+  const put = (name, half, x, y, w, lift = 0.07) => {
     const m = FP_META[name]; if (!m) return;
     let [u0, v0, uw, vh] = m; if (half === 'L') uw /= 2; else if (half === 'R') { u0 += uw / 2; uw /= 2; }
     const g = new THREE.PlaneGeometry(1, vh / uw), uv = g.attributes.uv;
@@ -86,8 +86,8 @@ function addFace(model, B, tex, face, fwd, body = 'B') {
   };
   put(face.eye, 'L', -0.36, F.eye, 0.52); put(face.eye, 'R', 0.36, F.eye, 0.52);
   if (face.brow) { const ux = face.brow === 'browUni' ? 0.25 : 0.38; put(face.brow, 'L', -ux, F.brow, 0.5); put(face.brow, 'R', ux, F.brow, 0.5); }
-  if (face.nose) put(face.nose, null, 0, F.nose, face.nose === 'noseLong' ? 0.3 : 0.4, 0.08);
-  if (face.stache) put('browBushy', null, 0, F.stache, 0.6, 0.04);
+  if (face.nose) put(face.nose, null, 0, F.nose, face.nose === 'noseLong' ? 0.3 : 0.4, 0.13);
+  if (face.stache) put('browBushy', null, 0, F.stache, 0.6, 0.09);
   put(face.mouth, null, 0, F.mouth, face.mouth === 'mouthO' ? 0.38 : 0.85);
   model.updateMatrixWorld(true);
   for (const m of [...parts.children]) B.head.attach(m);
