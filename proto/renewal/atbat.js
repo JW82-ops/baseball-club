@@ -140,17 +140,25 @@ function bakeFace(model, fr, face, atlas, outSize) {
 function removeBrim(model, fr) {
   const { r, hc, top, F } = fr, meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
   const hit = new THREE.Raycaster(V(hc.x, top * F.brow - r * 0.05, hc.z + 6), V(0, 0, -1)).intersectObjects(meshes, false)[0];
-  const fz = hit ? hit.point.z : hc.z + r * 0.9, v = V(), inner = V(hc.x, top - r * 0.9, hc.z - r * 0.1), inv = new THREE.Matrix4(), loc = V();
+  const fz = hit ? hit.point.z : hc.z + r * 0.9, v = V();
   for (const mesh of meshes) {
-    mesh.geometry = mesh.geometry.clone();
-    const pos = mesh.geometry.attributes.position, n = pos.count;
-    inv.copy(mesh.matrixWorld).invert(); loc.copy(inner).applyMatrix4(inv);
-    let moved = 0;
+    const pos0 = mesh.geometry.attributes.position, n = pos0.count, W = new Float32Array(n * 3), brim = [], keep = [];
     for (let i = 0; i < n; i++) {
-      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
-      if (v.y > top * F.eye + r * 0.12 && v.z > fz + r * 0.06 && Math.abs(v.x - hc.x) < r * 1.4) { pos.setXYZ(i, loc.x, loc.y, loc.z); moved++; }
+      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z;
+      const near = Math.abs(v.x - hc.x) < r * 1.5 && v.y > top * F.eye;
+      if (!near) continue;
+      if (v.y > top * F.eye + r * 0.12 && v.z > fz + r * 0.06) brim.push(i); else if (v.z <= fz + r * 0.02) keep.push(i);
     }
-    if (moved) { pos.needsUpdate = true; mesh.geometry.computeBoundingSphere(); }
+    if (!brim.length || !keep.length) continue;
+    // 챙 점마다 가장 가까운 '머리 쪽' 점 자리로 옮겨요 → 챙이 모자 표면에 납작하게 붙어 사라져요
+    mesh.geometry = mesh.geometry.clone();
+    const pos = mesh.geometry.attributes.position;
+    for (const i of brim) {
+      let best = -1, bd = Infinity; const x = W[i * 3], y = W[i * 3 + 1], z = W[i * 3 + 2];
+      for (const j of keep) { const dx = W[j * 3] - x, dy = W[j * 3 + 1] - y, dz = W[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = j; } }
+      pos.setXYZ(i, pos0.getX(best), pos0.getY(best), pos0.getZ(best));
+    }
+    pos.needsUpdate = true; mesh.geometry.computeBoundingSphere();
   }
   return fz;
 }
