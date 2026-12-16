@@ -497,7 +497,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   return {
     frame, resize, reset,
     lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
-    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump } },
+    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump }, cam, sc, r, everyone },
   };
 }
 
