@@ -430,22 +430,23 @@ function floatBody(model, B, hi, height, kind, num) {
   model.updateMatrixWorld(true);
   const u = height, wp = (b) => b.getWorldPosition(V()), U = UNI[kind] || UNI.away;
   const hip = wp(B.hips), chest = wp(B.chest), sL = wp(B.armL), sR = wp(B.armR);
-  const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.62, hi.Rh * 0.78), D = W * 0.82;
+  const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.72, hi.Rh * 0.92), D = W * 0.84;
   const cx = hi.hc.x, cz = (hip.z + chest.z) / 2;
-  const pantsBot = hip.y - (hip.y - u * 0.1) * 0.5;
+  // 몸통은 머리 밑에서 발 조금 위까지 (신발 위로 손가락 하나 틈) — 허리띠는 그 사이 55% 지점
+  const pantsBot = u * 0.17, waist = top - (top - pantsBot) * 0.56;
   const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); return m; };
   // 윗도리: 알 모양 (가슴뼈를 따라 숙이고 돌아요)
-  const jy = (top + hip.y) / 2, jh = (top - hip.y) / 2 * 1.08;
+  const jy = (top + waist) / 2, jh = (top - waist) / 2 * 1.12;
   const jm = new THREE.MeshStandardMaterial({ map: jerseyTex(kind, num), roughness: 0.75 });
   const jersey = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), jm); jersey.scale.set(W, jh, D); jersey.position.set(cx, jy, cz); put(B.chest, jersey);
   // 바지: 아래 반쪽 알 + 허리띠 (엉덩이뼈를 따라가요)
   const pm = new THREE.MeshStandardMaterial({ color: U.pants, roughness: 0.8 });
-  const ph = hip.y - pantsBot;
-  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), pm); pants.scale.set(W * 0.98, ph / 0.95, D * 0.98); pants.position.set(cx, hip.y + ph * 0.25, cz); put(B.hips, pants);
+  const ph = waist - pantsBot;
+  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), pm); pants.scale.set(W * 0.98, ph, D * 0.98); pants.position.set(cx, waist + ph * 0.3, cz); put(B.hips, pants);
   const belt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.6 }));
-  belt.rotation.x = Math.PI / 2; belt.scale.set(W * 0.99, D * 0.99, 1); belt.position.set(cx, hip.y + ph * 0.22, cz); put(B.hips, belt);
+  belt.rotation.x = Math.PI / 2; belt.scale.set(W * 1.0, D * 1.0, 1); belt.position.set(cx, waist, cz); put(B.hips, belt);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(W * 0.16, W * 0.1, W * 0.05), new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 0.3, metalness: 0.6 }));
-  buckle.position.set(cx, hip.y + ph * 0.22, cz + D * 1.0); put(B.hips, buckle);
+  buckle.position.set(cx, waist, cz + D * 1.02); put(B.hips, buckle);
 }
 function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0, freshHead = false, floaty = false, num = 0 } = {}) {
   const model = skClone(src.scene);
