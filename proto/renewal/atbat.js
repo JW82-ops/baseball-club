@@ -254,7 +254,7 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
     const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
-    const t = V(), d = V(), w = V(), J = new THREE.Matrix3(), HB = new Set(mesh.skeleton.bones.map((b, j) => (/^head/i.test(b.name) ? j : -1)).filter((j) => j >= 0));
+    const t = V(), d = V(), w = V(), J = new THREE.Matrix3(), HB = new Set(mesh.skeleton.bones.map((b, j) => (/^head/i.test(b.name) ? j : -1)).filter((j) => j >= 0)), AB = new Set(mesh.skeleton.bones.map((b, j) => (/(Shoulder|Arm|Hand)$/.test(b.name) ? j : -1)).filter((j) => j >= 0));
     for (let i = 0; i < pos.count; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
@@ -263,7 +263,8 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
       let best = -1, bw = 0; for (let k = 0; k < 4; k++) { const ww = sw.getComponent(i, k); if (ww > bw) { bw = ww; best = si.getComponent(i, k); } }
       const headPt = HB.has(best) && v.y > y0 - r * 0.5 && Math.hypot(v.x - hc.x, v.z - hc.z) < r * 4;   // 가슴까지 머리뼈에 묶인 유니폼 점은 빼요
       if (headPt && v.y < y0 && Math.hypot(v.x - hc.x, v.z - hc.z) < r * 0.42) continue;   // 이미 목 굵기 안이면 그대로
-      if (!headPt && (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * (v.y > y0 + r * 0.4 ? 8 : 1.35))) continue;   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요 (어깨 관절보다 r*0.4 위부터는 팔이 없어요)
+      const hd0 = Math.hypot(v.x - hc.x, v.z - hc.z);
+      if (!headPt && (v.y < y0 || (hd0 > r * (v.y > y0 + r * 0.4 ? 8 : 1.35) && (AB.has(best) || hd0 > r * 3)))) continue;   // 어깨 높이 근처에선 팔뼈가 주인인 점만 빼요   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요 (어깨 관절보다 r*0.4 위부터는 팔이 없어요)
       const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요 (y0 아래 머리뼈 점은 위로 끌지 않고 목 굵기로만 좁혀요)
       t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
       // 그래도 새 머리 밖으로 삐져나오는 점(원래 턱·코·입)은 그 높이의 머리 단면 안쪽(목 아래는 목 굵기)으로 당겨요
