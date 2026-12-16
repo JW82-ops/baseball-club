@@ -433,20 +433,23 @@ function floatBody(model, B, hi, height, kind, num) {
   const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.72, hi.Rh * 0.92), D = W * 0.84;
   const cx = hi.hc.x, cz = (hip.z + chest.z) / 2;
   // 몸통은 머리 밑에서 발 조금 위까지 (신발 위로 손가락 하나 틈) — 허리띠는 그 사이 55% 지점
-  const pantsBot = u * 0.17, waist = top - (top - pantsBot) * 0.56;
+  const pantsBot = u * 0.13, waist = top - (top - pantsBot) * 0.56;
   const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); return m; };
   // 윗도리: 알 모양 (가슴뼈를 따라 숙이고 돌아요)
   const jy = (top + waist) / 2, jh = (top - waist) / 2 * 1.12;
   const jm = new THREE.MeshStandardMaterial({ map: jerseyTex(kind, num), roughness: 0.75 });
   const jersey = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), jm); jersey.scale.set(W, jh, D); jersey.position.set(cx, jy, cz); put(B.chest, jersey);
-  // 바지: 아래 반쪽 알 + 허리띠 (엉덩이뼈를 따라가요)
+  // 바지·허리띠: 엉덩이뼈 자리는 따라가되 똑바로 선 채 좌우로만 돌아요 (투구 때 깊이 숙여도 바지가 들려 보이지 않게)
+  const low = new THREE.Group(); low.position.copy(hip);
   const pm = new THREE.MeshStandardMaterial({ color: U.pants, roughness: 0.8 });
   const ph = waist - pantsBot;
-  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), pm); pants.scale.set(W * 0.98, ph, D * 0.98); pants.position.set(cx, waist, cz); put(B.hips, pants);   // 통째 알: 투구 때 엉덩이가 크게 돌아도 잘린 면이 안 보여요
+  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), pm); pants.scale.set(W * 0.98, ph, D * 0.98); pants.position.set(cx - hip.x, waist - hip.y, cz - hip.z); low.add(pants);
   const belt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.6 }));
-  belt.rotation.x = Math.PI / 2; belt.scale.set(W * 1.0, D * 1.0, 1); belt.position.set(cx, waist, cz); put(B.hips, belt);
+  belt.rotation.x = Math.PI / 2; belt.scale.set(W * 1.0, D * 1.0, 1); belt.position.copy(pants.position); low.add(belt);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(W * 0.16, W * 0.1, W * 0.05), new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 0.3, metalness: 0.6 }));
-  buckle.position.set(cx, waist, cz + D * 1.02); put(B.hips, buckle);
+  buckle.position.copy(pants.position).add(V(0, 0, D * 1.02)); low.add(buckle);
+  low.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return { low, q0: B.hips.getWorldQuaternion(new THREE.Quaternion()).invert() };
 }
 function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0, freshHead = false, floaty = false, num = 0 } = {}) {
   const model = skClone(src.scene);
@@ -531,6 +534,13 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
         body.position.y = footRest - f - self.dropY;
         root.updateMatrixWorld(true);
       }
+      if (self.low) {
+        // 바지: 엉덩이뼈 위치 + 좌우 돌림만, 숙임은 25%만
+        const L0 = self.low; root.worldToLocal(B.hips.getWorldPosition(L0.low.position));
+        root.getWorldQuaternion(qa).invert(); B.hips.getWorldQuaternion(qd); qa.multiply(qd).multiply(L0.q0);
+        const fw = V(0, 0, 1).applyQuaternion(qa); e.set(0, Math.atan2(fw.x, fw.z), 0, 'YXZ'); bq.setFromEuler(e);
+        L0.low.quaternion.copy(bq).slerp(qa, 0.25);
+      }
     },
     // 팔 두 마디 IK: 손을 target(세상 좌표)으로, pole 쪽으로 팔꿈치
     reach(side, target, pole) {
@@ -555,7 +565,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
   if (floaty && headInfo) {
     // 팔다리 없는 몸: 원래 몸(팔·다리 포함)은 숨기고, 뼈대는 그대로 움직여서 몸통·손·발·머리가 따라가요
     model.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
-    floatBody(model, B, headInfo, height, kind, num);
+    const fb = floatBody(model, B, headInfo, height, kind, num); root.add(fb.low); self.low = fb;
   }
   return self;
 }
@@ -579,9 +589,9 @@ const SW = {
   grip: track([[-9, [0.55, 1.08, 0.08]], [-0.42, [0.55, 1.08, 0.08]], [-0.22, [0.45, 1.16, -0.04]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [0.55, 1.08, 0.08]], [9, [0.55, 1.08, 0.08]]]),
   dir: track([[-9, [0.05, 0.72, -0.69]], [-0.42, [0.05, 0.72, -0.69]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [0.05, 0.72, -0.69]], [9, [0.05, 0.72, -0.69]]]),
   yaw: track([[-9, -0.32], [-0.42, -0.32], [-0.22, -0.45], [-0.08, -0.1], [0, 0.55], [0.12, 1.05], [0.3, 1.2], [1.1, 1.2], [1.7, -0.32], [9, -0.32]]),
-  legL: track([[-9, [-0.22, 0, 0.2]], [-0.4, [-0.22, 0, 0.2]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [1.1, [-0.05, 0, 0.3]], [1.7, [-0.22, 0, 0.2]], [9, [-0.22, 0, 0.2]]]),
+  legL: track([[-9, [-0.42, 0, 0.16]], [-0.4, [-0.42, 0, 0.16]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [1.1, [-0.05, 0, 0.3]], [1.7, [-0.42, 0, 0.16]], [9, [-0.42, 0, 0.16]]]),
   shinL: track([[-9, 0.4], [-0.4, 0.4], [-0.26, 0.9], [-0.12, 0.25], [0, 0.1], [1.1, 0.1], [1.7, 0.4], [9, 0.4]]),
-  legR: track([[-9, [-0.22, 0, -0.2]], [-0.1, [-0.22, 0, -0.2]], [0.05, [-0.1, 0.5, -0.25]], [0.3, [0.05, 0.9, -0.15]], [1.1, [0.05, 0.9, -0.15]], [1.7, [-0.22, 0, -0.2]], [9, [-0.22, 0, -0.2]]]),
+  legR: track([[-9, [0.14, 0, -0.16]], [-0.1, [0.14, 0, -0.16]], [0.05, [-0.1, 0.5, -0.25]], [0.3, [0.05, 0.9, -0.15]], [1.1, [0.05, 0.9, -0.15]], [1.7, [0.14, 0, -0.16]], [9, [0.14, 0, -0.16]]]),
   shinR: track([[-9, 0.45], [-0.1, 0.45], [0.05, 0.7], [0.3, 0.55], [1.1, 0.55], [1.7, 0.45], [9, 0.45]]),
   drop: track([[-9, 0.12], [-0.4, 0.12], [-0.12, 0.18], [0.1, 0.1], [1.1, 0.08], [1.7, 0.12], [9, 0.12]]),
 };
