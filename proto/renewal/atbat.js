@@ -57,43 +57,116 @@ export function faceFor(n) {
   const h = (k) => { let x = (Math.imul(n + 11, 2654435761) ^ Math.imul(k + 3, 2246822519)) >>> 0; x ^= x >>> 16; x = Math.imul(x, 2146121005) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2221713035) >>> 0; x ^= x >>> 16; return x >>> 0; };
   return { eye: EYES[h(1) % 4], brow: BROWS[h(2) % 5], nose: NOSES[h(3) % 5], mouth: MOUTHS[h(4) % 4], stache: h(5) % 6 === 0 };
 }
-// 머리 앞면에 스티커처럼 붙여요 (모델이 쉬는 자세일 때 한 번 재고, 머리뼈에 달아 같이 움직이게)
-// 체형별 얼굴 자리 (발바닥 0 ~ 모자 꼭대기 1 기준 높이, 얼굴 폭은 키 대비) — 기준 그림에서 잰 값
-const FACE_AT = { B: { eye: 0.762, brow: 0.808, nose: 0.716, stache: 0.69, mouth: 0.664, w: 0.37 }, C: { eye: 0.77, brow: 0.81, nose: 0.73, stache: 0.705, mouth: 0.685, w: 0.3 } };
-function addFace(model, B, tex, face, fwd, body = 'B') {
+// 얼굴을 피부 그림(텍스처)에 직접 그려 넣어요 → 고개를 돌려도·옆에서 봐도 얼굴이 머리와 한 몸으로 움직여요
+// 모델이 쉬는 자세일 때 각 삼각형의 3D 위치를 '얼굴 정면 평면'으로 옮겨, 그 자리에 들어갈 파츠 그림을 텍스처 칸에 칠해요
+function faceFrame(model, B, bodyType) {
   model.updateMatrixWorld(true);
-  const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const hp = B.head.getWorldPosition(V()), top = new THREE.Box3().setFromObject(model).max.y, F = FACE_AT[body] || FACE_AT.B;
-  const r = top * F.w / 2;
-  const up = V(0, 1, 0), side = V().crossVectors(up, fwd).normalize();
-  const rc = new THREE.Raycaster();
-  const parts = new THREE.Group();
-  const put = (name, half, x, y, w, lift = 0.07) => {
+  const top = new THREE.Box3().setFromObject(model).max.y, F = FACE_AT[bodyType] || FACE_AT.B;
+  const hp = B.head.getWorldPosition(V());
+  return { top, F, r: top * F.w / 2, hc: V(hp.x, top * F.nose, hp.z) };
+}
+function faceParts(fr, face) {
+  const { top, F, r } = fr, parts = [];
+  const put = (name, half, x, yF, w) => {
     const m = FP_META[name]; if (!m) return;
     let [u0, v0, uw, vh] = m; if (half === 'L') uw /= 2; else if (half === 'R') { u0 += uw / 2; uw /= 2; }
-    const g = new THREE.PlaneGeometry(1, vh / uw), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * uw, 1 - (v0 + vh) + uv.getY(i) * vh);
-    g.scale(w * r, w * r, 1);
-    const base = V(hp.x, top * y, hp.z).addScaledVector(side, x * r);
-    rc.set(base.clone().addScaledVector(fwd, 6), fwd.clone().negate());
-    const hit = rc.intersectObjects(meshes, false)[0];
-    const n = fwd.clone().addScaledVector(side, x * 0.55).normalize();
-    const p = hit ? hit.point.clone() : base.clone().addScaledVector(fwd, r);
-    p.addScaledVector(n, lift * r);
-    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.08, roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
-    mesh.position.copy(p); mesh.lookAt(p.clone().add(n)); mesh.renderOrder = 2; mesh.frustumCulled = false;
-    parts.add(mesh);
+    parts.push({ cx: x, cy: top * yF, hw: w / 2, hh: (w * vh / uw) * r / 2, u0, v0, uw, vh });
   };
   put(face.eye, 'L', -0.36, F.eye, 0.52); put(face.eye, 'R', 0.36, F.eye, 0.52);
   if (face.brow) { const ux = face.brow === 'browUni' ? 0.25 : 0.38; put(face.brow, 'L', -ux, F.brow, 0.5); put(face.brow, 'R', ux, F.brow, 0.5); }
-  if (face.nose) put(face.nose, null, 0, F.nose, face.nose === 'noseLong' ? 0.3 : 0.4, 0.13);
-  if (face.stache) put('browBushy', null, 0, F.stache, 0.6, 0.09);
+  if (face.nose) put(face.nose, null, 0, F.nose, face.nose === 'noseLong' ? 0.3 : 0.4);
+  if (face.stache) put('browBushy', null, 0, F.stache, 0.6);
   put(face.mouth, null, 0, F.mouth, face.mouth === 'mouthO' ? 0.38 : 0.85);
+  return parts;
+}
+function bakeFace(model, fr, face, atlas, outSize) {
+  const parts = faceParts(fr, face), { r, hc } = fr;
+  let yMin = Infinity, yMax = -Infinity; for (const q of parts) { yMin = Math.min(yMin, q.cy - q.hh); yMax = Math.max(yMax, q.cy + q.hh); }
+  const done = new Map(), v = V(), d = V();
+  model.traverse((mesh) => {
+    if (!mesh.isMesh || !mesh.material.map) return;
+    const map = mesh.material.map, img = map.image;
+    if (!done.has(map)) {
+      const W = outSize || img.width, Hh = outSize || img.height, c = document.createElement('canvas'); c.width = W; c.height = Hh;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, W, Hh);
+      done.set(map, { c, g, W, Hh, id: g.getImageData(0, 0, W, Hh) });
+    }
+    const T = done.get(map), px = T.id.data, W = T.W, Hh = T.Hh;
+    const geo = mesh.geometry, n = geo.attributes.position.count, uv = geo.attributes.uv, idx = geo.index;
+    const X = new Float32Array(n), Y = new Float32Array(n), ok = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
+      d.subVectors(v, hc); const L = d.length();
+      X[i] = d.x / r; Y[i] = v.y;
+      ok[i] = d.z > 0.3 * L && v.y > yMin - 0.05 && v.y < yMax + 0.05 && Math.abs(X[i]) < 1.3 ? 1 : 0;
+    }
+    const tri = idx ? idx.array : null, tc = tri ? tri.length : n;
+    const flip = map.flipY;
+    for (let t = 0; t < tc; t += 3) {
+      const a = tri ? tri[t] : t, b = tri ? tri[t + 1] : t + 1, c = tri ? tri[t + 2] : t + 2;
+      if (!(ok[a] && ok[b] && ok[c])) continue;
+      const ax = uv.getX(a) * W, ay = (flip ? 1 - uv.getY(a) : uv.getY(a)) * Hh, bx = uv.getX(b) * W, by = (flip ? 1 - uv.getY(b) : uv.getY(b)) * Hh, cx = uv.getX(c) * W, cy = (flip ? 1 - uv.getY(c) : uv.getY(c)) * Hh;
+      const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(den) < 1e-9) continue;
+      const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx)) - 1), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx)) + 1);
+      const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy)) - 1), y1 = Math.min(Hh - 1, Math.ceil(Math.max(ay, by, cy)) + 1);
+      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+        const sx = xx + 0.5, sy = yy + 0.5;
+        const w0 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den, w1 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den, w2 = 1 - w0 - w1;
+        if (w0 < -0.04 || w1 < -0.04 || w2 < -0.04) continue;
+        const fx = w0 * X[a] + w1 * X[b] + w2 * X[c], fy = w0 * Y[a] + w1 * Y[b] + w2 * Y[c];
+        for (const q of parts) {
+          const s2 = (fx - q.cx) / q.hw * 0.5 + 0.5, t2 = (fy - q.cy) / q.hh * 0.5 + 0.5;
+          if (s2 < 0 || s2 > 1 || t2 < 0 || t2 > 1) continue;
+          const au = Math.min(atlas.w - 1, Math.floor((q.u0 + s2 * q.uw) * atlas.w)), av = Math.min(atlas.h - 1, Math.floor((q.v0 + (1 - t2) * q.vh) * atlas.h));
+          const k = (av * atlas.w + au) * 4, al = atlas.d[k + 3] / 255; if (al <= 0.02) continue;
+          const o = (yy * W + xx) * 4;
+          px[o] += (atlas.d[k] - px[o]) * al; px[o + 1] += (atlas.d[k + 1] - px[o + 1]) * al; px[o + 2] += (atlas.d[k + 2] - px[o + 2]) * al;
+        }
+      }
+    }
+  });
+  const out = new Map();
+  for (const [map, T] of done) {
+    T.g.putImageData(T.id, 0, 0);
+    const t = new THREE.CanvasTexture(T.c); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.channel = map.channel; t.anisotropy = 4;
+    out.set(map, t);
+  }
+  model.traverse((mesh) => { if (mesh.isMesh && out.has(mesh.material.map)) mesh.material.map = out.get(mesh.material.map); });
+  return out;
+}
+// 포수·심판 마스크, 타자 헬멧 (코드로 만든 소품을 머리뼈에 달아요)
+function addGear(model, B, fr, gear, kind) {
+  const { r, hc, top } = fr, g = new THREE.Group();
+  if (gear === 'mask') {
+    const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const hit = new THREE.Raycaster(V(hc.x, hc.y, hc.z + 6), V(0, 0, -1)).intersectObjects(meshes, false)[0];
+    const fz = hit ? hit.point.z : hc.z + r, z = fz + r * 0.32;
+    const metal = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: 0.35, metalness: 0.6 });
+    const pad = new THREE.MeshStandardMaterial({ color: kind === 'ump' ? 0x2a2c33 : 0x1f2c4a, roughness: 0.8 });
+    const fw = r * 1.05, fh = r * 1.25, cy = hc.y - r * 0.12;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.085, 8, 28), pad); ring.scale.set(fw, fh, 1); ring.position.set(hc.x, cy, z - r * 0.08); g.add(ring);
+    const bar = (x0, y0, x1, y1) => { const a = V(x0, y0, z), b = V(x1, y1, z), m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.035, r * 0.035, a.distanceTo(b), 6), metal); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); };
+    for (const yy of [0.42, 0.05, -0.32, -0.68]) { const half = fw * Math.sqrt(Math.max(0.05, 1 - (yy * r / fh) ** 2)) * 0.95; bar(hc.x - half, cy + yy * r, hc.x + half, cy + yy * r); }
+    for (const xx of [-0.3, 0.3]) bar(hc.x + xx * r, cy + fh * 0.85, hc.x + xx * r, cy - fh * 0.85);
+    for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(r * 0.12, r * 0.1, r * 1.3), pad); st.position.set(hc.x + s * fw * 0.98, cy + r * 0.25, z - r * 0.7); g.add(st); }
+  } else if (gear === 'helmet') {
+    const bb = new THREE.Box3(), v = V();
+    model.traverse((mesh) => { if (!mesh.isMesh) return; const n = mesh.geometry.attributes.position.count; for (let i = 0; i < n; i += 2) { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); if (v.y > top * fr.F.brow + r * 0.05 && Math.abs(v.x - hc.x) < r * 1.6) bb.expandByPoint(v); } });
+    const c = bb.getCenter(V()), sz = bb.getSize(V()), R = Math.max(sz.x, sz.z) * 0.5 * 1.07;
+    const mat = new THREE.MeshStandardMaterial({ color: kind === 'home' ? 0xa8323a : 0x22335e, roughness: 0.22, metalness: 0.1 });
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
+    shell.scale.set(1, 0.92, 1.04); shell.position.set(c.x, bb.max.y - R * 0.9, c.z - R * 0.04); g.add(shell);
+    const flap = new THREE.Mesh(new THREE.SphereGeometry(R * 0.42, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), mat);
+    flap.rotation.z = -Math.PI / 2; flap.scale.set(1, 0.55, 1); flap.position.set(c.x + R * 0.86, top * fr.F.eye - r * 0.05, c.z - R * 0.08); g.add(flap);
+    const logo = new THREE.Mesh(new THREE.CircleGeometry(R * 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xf1e2bf, roughness: 0.5 }));
+    logo.position.set(c.x, bb.max.y - R * 0.55, c.z + R * 0.83); logo.rotation.x = -0.45; g.add(logo);
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   model.updateMatrixWorld(true);
-  for (const m of [...parts.children]) B.head.attach(m);
+  for (const m of [...g.children]) B.head.attach(m);
 }
 
-function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, faceTex = null, bodyType = 'B' } = {}) {
+function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0 } = {}) {
   const model = skClone(src.scene);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
   model.updateMatrixWorld(true);
@@ -117,8 +190,12 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     const q = new THREE.Quaternion(); b.parent.getWorldQuaternion(q); pw.set(b, q);
     if (k === 'armL' || k === 'armR') { b.getWorldPosition(tmp); B[k === 'armL' ? 'foreL' : 'foreR'].getWorldPosition(tmp2); corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down)); }
   }
-  if (face && faceTex) {
-    addFace(model, B, faceTex, face, V(0, 0, 1), bodyType);   // 모델 정면은 +z
+  if (face && atlas) {
+    const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
+    const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
+    if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
+    else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
+    if (gear) addGear(model, B, fr, gear, kind);
   }
   const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
@@ -244,14 +321,21 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   const ld = new GLTFLoader();
   const gltf = bodies ? null : await ld.loadAsync(modelUrl);
   const GB = bodies ? { B: await ld.loadAsync(bodies.B), C: await ld.loadAsync(bodies.C) } : null;
-  const faceTex = bodies && faceUrl ? await new THREE.TextureLoader().loadAsync(faceUrl) : null;
-  if (faceTex) { faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; }
+  let atlas = null;
+  if (bodies && faceUrl) {
+    const im = await new THREE.ImageLoader().loadAsync(faceUrl), c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0); atlas = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
+  }
+  const bakeCache = new Map();
   // 역할별 체형: 파워·포수·1루·덩치 투수 = B, 발·컨택·수비 = C
-  const CAST = { pitcher: ['B', 31], batter: ['B', 23], catcher: ['B', 20], ump: ['C', 38], runner1: ['C', 7], runner3: ['C', 1], '1B': ['B', 33], '2B': ['C', 12], SS: ['C', 37], '3B': ['B', 24], LF: ['C', 26], CF: ['C', 16], RF: ['B', 40] };
+  const CAST = { pitcher: ['B', 31], batter: ['B', 23], catcher: ['B', 20], ump: ['C', 38], runner1: ['C', 7], runner3: ['C', 1], '1B': ['B', 33], '2B': ['C', 12], SS: ['C', 37], '3B': ['B', 24], LF: ['C', 12], CF: ['C', 37], RF: ['B', 33] };
+  const FAR = new Set(['1B', '2B', 'SS', '3B', 'LF', 'CF', 'RF']);
   const mk = (role, opts) => {
     if (!GB) return makePlayer(gltf, opts);
     const [t, n] = CAST[role], j = ((n * 37) % 17) / 16 - 0.5;
-    return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), faceTex, bodyType: t });
+    const far = FAR.has(role);   // 멀리 있는 수비수는 작은 그림을 같이 써요 (폰 메모리 아끼기)
+    return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), atlas, bodyType: t,
+      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0 });
   };
   const stadium = buildStadium(sc, crowdImg);
   const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
