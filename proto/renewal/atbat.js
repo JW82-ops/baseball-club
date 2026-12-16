@@ -190,14 +190,18 @@ function removeBrim(model, fr) {
   return fz;
 }
 // 포수·심판: 헬멧 + 마스크, 타자: 짧은 챙과 귀 보호대가 있는 헬멧 (코드로 만든 소품을 머리뼈에 달아요)
-function addGear(model, B, fr, gear, kind) {
-  const { r, hc, top, F } = fr, g = new THREE.Group();
-  const fz = removeBrim(model, fr);
-  // 모자 꼭대기 근처 점들로 머리 중심을 잡고, 크기는 얼굴 폭 기준 (큰 귀는 빼요)
-  const pts = [], v = V();
+// 모자 꼭대기 근처 점들로 머리 중심을 잡고, 크기는 얼굴 폭 기준 (큰 귀는 빼요)
+function headFrame(model, fr) {
+  const { r, hc, top } = fr, pts = [], v = V();
   model.traverse((mesh) => { if (!mesh.isMesh) return; const n = mesh.geometry.attributes.position.count; for (let i = 0; i < n; i += 3) { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); if (v.y > top - r * 0.5 && Math.abs(v.x - hc.x) < r * 0.9) pts.push(v.clone()); } });
   const c = pts.length ? pts.reduce((a, b) => a.add(b), V()).multiplyScalar(1 / pts.length) : V(hc.x, top - r * 0.3, hc.z);
-  const R = r * 1.19, cy = top - R * 0.86, cz = c.z - R * 0.09;
+  const R = r * 1.19;
+  return { c, R, cy: top - R * 0.86, cz: c.z - R * 0.09 };
+}
+function addGear(model, B, fr, gear, kind, fresh = false) {
+  const { r, hc, top, F } = fr, g = new THREE.Group();
+  const fz = fresh ? 0 : removeBrim(model, fr);
+  const hf = headFrame(model, fr), { c, R, cy, cz } = hf;
   const color = gear === 'helmet' ? (kind === 'home' ? 0xa8323a : 0x22335e) : (kind === 'ump' ? 0x1c1d22 : 0x1f2c4a);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: gear === 'helmet' ? 0.22 : 0.4, metalness: 0.1 });
   const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * (gear === 'helmet' ? 0.56 : 0.6)), mat);
@@ -209,8 +213,8 @@ function addGear(model, B, fr, gear, kind) {
     flap.rotation.z = -Math.PI / 2; flap.scale.set(1, 0.55, 1); flap.position.set(c.x + R * 0.86, top * F.eye - r * 0.05, cz - R * 0.04); g.add(flap);
     const logo = new THREE.Mesh(new THREE.CircleGeometry(R * 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xf1e2bf, roughness: 0.5 }));
     logo.position.set(c.x, top - R * 0.55, cz + R * 0.87); logo.rotation.x = -0.45; g.add(logo);
-  } else {
-    // 마스크: 얼굴 앞 패드 테두리 + 쇠살, 양옆 끈
+  } else if (!fresh) {
+    // 마스크: 얼굴 앞 패드 테두리 + 쇠살, 양옆 끈 (새 머리일 땐 newHead에서 새 얼굴 앞에 달아요)
     const z = Math.max(fz, hc.z + r * 0.6) + r * 0.32;
     const metal = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: 0.35, metalness: 0.6 });
     const pad = new THREE.MeshStandardMaterial({ color: kind === 'ump' ? 0x2a2c33 : 0x1f2c4a, roughness: 0.8 });
@@ -224,12 +228,22 @@ function addGear(model, B, fr, gear, kind) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   model.updateMatrixWorld(true);
   for (const m of [...g.children]) B.head.attach(m);
-  return { c, R, cy, cz };
+  return hf;
+}
+// 포수·심판 마스크: 얼굴 앞 패드 테두리 + 쇠살, 양옆 끈
+function buildMask(g, cx, my, z, fw, fh, u, kind) {
+  const metal = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: 0.35, metalness: 0.6 });
+  const pad = new THREE.MeshStandardMaterial({ color: kind === 'ump' ? 0x2a2c33 : 0x1f2c4a, roughness: 0.8 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.085, 8, 28), pad); ring.scale.set(fw, fh, 1); ring.position.set(cx, my, z - u * 0.08); g.add(ring);
+  const bar = (x0, y0, x1, y1) => { const a = V(x0, y0, z), b = V(x1, y1, z), m = new THREE.Mesh(new THREE.CylinderGeometry(u * 0.035, u * 0.035, a.distanceTo(b), 6), metal); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); };
+  for (const yy of [0.42, 0.05, -0.32, -0.68]) { const half = fw * Math.sqrt(Math.max(0.05, 1 - (yy * u / fh) ** 2)) * 0.95; bar(cx - half, my + yy * u, cx + half, my + yy * u); }
+  for (const xx of [-0.3, 0.3]) bar(cx + xx * u, my + fh * 0.85, cx + xx * u, my - fh * 0.85);
+  for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(u * 0.12, u * 0.1, u * 1.3), pad); st.position.set(cx + s * fw * 0.98, my + u * 0.25, z - u * 0.7); g.add(st); }
 }
 // 새 머리: 자동 생성 모델의 얼굴은 비뚤게 붙어 있어서, 원래 머리는 안쪽으로 접어 숨기고
 // 반듯한 둥근 머리 + 눈·코·입·안경·볼·눈썹·귀를 3D 조각으로 만들어 머리뼈에 고정해요 (어느 각도에서 봐도 반듯)
 const SKIN = 0xf2c3a0;
-function newHead(model, B, fr, face, hg) {
+function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
   const { r, top, F } = fr, g = new THREE.Group(), v = V();
   const R0 = hg ? hg.R : r * 1.19, Rh = R0 * 0.9;
   const hc = hg ? V(hg.c.x, hg.cy - R0 * 0.3, hg.cz + R0 * 0.08) : V(fr.hc.x, top - Rh * 1.1, fr.hc.z);
@@ -315,6 +329,19 @@ function newHead(model, B, fr, face, hg) {
     if (face.mouth === 'mouthBuck') for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(Rh * 0.075, Rh * 0.1, Rh * 0.04), white); place(t, s * 0.045, MY + 0.03, Rh * 0.015); }
     if (face.mouth === 'mouthGap') { const t = new THREE.Mesh(new THREE.BoxGeometry(Rh * 0.22, Rh * 0.05, Rh * 0.03), white); place(t, 0, MY + 0.06, Rh * 0.012); }
   }
+  // 헬멧 없는 선수는 팀 색 야구모자 (돔 + 앞챙 + 꼭지 단추 + 앞 마크)
+  if (!gear) {
+    const cc = kind === 'home' ? 0xa8323a : kind === 'ump' ? 0x1c1d22 : 0x22335e;
+    const cm = mat(cc, 0.55), dome = new THREE.Mesh(new THREE.SphereGeometry(Rh * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cm);
+    dome.scale.set(1.04, 0.92, 1.03); dome.position.set(hc.x, hc.y + Rh * 0.08, hc.z); g.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(Rh * 1.1, Rh * 1.1, Rh * 0.05, 28, 1, false, -0.85, 1.7), cm);
+    brim.position.set(hc.x, hc.y + Rh * 0.08, hc.z + Rh * 0.2); brim.rotation.x = 0.14; g.add(brim);
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.08, 10, 8), cm); btn.position.set(hc.x, hc.y + Rh * 1.04, hc.z); g.add(btn);
+    const logo = new THREE.Mesh(new THREE.CircleGeometry(Rh * 0.2, 16), mat(0xf1e2bf, 0.5));
+    const lp = at(0, 0.62, Rh * 0.09); logo.position.copy(lp.p); logo.lookAt(lp.p.clone().add(lp.n)); g.add(logo);
+  }
+  // 포수·심판 마스크는 새 얼굴 바로 앞에
+  if (gear === 'mask') buildMask(g, hc.x, hc.y - Rh * 0.22, hc.z + Rh * 1.25, Rh * 0.98, Rh * 1.08, Rh, kind);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   model.updateMatrixWorld(true);
   for (const m of [...g.children]) B.head.attach(m);
@@ -349,7 +376,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
     rigidHead(model, B, fr);
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
-    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind) : null; newHead(model, B, fr, face, hg); }
+    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); newHead(model, B, fr, face, hg, gear, kind); }
     else if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
     if (gear && !freshHead) addGear(model, B, fr, gear, kind);
@@ -492,7 +519,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     const [t, n] = CAST[role], j = ((n * 37) % 17) / 16 - 0.5;
     const far = FAR.has(role);   // 멀리 있는 수비수는 작은 그림을 같이 써요 (폰 메모리 아끼기)
     return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), atlas, bodyType: t,
-      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0, freshHead: role === 'batter' });
+      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0, freshHead: true });
   };
   const stadium = buildStadium(sc, crowdImg);
   const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
