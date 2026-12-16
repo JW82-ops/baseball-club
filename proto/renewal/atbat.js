@@ -224,9 +224,103 @@ function addGear(model, B, fr, gear, kind) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   model.updateMatrixWorld(true);
   for (const m of [...g.children]) B.head.attach(m);
+  return { c, R, cy, cz };
+}
+// 새 머리: 자동 생성 모델의 얼굴은 비뚤게 붙어 있어서, 원래 머리는 안쪽으로 접어 숨기고
+// 반듯한 둥근 머리 + 눈·코·입·안경·볼·눈썹·귀를 3D 조각으로 만들어 머리뼈에 고정해요 (어느 각도에서 봐도 반듯)
+const SKIN = 0xf2c3a0;
+function newHead(model, B, fr, face, hg) {
+  const { r, top, F } = fr, g = new THREE.Group(), v = V();
+  const R0 = hg ? hg.R : r * 1.19, Rh = R0 * 0.9;
+  const hc = hg ? V(hg.c.x, hg.cy - R0 * 0.3, hg.cz + R0 * 0.08) : V(fr.hc.x, top - Rh * 1.1, fr.hc.z);
+  // 1) 원래 머리 점들을 새 머리 중심 쪽으로 접어 넣어요 (팔·손에 걸린 점은 그대로)
+  const chin = top * F.mouth - r * 0.55, y0 = hc.y - Rh * 1.05, y1 = hc.y - Rh * 0.55;
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh) return;
+    const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
+    if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
+    const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
+    const t = V(), d = V(), w = V(), J = new THREE.Matrix3();
+    for (let i = 0; i < pos.count; i++) {
+      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
+      // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
+      // (원래 모델은 얼굴 점 상당수가 어깨·팔뼈에 묶여 있어서, 팔이 움직이면 얼굴이 같이 끌려갔어요 → 아래에서 머리뼈로 다시 묶어요)
+      if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * (v.y > y0 + r * 0.4 ? 2.1 : 1.35)) continue;   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요 (어깨 관절보다 r*0.4 위부터는 팔이 없어요)
+      const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요
+      t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
+      // 그래도 새 머리 밖으로 삐져나오는 점(원래 턱·코·입)은 그 높이의 머리 단면 안쪽(목 아래는 목 굵기)으로 당겨요
+      const ry = (t.y - hc.y) / (Rh * 0.96), lim = Math.max(r * 0.42, Math.abs(ry) < 1 ? Rh * Math.sqrt(1 - ry * ry) * 0.9 : 0);
+      const hx = t.x - hc.x, hz = t.z - hc.z, hd = Math.hypot(hx, hz);
+      if (hd > lim && t.y > y0 + (y1 - y0) * 0.15) { t.x = hc.x + hx * lim / hd; t.z = hc.z + hz * lim / hd; }
+      d.copy(t).sub(v);
+      // 형상 좌표 → 화면 좌표 변환(피부 계산 포함)을 이 점에서 직접 재서, 원하는 이동을 형상 좌표로 되돌려요
+      const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i), cols = [];
+      for (let k = 0; k < 3; k++) { pos.setXYZ(i, ox + (k === 0), oy + (k === 1), oz + (k === 2)); mesh.getVertexPosition(i, w); w.applyMatrix4(mesh.matrixWorld).sub(v); cols.push(w.clone()); }
+      J.set(cols[0].x, cols[1].x, cols[2].x, cols[0].y, cols[1].y, cols[2].y, cols[0].z, cols[1].z, cols[2].z);
+      if (Math.abs(J.determinant()) < 1e-12) { pos.setXYZ(i, ox, oy, oz); continue; }
+      d.applyMatrix3(J.invert());
+      pos.setXYZ(i, ox + d.x, oy + d.y, oz + d.z);
+      // 뼈 묶음: 위쪽은 머리뼈 100%, 목 쪽은 원래 묶음과 부드럽게 섞기
+      const m = new Map();
+      for (let k = 0; k < 4; k++) { const ww = sw.getComponent(i, k) * (1 - a); if (ww > 0) { const j = si.getComponent(i, k); m.set(j, (m.get(j) || 0) + ww); } }
+      m.set(hi, (m.get(hi) || 0) + a);
+      const t4 = [...m.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = t4.reduce((u, e) => u + e[1], 0) || 1;
+      for (let k = 0; k < 4; k++) { const e = t4[k]; si.setComponent(i, k, e ? e[0] : 0); sw.setComponent(i, k, e ? e[1] / sum : 0); }
+    }
+    pos.needsUpdate = true; si.needsUpdate = true; sw.needsUpdate = true; mesh.geometry.computeBoundingSphere();
+  });
+  // 2) 둥근 머리 (살짝 넓적, 턱은 둥글게)
+  const skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.62 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(Rh, 32, 24), skin); head.scale.set(1.04, 0.96, 1); head.position.copy(hc); g.add(head);
+  // 머리 표면 위 자리: yaw(좌우, +x쪽이 +), pitch(위아래) → 위치와 바깥 방향
+  const at = (yaw, pitch, lift = 0) => { const n = V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); return { p: n.clone().multiplyScalar(Rh + lift).multiply(V(1.04, 0.96, 1)).add(hc), n }; };
+  const place = (m, yaw, pitch, lift = 0, roll = 0) => { const { p, n } = at(yaw, pitch, lift); m.position.copy(p); m.lookAt(p.clone().add(n)); m.rotateZ(roll); g.add(m); return m; };
+  const mat = (c, ro = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: ro });
+  const ink = mat(0x2a1e1a, 0.35), white = mat(0xfaf6ee, 0.3), pink = mat(0xf28c8c, 0.7), lip = mat(0x7a2a2a, 0.55);
+  const disc = (rad, m, sx = 1, sy = 1, depth = 0.35) => { const o = new THREE.Mesh(new THREE.SphereGeometry(rad, 18, 12), m); o.scale.set(sx, sy, depth); return o; };
+  const EY = -0.17, EX = 0.34;   // 눈 높이(챙 아래), 눈 사이 각도
+  // 귀
+  for (const s of [-1, 1]) place(disc(Rh * 0.24, skin, 0.75, 1, 0.55), s * 1.55, EY - 0.08, -Rh * 0.04);
+  // 볼
+  for (const s of [-1, 1]) place(disc(Rh * 0.2, pink, 1.25, 0.8, 0.2), s * 0.62, -0.4, -Rh * 0.01);
+  // 눈
+  const eye = face.eye, glasses = eye === 'eyeGoggle';
+  for (const s of [-1, 1]) {
+    if (eye === 'eyeSleepy') { place(disc(Rh * 0.1, white, 1.2, 1, 0.4), s * EX, EY); place(disc(Rh * 0.075, ink, 1, 1, 0.5), s * EX, EY - 0.02, Rh * 0.02); place(disc(Rh * 0.12, skin, 1.15, 0.55, 0.5), s * EX, EY + 0.06, Rh * 0.025); }
+    else if (eye === 'eyeWink' && s > 0) { const w = new THREE.Mesh(new THREE.TorusGeometry(Rh * 0.08, Rh * 0.022, 6, 14, Math.PI), ink); place(w, s * EX, EY - 0.03, Rh * 0.01); }
+    else { place(disc(Rh * (glasses ? 0.07 : 0.085), ink, 0.85, 1.1, 0.45), s * EX, EY); place(disc(Rh * 0.025, white, 1, 1, 0.5), s * EX + 0.03, EY + 0.04, Rh * 0.03); }
+  }
+  // 안경: 동그란 테 두 개 + 다리
+  if (glasses) {
+    const frame = mat(0x3b2b22, 0.3);
+    for (const s of [-1, 1]) place(new THREE.Mesh(new THREE.TorusGeometry(Rh * 0.17, Rh * 0.028, 8, 28), frame), s * EX, EY, Rh * 0.07);
+    place(new THREE.Mesh(new THREE.CylinderGeometry(Rh * 0.022, Rh * 0.022, Rh * 0.2, 6), frame), 0, EY + 0.02, Rh * 0.08, Math.PI / 2);
+  }
+  // 눈썹
+  if (face.brow) for (const s of [-1, 1]) {
+    const thick = face.brow === 'browBushy' ? 1.6 : face.brow === 'browThin' ? 0.6 : 1;
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(Rh * 0.03 * thick, Rh * (face.brow === 'browUni' ? 0.26 : 0.14), 4, 8), ink);
+    const roll = Math.PI / 2 + (face.brow === 'browAngry' ? s * 0.35 : -s * 0.12);
+    place(b, s * (face.brow === 'browUni' ? 0.17 : EX), EY + (glasses ? 0.3 : 0.24), Rh * 0.01, roll);
+  }
+  // 코: 동글 감자코
+  const nz = face.nose === 'noseLong' ? 1.7 : face.nose === 'noseUp' ? 0.8 : 1;
+  place(disc(Rh * (face.nose === 'nosePotato' ? 0.15 : 0.12), mat(0xeaa98a, 0.55), 1.1, 0.9, 0.7 * nz), 0, -0.3, -Rh * 0.02);
+  // 입
+  const MY = -0.5;
+  if (face.mouth === 'mouthO') place(disc(Rh * 0.08, lip, 0.9, 1.1, 0.3), 0, MY);
+  else {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.2, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lip); m.scale.set(1.2, 0.75, 0.3);
+    place(m, 0, MY + 0.08, -Rh * 0.01);
+    if (face.mouth === 'mouthBuck') for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(Rh * 0.075, Rh * 0.1, Rh * 0.04), white); place(t, s * 0.045, MY + 0.03, Rh * 0.015); }
+    if (face.mouth === 'mouthGap') { const t = new THREE.Mesh(new THREE.BoxGeometry(Rh * 0.22, Rh * 0.05, Rh * 0.03), white); place(t, 0, MY + 0.06, Rh * 0.012); }
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  model.updateMatrixWorld(true);
+  for (const m of [...g.children]) B.head.attach(m);
 }
 
-function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0 } = {}) {
+function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0, freshHead = false } = {}) {
   const model = skClone(src.scene);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
   model.updateMatrixWorld(true);
@@ -255,9 +349,10 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
     rigidHead(model, B, fr);
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
-    if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
+    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind) : null; newHead(model, B, fr, face, hg); }
+    else if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
-    if (gear) addGear(model, B, fr, gear, kind);
+    if (gear && !freshHead) addGear(model, B, fr, gear, kind);
   }
   const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
@@ -346,8 +441,8 @@ function RUN(t, speed = 1) {
 
 // ── 타자 스윙 (타자 기준 좌표: 앞 +z, 투수 쪽 +x, 발바닥 0) — 0초 = 배트에 맞는 순간 ──
 const SW = {
-  grip: track([[-9, [-0.16, 1.66, 0.36]], [-0.42, [-0.16, 1.66, 0.36]], [-0.22, [-0.3, 1.74, 0.22]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [-0.16, 1.66, 0.36]], [9, [-0.16, 1.66, 0.36]]]),
-  dir: track([[-9, [-0.28, 0.88, -0.42]], [-0.42, [-0.28, 0.88, -0.42]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [-0.28, 0.88, -0.42]], [9, [-0.28, 0.88, -0.42]]]),
+  grip: track([[-9, [-0.3, 1.22, 0.3]], [-0.42, [-0.3, 1.22, 0.3]], [-0.22, [-0.4, 1.3, 0.18]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [-0.3, 1.22, 0.3]], [9, [-0.3, 1.22, 0.3]]]),
+  dir: track([[-9, [-0.05, 0.55, -0.83]], [-0.42, [-0.05, 0.55, -0.83]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [-0.05, 0.55, -0.83]], [9, [-0.05, 0.55, -0.83]]]),
   yaw: track([[-9, -0.32], [-0.42, -0.32], [-0.22, -0.45], [-0.08, -0.1], [0, 0.55], [0.12, 1.05], [0.3, 1.2], [1.1, 1.2], [1.7, -0.32], [9, -0.32]]),
   legL: track([[-9, [-0.22, 0, 0.2]], [-0.4, [-0.22, 0, 0.2]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [1.1, [-0.05, 0, 0.3]], [1.7, [-0.22, 0, 0.2]], [9, [-0.22, 0, 0.2]]]),
   shinL: track([[-9, 0.4], [-0.4, 0.4], [-0.26, 0.9], [-0.12, 0.25], [0, 0.1], [1.1, 0.1], [1.7, 0.4], [9, 0.4]]),
@@ -397,7 +492,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     const [t, n] = CAST[role], j = ((n * 37) % 17) / 16 - 0.5;
     const far = FAR.has(role);   // 멀리 있는 수비수는 작은 그림을 같이 써요 (폰 메모리 아끼기)
     return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), atlas, bodyType: t,
-      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0 });
+      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0, freshHead: role === 'batter' });
   };
   const stadium = buildStadium(sc, crowdImg);
   const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
@@ -511,7 +606,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     }
     if (ph === 'after') { pitcher.clipW = 1; pitcher.clipT = Math.min(REL + FLY + pt, CLIP_MAX); if (pt > 1.9) { step++; ph = 'set'; pt = 0; } }
 
-    // ─ 타자 (배트를 먼저 정하고, 두 손이 손잡이를 잡게) ─
+    // ─ 타자 (배트를 먼저 정하고, 두 손이 손잡이를 잡게) — 준비 자세 손은 뒤쪽 어깨 높이라 얼굴을 안 가려요 ─
     if (!trot) {
       const sT = swingAt != null ? T - swingAt : -9;
       const bp = batterPose(sT);
