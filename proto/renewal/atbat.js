@@ -259,7 +259,7 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
       // (원래 모델은 얼굴 점 상당수가 어깨·팔뼈에 묶여 있어서, 팔이 움직이면 얼굴이 같이 끌려갔어요 → 아래에서 머리뼈로 다시 묶어요)
-      if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * (v.y > y0 + r * 0.4 ? 2.1 : 1.35)) continue;   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요 (어깨 관절보다 r*0.4 위부터는 팔이 없어요)
+      if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * (v.y > y0 + r * 0.4 ? 2.9 : 1.35)) continue;   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요 (어깨 관절보다 r*0.4 위부터는 팔이 없어요)
       const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요
       t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
       // 그래도 새 머리 밖으로 삐져나오는 점(원래 턱·코·입)은 그 높이의 머리 단면 안쪽(목 아래는 목 굵기)으로 당겨요
