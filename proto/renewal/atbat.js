@@ -240,15 +240,20 @@ function newHead(model, B, fr, face, hg) {
     const arms = new Set(['LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'].map((nm) => mesh.skeleton.bones.findIndex((b) => b.name === nm)));
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
-    const inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert(), t = V(), d = V();
+    const t = V(), d = V(), w = V(), J = new THREE.Matrix3();
     for (let i = 0; i < pos.count; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.2) continue;
       let ar = 0; for (let k = 0; k < 4; k++) if (arms.has(si.getComponent(i, k))) ar += sw.getComponent(i, k); if (ar > 0.05) continue;
       const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요
-      t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
-      d.copy(t).applyMatrix4(inv).sub(v.applyMatrix4(inv));   // 쉬는 자세에서는 피부 계산이 그대로라 형상 좌표 차이로 옮겨요
-      pos.setXYZ(i, pos.getX(i) + d.x, pos.getY(i) + d.y, pos.getZ(i) + d.z);
+      t.copy(v).sub(hc).multiplyScalar(k2).add(hc); d.copy(t).sub(v);
+      // 형상 좌표 → 화면 좌표 변환(피부 계산 포함)을 이 점에서 직접 재서, 원하는 이동을 형상 좌표로 되돌려요
+      const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i), cols = [];
+      for (let k = 0; k < 3; k++) { pos.setXYZ(i, ox + (k === 0), oy + (k === 1), oz + (k === 2)); mesh.getVertexPosition(i, w); w.applyMatrix4(mesh.matrixWorld).sub(v); cols.push(w.clone()); }
+      J.set(cols[0].x, cols[1].x, cols[2].x, cols[0].y, cols[1].y, cols[2].y, cols[0].z, cols[1].z, cols[2].z);
+      if (Math.abs(J.determinant()) < 1e-12) { pos.setXYZ(i, ox, oy, oz); continue; }
+      d.applyMatrix3(J.invert());
+      pos.setXYZ(i, ox + d.x, oy + d.y, oz + d.z);
     }
     pos.needsUpdate = true; mesh.geometry.computeBoundingSphere();
   });
