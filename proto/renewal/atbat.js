@@ -54,7 +54,7 @@ const FP_META = {"eyeSleepy":[0.0078,0.0645,0.2334,0.1201],"eyeDots":[0.2578,0.0
 const EYES = ['eyeSleepy', 'eyeDots', 'eyeGoggle', 'eyeWink'], BROWS = [null, 'browUni', 'browAngry', 'browThin', 'browBushy'], NOSES = [null, 'noseButton', 'nosePotato', 'noseLong', 'noseUp'], MOUTHS = ['mouthLips', 'mouthBuck', 'mouthGap', 'mouthO'];
 // 선수 번호 → 늘 같은 얼굴 조합
 export function faceFor(n) {
-  const h = (k) => { let x = (n * 2654435761 + k * 40503) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return x; };
+  const h = (k) => { let x = (n * 2654435761 + k * 40503) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return x >>> 0; };
   return { eye: EYES[h(1) % 4], brow: BROWS[h(2) % 5], nose: NOSES[h(3) % 5], mouth: MOUTHS[h(4) % 4], stache: h(5) % 6 === 0 };
 }
 // 머리 앞면에 스티커처럼 붙여요 (모델이 쉬는 자세일 때 한 번 재고, 머리뼈에 달아 같이 움직이게)
