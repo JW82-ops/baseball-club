@@ -234,12 +234,10 @@ function newHead(model, B, fr, face, hg) {
   const R0 = hg ? hg.R : r * 1.19, Rh = R0 * 0.9;
   const hc = hg ? V(hg.c.x, hg.cy - R0 * 0.3, hg.cz + R0 * 0.08) : V(fr.hc.x, top - Rh * 1.1, fr.hc.z);
   // 1) 원래 머리 점들을 새 머리 중심 쪽으로 접어 넣어요 (팔·손에 걸린 점은 그대로)
-  const chin = top * F.mouth - r * 0.55, y0 = hc.y - Rh * 1.05, y1 = hc.y - Rh * 0.55, DG = {};
-  if (typeof window !== 'undefined') { window.__DG = DG; window.__DGI = { y0, y1, r, arm: model.getObjectByName('LeftArm')?.getWorldPosition(V()).toArray(), sh: model.getObjectByName('LeftShoulder')?.getWorldPosition(V()).toArray(), hc: hc.toArray() }; }
+  const chin = top * F.mouth - r * 0.55, y0 = hc.y - Rh * 1.05, y1 = hc.y - Rh * 0.55;
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh) return;
     const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
-    const ARM = new Set(['LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'].map((nm) => mesh.skeleton.bones.findIndex((b) => b.name === nm)));
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
     const t = V(), d = V(), w = V(), J = new THREE.Matrix3();
@@ -247,8 +245,7 @@ function newHead(model, B, fr, face, hg) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
       // (원래 모델은 얼굴 점 상당수가 어깨·팔뼈에 묶여 있어서, 팔이 움직이면 얼굴이 같이 끌려갔어요 → 아래에서 머리뼈로 다시 묶어요)
-      { const hh = Math.hypot(v.x - hc.x, v.z - hc.z); if (v.y > y0 - r && hh > r * 1.2 && hh < r * 2.4) { let ar = 0; for (let k = 0; k < 4; k++) if (ARM.has(si.getComponent(i, k))) ar += sw.getComponent(i, k); const b = Math.round((v.y - y0) / (r * 0.25)) + '|' + Math.round(hh / (r * 0.3)) + '|' + (ar > 0.5 ? 'A' : 'h'); DG[b] = (DG[b] || 0) + 1; } }
-      if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * (v.y > y1 ? 2.1 : 1.35)) continue;   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요
+      if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * (v.y > y0 + r * 0.4 ? 2.1 : 1.35)) continue;   // 큰 귀는 머리 높이에서 멀리 뻗어 있어요 (어깨 관절보다 r*0.4 위부터는 팔이 없어요)
       const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요
       t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
       // 그래도 새 머리 밖으로 삐져나오는 점(원래 턱·코·입)은 그 높이의 머리 단면 안쪽(목 아래는 목 굵기)으로 당겨요
