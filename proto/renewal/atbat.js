@@ -170,7 +170,7 @@ function addGear(model, B, fr, gear, kind) {
   const pts = [], v = V();
   model.traverse((mesh) => { if (!mesh.isMesh) return; const n = mesh.geometry.attributes.position.count; for (let i = 0; i < n; i += 3) { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); if (v.y > top - r * 0.5 && Math.abs(v.x - hc.x) < r * 0.9) pts.push(v.clone()); } });
   const c = pts.length ? pts.reduce((a, b) => a.add(b), V()).multiplyScalar(1 / pts.length) : V(hc.x, top - r * 0.3, hc.z);
-  const R = r * 1.12, cy = top - R * 0.9, cz = c.z - R * 0.04;
+  const R = r * 1.19, cy = top - R * 0.86, cz = c.z - R * 0.09;
   const color = gear === 'helmet' ? (kind === 'home' ? 0xa8323a : 0x22335e) : (kind === 'ump' ? 0x1c1d22 : 0x1f2c4a);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: gear === 'helmet' ? 0.22 : 0.4, metalness: 0.1 });
   const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * (gear === 'helmet' ? 0.56 : 0.6)), mat);
