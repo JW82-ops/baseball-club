@@ -169,6 +169,8 @@ const sounds = Promise.all(['bat', 'mitt', 'homerun', 'cheer', 'crowd'].map(load
 try {
   game = await createAtBat($('view'), {
     crowdImg, modelUrl: '../../assets/models/player2c.glb?v=1',
+    // ?old 로 열면 예전 선수 한 가지로 (비교용)
+    ...(new URLSearchParams(location.search).has('old') ? {} : { bodies: { B: '../../assets/models/playerB.glb?v=1', C: '../../assets/models/playerC.glb?v=1' }, faceUrl: '../../assets/models/faceparts.webp?v=1' }),
     say,
     sfx: (k, v) => { play(k, v); if (k === 'homerun') swell(0.75, 2.5); if (k === 'cheer') swell(0.55, 1.2); },
     at: (k, delay, v) => play(k, v, delay),

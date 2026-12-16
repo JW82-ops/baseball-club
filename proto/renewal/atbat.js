@@ -35,7 +35,7 @@ function recolor(map, kind) {
     const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
     let hue = 0; if (mx > mn) { if (mx === r) hue = 60 * (((gg - b) / (mx - mn)) % 6); else if (mx === gg) hue = 60 * ((b - r) / (mx - mn) + 2); else hue = 60 * ((r - gg) / (mx - mn) + 4); } if (hue < 0) hue += 360;
     const wC = ss(0.335, 0.27, sat) * ss(16.5, 22, hue) * ss(46, 40, hue) * ss(45, 80, mx);   // 크림 옷감: 색조 20~40°, 채도 0.3 아래 (피부는 채도 0.35 위)
-    const wR = ss(0.5, 0.62, sat) * ss(60, 100, mx) * (hue < 12 || hue > 330 ? 1 : 0);          // 진한 빨강: 채도 높고 너무 어둡지 않은 것 (신발 제외)
+    const wR = ss(0.5, 0.62, sat) * ss(60, 100, mx) * ss(0.42, 0.34, gg / Math.max(1, r)) * (hue < 12 || hue > 330 ? 1 : 0);   // 볼터치(밝은 분홍)는 빼요          // 진한 빨강: 채도 높고 너무 어둡지 않은 것 (신발 제외)
     const l = mx / 235;
     if (wC > 0) { a[i] += (cloth[0] * l - r) * wC; a[i + 1] += (cloth[1] * l - gg) * wC; a[i + 2] += (cloth[2] * l - b) * wC; }
     else if (wR > 0) { const k = Math.min(1.15, mx / 150); a[i] += (trim[0] * k - r) * wR; a[i + 1] += (trim[1] * k - gg) * wR; a[i + 2] += (trim[2] * k - b) * wR; }
@@ -49,12 +49,56 @@ function recolor(map, kind) {
 
 // ── 선수 하나: 뼈에 '세상 축 기준' 회전을 주고, 모델 동작(투구)과 부드럽게 섞어요 ──
 const JN = { hips: 'Hips', spine: 'Spine', chest: 'Spine02', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', armR: 'RightArm', foreR: 'RightForeArm', legL: 'LeftUpLeg', shinL: 'LeftLeg', footL: 'LeftFoot', legR: 'RightUpLeg', shinR: 'RightLeg', footR: 'RightFoot' };
-function makePlayer(src, { kind = 'home', glove = false } = {}) {
+// ── 얼굴 파츠 (눈·눈썹·코·입 스티커 그림 한 장) ── [u, v, w, h] (그림 위에서부터)
+const FP_META = {"eyeSleepy":[0.0078,0.0645,0.2334,0.1201],"eyeDots":[0.2578,0.0771,0.2344,0.0957],"eyeGoggle":[0.5078,0.0615,0.2344,0.127],"eyeWink":[0.7578,0.0654,0.2344,0.1191],"browUni":[0.0078,0.335,0.2344,0.0791],"browAngry":[0.2578,0.335,0.2334,0.0791],"browThin":[0.5078,0.3467,0.2344,0.0557],"browBushy":[0.7578,0.3389,0.2344,0.0723],"noseButton":[0.0078,0.5352,0.2344,0.1797],"nosePotato":[0.2578,0.5312,0.2344,0.1875],"noseLong":[0.541,0.5078,0.168,0.2344],"noseUp":[0.7578,0.5449,0.2344,0.1592],"mouthLips":[0.0078,0.8076,0.2334,0.1338],"mouthBuck":[0.2578,0.7949,0.2344,0.1602],"mouthGap":[0.5078,0.7998,0.2334,0.1494],"mouthO":[0.7578,0.7598,0.2334,0.2295]};
+const EYES = ['eyeSleepy', 'eyeDots', 'eyeGoggle', 'eyeWink'], BROWS = [null, 'browUni', 'browAngry', 'browThin', 'browBushy'], NOSES = [null, 'noseButton', 'nosePotato', 'noseLong', 'noseUp'], MOUTHS = ['mouthLips', 'mouthBuck', 'mouthGap', 'mouthO'];
+// 선수 번호 → 늘 같은 얼굴 조합
+export function faceFor(n) {
+  const h = (k) => { let x = (Math.imul(n + 11, 2654435761) ^ Math.imul(k + 3, 2246822519)) >>> 0; x ^= x >>> 16; x = Math.imul(x, 2146121005) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2221713035) >>> 0; x ^= x >>> 16; return x >>> 0; };
+  return { eye: EYES[h(1) % 4], brow: BROWS[h(2) % 5], nose: NOSES[h(3) % 5], mouth: MOUTHS[h(4) % 4], stache: h(5) % 6 === 0 };
+}
+// 머리 앞면에 스티커처럼 붙여요 (모델이 쉬는 자세일 때 한 번 재고, 머리뼈에 달아 같이 움직이게)
+// 체형별 얼굴 자리 (발바닥 0 ~ 모자 꼭대기 1 기준 높이, 얼굴 폭은 키 대비) — 기준 그림에서 잰 값
+const FACE_AT = { B: { eye: 0.762, brow: 0.808, nose: 0.716, stache: 0.69, mouth: 0.664, w: 0.37 }, C: { eye: 0.77, brow: 0.81, nose: 0.73, stache: 0.705, mouth: 0.685, w: 0.3 } };
+function addFace(model, B, tex, face, fwd, body = 'B') {
+  model.updateMatrixWorld(true);
+  const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const hp = B.head.getWorldPosition(V()), top = new THREE.Box3().setFromObject(model).max.y, F = FACE_AT[body] || FACE_AT.B;
+  const r = top * F.w / 2;
+  const up = V(0, 1, 0), side = V().crossVectors(up, fwd).normalize();
+  const rc = new THREE.Raycaster();
+  const parts = new THREE.Group();
+  const put = (name, half, x, y, w, lift = 0.07) => {
+    const m = FP_META[name]; if (!m) return;
+    let [u0, v0, uw, vh] = m; if (half === 'L') uw /= 2; else if (half === 'R') { u0 += uw / 2; uw /= 2; }
+    const g = new THREE.PlaneGeometry(1, vh / uw), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * uw, 1 - (v0 + vh) + uv.getY(i) * vh);
+    g.scale(w * r, w * r, 1);
+    const base = V(hp.x, top * y, hp.z).addScaledVector(side, x * r);
+    rc.set(base.clone().addScaledVector(fwd, 6), fwd.clone().negate());
+    const hit = rc.intersectObjects(meshes, false)[0];
+    const n = fwd.clone().addScaledVector(side, x * 0.55).normalize();
+    const p = hit ? hit.point.clone() : base.clone().addScaledVector(fwd, r);
+    p.addScaledVector(n, lift * r);
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.08, roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
+    mesh.position.copy(p); mesh.lookAt(p.clone().add(n)); mesh.renderOrder = 2; mesh.frustumCulled = false;
+    parts.add(mesh);
+  };
+  put(face.eye, 'L', -0.36, F.eye, 0.52); put(face.eye, 'R', 0.36, F.eye, 0.52);
+  if (face.brow) { const ux = face.brow === 'browUni' ? 0.25 : 0.38; put(face.brow, 'L', -ux, F.brow, 0.5); put(face.brow, 'R', ux, F.brow, 0.5); }
+  if (face.nose) put(face.nose, null, 0, F.nose, face.nose === 'noseLong' ? 0.3 : 0.4, 0.13);
+  if (face.stache) put('browBushy', null, 0, F.stache, 0.6, 0.09);
+  put(face.mouth, null, 0, F.mouth, face.mouth === 'mouthO' ? 0.38 : 0.85);
+  model.updateMatrixWorld(true);
+  for (const m of [...parts.children]) B.head.attach(m);
+}
+
+function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, faceTex = null, bodyType = 'B' } = {}) {
   const model = skClone(src.scene);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
   model.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(model), s = H / (bb.max.y - bb.min.y);
-  model.scale.multiplyScalar(s); model.position.y = -bb.min.y * s;
+  const bb = new THREE.Box3().setFromObject(model), s = height / (bb.max.y - bb.min.y);
+  model.scale.multiplyScalar(s); model.scale.x *= width; model.scale.z *= width; model.position.y = -bb.min.y * s;
   const maps = new Map();
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -72,6 +116,9 @@ function makePlayer(src, { kind = 'home', glove = false } = {}) {
     const b = B[k]; rest.set(b, b.quaternion.clone());
     const q = new THREE.Quaternion(); b.parent.getWorldQuaternion(q); pw.set(b, q);
     if (k === 'armL' || k === 'armR') { b.getWorldPosition(tmp); B[k === 'armL' ? 'foreL' : 'foreR'].getWorldPosition(tmp2); corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down)); }
+  }
+  if (face && faceTex) {
+    addFace(model, B, faceTex, face, V(0, 0, 1), bodyType);   // 모델 정면은 +z
   }
   const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
@@ -179,7 +226,7 @@ function batterPose(t) {
 }
 
 // ── 장면 ──
-export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sfx = () => {}, at = () => {}, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {} }) {
+export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {} }) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -193,20 +240,32 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
   const fillL = new THREE.DirectionalLight(0xffffff, 0.7); sc.add(fillL, fillL.target);
   const setSun = (cx, cz, span) => { sun.position.set(cx - 10, 26, cz - 14); sun.target.position.set(cx, 0, cz); Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix(); };
 
-  const gltf = await new GLTFLoader().loadAsync(modelUrl);
+  // 체형 두 가지(B 통통 땅딸이, C 작고 다리 긴)가 있으면 선수마다 체형·키·폭·얼굴을 달리해요. 없으면 예전 한 가지 모델
+  const ld = new GLTFLoader();
+  const gltf = bodies ? null : await ld.loadAsync(modelUrl);
+  const GB = bodies ? { B: await ld.loadAsync(bodies.B), C: await ld.loadAsync(bodies.C) } : null;
+  const faceTex = bodies && faceUrl ? await new THREE.TextureLoader().loadAsync(faceUrl) : null;
+  if (faceTex) { faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; }
+  // 역할별 체형: 파워·포수·1루·덩치 투수 = B, 발·컨택·수비 = C
+  const CAST = { pitcher: ['B', 31], batter: ['B', 23], catcher: ['B', 20], ump: ['C', 38], runner1: ['C', 7], runner3: ['C', 1], '1B': ['B', 33], '2B': ['C', 12], SS: ['C', 37], '3B': ['B', 24], LF: ['C', 26], CF: ['C', 16], RF: ['B', 40] };
+  const mk = (role, opts) => {
+    if (!GB) return makePlayer(gltf, opts);
+    const [t, n] = CAST[role], j = ((n * 37) % 17) / 16 - 0.5;
+    return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), faceTex, bodyType: t });
+  };
   const stadium = buildStadium(sc, crowdImg);
   const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
   shadowGround.rotation.x = -Math.PI / 2; shadowGround.receiveShadow = true; sc.add(shadowGround);
 
   const add = (p, x, z, ry) => { p.root.position.set(x, 0, z); p.root.rotation.y = ry; sc.add(p.root); return p; };
-  const pitcher = add(makePlayer(gltf, { kind: 'away', glove: true }), 0, 0, 0);
-  const batter = add(makePlayer(gltf, { kind: 'home' }), -1.4, 0.05, Math.PI / 2);
-  const catcher = add(makePlayer(gltf, { kind: 'away', glove: true }), 0.05, 1.25, Math.PI);
-  const ump = add(makePlayer(gltf, { kind: 'ump' }), 0.25, 2.25, Math.PI);
-  const runner1 = add(makePlayer(gltf, { kind: 'home' }), 0, 0, 0), runner3 = add(makePlayer(gltf, { kind: 'home' }), 0, 0, 0);
+  const pitcher = add(mk('pitcher', { kind: 'away', glove: true }), 0, 0, 0);
+  const batter = add(mk('batter', { kind: 'home' }), -1.4, 0.05, Math.PI / 2);
+  const catcher = add(mk('catcher', { kind: 'away', glove: true }), 0.05, 1.25, Math.PI);
+  const ump = add(mk('ump', { kind: 'ump' }), 0.25, 2.25, Math.PI);
+  const runner1 = add(mk('runner1', { kind: 'home' }), 0, 0, 0), runner3 = add(mk('runner3', { kind: 'home' }), 0, 0, 0);
   const { B1, B2, B3, HOME, D } = stadium;
   const FP = { '1B': [B1.x - 2.2, B1.z - 3.2], '2B': [6.5, -2 * D + 4.5], SS: [-7, -2 * D + 4.5], '3B': [B3.x + 2.2, B3.z - 3.2], LF: [-18, -37], CF: [0, -41], RF: [18, -37] };
-  const fielders = Object.entries(FP).map(([k, [x, z]], i) => ({ k, i, p: add(makePlayer(gltf, { kind: 'away', glove: true }), x, z, 0), home: V(x, 0, z) }));
+  const fielders = Object.entries(FP).map(([k, [x, z]], i) => ({ k, i, p: add(mk(k, { kind: 'away', glove: true }), x, z, 0), home: V(x, 0, z) }));
   const everyone = [pitcher, batter, catcher, ump, runner1, runner3, ...fielders.map((f) => f.p)];
   // 배트 (타자 기준 좌표에 둬요)
   const bat = new THREE.Group();
@@ -439,7 +498,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, say = () => {}, sf
   return {
     frame, resize, reset,
     lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
-    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump } },
+    debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump }, cam, sc, r, everyone },
   };
 }
 
