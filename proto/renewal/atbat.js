@@ -243,14 +243,14 @@ function buildMask(g, cx, my, z, fw, fh, u, kind) {
 // 새 머리: 자동 생성 모델의 얼굴은 비뚤게 붙어 있어서, 원래 머리는 안쪽으로 접어 숨기고
 // 반듯한 둥근 머리 + 눈·코·입·안경·볼·눈썹·귀를 3D 조각으로 만들어 머리뼈에 고정해요 (어느 각도에서 봐도 반듯)
 const SKIN = 0xf2c3a0;
-function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
+function newHead(model, B, fr, face, hg, gear = null, kind = 'home', floaty = false) {
   const { r, top, F } = fr, g = new THREE.Group(), v = V();
   const R0 = hg ? hg.R : r * 1.19, Rh = R0 * 0.9;
   const hc = hg ? V(hg.c.x, hg.cy - R0 * 0.3, hg.cz + R0 * 0.08) : V(fr.hc.x, top - Rh * 1.1, fr.hc.z);
   // 1) 원래 머리 점들을 새 머리 중심 쪽으로 접어 넣어요 (팔·손에 걸린 점은 그대로)
   const chin = top * F.mouth - r * 0.55, y0 = hc.y - Rh * 1.05, y1 = hc.y - Rh * 0.55;
   model.traverse((mesh) => {
-    if (!mesh.isSkinnedMesh) return;
+    if (floaty || !mesh.isSkinnedMesh) return;   // 팔다리 없는 몸이면 원래 몸은 통째로 숨기니까 접을 필요 없어요
     const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
@@ -367,10 +367,11 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
     const lp = at(0, 0.68, Rh * 0.1); logo.position.copy(lp.p); logo.lookAt(lp.p.clone().add(lp.n)); g.add(logo);
   }
   // 포수·심판 마스크는 새 얼굴 바로 앞에
-  if (gear === 'mask') buildMask(g, hc.x, hc.y - Rh * 0.22, hc.z + Rh * 1.25, Rh * 0.98, Rh * 1.08, Rh, kind);
+  if (gear === 'mask') buildMask(g, hc.x, hc.y - Rh * 0.22, hc.z + Rh * 1.1, Rh * 0.98, Rh * 1.08, Rh, kind);   // 얼굴에 바짝
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   model.updateMatrixWorld(true);
   for (const m of [...g.children]) B.head.attach(m);
+  return { hc, Rh };
 }
 
 // 큰 손·발: 동그란 장갑 손(엄지 하나)과 큼직한 야구화를 손·발 뼈에 달아요 → 멀리서도 동작이 또렷하게 보여요
@@ -413,7 +414,40 @@ function bigHandsFeet(model, B, height, kind, glove) {
   }
   return gloveMesh;
 }
-function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0, freshHead = false } = {}) {
+// 등판 글씨가 들어간 유니폼 그림 (구 모양 펼친 그림: 가로 0.25 = 앞, 0.75 = 등)
+const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
+function jerseyTex(kind, num) {
+  const u = UNI[kind] || UNI.away, c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = u.body; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = u.trim; g.fillRect(0, 0, 512, 14);                 // 목둘레 띠
+  g.fillRect(124, 120, 8, 136);                                     // 앞 단추줄
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (u.text) { g.font = 'bold 34px sans-serif'; g.fillStyle = u.trim; g.fillText(u.text, 128, 88); }
+  if (num) { g.font = 'bold 64px sans-serif'; g.fillStyle = u.trim; g.fillText(String(num), 384, 120); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function floatBody(model, B, hi, height, kind, num) {
+  model.updateMatrixWorld(true);
+  const u = height, wp = (b) => b.getWorldPosition(V()), U = UNI[kind] || UNI.away;
+  const hip = wp(B.hips), chest = wp(B.chest), sL = wp(B.armL), sR = wp(B.armR);
+  const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.62, hi.Rh * 0.78), D = W * 0.82;
+  const cx = hi.hc.x, cz = (hip.z + chest.z) / 2;
+  const pantsBot = hip.y - (hip.y - u * 0.1) * 0.5;
+  const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); return m; };
+  // 윗도리: 알 모양 (가슴뼈를 따라 숙이고 돌아요)
+  const jy = (top + hip.y) / 2, jh = (top - hip.y) / 2 * 1.08;
+  const jm = new THREE.MeshStandardMaterial({ map: jerseyTex(kind, num), roughness: 0.75 });
+  const jersey = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), jm); jersey.scale.set(W, jh, D); jersey.position.set(cx, jy, cz); put(B.chest, jersey);
+  // 바지: 아래 반쪽 알 + 허리띠 (엉덩이뼈를 따라가요)
+  const pm = new THREE.MeshStandardMaterial({ color: U.pants, roughness: 0.8 });
+  const ph = hip.y - pantsBot;
+  const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), pm); pants.scale.set(W * 0.98, ph / 0.95, D * 0.98); pants.position.set(cx, hip.y + ph * 0.25, cz); put(B.hips, pants);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.6 }));
+  belt.rotation.x = Math.PI / 2; belt.scale.set(W * 0.99, D * 0.99, 1); belt.position.set(cx, hip.y + ph * 0.22, cz); put(B.hips, belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(W * 0.16, W * 0.1, W * 0.05), new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 0.3, metalness: 0.6 }));
+  buckle.position.set(cx, hip.y + ph * 0.22, cz + D * 1.0); put(B.hips, buckle);
+}
+function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0, freshHead = false, floaty = false, num = 0 } = {}) {
   const model = skClone(src.scene);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
   model.updateMatrixWorld(true);
@@ -438,11 +472,12 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     const q = new THREE.Quaternion(); b.parent.getWorldQuaternion(q); pw.set(b, q);
     if (k === 'armL' || k === 'armR') { b.getWorldPosition(tmp); B[k === 'armL' ? 'foreL' : 'foreR'].getWorldPosition(tmp2); corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down)); }
   }
+  let headInfo = null;
   if (face && atlas) {
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
     if (!freshHead) rigidHead(model, B, fr);   // 새 머리는 newHead가 원래 뼈 묶음을 보고 직접 다시 묶어요
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
-    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); if (!gear) removeBrim(model, fr); /* 원래 모자 챙은 먼저 접어요 */ newHead(model, B, fr, face, hg, gear, kind); }
+    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); if (!gear && !floaty) removeBrim(model, fr); /* 원래 모자 챙은 먼저 접어요 */ headInfo = newHead(model, B, fr, face, hg, gear, kind, floaty); }
     else if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
     if (gear && !freshHead) addGear(model, B, fr, gear, kind);
@@ -516,6 +551,11 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     B.handL.add(gl); self.glove = gl;
   }
   if (freshHead) self.glove = bigHandsFeet(model, B, height, kind, glove);
+  if (floaty && headInfo) {
+    // 팔다리 없는 몸: 원래 몸(팔·다리 포함)은 숨기고, 뼈대는 그대로 움직여서 몸통·손·발·머리가 따라가요
+    model.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
+    floatBody(model, B, headInfo, height, kind, num);
+  }
   return self;
 }
 
@@ -586,7 +626,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     const [t, n] = CAST[role], j = ((n * 37) % 17) / 16 - 0.5;
     const far = FAR.has(role);   // 멀리 있는 수비수는 작은 그림을 같이 써요 (폰 메모리 아끼기)
     return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), atlas, bodyType: t,
-      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0, freshHead: true });
+      gear: role === 'catcher' || role === 'ump' ? 'mask' : role === 'batter' ? 'helmet' : null, bakeCache: far ? bakeCache : null, bakeKey: far ? `${t}|${opts.kind}|${n}` : null, bakeSize: far ? 512 : 0, freshHead: true, floaty: !/[?&]limbs/.test(location.search), num: n });
   };
   const stadium = buildStadium(sc, crowdImg);
   const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
