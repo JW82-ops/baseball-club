@@ -381,7 +381,7 @@ function bigHandsFeet(model, B, height, kind, glove) {
   const leather = new THREE.MeshStandardMaterial({ color: 0x8a5228, roughness: 0.7 }), lace = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.8 });
   const shoeC = new THREE.MeshStandardMaterial({ color: kind === 'home' ? 0x7a1f26 : kind === 'ump' ? 0x16171b : 0x1b2442, roughness: 0.45 });
   const sole = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.7 });
-  const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); model.add(m); m.updateMatrixWorld(true); bone.attach(m); out.push(m); return m; };
+  const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); out.push(m); return m; };   // 부모 없는 상태의 자리 = 세상 자리로 보고 뼈에 붙여요
   let gloveMesh = null;
   for (const side of ['L', 'R']) {
     const hand = B['hand' + side], fore = B['fore' + side], h = wp(hand), dir = h.clone().sub(wp(fore)).normalize();
