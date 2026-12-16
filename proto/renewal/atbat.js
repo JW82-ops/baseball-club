@@ -279,12 +279,24 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
       const det = J.determinant(); if (!Number.isFinite(det) || Math.abs(det) < 1e-30) { pos.setXYZ(i, ox, oy, oz); continue; }
       d.applyMatrix3(J.invert());
       pos.setXYZ(i, ox + d.x, oy + d.y, oz + d.z);
+      moved[i] = 1; WA[i * 3] = t.x; WA[i * 3 + 1] = t.y; WA[i * 3 + 2] = t.z;
       // 뼈 묶음: 위쪽은 머리뼈 100%, 목 쪽은 원래 묶음과 부드럽게 섞기
       const m = new Map();
       for (let k = 0; k < 4; k++) { const ww = sw.getComponent(i, k) * (1 - a); if (ww > 0) { const j = si.getComponent(i, k); m.set(j, (m.get(j) || 0) + ww); } }
       m.set(hi, (m.get(hi) || 0) + a);
       const t4 = [...m.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = t4.reduce((u, e) => u + e[1], 0) || 1;
       for (let k = 0; k < 4; k++) { const e = t4[k]; si.setComponent(i, k, e ? e[0] : 0); sw.setComponent(i, k, e ? e[1] / sum : 0); }
+    }
+    // 접힌 점과 안 접힌 점을 잇는 길고 가는 삼각형(머리 밖으로 삐져나온 선)은 지워요
+    const ix = mesh.geometry.index;
+    if (ix) {
+      const a0 = ix.array, keep = [], L2 = (r * 0.9) ** 2, e = (p, q) => (WA[p * 3] - WA[q * 3]) ** 2 + (WA[p * 3 + 1] - WA[q * 3 + 1]) ** 2 + (WA[p * 3 + 2] - WA[q * 3 + 2]) ** 2;
+      for (let k = 0; k < a0.length; k += 3) {
+        const p = a0[k], q = a0[k + 1], w2 = a0[k + 2];
+        if ((moved[p] || moved[q] || moved[w2]) && Math.max(e(p, q), e(q, w2), e(w2, p)) > L2) continue;
+        keep.push(p, q, w2);
+      }
+      if (keep.length < a0.length) mesh.geometry.setIndex(keep);
     }
     pos.needsUpdate = true; si.needsUpdate = true; sw.needsUpdate = true; mesh.geometry.computeBoundingSphere();
   });
