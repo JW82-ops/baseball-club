@@ -48,7 +48,7 @@ function recolor(map, kind) {
 }
 
 // ── 선수 하나: 뼈에 '세상 축 기준' 회전을 주고, 모델 동작(투구)과 부드럽게 섞어요 ──
-const JN = { hips: 'Hips', spine: 'Spine', chest: 'Spine02', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', armR: 'RightArm', foreR: 'RightForeArm', legL: 'LeftUpLeg', shinL: 'LeftLeg', footL: 'LeftFoot', legR: 'RightUpLeg', shinR: 'RightLeg', footR: 'RightFoot' };
+const JN = { hips: 'Hips', spine: 'Spine', chest: 'Spine02', neck: 'neck', head: 'Head', armL: 'LeftArm', foreL: 'LeftForeArm', armR: 'RightArm', foreR: 'RightForeArm', legL: 'LeftUpLeg', shinL: 'LeftLeg', footL: 'LeftFoot', legR: 'RightUpLeg', shinR: 'RightLeg', footR: 'RightFoot' };
 // ── 얼굴 파츠 (눈·눈썹·코·입 스티커 그림 한 장) ── [u, v, w, h] (그림 위에서부터)
 const FP_META = {"eyeSleepy":[0.0078,0.0645,0.2334,0.1201],"eyeDots":[0.2578,0.0771,0.2344,0.0957],"eyeGoggle":[0.5078,0.0615,0.2344,0.127],"eyeWink":[0.7578,0.0654,0.2344,0.1191],"browUni":[0.0078,0.335,0.2344,0.0791],"browAngry":[0.2578,0.335,0.2334,0.0791],"browThin":[0.5078,0.3467,0.2344,0.0557],"browBushy":[0.7578,0.3389,0.2344,0.0723],"noseButton":[0.0078,0.5352,0.2344,0.1797],"nosePotato":[0.2578,0.5312,0.2344,0.1875],"noseLong":[0.541,0.5078,0.168,0.2344],"noseUp":[0.7578,0.5449,0.2344,0.1592],"mouthLips":[0.0078,0.8076,0.2334,0.1338],"mouthBuck":[0.2578,0.7949,0.2344,0.1602],"mouthGap":[0.5078,0.7998,0.2334,0.1494],"mouthO":[0.7578,0.7598,0.2334,0.2295]};
 const EYES = ['eyeSleepy', 'eyeDots', 'eyeGoggle', 'eyeWink'], BROWS = [null, 'browUni', 'browAngry', 'browThin', 'browBushy'], NOSES = [null, 'noseButton', 'nosePotato', 'noseLong', 'noseUp'], MOUTHS = ['mouthLips', 'mouthBuck', 'mouthGap', 'mouthO'];
@@ -66,6 +66,29 @@ function faceFrame(model, B, bodyType) {
   const top = new THREE.Box3().setFromObject(model).max.y, F = FACE_AT[bodyType] || FACE_AT.B;
   const hp = B.head.getWorldPosition(V());
   return { top, F, r: top * F.w / 2, hc: V(hp.x, top * F.nose, hp.z) };
+}
+// 머리를 한 덩어리로: 자동으로 붙은 뼈 가중치는 얼굴 아래쪽이 목·가슴에도 걸려 있어서, 고개를 크게 돌리면 얼굴이 늘어나요.
+// 턱보다 위(귀 포함) 점은 머리뼈만 따르게 바꾸고, 목 부분만 부드럽게 이어요 (이 선수 몫의 형상만 복사해서 고쳐요)
+function rigidHead(model, B, fr) {
+  const { r, hc, top, F } = fr, v = V();
+  const chin = top * F.mouth - r * 0.55, hy0 = chin - r * 0.35;   // hy0 아래는 그대로, chin 위는 머리뼈 100%
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh) return;
+    const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
+    if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
+    const si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, n = si.count;
+    for (let i = 0; i < n; i++) {
+      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
+      if (v.y < hy0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.2) continue;
+      const a = smooth((v.y - hy0) / (chin - hy0));
+      const m = new Map();
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k) * (1 - a); if (w > 0) { const j = si.getComponent(i, k); m.set(j, (m.get(j) || 0) + w); } }
+      m.set(hi, (m.get(hi) || 0) + a);
+      const top4 = [...m.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top4.reduce((t, e) => t + e[1], 0) || 1;
+      for (let k = 0; k < 4; k++) { const e = top4[k]; si.setComponent(i, k, e ? e[0] : 0); sw.setComponent(i, k, e ? e[1] / sum : 0); }
+    }
+    si.needsUpdate = true; sw.needsUpdate = true;
+  });
 }
 function faceParts(fr, face) {
   const { top, F, r } = fr, parts = [];
@@ -151,7 +174,7 @@ function removeBrim(model, fr) {
     }
     if (!brim.length || !keep.length) continue;
     // 챙 점마다 가장 가까운 '머리 쪽' 점 자리로 옮겨요 → 챙이 모자 표면에 납작하게 붙어 사라져요
-    mesh.geometry = mesh.geometry.clone();
+    if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position;
     for (const i of brim) {
       let best = -1, bd = Infinity; const x = W[i * 3], y = W[i * 3 + 1], z = W[i * 3 + 2];
@@ -215,6 +238,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
   model.updateMatrixWorld(true);
   const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
   const B = {}; for (const k in JN) B[k] = bones[JN[k]];
+  if (!B.neck) B.neck = B.chest;   // 목뼈가 없는 모델이면 가슴으로
   B.handL = bones.LeftHand; B.handR = bones.RightHand; B.toeL = bones.LeftToeBase; B.toeR = bones.RightToeBase;
   const rest = new Map(), pw = new Map(), corr = new Map();
   const tmp = V(), tmp2 = V(), down = V(0, -1, 0);
@@ -225,6 +249,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
   }
   if (face && atlas) {
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
+    rigidHead(model, B, fr);
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
     if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
@@ -330,7 +355,7 @@ const BATLEN = 1.3;
 function batterPose(t) {
   const y = SW.yaw(t);
   return {
-    pose: { hips: [0, y * 0.55, 0], spine: [0.22, y * 0.25, 0], chest: [0, y * 0.25, 0], head: [-0.05, 1.35 - y * 0.9, 0], legL: SW.legL(t), shinL: [SW.shinL(t), 0, 0], legR: SW.legR(t), shinR: [SW.shinR(t), 0, 0] },
+    pose: { hips: [0, y * 0.55, 0], spine: [0.22, y * 0.25, 0], chest: [0, y * 0.25, 0], neck: [0, (1.35 - y * 0.9) * 0.45, 0], head: [-0.05, (1.35 - y * 0.9) * 0.55, 0], legL: SW.legL(t), shinL: [SW.shinL(t), 0, 0], legR: SW.legR(t), shinR: [SW.shinR(t), 0, 0] },
     grip: V(...SW.grip(t)), dir: V(...SW.dir(t)).normalize(), drop: SW.drop(t),
   };
 }
