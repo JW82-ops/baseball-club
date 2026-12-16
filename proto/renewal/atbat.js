@@ -234,7 +234,8 @@ function newHead(model, B, fr, face, hg) {
   const R0 = hg ? hg.R : r * 1.19, Rh = R0 * 0.9;
   const hc = hg ? V(hg.c.x, hg.cy - R0 * 0.3, hg.cz + R0 * 0.08) : V(fr.hc.x, top - Rh * 1.1, fr.hc.z);
   // 1) 원래 머리 점들을 새 머리 중심 쪽으로 접어 넣어요 (팔·손에 걸린 점은 그대로)
-  const chin = top * F.mouth - r * 0.55, y0 = hc.y - Rh * 1.05, y1 = hc.y - Rh * 0.55;
+  const chin = top * F.mouth - r * 0.55, y0 = hc.y - Rh * 1.05, y1 = hc.y - Rh * 0.55, dbg = { arm: 0, armHi: 0, n: 0 };
+  if (typeof window !== 'undefined') window.__HD = { dbg, hc: hc.toArray(), Rh, r, chin, y0, y1, top };
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh) return;
     const arms = new Set(['LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'].map((nm) => mesh.skeleton.bones.findIndex((b) => b.name === nm)));
@@ -244,7 +245,8 @@ function newHead(model, B, fr, face, hg) {
     for (let i = 0; i < pos.count; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.2) continue;
-      let ar = 0; for (let k = 0; k < 4; k++) if (arms.has(si.getComponent(i, k))) ar += sw.getComponent(i, k); if (ar > 0.05) continue;
+      let ar = 0; for (let k = 0; k < 4; k++) if (arms.has(si.getComponent(i, k))) ar += sw.getComponent(i, k); if (ar > 0.05) { dbg.arm++; if (v.y > hc.y - Rh) dbg.armHi++; continue; }
+      dbg.n++;
       const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요
       t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
       // 그래도 새 머리 밖으로 삐져나오는 점(원래 턱·코·입)은 그 높이의 머리 단면 안쪽(목 아래는 목 굵기)으로 당겨요
