@@ -377,7 +377,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
   }
   if (face && atlas) {
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
-    rigidHead(model, B, fr);
+    if (!freshHead) rigidHead(model, B, fr);   // 새 머리는 newHead가 원래 뼈 묶음을 보고 직접 다시 묶어요
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
     if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); if (!gear) removeBrim(model, fr); /* 원래 모자 챙은 먼저 접어요 */ newHead(model, B, fr, face, hg, gear, kind); }
     else if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
