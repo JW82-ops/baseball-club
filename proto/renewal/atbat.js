@@ -255,8 +255,9 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
     const t = V(), d = V(), w = V(), J = new THREE.Matrix3(), HB = new Set(mesh.skeleton.bones.map((b, j) => (/^head/i.test(b.name) ? j : -1)).filter((j) => j >= 0)), AB = new Set(mesh.skeleton.bones.map((b, j) => (/(Shoulder|Arm|Hand)$/.test(b.name) ? j : -1)).filter((j) => j >= 0));
+    const WA = new Float32Array(pos.count * 3), moved = new Uint8Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
-      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
+      mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); WA[i * 3] = v.x; WA[i * 3 + 1] = v.y; WA[i * 3 + 2] = v.z;
       // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
       // (원래 모델은 얼굴 점 상당수가 어깨·팔뼈에 묶여 있어서, 팔이 움직이면 얼굴이 같이 끌려갔어요 → 아래에서 머리뼈로 다시 묶어요)
       // 머리뼈가 가장 크게 붙은 점(다리 긴 체형은 원래 턱·귀 끝이 더 아래에 있어요)은 위치와 상관없이 머리로 봐요
