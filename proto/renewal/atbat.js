@@ -420,7 +420,7 @@ function bigHandsFeet(model, B, height, kind, glove) {
 // 등판 글씨가 들어간 유니폼 그림 (구 모양 펼친 그림: 가로 0.25 = 앞, 0.75 = 등)
 // 비율 비교용: 주소 ?hx=머리배율&bs=몸통배율 (기본은 고른 값)
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-const HEADX = +QS.get('hx') || 2.0, BODYS = +QS.get('bs') || 0.45, LEGC = +QS.get('lc') || 0.72;
+const HEADX = +QS.get('hx') || 1.7, BODYS = +QS.get('bs') || 0.7, LEGC = +QS.get('lc') || 0.72;
 const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
 function jerseyTex(kind, num) {
   const u = UNI[kind] || UNI.away, c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
