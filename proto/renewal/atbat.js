@@ -152,9 +152,11 @@ function addGear(model, B, fr, gear, kind) {
     for (const xx of [-0.3, 0.3]) bar(hc.x + xx * r, cy + fh * 0.85, hc.x + xx * r, cy - fh * 0.85);
     for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(r * 0.12, r * 0.1, r * 1.3), pad); st.position.set(hc.x + s * fw * 0.98, cy + r * 0.25, z - r * 0.7); g.add(st); }
   } else if (gear === 'helmet') {
-    const bb = new THREE.Box3(), v = V();
-    model.traverse((mesh) => { if (!mesh.isMesh) return; const n = mesh.geometry.attributes.position.count; for (let i = 0; i < n; i += 2) { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); if (v.y > top * fr.F.brow + r * 0.05 && Math.abs(v.x - hc.x) < r * 1.6) bb.expandByPoint(v); } });
-    const c = bb.getCenter(V()), sz = bb.getSize(V()), R = Math.max(sz.x, sz.z) * 0.5 * 1.07;
+    // 모자 꼭대기 근처 점들만 모아 머리 중심을 잡고, 크기는 얼굴 폭 기준으로 (큰 귀는 빼요)
+    const pts = [], v = V();
+    model.traverse((mesh) => { if (!mesh.isMesh) return; const n = mesh.geometry.attributes.position.count; for (let i = 0; i < n; i += 3) { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); if (v.y > top - r * 0.5 && Math.abs(v.x - hc.x) < r * 0.9) pts.push(v.clone()); } });
+    const c = pts.length ? pts.reduce((a, b) => a.add(b), V()).multiplyScalar(1 / pts.length) : V(hc.x, top - r * 0.3, hc.z);
+    const R = r * 1.12, bb = { max: { y: top } };
     const mat = new THREE.MeshStandardMaterial({ color: kind === 'home' ? 0xa8323a : 0x22335e, roughness: 0.22, metalness: 0.1 });
     const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
     shell.scale.set(1, 0.92, 1.04); shell.position.set(c.x, bb.max.y - R * 0.9, c.z - R * 0.04); g.add(shell);
