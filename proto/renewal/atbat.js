@@ -35,7 +35,7 @@ function recolor(map, kind) {
     const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
     let hue = 0; if (mx > mn) { if (mx === r) hue = 60 * (((gg - b) / (mx - mn)) % 6); else if (mx === gg) hue = 60 * ((b - r) / (mx - mn) + 2); else hue = 60 * ((r - gg) / (mx - mn) + 4); } if (hue < 0) hue += 360;
     const wC = ss(0.335, 0.27, sat) * ss(16.5, 22, hue) * ss(46, 40, hue) * ss(45, 80, mx);   // 크림 옷감: 색조 20~40°, 채도 0.3 아래 (피부는 채도 0.35 위)
-    const wR = ss(0.5, 0.62, sat) * ss(60, 100, mx) * (hue < 12 || hue > 330 ? 1 : 0);          // 진한 빨강: 채도 높고 너무 어둡지 않은 것 (신발 제외)
+    const wR = ss(0.5, 0.62, sat) * ss(60, 100, mx) * ss(0.42, 0.34, gg / Math.max(1, r)) * (hue < 12 || hue > 330 ? 1 : 0);   // 볼터치(밝은 분홍)는 빼요          // 진한 빨강: 채도 높고 너무 어둡지 않은 것 (신발 제외)
     const l = mx / 235;
     if (wC > 0) { a[i] += (cloth[0] * l - r) * wC; a[i + 1] += (cloth[1] * l - gg) * wC; a[i + 2] += (cloth[2] * l - b) * wC; }
     else if (wR > 0) { const k = Math.min(1.15, mx / 150); a[i] += (trim[0] * k - r) * wR; a[i + 1] += (trim[1] * k - gg) * wR; a[i + 2] += (trim[2] * k - b) * wR; }
@@ -116,8 +116,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     if (k === 'armL' || k === 'armR') { b.getWorldPosition(tmp); B[k === 'armL' ? 'foreL' : 'foreR'].getWorldPosition(tmp2); corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down)); }
   }
   if (face && faceTex) {
-    const ft = B.toeL.getWorldPosition(V()).sub(bones.LeftFoot.getWorldPosition(V())); ft.y = 0;
-    addFace(model, B, faceTex, face, ft.lengthSq() > 1e-6 ? ft.normalize() : V(0, 0, 1));
+    addFace(model, B, faceTex, face, V(0, 0, 1));   // 모델 정면은 +z
   }
   const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
