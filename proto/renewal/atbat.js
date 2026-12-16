@@ -81,9 +81,9 @@ function rigidHead(model, B, fr) {
     for (let i = 0; i < n; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       if (v.y < hy0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.0) continue;
-      // 머리·목에 걸린 점만 (어깨·팔 점은 그대로 둬요)
+      // 어깨·팔에 걸린 점은 그대로 둬요
       let hn = 0, ar = 0; for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (j === hi || j === ni) hn += w; if (arms.has(j)) ar += w; }
-      if (hn < 0.05 || ar > 0.05) continue;
+      if (ar > 0.05) continue;   // 얼굴 점은 가슴뼈에 걸린 경우가 많아 머리·목 여부로 거르지 않아요
       const a = smooth((v.y - hy0) / (chin - hy0));
       const m = new Map();
       for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k) * (1 - a); if (w > 0) { const j = si.getComponent(i, k); m.set(j, (m.get(j) || 0) + w); } }
