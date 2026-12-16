@@ -59,6 +59,8 @@ export function faceFor(n) {
 }
 // 얼굴을 피부 그림(텍스처)에 직접 그려 넣어요 → 고개를 돌려도·옆에서 봐도 얼굴이 머리와 한 몸으로 움직여요
 // 모델이 쉬는 자세일 때 각 삼각형의 3D 위치를 '얼굴 정면 평면'으로 옮겨, 그 자리에 들어갈 파츠 그림을 텍스처 칸에 칠해요
+// 체형별 얼굴 자리 (발바닥 0 ~ 모자 꼭대기 1 기준 높이, 얼굴 폭은 키 대비) — 기준 그림에서 잰 값
+const FACE_AT = { B: { eye: 0.762, brow: 0.808, nose: 0.716, stache: 0.69, mouth: 0.664, w: 0.37 }, C: { eye: 0.77, brow: 0.81, nose: 0.73, stache: 0.705, mouth: 0.685, w: 0.3 } };
 function faceFrame(model, B, bodyType) {
   model.updateMatrixWorld(true);
   const top = new THREE.Box3().setFromObject(model).max.y, F = FACE_AT[bodyType] || FACE_AT.B;
