@@ -75,11 +75,15 @@ function rigidHead(model, B, fr) {
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh) return;
     const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
+    const ni = mesh.skeleton.bones.indexOf(B.neck), arms = new Set(['LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'].map((nm) => mesh.skeleton.bones.findIndex((b) => b.name === nm)));
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, n = si.count;
     for (let i = 0; i < n; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
-      if (v.y < hy0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.2) continue;
+      if (v.y < hy0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.0) continue;
+      // 머리·목에 걸린 점만 (어깨·팔 점은 그대로 둬요)
+      let hn = 0, ar = 0; for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (j === hi || j === ni) hn += w; if (arms.has(j)) ar += w; }
+      if (hn < 0.05 || ar > 0.05) continue;
       const a = smooth((v.y - hy0) / (chin - hy0));
       const m = new Map();
       for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k) * (1 - a); if (w > 0) { const j = si.getComponent(i, k); m.set(j, (m.get(j) || 0) + w); } }
