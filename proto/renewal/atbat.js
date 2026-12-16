@@ -373,6 +373,46 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
   for (const m of [...g.children]) B.head.attach(m);
 }
 
+// 큰 손·발: 동그란 장갑 손(엄지 하나)과 큼직한 야구화를 손·발 뼈에 달아요 → 멀리서도 동작이 또렷하게 보여요
+function bigHandsFeet(model, B, height, kind, glove) {
+  model.updateMatrixWorld(true);
+  const u = height, wp = (b) => b.getWorldPosition(V()), out = [];
+  const skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.6 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x8a5228, roughness: 0.7 }), lace = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.8 });
+  const shoeC = new THREE.MeshStandardMaterial({ color: kind === 'home' ? 0x7a1f26 : kind === 'ump' ? 0x16171b : 0x1b2442, roughness: 0.45 });
+  const sole = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.7 });
+  const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); model.add(m); m.updateMatrixWorld(true); bone.attach(m); out.push(m); return m; };
+  let gloveMesh = null;
+  for (const side of ['L', 'R']) {
+    const hand = B['hand' + side], fore = B['fore' + side], h = wp(hand), dir = h.clone().sub(wp(fore)).normalize();
+    const g = new THREE.Group(); g.position.copy(h).addScaledVector(dir, u * 0.035);
+    g.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+    if (glove && side === 'L') {
+      // 야구 글러브: 큼직한 가죽 손바닥 + 손가락 덩어리 + 엄지, 끈
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(u * 0.085, 18, 14), leather); palm.scale.set(1.15, 1.3, 0.55); g.add(palm);
+      const th = new THREE.Mesh(new THREE.SphereGeometry(u * 0.04, 12, 10), leather); th.scale.set(0.8, 1.4, 0.7); th.position.set(u * 0.09, u * 0.01, 0); th.rotation.z = -0.5; g.add(th);
+      const web = new THREE.Mesh(new THREE.TorusGeometry(u * 0.06, u * 0.009, 6, 16, Math.PI), lace); web.position.set(0, -u * 0.08, 0); web.rotation.z = Math.PI; g.add(web);
+      gloveMesh = g;
+    } else {
+      // 동그란 장갑 손: 주먹 하나 + 엄지
+      const fist = new THREE.Mesh(new THREE.SphereGeometry(u * 0.058, 18, 14), skin); fist.scale.set(1, 1.08, 0.9); g.add(fist);
+      const th = new THREE.Mesh(new THREE.SphereGeometry(u * 0.024, 10, 8), skin); th.scale.set(0.9, 1.35, 0.9); th.position.set((side === 'L' ? 1 : -1) * u * 0.05, u * 0.012, u * 0.02); g.add(th);
+    }
+    put(hand, g);
+  }
+  for (const side of ['L', 'R']) {
+    const foot = B['foot' + side], toe = B['toe' + side], f = wp(foot), t = wp(toe);
+    const fwd = t.clone().sub(f); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, 1); fwd.normalize();
+    const g = new THREE.Group(); g.position.set((f.x + t.x) / 2, 0, (f.z + t.z) / 2).addScaledVector(fwd, u * 0.02);
+    g.quaternion.setFromUnitVectors(V(0, 0, 1), fwd);
+    const L = u * 0.15, W = u * 0.085, Hh = u * 0.07;
+    const up = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), shoeC); up.scale.set(W, Hh, L); up.position.set(0, Hh * 0.75, 0); g.add(up);
+    const so = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20), sole); so.scale.set(W * 1.02, Hh * 0.28, L * 1.02); so.position.set(0, Hh * 0.14, 0); g.add(so);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), sole); tip.scale.set(W * 0.7, Hh * 0.45, L * 0.32); tip.position.set(0, Hh * 0.55, L * 0.72); g.add(tip);
+    put(foot, g);
+  }
+  return gloveMesh;
+}
 function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, atlas = null, bodyType = 'B', gear = null, bakeCache = null, bakeKey = null, bakeSize = 0, freshHead = false } = {}) {
   const model = skClone(src.scene);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
@@ -469,12 +509,13 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
       aim(up, lo, E); aim(lo, hd, Tn);
     },
   };
-  if (glove) {
+  if (glove && !freshHead) {
     const gl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.8 }));
     gl.scale.set(1, 1.15, 0.6); gl.castShadow = true;
     const ws = B.handL.getWorldScale(V()); gl.scale.multiplyScalar(1 / ws.x);
     B.handL.add(gl); self.glove = gl;
   }
+  if (freshHead) self.glove = bigHandsFeet(model, B, height, kind, glove);
   return self;
 }
 
