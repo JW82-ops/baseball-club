@@ -415,6 +415,7 @@ function bigHandsFeet(model, B, height, kind, glove) {
   return gloveMesh;
 }
 // 등판 글씨가 들어간 유니폼 그림 (구 모양 펼친 그림: 가로 0.25 = 앞, 0.75 = 등)
+const HEADX = 1.32;
 const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
 function jerseyTex(kind, num) {
   const u = UNI[kind] || UNI.away, c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
@@ -430,7 +431,7 @@ function floatBody(model, B, hi, height, kind, num) {
   model.updateMatrixWorld(true);
   const u = height, wp = (b) => b.getWorldPosition(V()), U = UNI[kind] || UNI.away;
   const hip = wp(B.hips), chest = wp(B.chest), sL = wp(B.armL), sR = wp(B.armR);
-  const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.72, hi.Rh * 0.92), D = W * 0.84;
+  const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.52, hi.Rh * 0.66), D = W * 0.86;   // 몸통은 작게 (머리가 주인공)
   const cx = hi.hc.x, cz = (hip.z + chest.z) / 2;
   // 몸통은 머리 밑에서 발 조금 위까지 (신발 위로 손가락 하나 틈) — 허리띠는 그 사이 55% 지점
   const pantsBot = u * 0.13, waist = top - (top - pantsBot) * 0.56;
@@ -566,6 +567,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     // 팔다리 없는 몸: 원래 몸(팔·다리 포함)은 숨기고, 뼈대는 그대로 움직여서 몸통·손·발·머리가 따라가요
     model.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
     const fb = floatBody(model, B, headInfo, height, kind, num); root.add(fb.low); self.low = fb;
+    B.head.scale.multiplyScalar(HEADX);   // 머리(얼굴·모자·마스크)를 목 위에서 통째로 키워요 — 자세는 회전·위치만 바꿔서 크기는 그대로 유지돼요
   }
   return self;
 }
