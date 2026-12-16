@@ -58,11 +58,13 @@ export function faceFor(n) {
   return { eye: EYES[h(1) % 4], brow: BROWS[h(2) % 5], nose: NOSES[h(3) % 5], mouth: MOUTHS[h(4) % 4], stache: h(5) % 6 === 0 };
 }
 // 머리 앞면에 스티커처럼 붙여요 (모델이 쉬는 자세일 때 한 번 재고, 머리뼈에 달아 같이 움직이게)
-function addFace(model, B, tex, face, fwd) {
+// 체형별 얼굴 자리 (발바닥 0 ~ 모자 꼭대기 1 기준 높이, 얼굴 폭은 키 대비) — 기준 그림에서 잰 값
+const FACE_AT = { B: { eye: 0.762, brow: 0.808, nose: 0.716, stache: 0.69, mouth: 0.664, w: 0.37 }, C: { eye: 0.77, brow: 0.81, nose: 0.73, stache: 0.705, mouth: 0.685, w: 0.3 } };
+function addFace(model, B, tex, face, fwd, body = 'B') {
   model.updateMatrixWorld(true);
   const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const hp = B.head.getWorldPosition(V()), top = new THREE.Box3().setFromObject(model).max.y;
-  const r = (top - hp.y) * 0.5, cy = hp.y + r * 0.95;
+  const hp = B.head.getWorldPosition(V()), top = new THREE.Box3().setFromObject(model).max.y, F = FACE_AT[body] || FACE_AT.B;
+  const r = top * F.w / 2;
   const up = V(0, 1, 0), side = V().crossVectors(up, fwd).normalize();
   const rc = new THREE.Raycaster();
   const parts = new THREE.Group();
@@ -72,26 +74,26 @@ function addFace(model, B, tex, face, fwd) {
     const g = new THREE.PlaneGeometry(1, vh / uw), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * uw, 1 - (v0 + vh) + uv.getY(i) * vh);
     g.scale(w * r, w * r, 1);
-    const base = V(hp.x, cy + y * r, hp.z).addScaledVector(side, x * r);
+    const base = V(hp.x, top * y, hp.z).addScaledVector(side, x * r);
     rc.set(base.clone().addScaledVector(fwd, 6), fwd.clone().negate());
     const hit = rc.intersectObjects(meshes, false)[0];
-    const n = fwd.clone().addScaledVector(side, x * 0.55).addScaledVector(up, y * 0.25).normalize();
+    const n = fwd.clone().addScaledVector(side, x * 0.55).normalize();
     const p = hit ? hit.point.clone() : base.clone().addScaledVector(fwd, r);
     p.addScaledVector(n, lift * r);
     const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.08, roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
     mesh.position.copy(p); mesh.lookAt(p.clone().add(n)); mesh.renderOrder = 2; mesh.frustumCulled = false;
     parts.add(mesh);
   };
-  put(face.eye, 'L', -0.3, 0.12, 0.44); put(face.eye, 'R', 0.3, 0.12, 0.44);
-  if (face.brow) { const ux = face.brow === 'browUni' ? 0.2 : 0.3; put(face.brow, 'L', -ux, 0.46, 0.42); put(face.brow, 'R', ux, 0.46, 0.42); }
-  if (face.nose) put(face.nose, null, 0, -0.1, face.nose === 'noseLong' ? 0.26 : 0.34, 0.06);
-  if (face.stache) put('browBushy', null, 0, -0.32, 0.55, 0.03);
-  put(face.mouth, null, 0, -0.52, face.mouth === 'mouthO' ? 0.34 : 0.78);
+  put(face.eye, 'L', -0.36, F.eye, 0.52); put(face.eye, 'R', 0.36, F.eye, 0.52);
+  if (face.brow) { const ux = face.brow === 'browUni' ? 0.25 : 0.38; put(face.brow, 'L', -ux, F.brow, 0.5); put(face.brow, 'R', ux, F.brow, 0.5); }
+  if (face.nose) put(face.nose, null, 0, F.nose, face.nose === 'noseLong' ? 0.3 : 0.4, 0.08);
+  if (face.stache) put('browBushy', null, 0, F.stache, 0.6, 0.04);
+  put(face.mouth, null, 0, F.mouth, face.mouth === 'mouthO' ? 0.38 : 0.85);
   model.updateMatrixWorld(true);
   for (const m of [...parts.children]) B.head.attach(m);
 }
 
-function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, faceTex = null } = {}) {
+function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, face = null, faceTex = null, bodyType = 'B' } = {}) {
   const model = skClone(src.scene);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(model);
   model.updateMatrixWorld(true);
@@ -116,7 +118,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     if (k === 'armL' || k === 'armR') { b.getWorldPosition(tmp); B[k === 'armL' ? 'foreL' : 'foreR'].getWorldPosition(tmp2); corr.set(b, new THREE.Quaternion().setFromUnitVectors(tmp2.sub(tmp).normalize(), down)); }
   }
   if (face && faceTex) {
-    addFace(model, B, faceTex, face, V(0, 0, 1));   // 모델 정면은 +z
+    addFace(model, B, faceTex, face, V(0, 0, 1), bodyType);   // 모델 정면은 +z
   }
   const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
@@ -249,7 +251,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   const mk = (role, opts) => {
     if (!GB) return makePlayer(gltf, opts);
     const [t, n] = CAST[role], j = ((n * 37) % 17) / 16 - 0.5;
-    return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), faceTex });
+    return makePlayer(GB[t], { ...opts, height: (t === 'B' ? 2.55 : 2.85) * (1 + j * 0.1), width: 1 + ((n * 53) % 13 / 12 - 0.5) * 0.14, face: faceFor(n), faceTex, bodyType: t });
   };
   const stadium = buildStadium(sc, crowdImg);
   const shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
