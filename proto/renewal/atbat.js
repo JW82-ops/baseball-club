@@ -272,23 +272,24 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
       const ry = (t.y - hc.y) / (Rh * 0.96), lim = Math.max(r * 0.42, Math.abs(ry) < 1 ? Rh * Math.sqrt(1 - ry * ry) * 0.9 : 0);
       const hx = t.x - hc.x, hz = t.z - hc.z, hd = Math.hypot(hx, hz);
       if (hd > lim && (headPt || t.y > y0 + (y1 - y0) * 0.15)) { t.x = hc.x + hx * lim / hd; t.z = hc.z + hz * lim / hd; }
-      d.copy(t).sub(v);
-      // 형상 좌표 → 화면 좌표 변환(피부 계산 포함)을 이 점에서 직접 재서, 원하는 이동을 형상 좌표로 되돌려요
-      const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i), cols = [];
-      for (let k = 0; k < 3; k++) { pos.setXYZ(i, ox + (k === 0), oy + (k === 1), oz + (k === 2)); mesh.getVertexPosition(i, w); w.applyMatrix4(mesh.matrixWorld).sub(v); cols.push(w.clone()); }
-      J.set(cols[0].x, cols[1].x, cols[2].x, cols[0].y, cols[1].y, cols[2].y, cols[0].z, cols[1].z, cols[2].z);
-      const det = J.determinant(); if (!Number.isFinite(det) || Math.abs(det) < 1e-30) { pos.setXYZ(i, ox, oy, oz); continue; }
-      d.applyMatrix3(J.invert());
-      pos.setXYZ(i, ox + d.x, oy + d.y, oz + d.z);
-      moved[i] = 1; WA[i * 3] = t.x; WA[i * 3 + 1] = t.y; WA[i * 3 + 2] = t.z;
-      // 뼈 묶음: 위쪽은 머리뼈 100%, 목 쪽은 원래 묶음과 부드럽게 섞기
-      const m = new Map();
-      // 접은 점은 팔·어깨뼈 몫을 머리로 옮겨요 (남겨 두면 팔이 움직일 때 머리카락처럼 길게 끌려 나와요). 머리뼈가 주인인 점은 머리 100%
-      const aw = headPt && v.y >= y0 ? 1 : a; let toHead = aw;
-      for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), ww = sw.getComponent(i, k) * (1 - aw); if (ww <= 0) continue; if (AB.has(j)) toHead += ww; else m.set(j, (m.get(j) || 0) + ww); }
-      m.set(hi, (m.get(hi) || 0) + toHead);
+      // 뼈 묶음을 먼저 바꿔요: 위쪽은 머리뼈 100%, 목 쪽은 원래 묶음과 부드럽게 섞기. 머리뼈가 주인인 점은 머리 100%
+      const S0 = [0, 1, 2, 3].map((k) => [si.getComponent(i, k), sw.getComponent(i, k)]);
+      const aw = headPt && v.y >= y0 ? 1 : a, m = new Map();
+      for (const [j, ww0] of S0) { const ww = ww0 * (1 - aw); if (ww > 0) m.set(j, (m.get(j) || 0) + ww); }
+      m.set(hi, (m.get(hi) || 0) + aw);
       const t4 = [...m.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = t4.reduce((u, e) => u + e[1], 0) || 1;
       for (let k = 0; k < 4; k++) { const e = t4[k]; si.setComponent(i, k, e ? e[0] : 0); sw.setComponent(i, k, e ? e[1] / sum : 0); }
+      // 그 다음, 바뀐 묶음으로 형상 좌표 → 화면 좌표 변환(피부 계산 포함)을 이 점에서 직접 재서, 원하는 자리로 되돌려 놓아요
+      // (뼈마다 쉬는 자세가 조금씩 달라서, 묶음을 바꾼 뒤에 재야 점이 엉뚱하게 튀지 않아요)
+      const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i), cols = [];
+      mesh.getVertexPosition(i, w); const v1 = w.applyMatrix4(mesh.matrixWorld).clone();
+      for (let k = 0; k < 3; k++) { pos.setXYZ(i, ox + (k === 0), oy + (k === 1), oz + (k === 2)); mesh.getVertexPosition(i, w); w.applyMatrix4(mesh.matrixWorld).sub(v1); cols.push(w.clone()); }
+      J.set(cols[0].x, cols[1].x, cols[2].x, cols[0].y, cols[1].y, cols[2].y, cols[0].z, cols[1].z, cols[2].z);
+      const det = J.determinant();
+      if (!Number.isFinite(det) || Math.abs(det) < 1e-30) { pos.setXYZ(i, ox, oy, oz); for (let k = 0; k < 4; k++) { si.setComponent(i, k, S0[k][0]); sw.setComponent(i, k, S0[k][1]); } continue; }
+      d.copy(t).sub(v1).applyMatrix3(J.invert());
+      pos.setXYZ(i, ox + d.x, oy + d.y, oz + d.z);
+      moved[i] = 1; WA[i * 3] = t.x; WA[i * 3 + 1] = t.y; WA[i * 3 + 2] = t.z;
     }
     // 접힌 점과 안 접힌 점을 잇는 길고 가는 삼각형(머리 밖으로 삐져나온 선)은 지워요
     const ix = mesh.geometry.index;
