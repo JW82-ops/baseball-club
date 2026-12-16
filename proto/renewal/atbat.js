@@ -333,12 +333,12 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
   if (!gear) {
     const cc = kind === 'home' ? 0xa8323a : kind === 'ump' ? 0x1c1d22 : 0x22335e;
     const cm = mat(cc, 0.55), dome = new THREE.Mesh(new THREE.SphereGeometry(Rh * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cm);
-    dome.scale.set(1.04, 0.92, 1.03); dome.position.set(hc.x, hc.y + Rh * 0.08, hc.z); g.add(dome);
+    dome.scale.set(1.04, 0.86, 1.03); dome.position.set(hc.x, hc.y + Rh * 0.2, hc.z); g.add(dome);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(Rh * 1.1, Rh * 1.1, Rh * 0.05, 28, 1, false, -0.85, 1.7), cm);
-    brim.position.set(hc.x, hc.y + Rh * 0.08, hc.z + Rh * 0.2); brim.rotation.x = 0.14; g.add(brim);
-    const btn = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.08, 10, 8), cm); btn.position.set(hc.x, hc.y + Rh * 1.04, hc.z); g.add(btn);
+    brim.position.set(hc.x, hc.y + Rh * 0.22, hc.z + Rh * 0.12); brim.rotation.x = 0.06; g.add(brim);
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.08, 10, 8), cm); btn.position.set(hc.x, hc.y + Rh * 1.08, hc.z); g.add(btn);
     const logo = new THREE.Mesh(new THREE.CircleGeometry(Rh * 0.2, 16), mat(0xf1e2bf, 0.5));
-    const lp = at(0, 0.62, Rh * 0.09); logo.position.copy(lp.p); logo.lookAt(lp.p.clone().add(lp.n)); g.add(logo);
+    const lp = at(0, 0.68, Rh * 0.1); logo.position.copy(lp.p); logo.lookAt(lp.p.clone().add(lp.n)); g.add(logo);
   }
   // 포수·심판 마스크는 새 얼굴 바로 앞에
   if (gear === 'mask') buildMask(g, hc.x, hc.y - Rh * 0.22, hc.z + Rh * 1.25, Rh * 0.98, Rh * 1.08, Rh, kind);
@@ -376,7 +376,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
     rigidHead(model, B, fr);
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
-    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); newHead(model, B, fr, face, hg, gear, kind); }
+    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); if (!gear) removeBrim(model, fr); /* 원래 모자 챙은 먼저 접어요 */ newHead(model, B, fr, face, hg, gear, kind); }
     else if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
     if (gear && !freshHead) addGear(model, B, fr, gear, kind);
