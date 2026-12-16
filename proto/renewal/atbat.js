@@ -255,13 +255,14 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
     const t = V(), d = V(), w = V(), J = new THREE.Matrix3(), HB = new Set(mesh.skeleton.bones.map((b, j) => (/^head/i.test(b.name) ? j : -1)).filter((j) => j >= 0)), AB = new Set(mesh.skeleton.bones.map((b, j) => (/(Shoulder|Arm|Hand)$/.test(b.name) ? j : -1)).filter((j) => j >= 0));
-    const WA = new Float32Array(pos.count * 3), moved = new Uint8Array(pos.count);
+    const WA = new Float32Array(pos.count * 3), moved = new Uint8Array(pos.count), armP = new Uint8Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); WA[i * 3] = v.x; WA[i * 3 + 1] = v.y; WA[i * 3 + 2] = v.z;
       // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
       // (원래 모델은 얼굴 점 상당수가 어깨·팔뼈에 묶여 있어서, 팔이 움직이면 얼굴이 같이 끌려갔어요 → 아래에서 머리뼈로 다시 묶어요)
       // 머리뼈가 가장 크게 붙은 점(다리 긴 체형은 원래 턱·귀 끝이 더 아래에 있어요)은 위치와 상관없이 머리로 봐요
       let best = -1, bw = 0; for (let k = 0; k < 4; k++) { const ww = sw.getComponent(i, k); if (ww > bw) { bw = ww; best = si.getComponent(i, k); } }
+      if (AB.has(best)) armP[i] = 1;
       const headPt = HB.has(best) && v.y > y0 - r * 0.5 && Math.hypot(v.x - hc.x, v.z - hc.z) < r * 4;   // 가슴까지 머리뼈에 묶인 유니폼 점은 빼요
       if (headPt && v.y < y0 && Math.hypot(v.x - hc.x, v.z - hc.z) < r * 0.42) continue;   // 이미 목 굵기 안이면 그대로
       const hd0 = Math.hypot(v.x - hc.x, v.z - hc.z);
@@ -297,7 +298,10 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
       const a0 = ix.array, keep = [], L2 = (r * 0.9) ** 2, e = (p, q) => (WA[p * 3] - WA[q * 3]) ** 2 + (WA[p * 3 + 1] - WA[q * 3 + 1]) ** 2 + (WA[p * 3 + 2] - WA[q * 3 + 2]) ** 2;
       for (let k = 0; k < a0.length; k += 3) {
         const p = a0[k], q = a0[k + 1], w2 = a0[k + 2];
-        if ((moved[p] || moved[q] || moved[w2]) && Math.max(e(p, q), e(q, w2), e(w2, p)) > L2) continue;
+        const mv = moved[p] + moved[q] + moved[w2];
+        if (mv && Math.max(e(p, q), e(q, w2), e(w2, p)) > L2) continue;
+        // 머리로 옮긴 점과 팔뼈가 주인인 점을 잇는 삼각형은 팔이 움직이면 가는 선처럼 늘어나요 → 지워요
+        if (mv && mv < 3 && ((!moved[p] && armP[p]) || (!moved[q] && armP[q]) || (!moved[w2] && armP[w2]))) continue;
         keep.push(p, q, w2);
       }
       if (keep.length < a0.length) mesh.geometry.setIndex(keep);
