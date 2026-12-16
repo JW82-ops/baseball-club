@@ -254,7 +254,7 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
     const hi = mesh.skeleton.bones.indexOf(B.head); if (hi < 0) return;
     if (!mesh.userData.ownGeo) { mesh.geometry = mesh.geometry.clone(); mesh.userData.ownGeo = true; }
     const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
-    const t = V(), d = V(), w = V(), J = new THREE.Matrix3();
+    const t = V(), d = V(), w = V(), J = new THREE.Matrix3(), HD = { n: 0, skip: 0, total: pos.count }; if (typeof window !== 'undefined') (window.__HDS = window.__HDS || []).push(HD);
     for (let i = 0; i < pos.count; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld);
       // 쉬는 자세(A자)에서 팔은 옆으로 멀리 있어서, 머리 기둥 안쪽 점만 고르면 팔은 안 걸려요.
@@ -271,7 +271,8 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home') {
       const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i), cols = [];
       for (let k = 0; k < 3; k++) { pos.setXYZ(i, ox + (k === 0), oy + (k === 1), oz + (k === 2)); mesh.getVertexPosition(i, w); w.applyMatrix4(mesh.matrixWorld).sub(v); cols.push(w.clone()); }
       J.set(cols[0].x, cols[1].x, cols[2].x, cols[0].y, cols[1].y, cols[2].y, cols[0].z, cols[1].z, cols[2].z);
-      if (Math.abs(J.determinant()) < 1e-12) { pos.setXYZ(i, ox, oy, oz); continue; }
+      const det = J.determinant(); if (!Number.isFinite(det) || Math.abs(det) < 1e-30) { pos.setXYZ(i, ox, oy, oz); HD.skip++; continue; }
+      HD.n++;
       d.applyMatrix3(J.invert());
       pos.setXYZ(i, ox + d.x, oy + d.y, oz + d.z);
       // 뼈 묶음: 위쪽은 머리뼈 100%, 목 쪽은 원래 묶음과 부드럽게 섞기
