@@ -246,7 +246,12 @@ function newHead(model, B, fr, face, hg) {
       if (v.y < y0 || Math.hypot(v.x - hc.x, v.z - hc.z) > r * 2.2) continue;
       let ar = 0; for (let k = 0; k < 4; k++) if (arms.has(si.getComponent(i, k))) ar += sw.getComponent(i, k); if (ar > 0.05) continue;
       const a = smooth((v.y - y0) / (y1 - y0)), k2 = 1 - a * 0.6;   // 위로 갈수록 더 많이 접어요
-      t.copy(v).sub(hc).multiplyScalar(k2).add(hc); d.copy(t).sub(v);
+      t.copy(v).sub(hc).multiplyScalar(k2).add(hc);
+      // 그래도 새 머리 밖으로 삐져나오는 점(원래 턱·코·입)은 그 높이의 머리 단면 안쪽(목 아래는 목 굵기)으로 당겨요
+      const ry = (t.y - hc.y) / (Rh * 0.96), lim = Math.max(r * 0.42, Math.abs(ry) < 1 ? Rh * Math.sqrt(1 - ry * ry) * 0.9 : 0);
+      const hx = t.x - hc.x, hz = t.z - hc.z, hd = Math.hypot(hx, hz);
+      if (hd > lim && t.y > y0 + (y1 - y0) * 0.15) { t.x = hc.x + hx * lim / hd; t.z = hc.z + hz * lim / hd; }
+      d.copy(t).sub(v);
       // 형상 좌표 → 화면 좌표 변환(피부 계산 포함)을 이 점에서 직접 재서, 원하는 이동을 형상 좌표로 되돌려요
       const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i), cols = [];
       for (let k = 0; k < 3; k++) { pos.setXYZ(i, ox + (k === 0), oy + (k === 1), oz + (k === 2)); mesh.getVertexPosition(i, w); w.applyMatrix4(mesh.matrixWorld).sub(v); cols.push(w.clone()); }
@@ -266,11 +271,11 @@ function newHead(model, B, fr, face, hg) {
   const mat = (c, ro = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: ro });
   const ink = mat(0x2a1e1a, 0.35), white = mat(0xfaf6ee, 0.3), pink = mat(0xf28c8c, 0.7), lip = mat(0x7a2a2a, 0.55);
   const disc = (rad, m, sx = 1, sy = 1, depth = 0.35) => { const o = new THREE.Mesh(new THREE.SphereGeometry(rad, 18, 12), m); o.scale.set(sx, sy, depth); return o; };
-  const EY = -0.1, EX = 0.34;   // 눈 높이(챙 아래), 눈 사이 각도
+  const EY = -0.17, EX = 0.34;   // 눈 높이(챙 아래), 눈 사이 각도
   // 귀
   for (const s of [-1, 1]) place(disc(Rh * 0.24, skin, 0.75, 1, 0.55), s * 1.55, EY - 0.08, -Rh * 0.04);
   // 볼
-  for (const s of [-1, 1]) place(disc(Rh * 0.2, pink, 1.25, 0.8, 0.2), s * 0.62, -0.42, -Rh * 0.01);
+  for (const s of [-1, 1]) place(disc(Rh * 0.2, pink, 1.25, 0.8, 0.2), s * 0.62, -0.4, -Rh * 0.01);
   // 눈
   const eye = face.eye, glasses = eye === 'eyeGoggle';
   for (const s of [-1, 1]) {
@@ -293,9 +298,9 @@ function newHead(model, B, fr, face, hg) {
   }
   // 코: 동글 감자코
   const nz = face.nose === 'noseLong' ? 1.7 : face.nose === 'noseUp' ? 0.8 : 1;
-  place(disc(Rh * (face.nose === 'nosePotato' ? 0.15 : 0.12), mat(0xeaa98a, 0.55), 1.1, 0.9, 0.7 * nz), 0, -0.26, -Rh * 0.02);
+  place(disc(Rh * (face.nose === 'nosePotato' ? 0.15 : 0.12), mat(0xeaa98a, 0.55), 1.1, 0.9, 0.7 * nz), 0, -0.3, -Rh * 0.02);
   // 입
-  const MY = -0.52;
+  const MY = -0.5;
   if (face.mouth === 'mouthO') place(disc(Rh * 0.08, lip, 0.9, 1.1, 0.3), 0, MY);
   else {
     const m = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.2, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lip); m.scale.set(1.2, 0.75, 0.3);
