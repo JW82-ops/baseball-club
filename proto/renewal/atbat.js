@@ -312,6 +312,9 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home', floaty = fa
   // 2) 둥근 머리 (살짝 넓적, 턱은 둥글게)
   const skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.62 });
   const head = new THREE.Mesh(new THREE.SphereGeometry(Rh, 32, 24), skin); head.scale.set(1.04, 0.96, 1); head.position.copy(hc); g.add(head);
+  // 뒤통수·옆머리: 모자 밑으로 보이는 짧은 머리카락 (뒤에서 봐도 맨머리가 아니게)
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(Rh * 1.025, 32, 12, Math.PI * 0.82, Math.PI * 1.36, Math.PI * 0.3, Math.PI * 0.34), new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.85 }));
+  hair.scale.set(1.04, 0.96, 1); hair.position.copy(hc); g.add(hair);
   // 머리 표면 위 자리: yaw(좌우, +x쪽이 +), pitch(위아래) → 위치와 바깥 방향
   const at = (yaw, pitch, lift = 0) => { const n = V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); return { p: n.clone().multiplyScalar(Rh + lift).multiply(V(1.04, 0.96, 1)).add(hc), n }; };
   const place = (m, yaw, pitch, lift = 0, roll = 0) => { const { p, n } = at(yaw, pitch, lift); m.position.copy(p); m.lookAt(p.clone().add(n)); m.rotateZ(roll); g.add(m); return m; };
@@ -415,7 +418,9 @@ function bigHandsFeet(model, B, height, kind, glove) {
   return gloveMesh;
 }
 // 등판 글씨가 들어간 유니폼 그림 (구 모양 펼친 그림: 가로 0.25 = 앞, 0.75 = 등)
-const HEADX = 1.32;
+// 비율 비교용: 주소 ?hx=머리배율&bs=몸통배율 (기본은 고른 값)
+const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+const HEADX = +QS.get('hx') || 2.0, BODYS = +QS.get('bs') || 0.45, LEGC = +QS.get('lc') || 0.72;
 const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
 function jerseyTex(kind, num) {
   const u = UNI[kind] || UNI.away, c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
@@ -431,10 +436,11 @@ function floatBody(model, B, hi, height, kind, num) {
   model.updateMatrixWorld(true);
   const u = height, wp = (b) => b.getWorldPosition(V()), U = UNI[kind] || UNI.away;
   const hip = wp(B.hips), chest = wp(B.chest), sL = wp(B.armL), sR = wp(B.armR);
-  const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.52, hi.Rh * 0.66), D = W * 0.86;   // 몸통은 작게 (머리가 주인공)
+  const top = hi.hc.y - hi.Rh * 0.78, W = hi.Rh * 0.95 * Math.sqrt(BODYS), D = W * 0.86;   // 몸통은 작게 (머리가 주인공)
+  const floor = Math.min(wp(B.toeL).y, wp(B.toeR).y);
   const cx = hi.hc.x, cz = (hip.z + chest.z) / 2;
   // 몸통은 머리 밑에서 발 조금 위까지 (신발 위로 손가락 하나 틈) — 허리띠는 그 사이 55% 지점
-  const pantsBot = u * 0.1, waist = top - (top - pantsBot) * 0.56;
+  const pantsBot = top - (top - (floor + u * 0.1)) * BODYS, waist = top - (top - pantsBot) * 0.56;   // 몸통이 작을수록 발과 사이가 벌어져 손·발이 둥 떠 보여요
   const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); return m; };
   // 윗도리: 알 모양 (가슴뼈를 따라 숙이고 돌아요)
   const jy = (top + waist) / 2, jh = (top - waist) / 2 * 1.12;
@@ -487,6 +493,8 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
     if (gear && !freshHead) addGear(model, B, fr, gear, kind);
   }
+  // 다리 긴 체형(C)은 팔다리 없는 몸에서 너무 길쭉해 보여서 다리뼈를 줄여요 (발은 그대로 크게)
+  if (floaty && bodyType === 'C') { B.legL.scale.multiplyScalar(LEGC); B.legR.scale.multiplyScalar(LEGC); model.updateMatrixWorld(true); }
   const all = Object.values(bones), saveQ = all.map((b) => b.quaternion.clone()), saveP = all.map((b) => b.position.clone());
   const footRest = Math.min(B.toeL.getWorldPosition(V()).y, B.toeR.getWorldPosition(V()).y);
   const len = (a, b) => a.getWorldPosition(V()).distanceTo(b.getWorldPosition(V()));
