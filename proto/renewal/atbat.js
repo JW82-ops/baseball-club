@@ -434,7 +434,7 @@ function floatBody(model, B, hi, height, kind, num) {
   const top = hi.hc.y - hi.Rh * 0.78, W = Math.max(Math.abs(sL.x - sR.x) * 0.52, hi.Rh * 0.66), D = W * 0.86;   // 몸통은 작게 (머리가 주인공)
   const cx = hi.hc.x, cz = (hip.z + chest.z) / 2;
   // 몸통은 머리 밑에서 발 조금 위까지 (신발 위로 손가락 하나 틈) — 허리띠는 그 사이 55% 지점
-  const pantsBot = u * 0.13, waist = top - (top - pantsBot) * 0.56;
+  const pantsBot = u * 0.1, waist = top - (top - pantsBot) * 0.56;
   const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); return m; };
   // 윗도리: 알 모양 (가슴뼈를 따라 숙이고 돌아요)
   const jy = (top + waist) / 2, jh = (top - waist) / 2 * 1.12;
