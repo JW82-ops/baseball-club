@@ -90,6 +90,61 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #rotate small { font-size: 14px; opacity: .7; }
 @keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
 @media (orientation: portrait) { #rotate { display: flex; } }
+
+/* ── 경영 · 스카우트 · 전국 지도 · 시설 (12/19) ── */
+.dots { letter-spacing: 1px; color: var(--brick); } .dots i { font-style: normal; color: #d8c39a; }
+.frow { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #e3cfa5; cursor: pointer; }
+.frow:last-child { border-bottom: none; }
+.frow .th { width: 66px; height: 40px; border-radius: 8px; border: 2px solid #d9bf8c; background: #fff6dc center / cover no-repeat; flex: none; box-shadow: 0 2px 0 #c9a878; }
+.ev { border: 2px solid #d9bf8c; background: #fff8e6; border-radius: 10px; padding: 3px 6px; text-align: center; position: relative; cursor: pointer; }
+.ev.on { border-color: var(--brick); background: #ffe9a6; }
+.ev .chip { position: absolute; right: -4px; top: -7px; background: var(--brick); display: none; } .ev.on .chip { display: inline-block; }
+.reg { display: flex; align-items: center; gap: 6px; margin: 1px 8px; padding: 2px 7px 1px; border-radius: 8px; border: 1.5px solid transparent; font-size: 13px; cursor: pointer; }
+.reg.on { background: #ffe9a6; border-color: var(--brick); }
+.reg small { margin-left: auto; font-size: 10px; color: var(--brick); }
+.pro { position: relative; margin-bottom: 6px; height: 74px; display: flex; align-items: center; gap: 10px; padding: 0 10px; cursor: pointer; }
+.pro.on { border-color: #d18a1a; box-shadow: 0 5px 0 #8a5a12, 0 0 0 3px #ffd36b, 0 8px 12px rgba(0,0,0,.35); }
+.gq { background: #b7a98c; }
+/* 3D 대한민국 지도 (게임의 koreamap.js) — 이름표를 이 화면 색으로 */
+#mapHost { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; background: linear-gradient(#bfe3f0, #86c3dc); }
+#mapHost .lbl { font-family: inherit; font-weight: normal; font-size: 12px; color: var(--navy); border-color: var(--navy); box-shadow: 0 2px 0 var(--navy); background: #fffaf0; }
+#mapHost .lbl em { background: #ffe9a6; color: var(--brick); }
+#mapHost .lbl.me { background: var(--brick); color: #fff; border-color: #6b1e22; box-shadow: 0 2px 0 #6b1e22; }
+#mapHost .lbl.me em { background: #ffe9a6; color: var(--brick); }
+#mapHost .sea { font-family: inherit; font-weight: normal; }
+#mapHost .vchip { font-family: inherit; font-weight: normal; }
+/* 시설 그림 카드 */
+#fcard { position: absolute; inset: 0; z-index: 15; display: none; place-items: center; background: rgba(20,12,6,.6); }
+#fcard.on { display: grid; animation: fadeIn .2s; }
+#fcard .box { position: relative; width: 616px; height: 300px; display: flex; gap: 12px; padding: 10px; background: linear-gradient(#fbf4e2, var(--paper)); border: 3px solid var(--brick); border-radius: 14px; box-shadow: 0 6px 0 var(--brick-d), 0 12px 24px rgba(0,0,0,.5); }
+#fcard .pic { position: relative; width: 384px; height: 216px; flex: none; border-radius: 10px; overflow: hidden; border: 2.5px solid var(--brick-d); background: #cfe6c0; align-self: flex-start; }
+#fcard .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#fcard .pic img.pop { animation: pop .6s; }
+@keyframes pop { 0% { filter: brightness(2.2); transform: scale(1.06) } 100% { filter: none; transform: none } }
+#fcard .pic .chip { position: absolute; left: 8px; top: 8px; font-size: 12px; background: var(--brick); }
+#fcard .side { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.45; min-width: 0; }
+#fcard .side h3 { font-weight: normal; font-size: 20px; color: var(--navy); }
+#fcard .x { position: absolute; right: -12px; top: -12px; width: 32px; height: 32px; border-radius: 50%; background: var(--brick); color: #fff; border: 2.5px solid #fff3d6; display: grid; place-items: center; font-size: 16px; cursor: pointer; box-shadow: 0 3px 0 #5a161b; }
+#fcard .note { position: absolute; left: 10px; bottom: 10px; width: 384px; font-size: 11.5px; color: #6b5a3a; line-height: 1.5; }
+#fcard .places { display: flex; flex-wrap: wrap; gap: 4px; }
+#fcard .places .chip { cursor: pointer; font-size: 12px; padding: 3px 8px 2px; background: #e7d5ae; color: #6b4a2f; }
+#fcard .places .chip.on { background: var(--brick); color: #fff; }
+/* 시설 안 3D 공간 */
+#facHost { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; background: radial-gradient(ellipse at 50% 40%, #fff5dc, #f0d9a8 60%, #d8b47c); overflow: hidden; }
+.fz-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fz-lbl { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--navy); background: #fffaf0; border: 2px solid var(--navy); box-shadow: 0 2px 0 var(--navy); border-radius: 9px; padding: 2px 7px 1px 5px; white-space: nowrap; transition: transform .15s; }
+.fz-lbl em { font-style: normal; font-size: 10px; border-radius: 5px; padding: 1px 4px 0; margin-left: 2px; }
+.fz-lbl.site { background: #fff3d0; border: 2px dashed #e0791f; box-shadow: none; color: #9a4a10; }
+.fz-lbl.site em { background: #ff9a3a; color: #fff; }
+.fz-lbl.locked { background: #e6e1d4; border-color: #8a8577; box-shadow: 0 2px 0 #8a8577; color: #6b675c; font-size: 11px; }
+.fz-lbl.locked em { background: #8a8577; color: #fff; }
+.fz-lbl.on { background: #ffe9a6; border-color: var(--brick); box-shadow: 0 2px 0 var(--brick-d); color: var(--brick); z-index: 2; }
+#fzPanel { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 6; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px 6px 8px; background: linear-gradient(90deg, #f6e9c9, #efdcb2); border: 3px solid var(--brick); border-radius: 12px; box-shadow: 0 4px 0 var(--brick-d), 0 6px 10px rgba(0,0,0,.35); }
+#fzPanel .ic { width: 44px; height: 44px; border-radius: 10px; background: #fff6dc; border: 2px solid #d9bf8c; display: grid; place-items: center; font-size: 24px; flex: none; }
+#fzPanel .tx { flex: 1; font-size: 13px; line-height: 1.45; min-width: 0; }
+#fzPanel .tx b { font-weight: normal; font-size: 16px; color: var(--navy); }
+.btn.off { filter: grayscale(.7); opacity: .65; pointer-events: none; }
+#fzHint { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 5; background: rgba(31,44,74,.85); color: var(--cream); font-size: 12px; border-radius: 99px; padding: 5px 14px 3px; white-space: nowrap; pointer-events: none; transition: opacity .5s; }
 </style>
 </head>
 <body>
@@ -102,9 +157,9 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
       <button class="btn pri glow" style="height:44px;font-size:18px" data-go="next"><span class="i next" style="width:46px;height:46px"></span>다음 주로 ▶</button>
       <button class="btn" style="height:38px" data-go="squad"><span class="i squad"></span>선수단</button>
-      <button class="btn" style="height:38px" data-go="soon:money"><span class="i money"></span>경영</button>
-      <button class="btn" style="height:38px" data-go="soon:scout"><span class="i scout"></span>스카우트<span class="n">1</span></button>
-      <button class="btn" style="height:38px" data-go="soon:map"><span class="i map"></span>전국 지도</button>
+      <button class="btn" style="height:38px" data-go="money"><span class="i money"></span>경영</button>
+      <button class="btn" style="height:38px" data-go="scout"><span class="i scout"></span>스카우트<span class="n">1</span></button>
+      <button class="btn" style="height:38px" data-go="map"><span class="i map"></span>전국 지도</button>
       <button class="btn" style="height:38px" data-go="settle"><span class="i trophy"></span>기록</button>
     </div>
     <div class="card" id="week" style="right:12px;top:52px;width:228px;white-space:nowrap"></div>
@@ -155,6 +210,67 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     <div class="talk" style="left:12px;right:200px;bottom:8px"><div class="face" style="width:50px;height:50px;background-image:url('../../assets/ui/sec.webp')"></div><div class="say" style="font-size:15px;min-height:44px;padding:7px 26px 6px 18px"></div></div>
     <button class="btn pri" style="position:absolute;right:12px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="home"><span class="i back" style="width:36px;height:36px"></span>사무실로</button>
   </div>
+
+  <!-- 경영 -->
+  <div id="s-money" class="scr">
+    <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
+    <div class="bar" data-bar></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">한눈에</div><div class="tab" data-soon>프런트</div><div class="tab" data-soon>이벤트·굿즈</div><div class="tab" data-soon>스폰서</div></div>
+    <div class="card" style="left:10px;top:78px;width:250px;height:232px;border-radius:0 12px 12px 12px">
+      <div style="padding:8px 12px 4px;font-size:13px;color:#6b5a3a">이번 시즌 남은 돈</div>
+      <div style="padding:0 12px"><span class="led" id="mnyLed" style="font-size:21px"></span><div style="font-size:11px;color:var(--green);margin-top:7px">지난주보다 +3,100만</div></div>
+      <div id="mnyChart" style="display:flex;align-items:flex-end;gap:8px;height:82px;padding:4px 12px 0"></div>
+      <div style="padding:4px 12px;font-size:11px;color:#6b5a3a"><i style="display:inline-block;width:9px;height:9px;background:var(--green);border-radius:2px"></i> 들어온 돈 <i style="display:inline-block;width:9px;height:9px;background:var(--brick);border-radius:2px;margin-left:8px"></i> 나간 돈</div>
+      <div style="margin:2px 10px 0;border-top:1px dashed #cdb588;padding-top:5px;font-size:12px;display:flex;justify-content:space-between"><span>관중 8,400명 <span class="g gB">B</span></span><span>팬 4만 2천 <span class="g gC">C</span></span></div>
+    </div>
+    <div class="card" style="left:270px;top:78px;width:288px;height:232px"><h4><span class="i map"></span>시설 · 누르면 그림, 들어가면 3D</h4><div id="mnyFac" style="padding:2px 10px"></div></div>
+    <div class="card" style="left:568px;top:52px;right:10px;height:258px"><h4><span class="i coin"></span>이번 주 홈 이벤트</h4>
+      <div id="mnyEv" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px 8px"></div>
+      <div style="margin:0 8px;border-top:1px dashed #cdb588;padding-top:5px;font-size:11.5px;line-height:1.45"><div style="color:#7a6a4a;font-size:11px">스폰서 2/3칸</div><div>🥤 한빛음료 · 주 600만 · 2년</div><div>🚗 대한자동차 · 주 900만 · 1년 <span class="chip" style="background:var(--green)">재계약 제안</span></div></div>
+    </div>
+    <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" style="width:52px;height:52px;background-image:url('../../assets/ui/sec.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
+  </div>
+
+  <!-- 스카우트 -->
+  <div id="s-scout" class="scr">
+    <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
+    <div class="bar" data-bar></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">보고서</div><div class="tab" data-soon>드래프트</div><div class="tab" data-soon>FA</div><div class="tab" data-soon>외국인</div><div class="tab" data-soon>트레이드</div></div>
+    <div class="card" style="left:10px;top:78px;width:212px;height:232px;border-radius:0 12px 12px 12px"><div style="padding:5px 10px 2px;font-size:13px;color:var(--navy)">스카우트 파견 <span style="font-size:11px;color:#7a6a4a" id="regN"></span></div><div id="regs"></div>
+      <button class="btn sm" style="margin:4px 8px 0;justify-content:center;height:26px;font-size:12px;width:calc(100% - 16px)" data-soon>🚌 직접 순회 떠나기</button></div>
+    <div id="pros" style="position:absolute;left:232px;top:80px;width:330px;height:232px;z-index:3"></div>
+    <div class="card" id="proCard" style="left:572px;top:52px;right:10px;height:258px;overflow:hidden"></div>
+    <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" style="width:52px;height:52px;background-image:url('../../assets/ui/pa.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
+  </div>
+
+  <!-- 전국 지도 (게임의 3D 대한민국 지도) -->
+  <div id="s-map" class="scr">
+    <div id="mapHost"></div>
+    <div class="bar" data-bar></div>
+    <button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6" data-go="home"><span class="i back"></span>사무실</button>
+    <button class="btn sm" style="position:absolute;left:104px;top:50px;z-index:6" data-mz="home">전체 보기</button>
+    <div class="card" style="left:10px;top:92px;width:200px;height:150px"><h4>🌸 우리 동네 · 서울</h4>
+      <div style="padding:5px 10px;font-size:12px;line-height:1.5"><div class="stat"><span style="width:44px">인기도</span><div class="b2"><i style="width:58%"></i></div><span class="g gC">C</span></div><div class="stat"><span style="width:44px">신뢰</span><div class="b2"><i style="width:40%"></i></div><span class="g gD">D</span></div>
+      <div style="font-size:11px;color:#6b5a3a;margin-top:3px">이번 주 지역 활동 1번</div>
+      <div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm" style="height:26px;font-size:11px;padding:0 6px" data-soon>🏫 일일 코치</button><button class="btn sm" style="height:26px;font-size:11px;padding:0 6px" data-soon>🛒 시장 데이</button></div></div></div>
+    <div style="position:absolute;left:10px;top:250px;width:200px;z-index:4;background:rgba(31,44,74,.88);color:var(--cream);border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6">이번 주 원정 · 금~일<br><span style="color:#ffd36b">서울에서 대구로</span> 버스 4시간 · 피로 조금</div>
+    <div class="card" id="mapTeam" style="right:10px;top:52px;width:250px;height:222px;overflow:hidden"></div>
+    <div class="talk" style="right:10px;width:330px;bottom:8px"><div class="face" style="width:46px;height:46px;background-image:url('../../assets/ui/sec.webp')"></div><div class="say" style="font-size:14px;min-height:42px;padding:6px 24px 5px 16px"></div></div>
+  </div>
+
+  <!-- 시설 안 3D 공간 -->
+  <div id="s-fac" class="scr">
+    <div id="facHost"></div>
+    <div class="bar" data-bar></div>
+    <button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6" data-fz="back"><span class="i back"></span>시설 카드</button>
+    <button class="btn sm" style="position:absolute;right:10px;top:50px;z-index:6" data-fz="home">전체 보기</button>
+    <div class="ribbon" id="fzTitle" style="top:50px;font-size:15px"></div>
+    <div id="fzHint">한 손가락으로 돌리고, 두 손가락으로 크게 봐요</div>
+    <div id="fzPanel"></div>
+  </div>
+
+  <!-- 시설 그림 카드 -->
+  <div id="fcard"><div class="box"><div class="x" data-fc="close">✕</div><div class="pic"><img id="fcImg" alt=""><span class="chip" id="fcLv"></span></div><div class="note" id="fcNote"></div><div class="side" id="fcSide"></div></div></div>
   <div id="toast"></div>
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>구단 사무실은 가로 화면으로 만들었어요</small></div>
@@ -184,7 +300,7 @@ const won = (x) => { const e = Math.floor(x), m = Math.round((x - e) * 10000); r
 const g = (x, st = '') => `<span class="g g${x}" style="${st}">${x}</span>`;
 const pct = { S: 95, A: 80, B: 64, C: 48, D: 32, E: 18 };
 const stat = (n, x) => `<div class="stat"><span>${n}</span><div class="b2"><i style="width:${pct[x]}%"></i></div>${g(x)}</div>`;
-const sym = (h) => h.replace(/([▶●○★☆▾⇄])/g, '<span class="sym">$1</span>');
+const sym = (h) => h.replace(/([▶●○★☆▾⇄›✕])/g, '<span class="sym">$1</span>');
 $('stage').innerHTML = sym($('stage').innerHTML);   // 카페24 써라운드에 없는 기호는 주아로
 
 // ── 위 상태줄 ──
@@ -195,10 +311,10 @@ function drawBars() {
 }
 
 // ── 비서 말풍선: 한 글자씩, 누르면 다음 줄 ──
-let lines = [], typeT = null, talkEl = null;
-function talk(scr, list) {
+let lines = [], typeT = null, talkEl = null, talkWho = '비서';
+function talk(scr, list, who = '<span class="who">비서</span>') {
   if (typeT) { clearInterval(typeT); typeT = null; }
-  talkEl = $(`s-${scr}`).querySelector('.talk'); lines = [...list]; nextLine();
+  talkEl = $(`s-${scr}`).querySelector('.talk'); lines = [...list]; talkWho = who; nextLine();
 }
 function nextLine() {
   if (!talkEl) return;
@@ -206,14 +322,14 @@ function nextLine() {
   if (typeT) { clearInterval(typeT); typeT = null; say.innerHTML = say.dataset.full; talkEl.classList.add('done'); return; }
   const l = lines.shift(); if (!l) return;
   talkEl.classList.remove('done');
-  const full = sym(`<span class="who">비서</span>${l}`); say.dataset.full = full;
+  const full = sym(`${talkWho}${l}`); say.dataset.full = full;
   const plain = l.replace(/<[^>]+>/g, ''); let n = 0;
   typeT = setInterval(() => {
     n++;
     // 글자 수만큼 앞에서부터 보여 줘요 (태그는 건너뛰기)
     let c = 0, out = '', inTag = false;
     for (const ch of l) { if (ch === '<') inTag = true; if (inTag) { out += ch; if (ch === '>') inTag = false; continue; } if (c >= n) break; out += ch; c++; }
-    say.innerHTML = sym(`<span class="who">비서</span>${out}`);
+    say.innerHTML = sym(`${talkWho}${out}`);
     if (n >= plain.length) { clearInterval(typeT); typeT = null; say.innerHTML = full; talkEl.classList.add('done'); }
   }, 32);
   if (talkEl.closest('#s-home')) { $('sec').classList.remove('hop'); void $('sec').offsetWidth; $('sec').classList.add('hop'); }
@@ -222,7 +338,12 @@ function nextLine() {
 // ── 화면 바꾸기 ──
 let cur = null;
 function show(s) {
+  if (s !== 'map' && mapView) { mapView.dispose(); mapView = null; }
+  if (s !== 'fac' && facView) { facView.dispose(); facView = null; }
   $$('.scr').forEach((x) => x.classList.toggle('on', x.id === `s-${s}`)); cur = s; drawBars();
+  if (s === 'money') drawMoney();
+  if (s === 'scout') drawScout();
+  if (s === 'map') drawMap();
   if (s === 'home') drawHome();
   if (s === 'squad') drawSquad();
   if (s === 'vs') drawVS();
@@ -231,6 +352,7 @@ function show(s) {
 const SOON = { money: '<b>경영</b>(재정·시설·굿즈샵) 화면은 아직 공사 중이에요. 곧 열어 드릴게요!', scout: '스카우트 보고서가 한 장 와 있는데… <b>스카우트 면담실</b>은 아직 준비 중이에요.', map: '<b>전국 지도</b>는 다음 단계에서 붙일게요. 원정 다니는 재미가 있을 거예요!', gear: '<b>설정</b>(소리 크기·글자 속도)은 나중에 넣을게요.' };
 document.addEventListener('click', (e) => {
   if (e.target.closest('.talk') || e.target.id === 'sec') { nextLine(); return; }
+  if (onExtraClick(e)) return;
   const b = e.target.closest('[data-go],[data-soon]'); if (!b) return;
   if (b.hasAttribute('data-soon')) { toast('이건 아직 준비 중이에요'); return; }
   const go = b.dataset.go;
@@ -311,6 +433,166 @@ function drawSettle() {
   const og = rk <= 2 ? 'S' : rk <= 4 ? 'A' : rk <= 6 ? 'B' : 'C'; $('ownerG').className = `g g${og}`; $('ownerG').textContent = og;
   const st = Math.max(1, 6 - Math.ceil(rk / 2)); $('fans').innerHTML = sym('팬 만족 ' + '★'.repeat(st) + '☆'.repeat(5 - st));
   talk('settle', [ST.wk > LAST ? (rk <= 5 ? '가을야구라니! 내년엔 <b>우승</b> 가요, 구단주님!' : '올해는 아쉬웠지만, 내년엔 꼭 <b>가을야구</b> 가요!') : `지금까지 <b>${ST.w}승 ${ST.l}패</b>예요. 시즌이 끝나면 여기서 결산해 드릴게요!`]);
+}
+
+
+// ══════════ 경영 · 스카우트 · 전국 지도 · 시설 (12/19 추가) ══════════
+// 시설 등급 이름·값은 본 게임 데이터(js/data/club.js)에서 읽어요. 짓기·업그레이드는 이 화면 안에서만 바뀌고 돈은 안 빠져요.
+const lvDots = (n, max = 5) => `<span class="dots">${'●'.repeat(n)}<i>${'●'.repeat(max - n)}</i></span>`;
+const CLUB = () => (CLUB.p ||= import('../../js/data/club.js'));
+const facMod = () => (facMod.p ||= import('./facility.js'));
+const CAMP = { home: ['🇰🇷', '국내 (고흥·제주)', '돈이 안 들어요. 날씨가 추워 성장은 기본', 0], okinawa: ['🇯🇵', '일본 오키나와', '따뜻하고 연습 경기 상대가 많아요. 성장 +8%', 5000], australia: ['🇦🇺', '호주 멜버른', '한여름이라 몸이 빨리 올라와요. 성장 +10%', 6500], arizona: ['🇺🇸', '미국 애리조나', '최고 시설에서 성장 +16%, 대신 멀어서 개막 컨디션 조금 떨어져요', 9500] };
+const FAC = { stadium: { lv: 2, built: { scoreboard: 1, foodcourt: 1, cheer: 1 } }, clubhouse: { lv: 2, built: { weight: 1, cage: 1, dining: 1 } }, futures: { lv: 1, built: { dorm: 1 } }, camp: { lv: 1, place: 'okinawa', built: {} } };
+const FAC_KO = { stadium: '홈 구장', clubhouse: '클럽하우스', futures: '2군 구장', camp: '스프링캠프' };
+const facImg = (k) => `../../assets/ui/fac/${k === 'camp' ? 'camp_' + FAC.camp.place : k + FAC[k].lv}.webp`;
+const zoneCost = (z) => [0, 1, 2, 4, 6, 9][z.minLv || 1];
+async function facTitle(k) { if (k === 'camp') return CAMP[FAC.camp.place][1]; const { BUILDINGS } = await CLUB(); return BUILDINGS[k].levels[FAC[k].lv - 1].title; }
+async function facCount(k) { const { FAC_ZONES } = await facMod(); const zs = FAC_ZONES[k], f = FAC[k]; const open = zs.filter((z) => z.base || f.built[z.key]).length; return [open, zs.length]; }
+
+// ── 경영 ──
+let evPick = 0;
+const EVENTS = [['🎆', '불꽃놀이 나이트', '3,000만', '관중 +15%'], ['🍗', '치맥 페스티벌', '1,200만', '굿즈 +45%'], ['🎈', '가족의 날', '1,500만', '팬 늘고 입장료 할인'], ['👕', '유니폼 증정', '5,000만', '관중 +20%']];
+async function drawMoney() {
+  $('mnyLed').textContent = won(money());
+  $('mnyChart').innerHTML = [[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]].map(([m, a, b]) => `<div style="flex:1;text-align:center;font-size:10px;color:#7a6a4a"><div style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:66px">${a ? `<i style="display:block;width:9px;height:${a * 0.92}px;background:var(--green);border-radius:3px 3px 0 0"></i><i style="display:block;width:9px;height:${b * 0.92}px;background:var(--brick);border-radius:3px 3px 0 0"></i>` : '<i style="display:block;width:20px;height:6px;border:1.5px dashed #cdb588;border-radius:3px"></i>'}</div>${m}월</div>`).join('');
+  $('mnyEv').innerHTML = EVENTS.map(([e, n, c, d], i) => `<div class="ev${i === evPick ? ' on' : ''}" data-ev="${i}"><div style="font-size:19px;line-height:1.1">${e}</div><div style="font-size:12px;color:var(--navy)">${n}</div><div style="font-size:10px;color:#7a6a4a">${d}</div><div style="font-size:11px;color:var(--brick)">${c}</div><span class="chip">선택</span></div>`).join('');
+  const rows = [];
+  for (const k of ['stadium', 'clubhouse', 'futures', 'camp']) {
+    const [o, n] = await facCount(k), t = await facTitle(k);
+    rows.push(`<div class="frow" data-fac="${k}"><div class="th" style="background-image:url('${facImg(k)}')"></div><div style="flex:1;line-height:1.35;min-width:0"><div style="font-size:14px;color:var(--navy)">${FAC_KO[k]} ${k === 'camp' ? '' : lvDots(FAC[k].lv)}</div><div style="font-size:11px;color:#7a6a4a">${t} · 공간 ${o}/${n}</div></div><span class="btn sm" style="height:28px">보기</span></div>`);
+  }
+  if (cur === 'money') $('mnyFac').innerHTML = sym(rows.join(''));
+  if (!drawMoney.said) { drawMoney.said = 1; talk('money', ['시설을 누르면 <b>지금 모습</b>을 보여 드려요. 들어가면 3D로 구경할 수 있어요!', `이번 주 홈에서 <b>${EVENTS[evPick][1]}</b>를 열면 ${EVENTS[evPick][3]}예요.`]); }
+}
+
+// ── 시설 그림 카드 ──
+let fcKind = null;
+async function openFacCard(k, pop) {
+  fcKind = k; const f = FAC[k], t = await facTitle(k), [o, n] = await facCount(k);
+  const img = $('fcImg'); img.src = facImg(k); img.classList.remove('pop'); if (pop) { void img.offsetWidth; img.classList.add('pop'); }
+  $('fcLv').textContent = k === 'camp' ? '캠프 장소' : `${f.lv}단계 / 5`;
+  let side = `<h3>${FAC_KO[k]}</h3><div style="font-size:15px;color:var(--brick)">${t}</div>`;
+  if (k === 'camp') {
+    const c = CAMP[f.place];
+    side += `<div style="color:#6b5a3a">${c[2]}</div><div style="color:#6b5a3a">비용 ${c[3] ? won(c[3] / 10000) : '없음'}</div><div style="font-size:11px;color:#7a6a4a;margin-top:2px">캠프 장소 고르기</div><div class="places">${Object.entries(CAMP).map(([key, v]) => `<span class="chip${key === f.place ? ' on' : ''}" data-fc="place:${key}">${v[0]} ${v[1].split(' ').pop()}</span>`).join('')}</div>`;
+  } else {
+    const { BUILDINGS } = await CLUB(); const L = BUILDINGS[k].levels, nx = L[f.lv];
+    side += `<div>${lvDots(f.lv)}</div><div style="color:#6b5a3a">${BUILDINGS[k].desc}</div>`;
+    side += `<div style="font-size:12px;color:#6b5a3a">${k === 'stadium' ? `관중석 ${(L[f.lv - 1].cap / 10000).toFixed(1)}만 석` : `성장 효율 ×${L[f.lv - 1].growth}`}</div>`;
+    side += nx ? `<button class="btn sm" style="height:32px;margin-top:2px" data-fc="up">다음 단계 짓기 · ${won(nx.cost / 10000)}</button><div style="font-size:10.5px;color:#7a6a4a;margin-top:-2px">→ ${nx.title} (${nx.weeks}주 걸려요)</div>` : '<div style="color:var(--green)">최고 단계예요!</div>';
+  }
+  side += `<div style="margin-top:auto;font-size:12px;color:#6b5a3a">안쪽 공간 ${o}/${n}곳 열림</div><button class="btn pri glow" style="height:42px;font-size:17px;justify-content:center" data-fc="enter">들어가기 ▶</button>`;
+  $('fcSide').innerHTML = sym(side);
+  $('fcNote').innerHTML = k === 'camp' ? '그림은 장소마다 달라요. 안에 들어가면 그 장소 분위기로 꾸며져 있어요.' : '그림은 단계마다 달라요. 안에 들어가면 공간을 하나씩 지을 수 있어요.';
+  $('fcard').classList.add('on');
+}
+function closeFacCard() { $('fcard').classList.remove('on'); }
+
+// ── 시설 안 3D 공간 ──
+let facView = null, facKind = 'stadium', facZone = null, building = false;
+async function enterFac(k) {
+  closeFacCard(); facKind = k; facZone = null; show('fac');
+  $('fzTitle').textContent = `${FAC_KO[k]} · ${await facTitle(k)}`;
+  $('fzHint').style.opacity = 1; setTimeout(() => { $('fzHint').style.opacity = 0; }, 3500);
+  drawFacPanel();
+  const { createFacility } = await facMod();
+  if (cur !== 'fac' || facView) return;
+  const f = FAC[k];
+  facView = createFacility($('facHost'), { kind: k, lv: f.lv, place: f.place, built: f.built, onPick: (z) => { facZone = z; drawFacPanel(); } });
+}
+function drawFacPanel() {
+  const z = facZone; let h;
+  if (!z) h = `<div class="ic">👆</div><div class="tx"><b>공간을 눌러 보세요</b><br>밝은 곳은 지은 곳, 주황 울타리는 지을 수 있는 빈 터, 회색은 시설 단계가 올라야 열려요.</div>`;
+  else {
+    const st = building ? 'busy' : z.state;
+    const btn = st === 'built' ? '<span class="btn sm off" style="height:34px">다 지었어요</span>' : st === 'site' ? `<button class="btn pri" style="height:40px;font-size:16px" data-fz="build">짓기 · ${zoneCost(z)}억</button>` : st === 'busy' ? '<span class="btn sm off" style="height:34px">공사 중…</span>' : `<span class="btn sm off" style="height:34px">${z.minLv}단계부터</span>`;
+    const tag = { built: '<span class="chip" style="background:var(--green)">운영 중</span>', site: '<span class="chip" style="background:#e0791f">빈 터</span>', locked: '<span class="chip" style="background:#8a8577">잠김</span>', busy: '<span class="chip" style="background:#e0791f">공사 중</span>' }[st];
+    h = `<div class="ic">${z.icon}</div><div class="tx"><b>${z.ko}</b> ${tag}<br>${z.desc}${st === 'locked' ? ' 시설 카드에서 단계를 올리면 열려요.' : ''}</div>${btn}`;
+  }
+  $('fzPanel').innerHTML = sym(h);
+}
+
+// ── 스카우트 ──
+const REGS = [['🏫', '수도권 고교', '리포트 2장'], ['🏞️', '지방 고교', ''], ['🎓', '대학 리그', ''], ['🧢', '독립리그', ''], ['🌴', '중남미', '3주째'], ['🌏', '미국·호주', ''], ['🗾', '일본·대만', '']];
+let regOn = [0, 4], proPick = 0;
+const PROS = [['서도윤', '18세 · 투수 · 수도권 고교', 'A', ['B', '?', 'C'], '4,000만', 3, 'p9', '우투우타 · 최고 146km', [['구속', 'B'], ['제구', 'C'], ['변화', '?']], '한 번 더 보면 변화구가 보여요', '숨은 보석?'],
+  ['루이스 R.', '21세 · 유격수 · 도미니카', 'B', ['C', 'B', '?'], '6,500만', 2, 'pa', '우투우타 · 발이 빨라요', [['타격', 'C'], ['수비', 'B'], ['어깨', '?']], '어깨가 강하다는 소문이 있어요', '수비형'],
+  ['한결', '19세 · 포수 · 수도권 고교', 'C', ['?', 'C', 'D'], '1,800만', 1, 'p4', '우투우타 · 투수 리드가 좋아요', [['타격', '?'], ['수비', 'C'], ['파워', 'D']], '아직 잘 모르겠어요', '성장 기대']];
+const gq = (x, st = '') => x === '?' ? `<span class="g gq" style="${st}">?</span>` : g(x, st);
+function drawScout() {
+  $('regN').textContent = `${regOn.length}명 / 2명`;
+  $('regs').innerHTML = REGS.map(([e, n, d], i) => `<div class="reg${regOn.includes(i) ? ' on' : ''}" data-reg="${i}"><span style="font-size:16px">${e}</span>${n}<small>${regOn.includes(i) ? '🔭 ' + (d || '이번 주 출발') : ''}</small></div>`).join('');
+  $('pros').innerHTML = PROS.map(([n, d, pot, st, fee, star, img], i) => `<div class="card pro${i === proPick ? ' on' : ''}" data-pro="${i}"><div class="port" style="width:58px;height:62px;border-radius:9px;flex:none;background:radial-gradient(circle at 50% 75%,#fff3cf,#d9b47a)"><img src="../../assets/ui/${img}.webp" style="height:60px;${i === proPick ? '' : 'filter:brightness(0) opacity(.35)'}"></div><div style="flex:1;line-height:1.35"><div style="font-size:15px;color:var(--navy)">${n} <span style="color:#e0901a">${'★'.repeat(star)}</span></div><div style="font-size:11px;color:#7a6a4a">${d}</div><div style="font-size:11px;margin-top:2px">${['공', '수', '체'].map((k, j) => `${k} ${gq(st[j])}`).join(' ')}</div></div><div style="text-align:center;font-size:10px;color:#7a6a4a">잠재력<br>${g(pot, 'width:30px;height:30px;font-size:19px;border-radius:8px')}<br>${fee}</div></div>`).join('');
+  const p = PROS[proPick];
+  $('proCard').innerHTML = `<div class="port" style="height:92px;background:radial-gradient(circle at 50% 75%,#fff3cf,#e7b96b 60%,#b8763c)"><img src="../../assets/ui/${p[6]}.webp" style="height:90px"><span class="chip" style="position:absolute;left:6px;top:6px;background:#d18a1a">${p[10]}</span></div>
+   <div style="padding:6px 10px;font-size:12px;line-height:1.5"><div style="font-size:16px;color:var(--navy)">${p[0]} <span style="font-size:11px;color:#7a6a4a">${p[7]}</span></div>
+   ${p[8].map(([k, x]) => x === '?' ? `<div class="stat"><span>${k}</span><div class="b2" style="background:repeating-linear-gradient(45deg,#e3d1a8 0 5px,#d6c193 5px 10px)"></div>${gq(x)}</div>` : stat(k, x)).join('')}
+   <div style="font-size:11px;color:#6b5a3a">"${p[9]}"</div>
+   <div style="display:flex;gap:5px;margin-top:6px"><button class="btn sm" style="height:28px;font-size:12px" data-soon>더 지켜보기</button><button class="btn sm pri" style="height:28px;font-size:12px" data-soon>★ 지명 후보</button></div></div>`;
+  for (const id of ['regs', 'pros', 'proCard']) $(id).innerHTML = sym($(id).innerHTML);
+  if (!drawScout.said) { drawScout.said = 1; talk('scout', ['구단주님, 수도권 고교에서 <b>물건</b>을 하나 찾았습니다. 아직 다 보진 못했어요!', '<b>?</b>는 아직 못 본 능력이에요. 파견을 오래 보낼수록 보여요.'], '<span class="who" style="background:var(--navy)">스카우트 팀장</span>'); }
+}
+
+// ── 전국 지도: 게임의 3D 대한민국 지도(js/three/koreamap.js)를 그대로 써요 ──
+let mapView = null, mapSel = 'phoenix', mapTeams = null;
+const EMO = { flame: '🔥', star: '⭐', wave: '🌊', moon: '🌙', shield: '🛡️', anchor: '⚓', bolt: '⚡', ball: '🍊', heart: '💗' };
+const gradeOf = (v) => v >= 72 ? 'A' : v >= 70 ? 'B' : v >= 68 ? 'C' : 'D';
+async function drawMap() {
+  const [{ KBO_TEAMS }, { createKoreaMap }] = await Promise.all([import('../../js/data/teams.js'), import('../../js/three/koreamap.js')]);
+  if (cur !== 'map' || mapView) return;
+  const gp = ST.w + ST.l, myRank = rankNow();
+  const others = [...KBO_TEAMS].sort((a, b) => b.strength - a.strength);
+  let r = 1;
+  mapTeams = others.map((t) => { if (r === myRank) r++; const rank = r++, p = 0.62 - (rank - 1) * 0.025; return { ...t, icon: EMO[t.emblem] || '⚾', rank, w: Math.round(gp * p), l: gp - Math.round(gp * p) }; });
+  mapTeams.push({ id: 'me', city: '서울', short: '매화', name: '한강 매화', color: '#a8343a', color2: '#f6ecd4', me: true, icon: '🌸', rank: myRank, w: ST.w, l: ST.l, motto: '우리 구단' });
+  mapView = createKoreaMap($('mapHost'), { teams: mapTeams, games: [{ home: 'phoenix', away: 'me' }], onTap: (id) => { mapSel = id; drawMapTeam(); mapView?.focus(id); } });
+  drawMapTeam();
+  talk('map', ['금요일엔 <b>대구 원정</b>이에요. 피닉스가 요즘 방망이가 뜨거워요!', '구장을 누르면 그 팀 정보를 볼 수 있어요. 손가락으로 돌리고 키워 봐요.']);
+}
+function drawMapTeam() {
+  const t = mapTeams?.find((x) => x.id === mapSel); if (!t) return;
+  if (t.me) { $('mapTeam').innerHTML = sym(`<div style="background:var(--brick);color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:18px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px">🌸</span>한강 매화<span style="margin-left:auto;font-size:11px;opacity:.9">${t.rank}위</span></div><div style="padding:8px 12px;font-size:12px;line-height:1.6">우리 구단이에요!<br>${ST.w}승 ${ST.l}패 · 홈 한강 매화 구장<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" style="height:30px" data-go="money">🏟️ 우리 시설</button></div></div>`); return; }
+  const s = t.strength, adj = { win: [1, 0, 0], develop: [0, -1, 1], balanced: [0, 0, 0] }[t.style] || [0, 0, 0];
+  const i = mapTeams.indexOf(t), heat = t.id === 'phoenix' ? 72 : 20 + (i * 13) % 50;
+  $('mapTeam').innerHTML = sym(`<div style="background:${t.color};color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:17px;text-shadow:0 1px 0 rgba(0,0,0,.3)"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px">${t.icon}</span>${t.name}<span style="margin-left:auto;font-size:11px;opacity:.9">${t.rank}위</span></div>
+   <div style="padding:7px 12px;font-size:12px;line-height:1.5"><div style="color:#6b5a3a;font-size:11px">"${t.motto}"</div>
+   ${stat('공격', gradeOf(s + adj[0] * 2))}${stat('수비', gradeOf(s + adj[1] * 2))}${stat('투수', gradeOf(s + adj[2] * 2))}
+   <div style="display:flex;justify-content:space-between;margin-top:3px"><span>올해 상대 전적</span><span style="color:var(--brick)">${i % 3}승 ${(i + 1) % 4}패</span></div>
+   <div style="display:flex;align-items:center;gap:6px;margin-top:3px"><span>라이벌</span><span style="flex:1;height:9px;border-radius:5px;background:linear-gradient(90deg,#ffd36b,#e0571f);position:relative"><i style="position:absolute;left:${heat}%;top:-4px;width:4px;height:17px;background:var(--ink);border-radius:2px"></i></span><span style="font-size:11px">${heat > 60 ? '🔥 뜨거움' : '🙂 보통'}</span></div>
+   <div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" style="height:30px" data-soon>🏟️ 구장 구경</button><button class="btn sm pri" style="height:30px" data-soon><span class="i next"></span>원정 준비</button></div></div>`);
+}
+
+// ── 새 화면들 누르기 ──
+function onExtraClick(e) {
+  const t = e.target;
+  if (t.id === 'fcard') { closeFacCard(); return true; }
+  const fac = t.closest('[data-fac]'); if (fac) { openFacCard(fac.dataset.fac); return true; }
+  const fc = t.closest('[data-fc]');
+  if (fc) {
+    const a = fc.dataset.fc;
+    if (a === 'close') closeFacCard();
+    else if (a === 'enter') enterFac(fcKind);
+    else if (a === 'up') { FAC[fcKind].lv = Math.min(5, FAC[fcKind].lv + 1); openFacCard(fcKind, true); toast('다 지었어요! (시험 화면이라 돈은 안 빠져요)'); drawMoney(); }
+    else if (a.startsWith('place:')) { FAC.camp.place = a.slice(6); openFacCard('camp', true); drawMoney(); }
+    return true;
+  }
+  const fz = t.closest('[data-fz]');
+  if (fz) {
+    const a = fz.dataset.fz;
+    if (a === 'back') { const k = facKind; show('money'); openFacCard(k); }
+    else if (a === 'home') { facView?.home(); facZone = null; drawFacPanel(); }
+    else if (a === 'build' && facZone && facView && !building) {
+      building = true; drawFacPanel(); const key = facZone.key;
+      facView.build(key).then((ok) => { building = false; if (ok) { FAC[facKind].built[key] = 1; if (facZone?.key === key) facZone = { ...facZone, state: 'built' }; toast(`${facZone?.ko || '공간'} 완성! (시험 화면이라 돈은 안 빠져요)`); } drawFacPanel(); });
+    }
+    return true;
+  }
+  const mz = t.closest('[data-mz]'); if (mz) { mapView?.home(); return true; }
+  const ev = t.closest('[data-ev]'); if (ev) { evPick = +ev.dataset.ev; drawMoney(); talk('money', [`<b>${EVENTS[evPick][1]}</b>로 할게요. ${EVENTS[evPick][3]}! (시험 화면이라 돈은 안 빠져요)`]); return true; }
+  const rg = t.closest('[data-reg]');
+  if (rg) { const i = +rg.dataset.reg; if (regOn.includes(i)) regOn = regOn.filter((x) => x !== i); else if (regOn.length >= 2) { toast('스카우트는 2명이에요. 한 곳을 먼저 빼 주세요'); return true; } else regOn.push(i); drawScout(); return true; }
+  const pr = t.closest('[data-pro]'); if (pr) { proPick = +pr.dataset.pro; drawScout(); return true; }
+  return false;
 }
 
 // ── 화면 맞추기: 844×390 판을 노치·홈 바 안쪽에 꽉 차게 (너무 좁으면 위아래 여백) ──
