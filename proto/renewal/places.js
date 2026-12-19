@@ -128,7 +128,7 @@ const clubhouse = {
       { act: 'lift', at: [53, 73], look: GYM, prop: 'bar' },
       { act: 'stretch', at: [38, 80], look: GYM2 },
       { act: 'sit', at: [26, 74], look: { ...GYM, shirt: C.navy }, prop: 'towel' },
-      { act: 'swing', at: [90, 88], look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: 0.5 },
+      { act: 'swing', at: [62, 88], look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: 0.5 },
     ],
     2: [
       { act: 'curl', at: [80, 75], look: GYM, prop: 'dumb', yaw: -0.5 },
@@ -220,8 +220,8 @@ const office = {
   img: (lv) => `office${lv}`, night: (lv) => `onight${lv}`, build: (lv) => `obld${lv}`,
   geo: () => ({ floor: [72, 2.3, 88, 2.7] }),
   cast: (lv) => {
-    const c = [{ act: 'carry', path: [[24, 78], [52, 80]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
-    if (lv === 1) c.push({ act: 'cat', path: [[66, 84], [92, 86]], k: 1.3, speed: 1.2, look: CAT });
+    const c = [{ act: 'carry', path: [[26, 74], [50, 75]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
+    if (lv === 1) c.push({ act: 'cat', path: [[58, 76], [80, 76]], k: 1.1, speed: 1.2, look: CAT });
     if (lv >= 2) c.push({ act: 'phone', at: [88, 80], yaw: -0.4, look: STAFF, prop: 'phone' });
     if (lv >= 3) c.push({ act: 'carry', path: [[94, 84], [62, 84]], speed: 3, look: { ...STAFF, shirt: C.sky }, prop: 'box' });
     if (lv >= 4) c.push({ act: 'talk', at: [26, 82], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });
