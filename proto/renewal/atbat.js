@@ -726,10 +726,12 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       const cx = MAIN.pos.x * (1 - (RUBBER_MAIN.z - MAIN.pos.z) / -MAIN.pos.z), rub = lefty ? V(2 * cx - RUBBER_MAIN.x, 0, RUBBER_MAIN.z) : RUBBER_MAIN;   // 좌타자 땐 투수를 홈 플레이트 기준 반대쪽에 세워 타자·포수를 안 가리게
       pitcher.root.scale.setScalar(MAINPS); pitcher.root.position.copy(rub); faceHome(pitcher, rub);
       for (const q of [batter, catcher, ump]) q.root.scale.setScalar(MAINHS);
+      ump.root.position.x = lefty ? 0.62 : -0.5;   // 중계 화면에선 심판이 포수와 타자 사이로 살짝 보이게 (판정 손동작이 안 가려지게)
     } else {
       setSun(0, -18, 46);
       pitcher.root.scale.setScalar(1); pitcher.root.position.copy(MOUND); faceHome(pitcher, MOUND);
       for (const q of [batter, catcher, ump]) q.root.scale.setScalar(1);
+      ump.root.position.x = 0.25;
     }
     if (lefty) batter.root.scale.z *= -1;
     onCut(n);
