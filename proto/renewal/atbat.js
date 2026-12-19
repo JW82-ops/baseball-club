@@ -641,7 +641,26 @@ function batterPose(t) {
 }
 
 // ── 장면 ──
-export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {}, onCall = () => {} }) {
+// ── 구종: 속도(km/h)·날아가는 시간 배율·꺾임(x: +는 우타자 바깥쪽, y: 위아래)·꺾이는 때(클수록 홈 앞에서 늦게)·포물선 높이·꼬리 색 ──
+export const PITCHES = {
+  FB: { ko: '직구', v: [140, 152], arc: 0.07, brk: [0, 0.07], late: 1, col: 0xffffff, css: '#ffffff' },
+  SI: { ko: '싱커', v: [134, 145], arc: 0.12, brk: [-0.3, -0.24], late: 2.4, col: 0xff9a3a, css: '#ff9a3a' },
+  SL: { ko: '슬라이더', v: [128, 140], arc: 0.16, brk: [0.5, -0.12], late: 2.2, col: 0xffd23a, css: '#ffd23a' },
+  CU: { ko: '커브', v: [110, 124], arc: 0.62, brk: [0.12, -0.42], late: 2.6, col: 0x6fd3ff, css: '#6fd3ff' },
+  FK: { ko: '포크', v: [127, 138], arc: 0.14, brk: [0, -0.55], late: 4.2, col: 0xff6ad5, css: '#ff6ad5' },
+  CH: { ko: '체인지업', v: [118, 131], arc: 0.2, brk: [-0.14, -0.32], late: 2.3, col: 0x7dff9a, css: '#7dff9a' },
+};
+export const GRADE = { S: 1, A: 0.8, B: 0.6, C: 0.4, D: 0.25 };
+// 투수 한 명: { ab: 0~100 능력, rep: [{ p: 'FB', g: 'A' }, …] } → 공 하나의 구속·꺾임
+export function pitchOf(pitcher, key) {
+  const P = PITCHES[key] || PITCHES.FB, ab = (pitcher && pitcher.ab != null ? pitcher.ab : 65) / 100;
+  const g = GRADE[((pitcher && pitcher.rep) || []).find((r) => r.p === key)?.g || 'B'] || 0.6;
+  const v = Math.round(P.v[0] + (P.v[1] - P.v[0]) * (0.25 + 0.5 * ab + 0.25 * Math.random()) + (ab - 0.5) * 6);
+  const mult = 0.65 + 0.55 * g + 0.2 * ab;     // 능력·구종 등급이 높을수록 더 휘어요
+  return { key, ko: P.ko, v, fly: 0.46 * 145 / v, arc: P.arc, brk: [P.brk[0] * mult, P.brk[1] * (key === 'FB' ? 0.6 + 0.8 * ab : mult)], late: P.late, col: P.col, css: P.css };
+}
+
+export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {}, onCall = () => {}, onPitch = () => {} }) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -700,7 +719,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   batter.root.add(bat);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfbfbf6, roughness: 0.4, emissive: 0x333333 }));
   ball.castShadow = true; sc.add(ball); ball.visible = false;
-  const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.005, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }));
+  const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.004, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }));
   sc.add(trail); trail.visible = false;
   const fx = fireworks(sc);
 
@@ -742,8 +761,11 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   }
 
   // ── 진행 ──
-  const REL = 1.6, CLIP_MAX = 3.98, FLY = 0.46;  // 투구 동작: 1.6초에 공을 놓고, 4초에 처음 자세로 돌아와요
-  const DEMO = [{ k: 'ball' }, { k: 'miss' }, { k: 'hr' }];
+  const REL = 1.6, CLIP_MAX = 3.98;
+  let FLY = 0.46, PIT = null;   // 지금 던지는 공 (구종·구속·꺾임)
+  const ballBase = V(), lastPitch = { key: null, ko: '', v: 0 };  // 투구 동작: 1.6초에 공을 놓고, 4초에 처음 자세로 돌아와요
+  const DEMO = [{ k: 'ball', p: 'SL' }, { k: 'miss', p: 'FK' }, { k: 'hr', p: 'FB' }];
+  const DEMO_P = { ab: 70, rep: [{ p: 'FB', g: 'A' }, { p: 'SL', g: 'B' }, { p: 'FK', g: 'A' }, { p: 'CU', g: 'C' }] };
   let plan = DEMO, M = null, runnerOn = [1, 1], finished = false;   // M = 승부처 한 장면 설정 (없으면 예전처럼 같은 장면을 되풀이)
   const G = { home: 2, away: 3, b: 0, s: 0, o: 2 };
   let T = 0, ph = 'set', pt = 0, step = 0, swingAt = null, hit = null, trot = null, batDrop = null, cheer = 0, catchPop = 0;
@@ -757,7 +779,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   }
   function reset() {
     finished = false;
-    if (M) { G.home = M.score.home; G.away = M.score.away; G.o = M.outs; plan = M.plan.map((k) => ({ k })); runnerOn = [M.bases[0] ? 1 : 0, M.bases[1] ? 1 : 0]; setSides(M.att); }
+    if (M) { G.home = M.score.home; G.away = M.score.away; G.o = M.outs; plan = M.plan.map((x) => (typeof x === 'string' ? { k: x } : x)); runnerOn = [M.bases[0] ? 1 : 0, M.bases[1] ? 1 : 0]; setSides(M.att); }
     else { G.home = 2; G.away = 3; G.o = 2; plan = DEMO; runnerOn = [1, 1]; setSides('home'); }
     G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
     step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; umpAct = null; ball.visible = false; trail.visible = false; fx.reset();
@@ -785,22 +807,36 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       pitcher.clipW = 1; pitcher.clipT = Math.min(pt, CLIP_MAX);
       if (pt >= REL && !ball.visible && !hit) {
         pitcher.B.handR.getWorldPosition(ballFrom); ball.visible = true;
-        catcher.root.localToWorld(ballTo.set(-0.05, 0.98, 0.62));
-        if (cur.k === 'ball') ballTo.x += 0.5;          // 바깥쪽으로 빠지는 공
-        if (cur.k === 'miss' || cur.k === 'k') ballTo.y -= 0.3;          // 뚝 떨어지는 공
-        onSpeed(138 + Math.floor(Math.random() * 13));
+        // 구종 고르기: 계획에 있으면 그대로, 없으면 투수가 던질 줄 아는 공 중에서
+        const pch = (M && M.pitcher) || DEMO_P, reps = (pch.rep || []).map((r) => r.p);
+        let key = cur.p || (cur.k === 'ball' ? reps.filter((r) => r !== 'FB')[Math.floor(Math.random() * Math.max(1, reps.length - 1))] : null) || reps[Math.floor(Math.random() * reps.length)] || 'FB';
+        PIT = pitchOf(pch, key); FLY = PIT.fly;
+        catcher.root.localToWorld(ballBase.set(-0.05, 0.98, 0.62));
+        // 꺾이기 전 겨냥점 + 꺾임 = 공이 도착하는 곳 (포수 미트가 따라가요)
+        const bx = PIT.brk[0], by = PIT.brk[1];
+        if (cur.k === 'ball') ballBase.x += 0.5 - Math.max(0, bx) * 0.3;          // 바깥쪽으로 빠지는 공
+        if ((cur.k === 'miss' || cur.k === 'k') && key === 'FB') ballBase.y += 0.12;   // 높은 직구에 헛스윙
+        if ((cur.k === 'miss' || cur.k === 'k') && by > -0.2 && key !== 'FB') ballBase.y -= 0.15;
+        ballBase.y -= by * 0.35;       // 많이 떨어지는 공은 조금 높게 겨냥
+        ballTo.copy(ballBase); ballTo.x += bx; ballTo.y += by;
+        trail.material.color.setHex(PIT.col);
+        Object.assign(lastPitch, { key, ko: PIT.ko, v: PIT.v });
+        onSpeed(PIT.v); onPitch({ key, ko: PIT.ko, v: PIT.v, css: PIT.css });
         // 소리는 '맞는 순간·잡는 순간'에 맞춰 미리 예약해요 (늦지 않게)
         if (cur.k === 'hr') at('bat', FLY * 0.86 - (pt - REL), 1); else at('mitt', FLY - (pt - REL), 0.75);
         if (cur.k !== 'ball') swingAt = T + FLY * (cur.k === 'hr' ? 0.86 : 0.93) - (pt - REL);
       }
       if (ball.visible && !hit) {
         const k = (pt - REL) / FLY;
-        ball.position.lerpVectors(ballFrom, ballTo, Math.min(k, 1)); ball.position.y += Math.sin(clamp01(k) * Math.PI) * 0.18;
+        // 겨냥선 + 포물선 + 구종 꺾임(늦게 꺾일수록 홈 앞에서 확)
+        const kk = Math.min(k, 1), bk = Math.pow(clamp01(k), PIT.late);
+        ball.position.lerpVectors(ballFrom, ballBase, kk); ball.position.y += Math.sin(clamp01(k) * Math.PI) * PIT.arc;
+        ball.position.x += (ballTo.x - ballBase.x) * bk; ball.position.y += (ballTo.y - ballBase.y) * bk;
         trailOn(ballFrom, ball.position);
         if (cur.k === 'hr' && k >= 0.86) startHit();
         else if (k >= 1) {
           ball.visible = false; trail.visible = false; catchPop = 0.18;
-          if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!', 'ball'); } else if (cur.k === 'k') { G.s = 3; say('헛스윙 삼진!', 'k'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.', 'miss'); }
+          if (cur.k === 'ball') { G.b++; say(`${PIT.ko}, 바깥쪽으로 빠졌어요. 볼!`, 'ball'); } else if (cur.k === 'k') { G.s = 3; say(`${PIT.ko}에 헛스윙 삼진!`, 'k'); } else { G.s++; say(`헛스윙! ${PIT.ko}에 배트가 나갔어요.`, 'miss'); }
           umpCall(cur.k === 'ball' ? (G.b >= 4 ? 'fourball' : 'ball') : cur.k === 'k' ? 'sanjin' : 'strike');
           onCount(G); ph = cur.k === 'k' ? 'kdone' : 'after'; pt = 0;
         }
@@ -931,7 +967,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   // 한 장면이 끝나면: 승부처 모드면 결과를 넘기고 멈춰요, 아니면 같은 장면을 처음부터
   function finish() {
     if (finished) return; finished = true;
-    if (M) { const done = M.done; M = null; ph = 'idle'; done({ home: G.home, away: G.away }); }
+    if (M) { const done = M.done; M = null; ph = 'idle'; done({ home: G.home, away: G.away, last: { ...lastPitch } }); }
     else reset();
   }
   // 승부처 한 장면 틀기: { att: 'home'|'away'(공격 팀), score: {home, away}, outs, bases: [1루, 3루], plan: ['ball','miss',…,'hr'|'k'] }
@@ -966,7 +1002,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   const booth = boothHost && GB ? makeBooth(boothHost, GB, atlas, crowdImg) : null;
   reset();
   return {
-    frame, resize, reset, booth, playMoment,
+    frame, resize, reset, booth, playMoment, get lastPitch() { return { ...lastPitch }; },
     lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
     debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump }, cam, sc, r, everyone },
   };

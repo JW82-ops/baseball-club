@@ -60,6 +60,13 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #spd span { position: absolute; left: 14%; top: 44%; width: 72%; height: 42%; display: flex; align-items: center; justify-content: center; font-size: 4.53cqh; color: var(--navy); letter-spacing: -.03em; }
 #spd small { font-size: 2.4cqh; margin-left: 0.356cqh; }
 #spd.new span { animation: tick .4s; }
+#ptype { position: absolute; right: 100%; top: 46%; margin-right: .8cqh; font-style: normal; font-size: 3cqh; white-space: nowrap; color: #1b2235; background: var(--pc, #fff); border: .45cqh solid #1b2235; border-radius: 1.2cqh; padding: .5cqh 1.4cqh .2cqh; box-shadow: 0 .5cqh 0 rgba(0,0,0,.35), 0 0 1.6cqh var(--pc, #fff); display: none; }
+#ptype.on { display: block; animation: ppop .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes ppop { from { transform: scale(.3); opacity: 0; } }
+/* 감독 선택 2단계: 결정구·노림수 — 투수 구종 칩 */
+#dSub .chip { display: inline-block; margin: .3cqh .4cqh; padding: .3cqh 1cqh .1cqh; border-radius: 1cqh; background: #1f2c4a; color: #fff; font-size: 2.4cqh; }
+#dSub .chip i { display: inline-block; width: 1.4cqh; height: 1.4cqh; border-radius: 50%; margin-right: .6cqh; background: var(--pc); box-shadow: 0 0 .8cqh var(--pc); }
+#decide button .pdot { display: inline-block; width: 2cqh; height: 2cqh; border-radius: 50%; margin-right: .8cqh; vertical-align: middle; background: var(--pc); box-shadow: 0 0 1cqh var(--pc), inset 0 0 0 .25cqh #1b2235; }
 @keyframes tick { 30% { transform: scale(1.18) } }
 #cast { left: 3.4cqh; bottom: 1.1cqh; width: 25.1cqh; height: 25.5cqh; z-index: 12; background: url('../../assets/game2c/caster.webp') center / 100% 100%; -webkit-mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); }
 #cast.talk { animation: nodc .28s infinite alternate; }
@@ -292,7 +299,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <button id="skip" class="tkt">⏩ 승부처까지 건너뛰기</button>
   <div id="decide"><div class="box"><h2 id="dTitle"></h2><p id="dSub"></p><div class="opts" id="dOpts"></div></div></div>
   <div id="endbox"><b id="endTxt"></b><a class="tkt" href="./match.html">▶ 한 경기 더</a></div>
-  <div id="spd" class="abs"><span><b id="kmh">142</b><small>km/h</small></span></div>
+  <div id="spd" class="abs"><span><b id="kmh">142</b><small>km/h</small></span><em id="ptype"></em></div>
   <div id="cast" class="abs"></div>
   <div id="booth"><span class="tag" id="btag">LIVE 편파 중계</span></div>
   <div id="sub" class="abs"><b id="who"></b><span id="say"></span></div>
@@ -312,7 +319,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 <div id="load">3D 경기장을 준비하는 중…</div>
 <script type="module">
 // 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
-import { createAtBat } from './atbat.js';
+import { createAtBat, PITCHES, GRADE } from './atbat.js';
 const $ = (id) => document.getElementById(id);
 const st = $('stage');
 
@@ -654,6 +661,38 @@ function isMoment(I) {
 }
 const kPlan = () => { const p = ['miss', 'miss', ...Array(Math.floor(Math.random() * 3)).fill('ball')]; p.sort(() => Math.random() - 0.5); return [...p, 'k']; };
 const hrPlan = () => { const p = [...(chance(0.6) ? ['ball'] : []), ...(chance(0.5) ? ['miss'] : [])]; p.sort(() => Math.random() - 0.5); return [...p, 'hr']; };
+// ── 투수: 구종 2~4개 (직구는 늘), 능력이 높을수록 등급도 좋게 ──
+const GR = ['D', 'C', 'B', 'A', 'S'];
+function genPitcher(no, ab, keys) {
+  const pool = ['SL', 'FK', 'CU', 'CH', 'SI'].sort(() => Math.random() - 0.5);
+  keys = keys || ['FB', ...pool.slice(0, 1 + Math.floor(Math.random() * 3))];
+  const g = () => GR[Math.max(0, Math.min(4, Math.round(ab / 25 - 0.6 + (Math.random() - 0.5) * 1.6)))];
+  return { no, ab, rep: keys.map((k) => (typeof k === 'object' ? k : { p: k, g: g() })) };
+}
+const VERB = { FB: '직구로 정면 승부', SI: '싱커로 땅볼 유도', SL: '슬라이더로 바깥쪽 승부', CU: '커브로 타이밍 뺏기', FK: '포크로 헛스윙 유도', CH: '체인지업으로 타이밍 뺏기' };
+const chips = (pch) => pch.rep.map((r) => `<span class="chip" style="--pc:${PITCHES[r.p].css}"><i></i>${PITCHES[r.p].ko} ${r.g}</span>`).join('');
+const pickPitch = (pch) => { const w = pch.rep.map((r) => GRADE[r.g] + 0.15); let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return pch.rep[i].p; } return pch.rep[0].p; };
+// 2단계: 수비면 결정구, 공격이면 노림수 → { key(마지막 공), bonus(성공 확률 더하기), label }
+function decide2(us, pch) {
+  return new Promise((ok) => {
+    let opts;
+    if (us) {
+      const fin = pickPitch(pch), fast = fin === 'FB' || fin === 'SI';
+      opts = [{ label: '직구 노려!', sub: '빠른 공 하나만 기다려요', hit: fast }, { label: '변화구 노려!', sub: '휘는 공을 끝까지 봐요', hit: !fast }]
+        .map((o) => ({ ...o, key: fin, bonus: o.hit ? 0.1 : -0.04 }));
+      $('dTitle').textContent = '노림수! 어떤 공을 기다릴까요?';
+      $('dSub').innerHTML = `갈매기 투수 #${pch.no} · ${chips(pch)}`;
+    } else {
+      const top = pch.rep.slice().sort((a, b) => GRADE[b.g] - GRADE[a.g]).slice(0, 3);
+      opts = top.map((r) => ({ label: `<span class="pdot" style="--pc:${PITCHES[r.p].css}"></span>${VERB[r.p]}`, sub: `${PITCHES[r.p].ko} 등급 ${r.g}`, key: r.p, bonus: (GRADE[r.g] - 0.6) * 0.3, txt: VERB[r.p] }));
+      $('dTitle').textContent = '결정구! 마지막 공은 뭘로 갈까요?';
+      $('dSub').innerHTML = `우리 투수 #${pch.no} · ${chips(pch)}`;
+    }
+    $('dOpts').innerHTML = ''; opts.forEach((o) => { const b = document.createElement('button'); b.innerHTML = `${o.label}<small>${o.sub}</small>`; b.onclick = () => { $('decide').classList.remove('on'); $('board').style.visibility = ''; ok({ ...o, label: o.txt || o.label }); }; $('dOpts').appendChild(b); });
+    $('decide').classList.add('on'); $('board').style.visibility = 'hidden';
+    if (AUTO) setTimeout(() => $('dOpts').firstChild?.click(), 1500);
+  });
+}
 function decide(us, sit) {
   return new Promise((ok) => {
     const opts = us ? [{ label: `대타 ${rnd([7, 13, 27, 44, 51])}번 투입`, sub: '한 방이 있는 타자예요', p: 0.56 }, { label: '그대로 믿는다', sub: '오늘 감이 좋아 보여요', p: 0.44 }]
@@ -687,20 +726,28 @@ async function keyMoment(I, half) {
   else setTick(us ? `득점 찬스! ${outs}사 ${bt} · ${what}` : `위기! ${outs}사 ${bt} · 막아라 매화!!`, us ? 'hot' : 'pinch');
   await speak(LINES.moment(us));
   const choice = await decide(us, sit);
-  await speak([[0, `감독님 선택: ${choice.label}! 가 봅시다!`, 'hype']], true);
-  const ok = Math.random() < choice.p, homer = us ? ok : !ok;
+  const pch = us ? GS.oppP : (choice.label.startsWith('마무리') ? GS.ourCL : GS.ourSP);
+  const c2 = await decide2(us, pch);
+  await speak([[0, `감독님 선택: ${choice.label}! ${c2.label.replace(/<[^>]*>/g, '').replace(/!+$/, '')}! 가 봅시다!`, 'hype']], true);
+  const ok = Math.random() < Math.max(0.15, Math.min(0.9, choice.p + c2.bonus)), homer = us ? ok : !ok;
+  const plan = (homer ? hrPlan() : kPlan()).map((k, i, a) => (i === a.length - 1 ? { k, p: c2.key } : { k }));
   // 3D 승부처
   st.classList.remove('textmode'); momentAtt = att; momentOn = true; last = performance.now();
-  const res = await game.playMoment({ att, score: { ...GS.score }, outs, bases, plan: homer ? hrPlan() : kPlan(), lefty: Math.random() < 0.3 });
+  const res = await game.playMoment({ att, score: { ...GS.score }, outs, bases, plan, pitcher: pch, lefty: Math.random() < 0.3 });
   momentOn = false; st.classList.add('textmode');
   const runs = res[att] - GS.score[att]; GS.score.home = res.home; GS.score.away = res.away; GS.line[att][I - 1] = runs;
   if (homer) GS.hits[att]++;
   S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawLine(); tickNow(); miniTag(us ? '매화 공격' : '갈매기 공격', us ? '' : 'aw');
   if (runs > 0) ledBoom(homer ? 'hr' : 'run', runs, us);
+  const lp = res.last || {};
+  if (lp.ko && SLV >= 3) setTick(`마지막 공 <b>${lp.v}km ${lp.ko}</b> · ${homer ? (us ? '담장 밖으로!! 홈런!!' : '홈런 허용… 괜찮아, 아직 안 끝났어!') : (us ? '헛스윙 삼진… 다음엔 친다!' : '헛스윙 삼진!! 막았다!!')}`, homer === us ? 'hot' : '');
+  else if (lp.ko && SLV === 2) setTick(`${lp.v}km ${lp.ko}`);
   await speak(LINES.after(us, ok));
 }
 async function runGame(type) {
-  GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false, hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: Math.round(CAP * (.72 + Math.random() * .27) / 10) * 10 };
+  GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false, hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: Math.round(CAP * (.72 + Math.random() * .27) / 10) * 10,
+    oppP: genPitcher(rnd([11, 18, 21, 29, 45]), 55 + Math.floor(Math.random() * 30)), ourSP: genPitcher(rnd([17, 26, 33, 41]), 62 + Math.floor(Math.random() * 18)),
+    ourCL: genPitcher(1, 88, [{ p: 'FB', g: 'A' }, { p: 'FK', g: 'S' }, { p: 'SL', g: 'B' }]) };
   if (SLV === 4 && (type === 'po' || type === 'ks' || QS.get('night') === '1')) setJumboImg(JB.n4);
   plankText(type);
   const big = type !== 'reg'; GS.mMin = big ? 2 : 1; GS.mMax = big ? 3 : 2; GS.mLeft = GS.mMax; GS.mDone = 0;
@@ -739,6 +786,7 @@ try {
     at: (k, delay, v) => play(k, v, delay),
     onScore: (h, a) => { S.home = h; S.away = a; if (momentOn && (h !== GS.score.home || a !== GS.score.away)) S.bases = [0, 0, 0]; drawBoard(); },
     onCount: (g) => { S.b = g.b; S.s = g.s; S.o = g.o; drawBoard(); },
+    onPitch: (pc) => { GS && (GS.lastPitch = pc); const e = $('ptype'); e.textContent = pc.ko; e.style.setProperty('--pc', pc.css); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
     onSpeed: (v) => { $('kmh').textContent = v; $('spd').classList.remove('new'); void $('spd').offsetWidth; $('spd').classList.add('new'); },
     onHR: () => { $('hrTxt').classList.remove('on'); void $('hrTxt').offsetWidth; $('hrTxt').classList.add('on'); },
     onCall: (k) => umpShow(k),
