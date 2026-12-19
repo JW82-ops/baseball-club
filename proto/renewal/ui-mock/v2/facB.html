@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=844">
+<title>시안 v2 · 시설 B안 (3D 판 고쳐서)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css">
+<style>
+#host { position: absolute; left: 0; top: 40px; bottom: 0; right: 0; background: radial-gradient(ellipse at 50% 40%, #fff5dc, #f0d9a8 60%, #d8b47c); overflow: hidden; transition: right .3s; }
+body.pick #host { right: 270px; }
+.fz-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fz-lbl { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 3px; font-size: 15px; background: #fffaf0; border: 2px solid var(--navy); box-shadow: 0 2px 0 var(--navy); border-radius: 99px; width: 30px; height: 30px; justify-content: center; }
+.fz-lbl span { display: none; }
+.fz-lbl.site { border: 2px dashed #e0791f; background: #fff3d0; box-shadow: none; color: #e0791f; }
+.fz-lbl.site b { font-weight: normal; font-size: 18px; }
+.fz-lbl.on { width: auto; padding: 0 10px 0 7px; background: #ffe9a6; border-color: var(--brick); box-shadow: 0 2px 0 var(--brick-d); color: var(--brick); font-size: 14px; }
+.fz-lbl.on span { display: inline; font-size: 13px; }
+#side { position: absolute; right: 0; top: 40px; bottom: 0; width: 270px; z-index: 6; background: linear-gradient(#fbf4e2, var(--paper)); border-left: 3px solid var(--brick); box-shadow: -6px 0 14px rgba(0,0,0,.3); display: none; flex-direction: column; }
+body.pick #side { display: flex; }
+#side .hd { background: var(--brick); color: #fff; padding: 8px 12px 6px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+#side .bd { padding: 8px 12px; font-size: 12.5px; line-height: 1.5; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.lvrow { display: flex; gap: 4px; } .lvrow i { flex: 1; height: 26px; border-radius: 6px; background: #e3d1a8; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #9a8a6a; } .lvrow i.on { background: var(--brick); color: #fff; } .lvrow i.nx { background: #ffe9a6; color: var(--brick); border: 1.5px dashed var(--brick); }
+#info { position: absolute; left: 10px; bottom: 8px; z-index: 6; display: flex; gap: 8px; align-items: center; background: rgba(31,44,74,.88); color: var(--cream); border-radius: 12px; padding: 6px 12px 5px; font-size: 12px; }
+</style></head><body>
+<div id="stage"><div id="host"></div><div id="bar"></div><div id="top"></div><div id="side"></div><div id="info"></div><div id="ann"></div></div>
+<script type="module">
+import { createFacility, FAC_ZONES } from './facilityB.js';
+const Q = new URLSearchParams(location.search), kind = Q.get('kind') || 'stadium', lv = +(Q.get('lv') || 1), pk = Q.get('pick');
+const AS = '../../../../assets/';
+const BUILT = { stadium: { 1: {}, 3: { scoreboard: 1, foodcourt: 1, cheer: 1, teamstore: 1, bullpen: 1 } }, clubhouse: { 1: {}, 3: { weight: 1, cage: 1, medical: 1, dining: 1, pitchlab: 1, video: 1 } } }[kind][lv] || {};
+const NAMES = { stadium: ['동네 야구장', '시민 야구장', '프로 볼파크', '메가 스타디움', '스카이 돔구장'], clubhouse: ['컨테이너 라커룸', '구단 전용 라커룸', '프로 클럽하우스', '퍼포먼스 센터', '월드클래스 캠퍼스'] }[kind];
+const KO = { stadium: '홈 구장', clubhouse: '클럽하우스' }[kind];
+const sym = (h) => h.replace(/([▶●○★☆▾⇄›✕→])/g, '<span class="sym">$1</span>');
+const $ = (id) => document.getElementById(id);
+$('bar').innerHTML = `<div class="bar"><div class="badge"><em>🌸</em>한강 매화</div><span class="sp"></span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">1년차 4월 1주</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">5위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">12억 4,300만</div><div class="gearbox"><span class="i gear" style="width:28px;height:28px"></span></div></div>`;
+const zs = FAC_ZONES[kind], st = (z) => z.base || BUILT[z.key] ? 'built' : (z.minLv || 1) > lv ? 'locked' : 'site';
+const nB = zs.filter((z) => st(z) === 'built').length, nS = zs.filter((z) => st(z) === 'site').length, nL = zs.filter((z) => st(z) === 'locked').length;
+$('top').innerHTML = sym(`<button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6"><span class="i back"></span>경영</button><div class="chipT" style="${pk ? 'left:calc(50% - 135px)' : ''}">${KO} · ${NAMES[lv - 1]} <span class="dots">${'●'.repeat(lv)}<i>${'●'.repeat(5 - lv)}</i></span></div>${pk ? '' : `<button class="btn sm pri" style="position:absolute;right:10px;top:50px;z-index:6;height:32px">다음 단계 ▶ ${NAMES[lv]}</button>`}`);
+$('info').innerHTML = `<span>🏠 지은 곳 ${nB}</span><span style="color:#ffd36b">＋ 지을 수 있는 곳 ${nS}</span><span style="opacity:.75">🔒 다음 단계에 ${nL}곳 더 열려요</span>`;
+const f = createFacility($('host'), { kind, lv, built: BUILT, onPick: () => {} });
+if (pk) {
+  const z = zs.find((x) => x.key === pk), s = st(z);
+  document.body.classList.add('pick');
+  const lvs = [1, 2, 3, 4, 5].map((n) => `<i class="${s === 'built' && n <= 2 ? 'on' : s === 'built' && n === 3 ? 'nx' : ''}">${n}</i>`).join('');
+  $('side').innerHTML = sym(`<div class="hd"><span style="font-size:24px">${z.icon}</span>${z.ko}<span style="margin-left:auto;font-size:14px;cursor:pointer">✕</span></div><div class="bd">
+   ${s === 'built' ? `<div><span class="chip" style="background:var(--green)">운영 중</span> <span class="chip">2단계</span></div><div class="lvrow">${lvs}</div><div>${z.desc}</div><div class="stat"><span style="width:52px">지금 효과</span><div class="b2"><i style="width:48%"></i></div><span class="g gC">C</span></div><div class="stat"><span style="width:52px">3단계면</span><div class="b2"><i style="width:64%;opacity:.5"></i></div><span class="g gB">B</span></div><div style="color:#6b5a3a;font-size:11.5px">지난주 매출 2,300만 · 관중 반응 😆</div><button class="btn pri" style="height:40px;font-size:16px;justify-content:center;margin-top:auto">3단계로 올리기 · 1억</button>`
+   : `<div><span class="chip" style="background:#e0791f">빈 자리</span></div><div>여기에 <b style="font-weight:normal;color:var(--navy)">${z.ko}</b>을(를) 지을 수 있어요.</div><div>${z.desc}</div><div style="color:#6b5a3a;font-size:11.5px">공사 2주 · 짓는 동안 비계가 올라가고 다 지으면 톡 튀어나와요</div><button class="btn pri" style="height:40px;font-size:16px;justify-content:center;margin-top:auto">짓기 · 1억</button>`}
+  </div>`);
+  setTimeout(() => f.pick(pk), 400);
+}
+document.fonts.load("16px 'Cafe24Ssurround'", '가').then(() => { window.READY = 1; });
+</script></body></html>

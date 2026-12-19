@@ -1,0 +1,184 @@
+
+/* 새 인터페이스 시험 화면. 본 게임·세이브는 읽지도 쓰지도 않아요 (상태는 주소에만 담겨요).
+   844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 글꼴은 카페24 써라운드, 없는 기호(▶●)만 주아. */
+@font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
+:root { --brick:#a8343a; --brick-d:#6b2a24; --navy:#1f2c4a; --cream:#f6ecd4; --paper:#f4e7c9; --led:#ffb627; --ink:#1b2235; --green:#2f7d3a; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; background: #140b06; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--ink); }
+body::before { content: ''; position: fixed; inset: -40px; background: url('../../../../assets/office2c/plate.webp') center / cover; filter: blur(16px) brightness(.4); }
+.sym { font-family: 'Jua', sans-serif !important; }
+#stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; background: #3a281c; border-radius: 6px; }
+.scr { position: absolute; inset: 0; display: none; }
+.scr.on { display: block; animation: fadeIn .25s; }
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+.bgimg { position: absolute; inset: 0; background: center 40% / cover no-repeat; }
+.dim { filter: blur(3px) brightness(.55); transform: scale(1.04); }
+/* 아이콘 (Higgsfield로 만든 12개, 한 장에 4×3) */
+.i { display: inline-block; vertical-align: middle; background: url('../../../../assets/ui/icons.webp') 0 0 / 400% 300% no-repeat; flex: none; }
+.i.next { background-position: 0 0 } .i.squad { background-position: 33.333% 0 } .i.money { background-position: 66.667% 0 } .i.scout { background-position: 100% 0 }
+.i.map { background-position: 0 50% } .i.trophy { background-position: 33.333% 50% } .i.calendar { background-position: 66.667% 50% } .i.coin { background-position: 100% 50% }
+.i.medal { background-position: 0 100% } .i.letter { background-position: 33.333% 100% } .i.gear { background-position: 66.667% 100% } .i.back { background-position: 100% 100% }
+/* 위 상태줄 (모든 화면 같은 자리) */
+.bar { position: absolute; left: 0; right: 0; top: 0; height: 40px; z-index: 5; display: flex; align-items: center; gap: 7px; padding: 0 10px; background: linear-gradient(#26365a, var(--navy)); border-bottom: 3px solid var(--brick); box-shadow: 0 3px 6px rgba(0,0,0,.35); }
+.badge { display: flex; align-items: center; gap: 6px; color: var(--cream); font-size: 16px; }
+.badge em { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: var(--cream); border: 2px solid var(--brick); display: grid; place-items: center; font-size: 15px; }
+.led { background: #0d1220; border: 2px solid #3b4a6b; border-radius: 7px; padding: 3px 9px 2px; color: var(--led); font-size: 15px; text-shadow: 0 0 6px rgba(255,182,39,.6); white-space: nowrap; }
+.tag { color: #c9d3e8; font-size: 11px; white-space: nowrap; }
+.sp { flex: 1; }
+.gearbox { width: 32px; height: 32px; border-radius: 8px; background: var(--paper); border: 2px solid var(--brick); display: grid; place-items: center; cursor: pointer; }
+/* 버튼 */
+.btn { display: flex; align-items: center; gap: 7px; background: linear-gradient(#fbf3df, var(--paper)); border: 2.5px solid var(--brick); border-radius: 10px; box-shadow: 0 4px 0 var(--brick-d), 0 6px 8px rgba(0,0,0,.3); color: var(--navy); font-family: inherit; font-size: 16px; padding: 0 11px; white-space: nowrap; cursor: pointer; transition: transform .06s, box-shadow .06s; }
+.btn:active, .btn.press { transform: translateY(3px); box-shadow: 0 1px 0 var(--brick-d), 0 2px 3px rgba(0,0,0,.3); }
+.btn .i { width: 42px; height: 42px; margin: -6px -2px -6px -7px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+.btn.pri { background: linear-gradient(#c4474d, var(--brick)); color: #fff; border-color: #7a1e24; box-shadow: 0 4px 0 #5a161b, 0 6px 8px rgba(0,0,0,.35); }
+.btn.pri.glow { animation: glow 1.4s infinite alternate; }
+@keyframes glow { to { box-shadow: 0 4px 0 #5a161b, 0 0 14px rgba(255,214,110,.95); } }
+.btn.sm { font-size: 13px; padding: 0 10px; height: 32px; border-width: 2px; box-shadow: 0 3px 0 var(--brick-d); }
+.btn.sm .i { width: 26px; height: 26px; margin: -4px 0 -4px -5px; }
+.btn .n { margin-left: auto; background: var(--brick); color: #fff; border-radius: 9px; font-size: 11px; padding: 2px 6px 1px; }
+/* 말풍선 (안내는 전부 사람이 말로) */
+.talk { position: absolute; z-index: 6; display: flex; align-items: center; cursor: pointer; }
+.face { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--brick); background: #f3dfc0 center 6% / 125% auto no-repeat; box-shadow: 0 0 0 2px #e9d3a8, 0 4px 6px rgba(0,0,0,.4); flex: none; z-index: 2; }
+.say { margin-left: -6px; flex: 1; min-height: 50px; background: linear-gradient(90deg, #f6e9c9, #efdcb2 75%, #ead5a6); border: 3px solid var(--brick); border-radius: 12px; box-shadow: inset 0 0 0 2px #f6e9c9, inset 0 0 0 3.5px #c98a6a, 0 4px 6px rgba(0,0,0,.35); padding: 8px 28px 7px 20px; font-size: 16px; position: relative; line-height: 1.4; color: var(--ink); }
+.say b { color: var(--brick); font-weight: normal; }
+.say::after { content: '▼'; font-family: 'Jua', sans-serif; position: absolute; right: 10px; bottom: 4px; font-size: 10px; color: var(--brick); opacity: 0; }
+.talk.done .say::after { opacity: 1; animation: nod 1s infinite; }
+@keyframes nod { 50% { transform: translateY(3px) } }
+.who { display: inline-block; font-size: 11px; color: #f6e9c9; background: var(--brick); border-radius: 5px; padding: 2px 6px 1px; margin-right: 6px; vertical-align: 2px; }
+/* 카드 · 표 · 등급 */
+.card { position: absolute; background: linear-gradient(#fbf4e2, var(--paper)); border: 2.5px solid var(--brick); border-radius: 12px; box-shadow: 0 5px 0 var(--brick-d), 0 8px 12px rgba(0,0,0,.35); z-index: 3; }
+.card h4 { font-weight: normal; font-size: 14px; color: #fff; background: var(--brick); border-radius: 9px 9px 0 0; padding: 4px 10px 3px; display: flex; align-items: center; gap: 4px; }
+.card h4 .i { width: 22px; height: 22px; }
+.g { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 13px; color: #fff; line-height: 1; }
+.gS { background: linear-gradient(#ffcf3d, #e0901a); color: #5a2e00; } .gA { background: #d6453f; } .gB { background: #e88a2e; } .gC { background: #3f8e4f; } .gD { background: #5c7bb0; } .gE { background: #8b8b8b; }
+.ribbon { position: absolute; left: 50%; transform: translateX(-50%); background: var(--brick); color: #fff; font-size: 17px; padding: 5px 26px 3px; border-radius: 6px; box-shadow: 0 3px 0 #5a161b; z-index: 4; white-space: nowrap; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl td, .tbl th { padding: 3px 5px 2px; border-bottom: 1px solid #dcc79c; text-align: center; font-weight: normal; }
+.tbl th { font-size: 11px; color: #7a6a4a; }
+.tbl tr.us td { background: #ffe9a6; color: var(--brick); }
+.tbl tr { cursor: pointer; }
+.tbl td.l, .tbl th.l { text-align: left; }
+.stat { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 4px 0; }
+.stat span:first-child { width: 30px; color: #6b5a3a; }
+.stat .b2 { flex: 1; height: 9px; background: #e3d1a8; border-radius: 5px; overflow: hidden; }
+.stat .b2 i { display: block; height: 100%; background: linear-gradient(90deg, #e88a2e, #d6453f); border-radius: 5px; transition: width .4s; }
+.chip { display: inline-block; font-size: 11px; background: var(--navy); color: var(--cream); border-radius: 9px; padding: 2px 7px 1px; margin: 2px 2px 0 0; }
+.stamp { position: absolute; border: 3px solid var(--brick); color: var(--brick); border-radius: 8px; padding: 2px 10px 0; font-size: 17px; transform: rotate(-12deg); opacity: .85; background: rgba(255,245,225,.6); }
+.tabs { position: absolute; top: 48px; left: 10px; right: 10px; display: flex; gap: 6px; z-index: 4; align-items: flex-end; }
+.tab { background: #e7d5ae; border: 2px solid var(--brick); border-bottom: none; border-radius: 8px 8px 0 0; font-size: 13px; padding: 5px 12px 3px; color: #6b4a2f; cursor: pointer; }
+.tab.on { background: var(--paper); color: var(--brick); padding-top: 7px; }
+.mini { position: absolute; left: 10px; bottom: 8px; width: 138px; height: 72px; border: 3px solid var(--brick); border-radius: 9px; background: #2b1d15 url('../../../../assets/ui/booth.jpg') center / cover; z-index: 6; box-shadow: 0 3px 6px rgba(0,0,0,.4); }
+.mini::before { font-family: 'Jua', sans-serif; content: '● LIVE 편파 중계'; position: absolute; left: 4px; top: 3px; font-size: 8px; color: #fff; background: var(--brick); border-radius: 3px; padding: 1px 4px 0; }
+.port { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 75%, #fff3cf, #e7b96b 60%, #b8763c); }
+.port img { position: absolute; left: 50%; transform: translateX(-50%); bottom: -2px; }
+#sec { position: absolute; left: 50%; top: 126px; height: 176px; transform: translateX(-44%); z-index: 2; transform-origin: 50% 100%; cursor: pointer; }
+#sec.hop { animation: hop .5s; }
+@keyframes hop { 30% { transform: translateX(-44%) translateY(-6px) scaleY(1.02) } 60% { transform: translateX(-44%) scaleY(.98) } }
+#toast { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 20; background: rgba(31,44,74,.92); color: var(--cream); font-size: 12px; border-radius: 99px; padding: 5px 14px 3px; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+#toast.on { opacity: 1; }
+#rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #1c120b; color: var(--cream); font-size: 20px; text-align: center; padding: 30px; }
+#rotate .ph { width: 74px; height: 120px; border: 6px solid var(--cream); border-radius: 14px; animation: turn 2.2s ease-in-out infinite; }
+#rotate small { font-size: 14px; opacity: .7; }
+@keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
+@media (orientation: portrait) { #rotate { display: flex; } }
+
+/* ── 경영 · 스카우트 · 전국 지도 · 시설 (12/19) ── */
+.dots { letter-spacing: 1px; color: var(--brick); } .dots i { font-style: normal; color: #d8c39a; }
+.frow { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #e3cfa5; cursor: pointer; }
+.frow:last-child { border-bottom: none; }
+.frow .th { width: 66px; height: 40px; border-radius: 8px; border: 2px solid #d9bf8c; background: #fff6dc center / cover no-repeat; flex: none; box-shadow: 0 2px 0 #c9a878; }
+.ev { border: 2px solid #d9bf8c; background: #fff8e6; border-radius: 10px; padding: 3px 6px; text-align: center; position: relative; cursor: pointer; }
+.ev.on { border-color: var(--brick); background: #ffe9a6; }
+.ev .chip { position: absolute; right: -4px; top: -7px; background: var(--brick); display: none; } .ev.on .chip { display: inline-block; }
+.reg { display: flex; align-items: center; gap: 6px; margin: 1px 8px; padding: 2px 7px 1px; border-radius: 8px; border: 1.5px solid transparent; font-size: 13px; cursor: pointer; }
+.reg.on { background: #ffe9a6; border-color: var(--brick); }
+.reg small { margin-left: auto; font-size: 10px; color: var(--brick); }
+.pro { position: relative; margin-bottom: 6px; height: 74px; display: flex; align-items: center; gap: 10px; padding: 0 10px; cursor: pointer; }
+.pro.on { border-color: #d18a1a; box-shadow: 0 5px 0 #8a5a12, 0 0 0 3px #ffd36b, 0 8px 12px rgba(0,0,0,.35); }
+.gq { background: #b7a98c; }
+/* 3D 대한민국 지도 (게임의 koreamap.js) — 이름표를 이 화면 색으로 */
+#mapHost { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; background: linear-gradient(#bfe3f0, #86c3dc); }
+#mapHost .lbl { font-family: inherit; font-weight: normal; font-size: 12px; color: var(--navy); border-color: var(--navy); box-shadow: 0 2px 0 var(--navy); background: #fffaf0; }
+#mapHost .lbl em { background: #ffe9a6; color: var(--brick); }
+#mapHost .lbl.me { background: var(--brick); color: #fff; border-color: #6b1e22; box-shadow: 0 2px 0 #6b1e22; }
+#mapHost .lbl.me em { background: #ffe9a6; color: var(--brick); }
+#mapHost .sea { font-family: inherit; font-weight: normal; }
+#mapHost .vchip { font-family: inherit; font-weight: normal; }
+/* 시설 그림 카드 */
+#fcard { position: absolute; inset: 0; z-index: 15; display: none; place-items: center; background: rgba(20,12,6,.6); }
+#fcard.on { display: grid; animation: fadeIn .2s; }
+#fcard .box { position: relative; width: 616px; height: 300px; display: flex; gap: 12px; padding: 10px; background: linear-gradient(#fbf4e2, var(--paper)); border: 3px solid var(--brick); border-radius: 14px; box-shadow: 0 6px 0 var(--brick-d), 0 12px 24px rgba(0,0,0,.5); }
+#fcard .pic { position: relative; width: 384px; height: 216px; flex: none; border-radius: 10px; overflow: hidden; border: 2.5px solid var(--brick-d); background: #cfe6c0; align-self: flex-start; }
+#fcard .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#fcard .pic img.pop { animation: pop .6s; }
+@keyframes pop { 0% { filter: brightness(2.2); transform: scale(1.06) } 100% { filter: none; transform: none } }
+#fcard .pic .chip { position: absolute; left: 8px; top: 8px; font-size: 12px; background: var(--brick); }
+#fcard .side { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.45; min-width: 0; }
+#fcard .side h3 { font-weight: normal; font-size: 20px; color: var(--navy); }
+#fcard .x { position: absolute; right: -12px; top: -12px; width: 32px; height: 32px; border-radius: 50%; background: var(--brick); color: #fff; border: 2.5px solid #fff3d6; display: grid; place-items: center; font-size: 16px; cursor: pointer; box-shadow: 0 3px 0 #5a161b; }
+#fcard .note { position: absolute; left: 10px; bottom: 10px; width: 384px; font-size: 11.5px; color: #6b5a3a; line-height: 1.5; }
+#fcard .places { display: flex; flex-wrap: wrap; gap: 4px; }
+#fcard .places .chip { cursor: pointer; font-size: 12px; padding: 3px 8px 2px; background: #e7d5ae; color: #6b4a2f; }
+#fcard .places .chip.on { background: var(--brick); color: #fff; }
+/* 시설 안 3D 공간 */
+#facHost { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; background: radial-gradient(ellipse at 50% 40%, #fff5dc, #f0d9a8 60%, #d8b47c); overflow: hidden; }
+.fz-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fz-lbl { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--navy); background: #fffaf0; border: 2px solid var(--navy); box-shadow: 0 2px 0 var(--navy); border-radius: 9px; padding: 2px 7px 1px 5px; white-space: nowrap; transition: transform .15s; }
+.fz-lbl em { font-style: normal; font-size: 10px; border-radius: 5px; padding: 1px 4px 0; margin-left: 2px; }
+.fz-lbl.site { background: #fff3d0; border: 2px dashed #e0791f; box-shadow: none; color: #9a4a10; }
+.fz-lbl.site em { background: #ff9a3a; color: #fff; }
+.fz-lbl.locked { background: #e6e1d4; border-color: #8a8577; box-shadow: 0 2px 0 #8a8577; color: #6b675c; font-size: 11px; }
+.fz-lbl.locked em { background: #8a8577; color: #fff; }
+.fz-lbl.on { background: #ffe9a6; border-color: var(--brick); box-shadow: 0 2px 0 var(--brick-d); color: var(--brick); z-index: 2; }
+#fzPanel { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 6; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px 6px 8px; background: linear-gradient(90deg, #f6e9c9, #efdcb2); border: 3px solid var(--brick); border-radius: 12px; box-shadow: 0 4px 0 var(--brick-d), 0 6px 10px rgba(0,0,0,.35); }
+#fzPanel .ic { width: 44px; height: 44px; border-radius: 10px; background: #fff6dc; border: 2px solid #d9bf8c; display: grid; place-items: center; font-size: 24px; flex: none; }
+#fzPanel .tx { flex: 1; font-size: 13px; line-height: 1.45; min-width: 0; }
+#fzPanel .tx b { font-weight: normal; font-size: 16px; color: var(--navy); }
+.btn.off { filter: grayscale(.7); opacity: .65; pointer-events: none; }
+#fzHint { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 5; background: rgba(31,44,74,.85); color: var(--cream); font-size: 12px; border-radius: 99px; padding: 5px 14px 3px; white-space: nowrap; pointer-events: none; transition: opacity .5s; }
+
+/* 3D 지도 기본 자리 (본 게임 css/style.css 의 .isl/.kmap 에서 필요한 것만) */
+#mapHost .km-stage { position: absolute; inset: 0; }
+#mapHost .km-stage canvas { display: block; touch-action: none; }
+#mapHost .km-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#mapHost .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; border: 2px solid var(--navy); border-radius: 8px; padding: 2px 6px 1px; white-space: nowrap; cursor: pointer; transition: opacity .25s; }
+#mapHost .lbl em { font-style: normal; font-size: 10px; border-radius: 5px; padding: 0 4px; margin-left: 3px; }
+#mapHost.far .lbl .nm { display: none; }
+#mapHost.far .lbl { padding: 2px 5px 1px; }
+#mapHost .sea { position: absolute; left: 0; top: 0; font-size: 12px; color: rgba(255,255,255,.8); letter-spacing: 3px; white-space: nowrap; pointer-events: none; }
+#mapHost .sea.sm { font-size: 10px; letter-spacing: 0; }
+#mapHost .vchip { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 11px; color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 99px; padding: 0 5px; line-height: 16px; white-space: nowrap; }
+#mapHost .vchip.me { background: #ffe9a6; border-color: var(--brick); }
+#fcard.on ~ #toast { top: auto; bottom: 18px; }
+
+#stage { left: 0; top: 0; width: 844px; }
+.chipT { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; background: linear-gradient(#c4474d, var(--brick)); color: #fff; border: 2.5px solid #7a1e24; border-radius: 99px; padding: 5px 16px 3px; font-size: 15px; box-shadow: 0 3px 0 #5a161b; white-space: nowrap; }
+.chipT .dots { color: #ffe9a6; } .chipT .dots i { color: rgba(255,255,255,.35); }
+.dots { letter-spacing: 1px; color: var(--brick); } .dots i { font-style: normal; color: #d8c39a; }
+.hs { position: absolute; z-index: 4; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: rgba(255,250,240,.95); border: 3px solid var(--navy); box-shadow: 0 3px 0 var(--navy), 0 0 0 6px rgba(255,255,255,.35); display: grid; place-items: center; font-size: 19px; }
+.hs.site { border: 3px dashed #e0791f; background: rgba(255,243,208,.95); color: #e0791f; box-shadow: 0 0 0 6px rgba(255,200,120,.35); font-size: 22px; }
+.hs.on { transform: scale(1.25); border-color: var(--brick); box-shadow: 0 3px 0 var(--brick-d), 0 0 0 7px rgba(255,214,110,.75), 0 0 22px rgba(255,214,110,.9); }
+.ch { position: absolute; z-index: 3; filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)); }
+.pop { position: absolute; z-index: 7; width: 236px; background: linear-gradient(#fbf4e2, var(--paper)); border: 2.5px solid var(--brick); border-radius: 12px; box-shadow: 0 4px 0 var(--brick-d), 0 8px 14px rgba(0,0,0,.4); padding: 8px 10px; font-size: 12.5px; line-height: 1.45; }
+.pop b { font-weight: normal; font-size: 16px; color: var(--navy); }
+.pop .ar { position: absolute; width: 14px; height: 14px; background: var(--paper); border-left: 2.5px solid var(--brick); border-bottom: 2.5px solid var(--brick); transform: rotate(45deg); }
+.ann { position: absolute; z-index: 30; background: #1f2c4a; color: #ffe9a6; font-size: 12px; border-radius: 8px; padding: 4px 9px 3px; box-shadow: 0 2px 6px rgba(0,0,0,.4); white-space: nowrap; }
+.ann::before { content: 'A안 · '; color: #fff; }
+.ann.b::before { content: 'B안 · '; }
+.ann.c::before { content: '시안 · '; }
+/* 선수 카드 뒷면 */
+.back { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); width: 660px; height: 334px; z-index: 8; background: linear-gradient(#fbf4e2, var(--paper)); border: 3px solid var(--brick); border-radius: 14px; box-shadow: 0 6px 0 var(--brick-d), 0 14px 26px rgba(0,0,0,.55); display: flex; overflow: hidden; }
+.back .lc { width: 200px; flex: none; border-right: 2px dashed #d9bf8c; display: flex; flex-direction: column; }
+.back .rc { flex: 1; padding: 7px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pot { display: flex; align-items: center; gap: 6px; font-size: 12px; height: 21px; }
+.pot .lb { width: 30px; color: #6b5a3a; }
+.pot .tr { flex: 1; height: 12px; background: #e3d1a8; border-radius: 6px; position: relative; overflow: visible; }
+.pot .now { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, #e88a2e, #d6453f); }
+.pot .band { position: absolute; top: -3px; bottom: -3px; border-radius: 6px; background: repeating-linear-gradient(45deg, rgba(214,69,63,.28) 0 4px, rgba(214,69,63,.1) 4px 8px); border: 1.5px dashed #d6453f; }
+.pot .band.dead { background: repeating-linear-gradient(45deg, rgba(120,110,90,.25) 0 4px, transparent 4px 8px); border-color: #9a8f78; }
+.pot .cap { position: absolute; top: -5px; bottom: -5px; width: 4px; border-radius: 2px; background: var(--ink); }
+.pot .tx { width: 86px; text-align: right; font-size: 11.5px; white-space: nowrap; }
+.pot .tx .q { color: #b7a98c; }
+.stt { display: inline-block; font-size: 11px; border-radius: 9px; padding: 2px 7px 1px; margin: 2px 2px 0 0; color: #fff; }
+.flip { position: absolute; z-index: 9; font-size: 11px; color: #fff; background: rgba(31,44,74,.88); border-radius: 99px; padding: 3px 10px 2px; }
