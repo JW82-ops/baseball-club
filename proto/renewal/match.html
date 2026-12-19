@@ -629,7 +629,7 @@ function drawMini() {
 }
 function miniTag(t, cls = '') { $('mtag').textContent = t; $('mtag').className = cls; }
 window.__jr = 1;
-window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag, S, SLV,   // 시험용 손잡이
+window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag, S, SLV, decide2: (...a) => decide2(...a), genPitcher: (...a) => genPitcher(...a),   // 시험용 손잡이
   demo: (g, st2) => { GS = Object.assign({ type: 'open', score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: 21340 }, g); Object.assign(S, st2 || {}); $('start').style.display = 'none'; plankText(GS.type); drawInn(); drawLine(); } };
 
 if (FROM_HQ) $('back').href = `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
