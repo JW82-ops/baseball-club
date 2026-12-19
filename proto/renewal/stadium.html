@@ -334,8 +334,12 @@ const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, building: null, snd: false, k2: 1, places: {} };
-for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
+// 시설 단계는 시험용 'proto-fac' 에 적어 둬요 (경기 화면 전광판·사무실이 같이 읽어요). 본 게임 세이브와는 상관없어요
+const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } })();
+const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} };
+for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
 const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
+saveFac(S.k, S.places[S.k].lv);
 // 방 안 (시설 깃발을 누르면 들어가는 곳)
 const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => Math.max(1, st().subs[S.room] || 0);
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
@@ -523,7 +527,7 @@ function startBuild() {
 function weekUi() { const n = P().levels[S.building - 1].weeks; $('wN').textContent = `${wk} / ${n}주`; $('wBar').style.width = (wk / n * 100) + '%'; }
 function nextWeek() { if (!S.building) return; const n = P().levels[S.building - 1].weeks; wk = Math.min(n, wk + 1); weekUi(); const [x, y] = toStage(50, 70); dust(x, y, 5); if (wk >= n) setTimeout(finish, 500); }
 function finish() {
-  if (!S.building) return; clearInterval(wTimer); const p = P(), lv = S.building; S.building = null; st().lv = lv; $('work').classList.remove('on');
+  if (!S.building) return; clearInterval(wTimer); const p = P(), lv = S.building; S.building = null; st().lv = lv; saveFac(S.k, lv); $('work').classList.remove('on');
   const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000);
   setBg(); scene(); deco();
   const unlock = p.subs.filter((k) => SUBS[k].minLv === lv);

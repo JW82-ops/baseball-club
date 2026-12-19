@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" rel="stylesheet" />
 <style>
 /* 진짜 3D 타석: 2안 구장 그림(투수 뒤 중계 화면) 위에 3D 선수, 타구 뒤부터는 3D 구장. 점수판·자막은 중계 시안 그대로 */
 :root { --cream:#f1e2bf; --navy:#1f2c4a; --brick:#a8343a; }
@@ -125,6 +126,152 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #endbox.on { display: block; }
 #endbox b { display: block; font-size: 6.4cqh; color: #a8323a; font-weight: normal; }
 #endbox .tkt { position: static; display: inline-block; margin-top: 1.2cqh; font-size: 3.2cqh; }
+
+/* ── 경기장 전광판 (경기 진행판): 홈 구장 단계마다 다른 점수판 — 1 손으로 넘기는 나무판 · 2 전구판 · 3 주황 LED · 4 컬러 전광판 · 5 돔 대형 전광판 ── */
+#jumbo { position: absolute; inset: 0; z-index: 5; display: none; overflow: hidden; pointer-events: none; }
+#stage.textmode #jumbo { display: block; }
+#stage.textmode #scene, #stage.textmode .side { visibility: hidden; }
+#stage.textmode #sb, #stage.textmode #inn, #stage.textmode #board, #stage.textmode #note, #stage.textmode #back, #stage.textmode #classic, #stage.textmode #skip { display: none !important; }
+#jbg { position: absolute; inset: -40px; background: var(--jimg) center / cover; filter: blur(14px) brightness(.72); }
+#jbox { position: absolute; background: var(--jimg) 0 0 / 100% 100% no-repeat; }
+#plank { position: absolute; display: flex; align-items: center; justify-content: center; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; white-space: nowrap; color: #f6e6c0; text-shadow: 0 .12em 0 #4a1418; }
+#jumbo.t1 #plank, #jumbo.t2 #plank { color: #4a3018; text-shadow: none; }
+#jumbo.t2 #plank { color: #1f2c4a; }
+#jumbo.t5 #plank { color: #ffd36b; text-shadow: 0 0 .3em rgba(255,190,60,.7); }
+#jled { position: absolute; container-type: size; overflow: hidden; border-radius: .3cqh; }
+#jumbo.t2 #jled, #jumbo.t3 #jled, #jumbo.t4 #jled, #jumbo.t5 #jled { background: #06080a; box-shadow: inset 0 0 2cqh rgba(0,0,0,.9); }
+#jumbo.t5 #jled { background: radial-gradient(ellipse at 50% 40%, #0d1424, #05070c); }
+#jled::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+#jumbo.t2 #jled::after { background: radial-gradient(circle, transparent 0 34%, rgba(0,0,0,.6) 50%) 0 0 / 6px 6px; }
+#jumbo.t3 #jled::after, #jumbo.t4 #jled::after { background: radial-gradient(circle, transparent 0 42%, rgba(0,0,0,.4) 62%) 0 0 / 3px 3px; }
+#jumbo.t5 #jled::after { background: radial-gradient(circle, transparent 0 46%, rgba(0,0,0,.22) 66%) 0 0 / 2px 2px; }
+#jg { position: absolute; inset: 4cqh 2.4cqw 31cqh 2.4cqw; display: grid; grid-template-rows: 22% 39% 39%; align-items: center; font-family: 'Galmuri14', 'Galmuri11', 'Jua', sans-serif; }
+#jumbo.t1 #jg { inset: 5cqh 3cqw 24cqh 3cqw; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; }
+#jg > div { text-align: center; line-height: 1; }
+#jg .h { color: #9fb0c4; font-size: min(12cqh, 3.4cqw); text-shadow: 0 0 1.2cqh #6f8fb5; }
+#jg .h.r { color: #fff; }
+#jg .sep { border-left: .5cqw solid #2a3440; }
+#jg .t { text-align: left; padding-left: .8cqw; font-size: min(14cqh, 4.3cqw); white-space: nowrap; letter-spacing: -.04em; overflow: hidden; }
+#jg .t i { display: inline-block; width: .38em; height: .38em; border-radius: .08em; margin-right: .4em; vertical-align: middle; background: currentColor; box-shadow: 0 0 .3em currentColor; }
+#jg .t.a { color: #6fd3ff; text-shadow: 0 0 1.6cqh #2aa7ff; }
+#jg .t.m { color: #ff8a9a; text-shadow: 0 0 1.6cqh #ff3a5a; }
+#jg .n { color: #ffb43a; font-size: min(17cqh, 4.6cqw); text-shadow: 0 0 1.6cqh #ff8a00; }
+#jg .n.x { color: #3a2a10; text-shadow: none; }
+#jg .n.now { background: #ffd23a; color: #06080a; text-shadow: none; border-radius: 1cqh; animation: jblink 1s steps(2) infinite; height: 80%; display: flex; align-items: center; justify-content: center; }
+@keyframes jblink { 50% { background: #7a5a10; } }
+#jg .n.r { color: #fff; font-size: min(20cqh, 5.4cqw); text-shadow: 0 0 2cqh rgba(255,255,255,.6); }
+/* 1단계: 사람이 넘기는 나무 점수판 — 함석 숫자판을 걸어요 */
+#jumbo.t1 #jg .h { color: #f3e6c4; text-shadow: 0 .3cqh 0 rgba(0,0,0,.35); font-size: min(11cqh, 3.2cqw); }
+#jumbo.t1 #jg .sep { border-left: .6cqw solid rgba(30,20,10,.35); }
+#jumbo.t1 #jg .t { color: #f3e6c4 !important; text-shadow: 0 .3cqh 0 rgba(0,0,0,.35) !important; font-size: min(12cqh, 3.8cqw); }
+#jumbo.t1 #jg .t i { display: none; }
+#jumbo.t1 #jg .n { width: 78%; height: 78%; margin: auto; display: flex; align-items: center; justify-content: center; border-radius: .9cqh; background: linear-gradient(#fbf5e4, #e6dcc2); color: #1c1a16; font-size: min(15cqh, 4cqw); text-shadow: none; box-shadow: 0 .5cqh 0 rgba(40,25,10,.45), inset 0 0 0 .25cqh #b9ad8f; animation: none; }
+#jumbo.t1 #jg .n.x { background: rgba(20,30,20,.45); box-shadow: inset 0 .4cqh .8cqh rgba(0,0,0,.45); color: transparent; }
+#jumbo.t1 #jg .n.now { outline: .7cqh solid #e0382c; outline-offset: .3cqh; }
+#jumbo.t1 #jg .n.r { background: linear-gradient(#fff, #f1e6c6); font-size: min(17cqh, 4.6cqw); }
+#jumbo.t1 #jg .n.flip { animation: jflip .5s ease-out; }
+@keyframes jflip { 0% { transform: perspective(40cqh) rotateX(90deg); } 70% { transform: perspective(40cqh) rotateX(-15deg); } 100% { transform: none; } }
+/* 2단계: 전구판 — 굵은 전구 점, 따뜻한 빛 */
+#jumbo.t2 #jg .n, #jumbo.t2 #jg .n.r { color: #ffe3a0; text-shadow: 0 0 1.4cqh #ffb030, 0 0 3cqh #ff9a00; }
+#jumbo.t2 #jg .t { color: #fff3d6 !important; text-shadow: 0 0 1.4cqh #ffd27a !important; }
+#jumbo.t2 #jg .t i { display: none; }
+#jumbo.t2 #jg .h { color: #b8a27a; text-shadow: none; }
+#jumbo.t2 #jg .n.now { background: none; color: #fff; text-shadow: 0 0 2cqh #fff, 0 0 4cqh #ffcf4a; animation: jblink2 .8s steps(2) infinite; }
+@keyframes jblink2 { 50% { opacity: .25; } }
+#jumbo.t2 #jled.flash #jg > div { animation: jblink2 .3s steps(2) infinite; }
+/* 3단계: 주황 단색 LED */
+#jumbo.t3 #jg .t, #jumbo.t3 #jg .n, #jumbo.t3 #jg .h, #jumbo.t3 #jg .n.r { color: #ff9a1f !important; text-shadow: 0 0 1.4cqh #ff6a00 !important; }
+#jumbo.t3 #jg .h { opacity: .7; }
+#jumbo.t3 #jg .t i { display: none; }
+#jumbo.t3 #jg .n.now { background: #ff9a1f; color: #06080a !important; text-shadow: none !important; animation: jblink3 1s steps(2) infinite; }
+@keyframes jblink3 { 50% { background: #6a3a00; } }
+/* 아래 줄: 흐르는 글씨 (1단계는 분필 글씨) */
+#jtick { position: absolute; left: 0; right: 0; bottom: 0; height: 27cqh; border-top: 1.2cqh solid #1b2430; display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-family: 'Galmuri14', 'Galmuri11', 'Jua', sans-serif; font-size: min(13cqh, 3.8cqw); }
+#jtick span { display: inline-block; padding-left: 100%; color: #7dffa0; text-shadow: 0 0 1.6cqh #22ff66; animation: jscroll var(--dur, 14s) linear infinite; }
+#jtick b { font-weight: normal; color: #ffd23a; text-shadow: 0 0 1.6cqh #ffaa00; }
+@keyframes jscroll { to { transform: translateX(-100%); } }
+#jtick.still span { padding-left: 0; animation: none; margin: 0 auto; }
+#jumbo.t1 #jtick { border-top: .6cqh dashed rgba(243,230,196,.35); height: 22cqh; font-family: 'Jua', sans-serif; font-size: min(11cqh, 3.4cqw); }
+#jumbo.t1 #jtick span { color: rgba(250,244,228,.92); text-shadow: 0 0 .4cqh rgba(255,255,255,.3); }
+#jumbo.t1 #jtick b { color: #ffe08a; text-shadow: none; }
+#jumbo.t2 #jtick { border-top-color: #222; }
+#jumbo.t2 #jtick span, #jumbo.t2 #jtick b { color: #ffe3a0; text-shadow: 0 0 1.4cqh #ffb030; }
+#jumbo.t3 #jtick { border-top-color: #2a1a08; }
+#jumbo.t3 #jtick span, #jumbo.t3 #jtick b { color: #ff9a1f; text-shadow: 0 0 1.4cqh #ff6a00; }
+#jtick.hot { background: linear-gradient(90deg, #3a0606, #5a0a0a, #3a0606); }
+#jtick.hot span, #jtick.hot b { color: #ffe14a; text-shadow: 0 0 2cqh #ff5a00; animation-name: jscroll, jhot; animation-duration: var(--dur, 14s), .6s; animation-timing-function: linear, steps(2); animation-iteration-count: infinite; }
+#jtick.hot.still span { animation: jhot .6s steps(2) infinite; }
+@keyframes jhot { 50% { color: #ff4a3a; } }
+#jtick.pinch { background: linear-gradient(90deg, #061a3a, #0a2a5a, #061a3a); }
+#jtick.pinch span, #jtick.pinch b { color: #9fe0ff; text-shadow: 0 0 2cqh #2a9aff; }
+#jumbo.t1 #jtick.hot, #jumbo.t1 #jtick.pinch, #jumbo.t2 #jtick.hot, #jumbo.t2 #jtick.pinch, #jumbo.t3 #jtick.hot, #jumbo.t3 #jtick.pinch { background: none; }
+#jglow { position: absolute; border-radius: 1cqh; pointer-events: none; transition: box-shadow .4s; }
+#jglow.hot { box-shadow: 0 0 3cqh 1cqh rgba(255,80,40,.75); animation: jglow 1.2s ease-in-out infinite; }
+#jglow.pinch { box-shadow: 0 0 3cqh 1cqh rgba(60,150,255,.6); }
+@keyframes jglow { 50% { box-shadow: 0 0 1.5cqh .4cqh rgba(255,80,40,.4); } }
+/* 득점·홈런: 4단계는 글자, 5단계는 불꽃 + 리플레이 */
+#jboom { position: absolute; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle at 50% 50%, #5a1a06 0, #1a0404 60%, #06080a 100%); overflow: hidden; }
+#jboom.on { display: flex; animation: jin .35s ease-out; }
+@keyframes jin { from { opacity: 0; transform: scale(1.06); } }
+#jboom b { position: relative; z-index: 2; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; font-weight: normal; font-size: min(32cqh, 8cqw); line-height: 1; color: #ffe14a; text-shadow: 0 0 3cqh #ff7a00, 0 0 8cqh #ff3a00; animation: jpop .5s cubic-bezier(.2,1.6,.4,1); white-space: nowrap; }
+#jboom i { position: relative; z-index: 2; font-style: normal; font-family: 'Galmuri14', 'Jua', sans-serif; font-size: min(12cqh, 3.4cqw); color: #fff; margin-top: 3cqh; text-shadow: 0 0 2cqh #fff; }
+@keyframes jpop { from { transform: scale(.3) rotate(-6deg); } }
+#jboom.sad { background: radial-gradient(circle at 50% 50%, #0a1e3a 0, #050a14 70%); }
+#jboom.sad b { color: #9fd8ff; text-shadow: 0 0 3cqh #2a8aff; font-size: min(22cqh, 6cqw); }
+.fw { position: absolute; width: 30cqh; height: 30cqh; z-index: 1; }
+.fw s { position: absolute; left: 50%; top: 50%; width: 3cqh; height: 3cqh; margin: -1.5cqh; border-radius: 50%; background: var(--c); box-shadow: 0 0 2cqh var(--c); animation: fwb 1.6s ease-out infinite; animation-delay: var(--d, 0s); }
+@keyframes fwb { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 75% { opacity: 1; } 100% { transform: var(--to) scale(.6); opacity: 0; } }
+#replay { position: absolute; z-index: 2; right: 3cqw; bottom: 6cqh; height: 78cqh; aspect-ratio: 1; background: url('../../assets/game2c/hr.webp') center / contain no-repeat; animation: jrep 3.6s ease-in-out forwards; filter: drop-shadow(0 0 3cqh rgba(255,210,80,.6)); }
+#replay::before { content: 'REPLAY'; position: absolute; left: 0; top: 4cqh; font-family: 'Galmuri14', sans-serif; font-size: 8cqh; color: #fff; background: #d0342c; padding: .6cqh 1.6cqh .2cqh; border-radius: .8cqh; animation: jblink2 .8s steps(2) infinite; }
+@keyframes jrep { 0% { transform: translateX(60%) scale(.9); opacity: 0; } 15% { transform: none; opacity: 1; } 70% { transform: scale(1.08); } 100% { transform: scale(1.12); } }
+#jumbo.t5 #jboom.hr b { margin-right: 22cqw; }
+#jumbo.t5 #jboom.hr i { margin-right: 22cqw; }
+/* 작은 경기장 (오른쪽 아래): 주자·볼카운트 — 구장 단계에 따라 판도 번듯해져요 */
+#mini { position: absolute; right: 1.6cqh; bottom: 1.6cqh; height: 36cqh; display: none; align-items: flex-end; gap: .6cqh; z-index: 11; pointer-events: none; }
+#stage.textmode #mini { display: flex; }
+#cnt { width: 12.5cqh; height: 32cqh; background: linear-gradient(#2c3e2a, #1e2c1d); border: .6cqh solid #6b4a2a; border-radius: 1.4cqh; box-shadow: 0 .6cqh 0 #3d2814, 0 1cqh 1.6cqh rgba(0,0,0,.4); display: flex; flex-direction: column; justify-content: space-around; align-items: center; padding: 1cqh 0; color: #f1e2bf; }
+#cnt .inn { background: #f1e2bf; color: #1f2c4a; border-radius: .8cqh; padding: .45cqh .7cqh .2cqh; font-size: 2.6cqh; white-space: nowrap; }
+#cnt .row { display: flex; align-items: center; gap: .35cqh; }
+#cnt .row em { font-style: normal; width: 2.2cqh; font-family: 'Galmuri11', 'Jua', sans-serif; font-size: 2.3cqh; }
+.lp { width: 2.3cqh; height: 2.3cqh; border-radius: 50%; background: #111a12; box-shadow: inset 0 0 0 .25cqh #4a5a48; }
+.lp.b { background: radial-gradient(circle at 35% 35%, #9dff9d, #22b33a); box-shadow: 0 0 1cqh #3dff5a; }
+.lp.s { background: radial-gradient(circle at 35% 35%, #fff08a, #e0a81a); box-shadow: 0 0 1cqh #ffd23a; }
+.lp.o { background: radial-gradient(circle at 35% 35%, #ff9a8a, #d8301f); box-shadow: 0 0 1cqh #ff4a3a; }
+#mini.c1 #cnt { background: linear-gradient(#a8784a, #8a5e36); border-color: #5a3a1e; box-shadow: 0 .6cqh 0 #3d2814, 0 1cqh 1.6cqh rgba(0,0,0,.4); }
+#mini.c1 .lp { background: #4a3018; box-shadow: inset 0 .3cqh .4cqh rgba(0,0,0,.6); }
+#mini.c1 .lp.b, #mini.c1 .lp.s, #mini.c1 .lp.o { box-shadow: 0 .3cqh 0 rgba(0,0,0,.35); }
+#mini.c1 .lp.b { background: #3a9a4a; } #mini.c1 .lp.s { background: #e0b020; } #mini.c1 .lp.o { background: #c83a2a; }
+#mini.c2 #cnt { background: linear-gradient(#3a3f46, #23272c); border-color: #8a929c; }
+#mini.c2 .lp.b, #mini.c2 .lp.s, #mini.c2 .lp.o { background: radial-gradient(circle at 35% 35%, #fff6d0, #ffc24a); box-shadow: 0 0 1.2cqh #ffb030; }
+#mini.c5 #cnt { border-color: #d8a93a; box-shadow: 0 .6cqh 0 #6b4a10, 0 0 2cqh rgba(255,200,80,.45); background: linear-gradient(#1a2a44, #0c1626); }
+#fld { position: relative; height: 36cqh; aspect-ratio: var(--far, 1.28); background: var(--fimg) center / 100% 100% no-repeat; filter: drop-shadow(0 1cqh 1.2cqh rgba(0,0,0,.45)); }
+.run { position: absolute; width: 4.2cqh; height: 4.2cqh; transform: translate(-50%, -75%); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb0bd, #c8283c 70%); border: .45cqh solid #fff; box-shadow: 0 .4cqh .6cqh rgba(0,0,0,.5); }
+.run::after { content: ''; position: absolute; inset: -1.2cqh; border-radius: 50%; border: .4cqh solid #ffd23a; animation: jpr 1.1s infinite; }
+@keyframes jpr { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+.run.aw { background: radial-gradient(circle at 35% 30%, #a8e4ff, #1f5fae 70%); }
+.bat { position: absolute; width: 3.2cqh; height: 3.2cqh; transform: translate(-50%, -70%); border-radius: 50%; background: #fff; border: .4cqh solid #1f2c4a; }
+#mtag { position: absolute; left: 50%; top: -1.6cqh; transform: translateX(-50%); background: #a8343a; color: #fff; font-size: 2.3cqh; padding: .35cqh 1.2cqh .15cqh; border-radius: .8cqh; white-space: nowrap; box-shadow: 0 .4cqh 0 #5a1c1f; }
+#mtag.aw { background: #1f4a8a; box-shadow: 0 .4cqh 0 #10264a; }
+#mtag.hot { background: #e0382c; animation: jblink2 .9s steps(2) infinite; }
+/* 둥근 버튼 (경기 진행판에서만) */
+.rb { position: absolute; z-index: 13; display: none; flex-direction: column; align-items: center; gap: .7cqh; font-family: inherit; font-size: 2.3cqh; color: #f6e9c9; background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+#stage.textmode .rb { display: flex; }
+.rb i { width: 10.5cqh; height: 10.5cqh; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6dc, #f1d9a0 60%, #d9b46a); border: .5cqh solid var(--brick); box-shadow: 0 .7cqh 0 #6b2a24, 0 1.2cqh 1.2cqh rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+.rb svg { width: 5.6cqh; height: 5.6cqh; }
+.rb span { background: rgba(31,44,74,.85); border-radius: 1cqh; padding: .35cqh 1cqh .15cqh; white-space: nowrap; }
+.rb:active i { transform: translateY(.4cqh); box-shadow: 0 .3cqh 0 #6b2a24; }
+#rbSkip i { background: radial-gradient(circle at 35% 30%, #ffe9a0, #ffc23a 60%, #e08a10); }
+#rbHome { left: 2cqh; top: 2cqh; }
+#rbSkip { right: 2cqh; top: 2cqh; }
+#rb3d { right: 2.8cqh; top: 19cqh; }
+#rb3d i { width: 8.6cqh; height: 8.6cqh; }
+#stage.textmode #sub { right: var(--subR, 3.2cqh); height: auto; min-height: 14.6cqh; padding-top: 1.2cqh; padding-bottom: 1.2cqh; font-size: 4.5cqh; line-height: 1.18; }
+/* 중계석 테두리도 구장 단계에 맞춰요 */
+#booth.s1 { border-color: #7a5230; box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45), inset 0 0 0 .3cqh #a8784a; }
+#booth.s2 { border-color: #6d7480; }
+#booth.s4 { box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45), 0 0 0 .3cqh #d8a93a; }
+#booth.s5 { border-color: #d8a93a; box-shadow: 0 0 18px rgba(255,207,61,.5); }
+
 #start .pick { text-align: center; }
 #start .pick b { display: block; margin-bottom: 2.4cqh; }
 #start .pick button { font-family: inherit; font-size: 3.2cqh; color: var(--navy); background: #f4e7c9; border: .5cqh solid var(--brick); border-radius: 1.2cqh; padding: 1.2cqh 2.4cqh .9cqh; margin: 0 .8cqh; box-shadow: 0 .6cqh 0 #6b2a24; cursor: pointer; }
@@ -134,6 +281,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 <div id="stage">
   <div id="sideL" class="side"></div><div id="sideR" class="side"></div>
   <div id="scene"><div id="plate" class="abs"></div><div id="view" class="abs"></div></div>
+  <div id="jumbo"><div id="jbg"></div><div id="jbox"><div id="plank"></div><div id="jled"><div id="jg"></div><div id="jtick"><span id="jtk"></span></div><div id="jboom"></div></div></div><div id="jglow"></div></div>
   <div id="hud">
   <div id="hrTxt" class="abs"></div>
   <div id="call" class="abs"></div>
@@ -147,6 +295,10 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="cast" class="abs"></div>
   <div id="booth"><span class="tag" id="btag">LIVE 편파 중계</span></div>
   <div id="sub" class="abs"><b id="who"></b><span id="say"></span></div>
+  <div id="mini"><div id="cnt"><div class="inn" id="minn">1회초</div><div class="row"><em>B</em><span id="mb"></span></div><div class="row"><em>S</em><span id="ms"></span></div><div class="row"><em>O</em><span id="mo"></span></div></div><div id="fld"><div id="mtag">경기 전</div></div></div>
+  <a id="rbHome" class="rb" href="./index.html"><i><svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12h-6v-6h-4v6z" fill="#a8343a"/></svg></i><span>사무실</span></a>
+  <button id="rbSkip" class="rb" type="button"><i><svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" fill="#7a3a10"/></svg></i><span>승부처로</span></button>
+  <a id="rb3d" class="rb" href="./atbat.html"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#fff" stroke="#a8343a" stroke-width="1.5"/><path d="M7.5 7.5q4.5 4.5 0 9M16.5 7.5q-4.5 4.5 0 9" stroke="#d8301f" stroke-width="1.3" fill="none"/></svg></i><span>3D 타석</span></a>
   <a id="back" class="tkt" href="./index.html">🏢 사무실로</a>
   <div id="note" class="abs">시제품 · 한 경기 (승부처만 3D)</div>
   <a id="classic" class="tkt" href="./atbat.html">3D 타석만 보기</a>
@@ -173,6 +325,7 @@ function drawBoard() {
   for (const k of ['b', 's', 'o']) dotPos[k].forEach((_, i) => $(`d${k}${i}`).classList.toggle('on', i < S[k]));
   S.bases.forEach((on, i) => $('base' + (i + 1)).classList.toggle('on', !!on));
   led($('led'), `${S.home} : ${S.away}`);
+  if (window.__jr) drawMini();
 }
 const ledCache = {};
 function led(cv, text) {
@@ -315,6 +468,7 @@ function fit() {
   const aw = Math.max(100, W - sl - sr), ah = Math.max(60, Hh - stp - sb);
   Object.assign($('hud').style, { width: aw + 'px', height: ah + 'px', left: sl + 'px', top: stp + 'px' });
   for (const id in ledCache) led($(id), ledCache[id]);
+  if (window.__jr) layJumbo();
   game?.resize();
 }
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
@@ -337,18 +491,151 @@ const sounds = Promise.all(['bat', 'mitt', 'homerun', 'cheer', 'crowd', 'ump_str
 const TYPES = { reg: '정규시즌', open: '개막전', po: '플레이오프', ks: '한국시리즈' };
 const QS = new URLSearchParams(location.search), AUTO = QS.has('auto');
 const FROM_HQ = QS.get('from') === 'hq', HQ = { wk: +QS.get('wk') || 0, w: +QS.get('w') || 0, l: +QS.get('l') || 0 };
+// ── 경기장 전광판: 홈 구장 단계(시험용 'proto-fac' — 시설 화면·사무실과 같이 써요)에 따라 점수판이 달라져요 ──
+const QS0 = new URLSearchParams(location.search);
+const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } })();
+const SLV = Math.min(5, Math.max(1, Math.round(+QS0.get('slv') || +FACS.stadium || 2)));
+const STAD = ['구립 야구장', '시민 야구장', '프로 볼파크', '메가 스타디움', '스카이 돔구장'][SLV - 1];
+const CAP = [12000, 17000, 23000, 30000, 38000][SLV - 1];
+// 그림 속 점수판 칸 [왼쪽, 위, 너비, 높이] 과 이름판 칸 (그림 크기에 대한 비율)
+const JB = {
+  1: { img: 'jb1', p: [.277, .317, .402, .365], k: [.416, .143, .179, .073], sign: 's' },
+  2: { img: 'jb2', p: [.296, .238, .4125, .371], k: [.396, .159, .209, .063], sign: 's' },
+  3: { img: 'jb3', p: [.286, .330, .443, .438], k: [.37, .143, .26, .108], sign: 'm' },
+  4: { img: 'jb4', p: [.1379, .4013, .7242, .3549], k: [.33, .299, .34, .085], sign: 'l' },
+  n4: { img: 'jb4n', p: [.2037, .4379, .5926, .3209], k: [.36, .330, .28, .08], sign: 'l' },
+  5: { img: 'jb5', p: [.2125, .352, .589, .359], k: [.429, .283, .155, .05], sign: 's' },
+};
+// 작은 경기장 그림과 베이스 자리 (%): 1·2단계는 동네 야구장, 3 볼파크, 4 큰 구장, 5 돔
+const MF = {
+  1: ['mf1', 900 / 673, { 1: [65.6, 55.9], 2: [50, 44.8], 3: [34.4, 55.9], 0: [50, 69.3] }],
+  3: ['mf3', 900 / 681, { 1: [65.4, 56.2], 2: [49.8, 45.2], 3: [34, 56.2], 0: [49.9, 69.7] }],
+  4: ['mf4', 900 / 702, { 1: [65.3, 57.6], 2: [49.8, 46.8], 3: [33.9, 57.5], 0: [49.9, 70.6] }],
+  5: ['mf5', 900 / 703, { 1: [65.4, 57.6], 2: [49.8, 46.9], 3: [34.2, 57.6], 0: [49.9, 70.6] }],
+}; MF[2] = MF[1];
+let JT = JB[SLV];
+const jumbo = $('jumbo'); jumbo.className = 't' + SLV;
+$('mini').className = 'c' + SLV; $('booth').classList.add('s' + SLV);
+const MFI = MF[SLV]; $('fld').style.setProperty('--fimg', `url(../../assets/ui/match/${MFI[0]}.webp)`); $('fld').style.setProperty('--far', MFI[1]);
+function setJumboImg(spec) { JT = spec; jumbo.style.setProperty('--jimg', `url(../../assets/ui/match/${spec.img}.webp)`); layJumbo(); }
+function layJumbo() {
+  const W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
+  const [pl, pt, pw, ph] = JT.p, [kl, kt, kw, kh] = JT.k, asp = pw * 16 / (ph * 9);
+  const hud = $('hud').getBoundingClientRect(), u = hud.height / 100;   // hud 의 cqh
+  const miniW = $('mini').getBoundingClientRect().width || 62 * u;
+  let P = .3 * H, bh, bw, top;
+  for (let p = .56 * H; p > .28 * H; p -= .01 * H) {
+    bh = p / ph; bw = bh * 16 / 9; top = .012 * H + (pt - kt + .012) * bh;
+    const w = p * asp, left = W / 2 - w / 2, bottom = top + p;
+    if (w > .86 * W) continue;
+    const lim = left + w > W - miniW - 2.4 * u - .015 * W ? H - 39.5 * u - 6 : H - 32 * u;
+    if (bottom <= lim) { P = p; break; }
+  }
+  bh = P / ph; bw = bh * 16 / 9; top = .012 * H + (pt - kt + .012) * bh;
+  const bl = W / 2 - (pl + pw / 2) * bw, bt = top - pt * bh;
+  Object.assign($('jbox').style, { left: bl + 'px', top: bt + 'px', width: bw + 'px', height: bh + 'px' });
+  Object.assign($('jled').style, { left: pl * 100 + '%', top: pt * 100 + '%', width: pw * 100 + '%', height: ph * 100 + '%' });
+  Object.assign($('jglow').style, { left: bl + pl * bw + 'px', top: bt + pt * bh + 'px', width: pw * bw + 'px', height: ph * bh + 'px' });
+  const pk = $('plank'); Object.assign(pk.style, { left: kl * 100 + '%', top: kt * 100 + '%', width: kw * 100 + '%', height: kh * 100 + '%' });
+  const txt = pk.textContent || ' '; pk.style.fontSize = Math.min(kh * bh * .52, kw * bw * .92 / Math.max(3, txt.length * .92)) + 'px';
+  st.style.setProperty('--subR', (miniW / u + 3.4) + 'cqh');
+}
+function plankText(type) {
+  const t = TYPES[type] || '오늘의 경기';
+  $('plank').textContent = JT.sign === 's' ? t : JT.sign === 'm' ? `${t} · 매화 vs 갈매기` : `${t} · 한강 매화 vs 바닷갈매기`;
+  layJumbo();
+}
+// 전광판 칸: 팀 · 1~9회 · R (4단계부터 H·E 도)
+let ledPrev = {};
+function drawLed() {
+  const he = SLV >= 4, inns = 9;
+  const L = GS ? GS.line : { home: Array(9).fill(''), away: Array(9).fill('') }, sc = GS ? GS.score : { home: 0, away: 0 };
+  const cols = 1 + inns + 1 + (he ? 2 : 0);
+  $('jg').style.gridTemplateColumns = `${SLV === 1 ? 25 : 26}% repeat(${cols - 1}, 1fr)`;
+  const c = (cls, t = '') => `<div class="${cls}">${t}</div>`;
+  let h = c('h');
+  for (let i = 1; i <= inns; i++) h += c('h' + (i === 1 ? ' sep' : ''), i);
+  h += c('h r sep', 'R') + (he ? c('h', 'H') + c('h', 'E') : '');
+  const next = {};
+  for (const k of ['away', 'home']) {
+    h += c('t ' + (k === 'away' ? 'a' : 'm'), `<i></i>${k === 'away' ? '바닷갈매기' : '한강 매화'}`);
+    for (let i = 1; i <= inns; i++) {
+      const v = L[k][i - 1], now = GS && GS.inning === i && ((GS.half === 'top') === (k === 'away')) && !GS.over;
+      const show = v === '' || v === undefined ? (now ? 0 : '') : v, key = k + i;
+      next[key] = show; const fl = SLV === 1 && show !== '' && ledPrev[key] !== show ? ' flip' : '';
+      h += c('n' + (now ? ' now' : '') + (show === '' ? ' x' : '') + fl + (i === 1 ? ' sep' : ''), show === '' ? (SLV === 1 ? '' : '·') : show);
+    }
+    const r = sc[k], key = k + 'R'; next[key] = r; const fl = SLV === 1 && ledPrev[key] !== r ? ' flip' : '';
+    h += c('n r sep' + fl, r);
+    if (he) h += c('n', GS ? GS.hits[k] : 0) + c('n', GS ? GS.errs[k] : 0);
+  }
+  ledPrev = next; $('jg').innerHTML = h;
+}
+// 아래 줄 글씨: mode '' | hot(찬스) | pinch(위기)
+function setTick(html, mode = '') {
+  const tk = $('jtick'), sp = $('jtk'); sp.innerHTML = html;
+  tk.className = (mode || '') + (SLV <= 2 ? ' still' : '');
+  sp.style.setProperty('--dur', Math.max(8, sp.textContent.length * .32) + 's');
+  $('jglow').className = SLV >= 4 ? mode : '';
+}
+function tickNow() {
+  if (!GS) { setTick(`<b>${STAD}</b> · 오늘 관중 ${(Math.round(CAP * (.7 + Math.random() * .28) / 10) * 10).toLocaleString()}명`); return; }
+  const att = GS.half === 'top' ? '바닷갈매기' : '한강 매화', inn = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`;
+  if (SLV === 1) { setTick(`<b>${inn}</b> ${att} 공격`); return; }
+  if (SLV === 2) { setTick(`<b>${inn}</b> ${att} 공격 · ${GS.score.home} : ${GS.score.away}`); return; }
+  setTick(`<b>${inn}</b> ${att} 공격 &nbsp;·&nbsp; 한강 매화 ${GS.score.home} : ${GS.score.away} 바닷갈매기 &nbsp;·&nbsp; ${STAD} 관중 ${GS.crowd.toLocaleString()}명`);
+}
+// 득점·홈런 연출 (기다리지 않아요)
+let boomT = null;
+function ledBoom(kind, runs, us) {
+  const big = kind === 'hr';
+  if (SLV === 1) return;                          // 나무판은 숫자판만 바꿔 걸어요
+  if (SLV === 2) { if (!us) return; $('jled').classList.add('flash'); clearTimeout(boomT); boomT = setTimeout(() => $('jled').classList.remove('flash'), 1800); return; }
+  if (SLV === 3) { if (!us) return; setTick(big ? '홈런!! 홈런!! 홈런!!' : `${runs}점!! 매화 득점!!`, 'hot'); clearTimeout(boomT); boomT = setTimeout(tickNow, 3200); return; }
+  const bm = $('jboom');
+  if (!us) { bm.className = 'on sad'; bm.innerHTML = `<b>${big ? '괜찮아, 아직 안 끝났어!' : '힘내라 매화!'}</b>`; }
+  else {
+    let fw = '';
+    if (SLV === 5 || big) {
+      const cs = ['#ffd23a', '#ff5a8a', '#6fd3ff', '#7dff9a', '#ffffff'];
+      [[6, 8], [78, 4], [16, 60], [70, 58], [42, 2]].slice(0, SLV === 5 ? 5 : 3).forEach(([x, y], j) => {
+        let s = ''; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = i % 2 ? 42 : 32; s += `<s style="--to:translate(${(Math.cos(a) * r).toFixed(1)}cqh,${(Math.sin(a) * r).toFixed(1)}cqh);--d:${(j * .25).toFixed(2)}s"></s>`; }
+        fw += `<div class="fw" style="--c:${cs[j % cs.length]};left:${x}%;top:${y}%">${s}</div>`;
+      });
+    }
+    const sub = `한강 매화 ${GS.score.home} : ${GS.score.away} 바닷갈매기`;
+    bm.className = 'on' + (big ? ' hr' : '');
+    bm.innerHTML = fw + (SLV === 5 && big ? '<div id="replay"></div>' : '') + `<b>${big ? (runs >= 2 ? `${runs}점 홈런!!` : '홈런!!') : `${runs}점!!`}</b><i>${sub}</i>`;
+  }
+  clearTimeout(boomT); boomT = setTimeout(() => { bm.className = ''; bm.innerHTML = ''; }, SLV === 5 && big ? 4200 : 2800);
+}
+// 작은 경기장: 주자·볼카운트·이닝
+function drawMini() {
+  const lamps = (n, m, cl) => Array.from({ length: m }, (_, i) => `<span class="lp ${i < n ? cl : ''}"></span>`).join('');
+  $('mb').innerHTML = lamps(S.b, 3, 'b'); $('ms').innerHTML = lamps(S.s, 2, 's'); $('mo').innerHTML = lamps(Math.min(2, S.o), 2, 'o');
+  const BP = MFI[2], aw = GS && GS.half === 'top';
+  $('fld').querySelectorAll('.run,.bat').forEach((e) => e.remove());
+  let f = ''; S.bases.forEach((on, i) => { if (on) f += `<div class="run ${aw ? 'aw' : ''}" style="left:${BP[i + 1][0]}%;top:${BP[i + 1][1]}%"></div>`; });
+  if (GS && !GS.over) f += `<div class="bat" style="left:${BP[0][0] - 3}%;top:${BP[0][1]}%"></div>`;
+  $('fld').insertAdjacentHTML('beforeend', f);
+}
+function miniTag(t, cls = '') { $('mtag').textContent = t; $('mtag').className = cls; }
+window.__jr = 1;
+
 if (FROM_HQ) $('back').href = `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
+$('rbHome').href = $('back').href;
+$('rbSkip').addEventListener('click', () => $('skip').click());
 let GS = null, momentOn = false, momentAtt = 'home';
 function say(t, key) {   // 3D 장면 안에서 일어나는 일 → 공격·수비에 맞는 편파 멘트
   if (!momentOn || !key) return;
   const k = (momentAtt === 'home' ? 'atk_' : 'def_') + key;
   if (LINES[k]) speak(LINES[k]());
 }
-function drawInn() { $('inn').textContent = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`; }
+function drawInn() { $('inn').textContent = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`; $('minn').textContent = `${GS.inning}회${GS.half === 'top' ? '초 ▲' : '말 ▼'}`; const aw = GS.half === 'top'; miniTag(aw ? '갈매기 공격' : '매화 공격', aw ? 'aw' : ''); tickNow(); }
 function drawLine() {
   const row = (side, name) => `<tr class="${side === 'home' ? 'us' : ''}"><td class="team">${name}</td>${GS.line[side].map((v, i) => `<td class="${i + 1 === GS.inning && ((GS.half === 'top') === (side === 'away')) ? 'now' : ''}">${v}</td>`).join('')}<td class="r">${GS.score[side]}</td></tr>`;
   $('board').innerHTML = `<h3>${TYPES[GS.type]} · 한강 매화 vs 바닷갈매기</h3><table><tr><th></th>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<th>${n}</th>`).join('')}<th>R</th></tr>${row('away', '🕊 바닷갈매기')}${row('home', '🌸 한강 매화')}</table>`;
-  S.home = GS.score.home; S.away = GS.score.away; drawBoard();
+  S.home = GS.score.home; S.away = GS.score.away; drawBoard(); drawLed();
 }
 const halfRuns = () => { const x = Math.random(); return x < 0.66 ? 0 : x < 0.87 ? 1 : x < 0.96 ? 2 : 3; };
 const waitMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -376,8 +663,11 @@ function decide(us, sit) {
 }
 async function halfInning(I, half) {
   const att = half === 'top' ? 'away' : 'home', r = halfRuns();
-  GS.score[att] += r; GS.line[att][I - 1] = r; drawLine();
+  GS.score[att] += r; GS.line[att][I - 1] = r;
+  GS.hits[att] += r + (r ? Math.floor(Math.random() * 2) : (chance(0.45) ? 1 : 0)); if (chance(0.07)) GS.errs[att === 'home' ? 'away' : 'home']++;
+  S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawLine();
   if (GS.skip) { await waitMs(60); return; }
+  if (r) ledBoom('run', r, att === 'home');
   await speak(att === 'home' ? (r ? LINES.usRun(r) : LINES.usZero()) : (r ? LINES.themRun(r) : LINES.themZero()));
 }
 async function keyMoment(I, half) {
@@ -388,6 +678,10 @@ async function keyMoment(I, half) {
   const diff = GS.score.home - GS.score.away, st2 = diff === 0 ? '동점' : diff > 0 ? `${diff}점 앞선 매화` : `${-diff}점 뒤진 매화`;
   const sit = `${I}회${half === 'top' ? '초' : '말'} ${outs}사 ${bt}, ${st2}`;
   S.b = 0; S.s = 0; S.o = outs; S.bases = [bases[0], 0, bases[1]]; drawBoard();
+  const what = diff < 0 && -diff <= 2 ? '한 방이면 역전!!' : diff === 0 ? '여기서 앞서 나간다!!' : diff > 0 ? '쐐기를 박아라!!' : '추격의 한 방!!';
+  miniTag(us ? '득점 찬스!' : '위기!', 'hot');
+  if (SLV <= 2) setTick(us ? `찬스! ${outs}사 ${bt}` : `위기! ${outs}사 ${bt}`, us ? 'hot' : 'pinch');
+  else setTick(us ? `득점 찬스! ${outs}사 ${bt} · ${what}` : `위기! ${outs}사 ${bt} · 막아라 매화!!`, us ? 'hot' : 'pinch');
   await speak(LINES.moment(us));
   const choice = await decide(us, sit);
   await speak([[0, `감독님 선택: ${choice.label}! 가 봅시다!`, 'hype']], true);
@@ -396,11 +690,16 @@ async function keyMoment(I, half) {
   st.classList.remove('textmode'); momentAtt = att; momentOn = true; last = performance.now();
   const res = await game.playMoment({ att, score: { ...GS.score }, outs, bases, plan: homer ? hrPlan() : kPlan(), lefty: Math.random() < 0.3 });
   momentOn = false; st.classList.add('textmode');
-  const runs = res[att] - GS.score[att]; GS.score.home = res.home; GS.score.away = res.away; GS.line[att][I - 1] = runs; drawLine();
+  const runs = res[att] - GS.score[att]; GS.score.home = res.home; GS.score.away = res.away; GS.line[att][I - 1] = runs;
+  if (homer) GS.hits[att]++;
+  S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawLine(); tickNow(); miniTag(us ? '매화 공격' : '갈매기 공격', us ? '' : 'aw');
+  if (runs > 0) ledBoom(homer ? 'hr' : 'run', runs, us);
   await speak(LINES.after(us, ok));
 }
 async function runGame(type) {
-  GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false };
+  GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false, hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: Math.round(CAP * (.72 + Math.random() * .27) / 10) * 10 };
+  if (SLV === 4 && (type === 'po' || type === 'ks' || QS.get('night') === '1')) setJumboImg(JB.n4);
+  plankText(type);
   const big = type !== 'reg'; GS.mMin = big ? 2 : 1; GS.mMax = big ? 3 : 2; GS.mLeft = GS.mMax; GS.mDone = 0;
   drawInn(); drawLine(); st.classList.add('textmode');
   boothFull(true); await speak([[0, BC.tier === 1 ? `아, 아… 마이크 들어갔나요? ${BC_NAME}입니다!` : `${BC_NAME}에서 전해 드립니다!`, 'hype'], ...LINES.intro(TYPES[type])]); boothFull(false);
@@ -415,8 +714,11 @@ async function runGame(type) {
       if (half === 'bot' && I === 9 && GS.score.home > GS.score.away) break;   // 끝내기
     }
   }
-  GS.skip = false;
+  GS.skip = false; GS.over = true; drawLine(); S.bases = [0, 0, 0]; drawBoard();
   const r = GS.score.home > GS.score.away ? 'win' : GS.score.home < GS.score.away ? 'lose' : 'draw';
+  setTick(r === 'win' ? '경기 끝! 한강 매화 승리!! 감사합니다!!' : r === 'lose' ? '경기 끝… 다음엔 꼭 이긴다, 매화!' : '경기 끝 · 무승부', r === 'win' ? 'hot' : '');
+  miniTag(r === 'win' ? '매화 승리!' : r === 'lose' ? '경기 끝' : '무승부', r === 'win' ? 'hot' : '');
+  if (r === 'win' && SLV >= 4) { const bm = $('jboom'); bm.className = 'on'; bm.innerHTML = `<b>매화 승리!!</b><i>한강 매화 ${GS.score.home} : ${GS.score.away} 바닷갈매기</i>`; }
   boothFull(true); await speak(LINES.end(r));
   $('endTxt').textContent = `${r === 'win' ? '🌸 매화 승리!' : r === 'lose' ? '패배…' : '무승부'}  ${GS.score.home} : ${GS.score.away}`;
   if (FROM_HQ) { const a = $('endbox').querySelector('a'); a.textContent = '🏢 사무실로'; a.href = `./hq.html?wk=${HQ.wk + 1}&w=${HQ.w + (r === 'win')}&l=${HQ.l + (r === 'lose')}&r=${r}&sc=${GS.score.home}-${GS.score.away}`; }
@@ -444,6 +746,7 @@ try {
 }
 await Promise.all([...pre, document.fonts.ready]);
 S.home = 0; S.away = 0; S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0];
+setJumboImg(JT); plankText(QS.get('type') || (FROM_HQ ? 'reg' : '')); drawLed(); tickNow(); miniTag(STAD);
 fit(); drawBoard(); st.classList.add('textmode');
 $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 450);
 
