@@ -234,7 +234,13 @@ const office = {
   ],
   lines: { sec: ['구단주님, 결재 서류 가져왔어요!', '오늘 일정은 스카우트 보고, 스폰서 미팅이에요.', '이번 주도 화이팅이에요!'], scout: ['고교 대회에서 물건 하나 봤습니다!', '스카우트 리포트 두고 갈게요.'], mover: ['이삿짐 들어갑니다~', '이 상자는 어디에 둘까요?'] },
   stat: (lv, L) => ({ ico: '👔', txt: `직원 ${L.staff}명`, label: '프런트' }),
-  subs: [],
+  // 스카우트 면담실 (컨테이너 → 면담실 → 데이터 라운지). 단계가 오르면 선수 카드 뒷면의 가능성 범위가 좁아져요
+  subs: ['scout'],
+  start: (lv) => ({ scout: lv >= 4 ? 2 : 1 }),
+  pins: { 1: { scout: [62, 28] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [54, 30] }, 5: { scout: [58, 40] } },
+  names: { scout: ['컨테이너 면담실', '스카우트 면담실', '스카우팅 라운지'] },
+  say: { scout: ['컨테이너라 좁지만… 눈은 살아 있습니다! 오늘 고교생 하나 불렀어요.', '면담실이 생기니 부모님들 표정이 달라요. 계약이 훨씬 수월해졌습니다.', '데이터 화면으로 보니 <b>잠재력 범위</b>가 훨씬 좁게 보여요!'] },
+  pic: (k, l) => (k === 'scout' && l ? `room/scout${l}` : null),
   info: {
     desk: { ico: '📝', name: ['접이식 책상', '중고 책상', '원목 책상', '마호가니 책상', '구단주 책상'], say: '결재 서류가 매주 여기 쌓여요. 계약·연봉 같은 큰일은 다 이 책상에서 정해요.' },
     shelf: { ico: '📚', name: ['박스 선반', '철제 책장', '진열장', '트로피장', '우승 트로피장'], say: '우승하면 트로피가 여기 하나씩 늘어요. 아직은 자리가 많이 비어 있죠?' },
@@ -480,6 +486,19 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'talk', at: [76, 74], look: { ...STAFF, shirt: C.navy }, yaw: -0.6, say: 'skyr' }] : []),
   ],
 };
+// 스카우트 면담실: 팀장 + 면담 온 고교생(+부모님) + 보조 스카우트
+{
+  const SC = { cap: C.navy, shirt: C.navy, hand: C.skin }, HS = { cap: C.green, shirt: C.white }, MOM = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy }, AS = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.sky, hand: C.skin };
+  roomCast.scout = (l) => [
+    { act: 'talk', at: l === 1 ? [40, 68] : l === 2 ? [34, 70] : [30, 70], look: SC, prop: 'clip', yaw: 0.55, say: 'scoutr' },
+    { act: 'sit', at: l === 1 ? [56, 70] : l === 2 ? [56, 66] : [44, 64], yaw: l === 3 ? 0.2 : -0.5, look: HS, say: 'hsr' },
+    ...(l === 1 ? [{ act: 'cat', path: [[66, 74], [80, 72]], k: 1, speed: 1, look: { cap: 0xd9a066, shirt: 0xd9a066 } }] : []),
+    ...(l >= 2 ? [{ act: 'sit', at: l === 2 ? [66, 67] : [58, 64], yaw: l === 3 ? -0.2 : -0.6, look: MOM, say: 'momr' }] : []),
+    ...(l === 2 ? [{ act: 'carry', path: [[88, 74], [76, 74]], speed: 1.2, look: AS, prop: 'papers', say: 'asr' }] : []),
+    ...(l === 3 ? [{ act: 'type', at: [76, 70], look: AS, yaw: -0.6, say: 'asr' }, { act: 'phone', at: [88, 76], look: { ...AS, shirt: C.gold }, prop: 'phone', yaw: -0.5 }] : []),
+  ];
+  Object.assign(ROOM_LINES, { scoutr: ['직구가 살아 있어요!', '변화구 하나만 더 보죠', '부모님, 매화 자랑 좀 할게요'], hsr: ['꼭 매화에서 뛰고 싶어요!', '커브 자신 있어요!', '떨려요…'], momr: ['우리 애 잘 부탁드려요', '계약금은 얼마나…?'], asr: ['리포트 정리했습니다', '영상 다시 돌려볼게요'] });
+}
 const room = (pre, tip) => R(pre, roomCast[pre], tip, ROOM_LINES);
 clubhouse.rooms = {
   weight: room('gym', '파워·구위·체력이 자라는 곳이에요. 선수를 눌러 보세요!'),
@@ -504,10 +523,19 @@ stadium.rooms = {
   kidszone: room('kids', '꼬마 팬들이 신났어요. <b>가족 팬</b>이 늘어요.'),
   skybox: room('sky', 'VIP 손님들이 경기를 봐요. 홈 경기마다 수입이 생겨요.'),
 };
-for (const P of [stadium, clubhouse, futures]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
+office.rooms = { scout: room('scout', '스카우트가 데려온 선수를 직접 만나는 방이에요. <b>면담</b> 깃발을 눌러 보세요!') };
+office.rooms.scout.mgr = { img: 'scout', who: '스카우트 팀장' };
+office.rooms.scout.act = { ico: '🤝', name: '오늘 면담', kind: 'interview', at: { 1: [50, 50], 2: [46, 46], 3: [52, 52] } };
+stadium.rooms.teamstore.mgr = { img: 'sec', who: '굿즈샵 점장' };
+stadium.rooms.teamstore.act = { ico: '🧸', name: '새 굿즈 만들기', kind: 'goods', at: { 1: [58, 48], 2: [50, 46], 3: [50, 50] } };
+for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
 // 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
 clubhouse.info = { roster: { ico: '👕', name: ['라커룸 · 선수단'], say: '우리 선수들 라커예요. 선수 명단과 라인업은 여기서 봐요.', link: { txt: '선수 명단 보기', href: 'hq.html?go=squad' } } };
 clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [40, 46] }, 3: { roster: [46, 54] }, 4: { roster: [88, 46] }, 5: { roster: [88, 46] } };
 
+// 시험 화면 전용 시설 (본 게임 js/data/club.js 는 건드리지 않아요)
+export const EXTRA_SUBS = {
+  scout: { b: 'office', minLv: 1, ko: '스카우트 면담실', icon: '🔍', desc: '선수 가능성을 더 정확하게', levels: [{ cost: 3000, weeks: 1, val: 1 }, { cost: 8000, weeks: 2, val: 2 }, { cost: 20000, weeks: 3, val: 3 }], fmt: (v) => `스카우트 눈썰미 ${'CBA'[v - 1]}` },
+};
 export const PLACES = { stadium, clubhouse, office, futures, camp };
 export const ORDER = ['office', 'stadium', 'clubhouse', 'futures', 'camp'];

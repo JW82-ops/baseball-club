@@ -327,8 +327,9 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 
 <script type="module">
 import { createLife, toStage } from './stadium.js';
-import { PLACES, ORDER, CAMPS } from './places.js';
-import { SUBS } from '../../js/data/club.js';
+import { PLACES, ORDER, CAMPS, EXTRA_SUBS } from './places.js';
+import { SUBS as SUBS0 } from '../../js/data/club.js';
+const SUBS = { ...SUBS0, ...EXTRA_SUBS };   // 시험 화면 전용 시설(스카우트 면담실)만 더해요
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -340,8 +341,11 @@ const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { local
 for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
 const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
 saveFac(S.k, S.places[S.k].lv);
+// 스카우트 면담실 단계도 같이 적어 둬요 → 사무실 선수 카드 뒷면의 가능성 범위가 이 단계를 따라가요
+if (S.places.office) { if (FACS.scout >= 1 && FACS.scout <= 3) S.places.office.subs.scout = FACS.scout; else if (S.k === 'office') saveFac('scout', S.places.office.subs.scout); }
 // 방 안 (시설 깃발을 누르면 들어가는 곳)
 const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => Math.max(1, st().subs[S.room] || 0);
+const MG = () => (RM() && RM().mgr) || P().mgr;   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
@@ -399,7 +403,7 @@ function bubble(x, y, text) { document.querySelectorAll('.bub').forEach((b) => b
 let shownMoney = S.money;
 function hud() {
   const p = P(), s = st(), Lv = L(), nx = p.levels[s.lv];
-  $('mgrImg').src = `../../assets/ui/${p.mgr.img}.webp`; $('mgrNm').textContent = p.mgr.who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
+  $('mgrImg').src = `../../assets/ui/${MG().img}.webp`; $('mgrNm').textContent = MG().who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
   if (RM()) {
     const k = S.room, l = subL(), sub = SUBS[k], rx = sub.levels[l];
     $('sname').textContent = p.names[k][l - 1]; $('balls').style.display = '';
@@ -424,7 +428,7 @@ function hud() {
   $('bNight').style.display = p.night && !S.building ? '' : 'none';
   $('bRoad').style.display = p.isCamp ? 'none' : '';
   $('sIco').textContent = S.snd ? '🔊' : '🔈';
-  $('mgrImg').src = `../../assets/ui/${p.mgr.img}.webp`; $('mgrNm').textContent = p.mgr.who;
+  $('mgrImg').src = `../../assets/ui/${MG().img}.webp`; $('mgrNm').textContent = MG().who;
   document.body.classList.toggle('night', !!(s.night && p.night && !S.building));
 }
 function spend(n) {
@@ -439,7 +443,8 @@ let quietT = 0;
 function tip(html) { const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), 6500); }
 
 function pins(fresh = []) {
-  const box = $('pins'); box.innerHTML = ''; if (S.building || S.room) return;
+  const box = $('pins'); box.innerHTML = ''; if (S.building) return;
+  if (S.room) { roomActPin(box); return; }
   const p = P(), s = st(), Lv = L();
   const at = (p.pins || {})[s.lv] || {};
   const built = p.subs.filter((k) => s.subs[k] && at[k]);
@@ -462,10 +467,81 @@ function pins(fresh = []) {
   }
 }
 
+// ── 방 안 할 일 깃발: 면담실 = 오늘 면담, 굿즈샵 = 새 굿즈 만들기 ──
+function roomActPin(box) {
+  const a = RM() && RM().act; if (!a) return;
+  const q = a.at[subL()] || a.at[1], [x, y] = toStage(...q), el = document.createElement('div');
+  el.className = 'pn'; el.style.left = x + 'px'; el.style.top = Math.max(70, y) + 'px'; el.dataset.k = 'act';
+  el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag"><span class="ic">${a.ico}</span>${a.name}</div><div class="up">!</div>`;
+  el.onclick = (e) => { e.stopPropagation(); (a.kind === 'interview' ? openInterview : openGoods)(x, y); };
+  box.appendChild(el);
+}
+// 받침에 따라 조사 붙이기 (은/는, 을/를, 이/가, 와/과)
+const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+const GR = (v) => (v >= 88 ? 'S' : v >= 72 ? 'A' : v >= 56 ? 'B' : v >= 40 ? 'C' : v >= 25 ? 'D' : 'E');
+const HS_NAMES = ['서도윤', '한결', '김태오', '이준서', '박시우', '최건', '정하람', '윤도현', '강민재', '오세진'], HS_FROM = ['수도권 고교', '지방 고교', '대학 리그', '독립리그'];
+let prospect = null, pIdx = 0;
+function newProspect() {
+  const R = Math.random, pit = R() < 0.5, l = subL(), w = [0, 26, 16, 8][l];
+  const cur = 30 + Math.floor(R() * 30), cap = Math.min(97, cur + 15 + Math.floor(R() * 45));
+  const mid = cap + (R() - 0.5) * w * 0.6 + (R() < 0.2 ? (R() < 0.5 ? -1 : 1) * w * 0.6 : 0);
+  const a = Math.max(cur + 4, Math.round(mid - w / 2)), b = Math.min(98, Math.round(mid + w / 2));
+  const st3 = (pit ? ['구속', '제구', '변화'] : ['타격', '파워', '주루']).map((n, i) => [n, GR(cur + (R() - 0.4) * 24)]);
+  const hidden = l === 1 ? 2 : l === 2 ? 1 : 0;   // 면담실이 허름할수록 '?'가 많아요
+  for (let i = 0; i < hidden; i++) st3[2 - i][1] = '?';
+  prospect = { name: HS_NAMES[pIdx++ % HS_NAMES.length], age: 18 + Math.floor(R() * 4), pos: pit ? '투수' : ['포수', '유격수', '중견수', '3루수'][Math.floor(R() * 4)], km: pit ? 138 + Math.floor(R() * 14) : 0, from: HS_FROM[Math.floor(R() * HS_FROM.length)], st3, a, b, cap, pay: (2 + Math.floor((b / 98) * 8)) * 1000, looked: 0, rival: R() < 0.45 };
+}
+function openInterview(x, y) {
+  if (!prospect) newProspect();
+  const p = prospect, l = subL(), sure = l === 3 || p.looked;
+  const talk = p.looked ? `한 번 더 봤습니다. <b>${GR(p.a)}~${GR(p.b)}</b> 정도예요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ''}` : `구단주님, ${p.from}에서 <b>${jo(p.name, '을', '를')}</b> 데려왔어요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ' 아직 우리만 알아요.'}`;
+  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/${pIdx % 2 ? 'p4' : 'p9'}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
+      <h3 class="ol">${p.name} <span style="font-size:12px;color:#7a6a4a">${p.km ? '최고 ' + p.km + 'km' : p.from}</span></h3>
+      <div class="row">${p.st3.map(([n, g]) => `<span class="chip"><span class="ico">${g === '?' ? '❔' : '⚾'}</span>${n} ${g}</span>`).join('')}</div>
+      <div class="row"><span class="chip" style="border-color:#a8343a;color:#a8343a"><span class="ico">✨</span>잠재력 ${GR(p.a)}~${GR(p.b)}${sure ? '' : '?'} · 계약금 ${fmtMoney(p.pay)}</span></div>
+      <div class="row b"><button class="cb ${S.money >= p.pay ? '' : 'no'}" id="iv_sign">✍️ 계약 제안</button><button class="cb or" id="iv_more">${p.looked ? '🙇 돌려보내기' : '👀 더 보기'}</button></div>`);
+  $('sheet').querySelector('.fcard').style.height = '158px';
+  $('iv_sign').onclick = () => {
+    if (S.money < p.pay) { bubble(700, 260, '돈이 조금 모자라요!'); return; }
+    closeFac(); spend(p.pay); confetti(); play('applause', 0.5);
+    tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 진짜 한계는… 뛰어 봐야 알아요!`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null;
+  };
+  $('iv_more').onclick = () => {
+    if (p.looked) { closeFac(); tip(`${jo(p.name, '은', '는')} 돌려보냈어요. 다음 주에 새 선수를 데려올게요.`); prospect = null; return; }
+    // 한 번 더 보면 범위가 좁아지고 '?' 하나가 풀려요. 대신 다른 구단이 먼저 채 갈 수도 있어요
+    if (p.rival && Math.random() < 0.35) { closeFac(); tip(`아이고… 그사이 <b>다른 구단이 ${jo(p.name, '과', '와')} 계약</b>했어요. 망설이면 놓쳐요!`); prospect = null; return; }
+    const m = (p.a + p.b) / 2, w = (p.b - p.a) * 0.5; p.a = Math.round(Math.max(p.a, m - w / 2 + (p.cap - m) * 0.4)); p.b = Math.round(Math.min(p.b, Math.max(p.a + 3, m + w / 2 + (p.cap - m) * 0.4)));
+    const qi = p.st3.findIndex(([, g]) => g === '?'); if (qi >= 0) p.st3[qi][1] = GR(40 + Math.random() * 40);
+    p.looked = 1; play('mitt', 0.4); openInterview(x, y);
+  };
+}
+// 굿즈샵: 새 굿즈 만들기 · 가격 정하기 (시험용 'proto-goods' 에 적어 둬요)
+const GOODS = [['🌸', '매화봉 인형', 3000, 3], ['🧣', '응원 타월', 1500, 2], ['📸', '선수 포토카드', 2000, 2], ['🧢', '스냅백 모자', 2500, 3], ['🎒', '구단 백팩', 4000, 4]];
+const PRICE = [['싸게', '많이 팔려요 · 팬 +'], ['보통', '적당히 팔려요'], ['비싸게', '덜 팔려도 남아요 · 매출 +']];
+const goodsSt = (() => { try { return JSON.parse(localStorage.getItem('proto-goods')) || { made: [], price: 1 }; } catch { return { made: [], price: 1 }; } })();
+const saveGoods = () => { try { localStorage.setItem('proto-goods', JSON.stringify(goodsSt)); } catch {} };
+function openGoods(x, y) {
+  const l = subL(), sales = (40 + l * 35 + goodsSt.made.length * 18) * [0.9, 1, 1.25][goodsSt.price];
+  const left = GOODS.filter(([, n]) => !goodsSt.made.includes(n)).slice(0, l >= 3 ? 3 : 2);
+  const talk = goodsSt.made.length ? `오늘 <b>${jo(goodsSt.made[goodsSt.made.length - 1], '이', '가')}</b> 제일 잘 나가요! 하나 더 만들어 볼까요?` : '구단주님, 오늘 <b>모자</b>가 꽤 팔렸어요! 새 굿즈를 하나 만들어 볼까요?';
+  sheet('act', x, y, talk, `<div class="pic"><span class="big">🧸</span><span class="lvtag">오늘 ${Math.round(sales)}만</span></div>
+      <h3 class="ol">새 굿즈 만들기</h3>
+      <div class="row">${left.length ? left.map(([ic, n, c], i) => `<span class="chip gd" data-i="${GOODS.findIndex((g) => g[1] === n)}" style="cursor:pointer"><span class="ico">${ic}</span>${n.split(' ').pop()} ${fmtMoney(c)}</span>`).join('') : '<span class="chip"><span class="ico">✅</span>지금 만들 수 있는 건 다 만들었어요</span>'}</div>
+      <div class="row"><span class="chip"><span class="ico">🛍️</span>나온 굿즈 ${goodsSt.made.length}개</span><span class="chip"><span class="ico">🏷️</span>가격 ${PRICE[goodsSt.price][0]}</span></div>
+      <div class="row b"><button class="cb or" id="gd_price">🏷️ 가격 바꾸기</button></div>`);
+  $('sheet').querySelector('.fcard').style.height = '158px';
+  $('sheet').querySelectorAll('.gd').forEach((el) => (el.onclick = () => {
+    const [ic, n, c] = GOODS[+el.dataset.i];
+    if (S.money < c) { bubble(700, 260, '돈이 조금 모자라요!'); return; }
+    closeFac(); spend(c); goodsSt.made.push(n); saveGoods(); confetti(); play('cheer', 0.5);
+    bubble(x, y - 52, `${ic} ${n} 출시!`); tip(`<b>${jo(n, '이', '가')}</b> 매대에 깔렸어요! 다음 홈 경기부터 굿즈 매출이 올라가요.`);
+  }));
+  $('gd_price').onclick = () => { goodsSt.price = (goodsSt.price + 1) % 3; saveGoods(); play('mitt', 0.3); openGoods(x, y); tip(`가격을 <b>${PRICE[goodsSt.price][0]}</b> 바꿨어요. ${PRICE[goodsSt.price][1]}`); };
+}
 function sheet(k, x, y, talk, card) {
   const d = $('dim'); d.style.setProperty('--sx', x + 'px'); d.style.setProperty('--sy', (y - 20) + 'px'); d.classList.add('on');
   document.querySelectorAll('#pins > *').forEach((p) => p.classList.toggle('hot', p.dataset.k === k));
-  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${P().mgr.img}.webp" alt=""><div class="talk"><span class="nm">${P().mgr.who}</span>${talk}</div><div class="fcard"><div class="x" id="fx_x">✕</div>${card}</div>`;
+  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${MG().img}.webp" alt=""><div class="talk"><span class="nm">${MG().who}</span>${talk}</div><div class="fcard"><div class="x" id="fx_x">✕</div>${card}</div>`;
   $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns').style.display = 'none';
   $('fx_x').onclick = closeFac;
 }
@@ -491,7 +567,7 @@ function openInfo(k, x, y) {
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
 function upSub(k, x, y, cost) {
   closeFac(); spend(cost); play('mitt', 0.5);
-  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; if (S.room === k) { const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000); setBg(); scene(); hud(); confetti(); play('applause', 0.5); tip(`${P().names[k][st().subs[k] - 1]} 완성! 방이 새로 바뀌었어요.`); return; } pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
+  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; if (k === 'scout') saveFac('scout', st().subs[k]); if (S.room === k) { const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000); setBg(); scene(); hud(); confetti(); play('applause', 0.5); tip(`${P().names[k][st().subs[k] - 1]} 완성! 방이 새로 바뀌었어요.`); return; } pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
 }
 
 function openBp() {

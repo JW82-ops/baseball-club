@@ -1,0 +1,139 @@
+// 선수 카드 뒤집기 — 앞면(지금 모습) / 뒷면(스카우트 리포트)
+// 시험용(proto). 본 게임 데이터는 건드리지 않고, 선수 이름으로 정해지는 숨은 값으로 보여 줘요.
+// 뒷면: 지금 등급 막대 + 스카우트가 본 가능성 범위(빗금) + 성장 그래프 + 봉인된 진짜 한계 + 영향 칩 + 코치 한마디
+(() => {
+  const PCT = { S: 95, A: 80, B: 64, C: 48, D: 32, E: 18 };
+  const GR = (v) => (v >= 88 ? 'S' : v >= 72 ? 'A' : v >= 56 ? 'B' : v >= 40 ? 'C' : v >= 25 ? 'D' : 'E');
+  // 이름으로 고정되는 난수 (다시 열어도 같은 선수는 같은 결과)
+  const rng = (str) => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+  const FACS = () => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } };
+  // 스카우트 눈썰미: 면담실 단계(1 컨테이너 · 2 면담실 · 3 데이터 라운지)가 높을수록 가능성 범위가 좁게 보여요
+  const EYE = [null, { g: 'C', w: 26, txt: '범위가 두 등급쯤 흔들려요' }, { g: 'B', w: 16, txt: '범위가 한 등급쯤 흔들려요' }, { g: 'A', w: 8, txt: '범위가 꽤 정확해요' }];
+
+  function build(p) {
+    const r = rng(p.name), age = p.age, yrs = Math.max(1, Math.min(12, age - 20 + Math.floor(r() * 2)));
+    const eyeLv = Math.min(3, Math.max(1, +FACS().scout || 1)), eye = EYE[eyeLv];
+    const clubLv = +FACS().clubhouse || 1;
+    const stalled = age >= 30 || (age >= 27 && r() < 0.4);
+    const rows = p.stats.map(([n, g]) => {
+      const v = PCT[g] + Math.round((r() - 0.5) * 6);
+      // 진짜 한계(숨은 값): 어릴수록 많이 남고, 운이 나쁘면 일찍 멈춰요
+      const room = stalled ? 0 : Math.round((age <= 23 ? 38 : age <= 26 ? 24 : 12) * (0.25 + r() * 0.95));
+      const cap = Math.min(98, v + room);
+      if (stalled || room < 4) return { n, g, v, cap, stop: true };
+      // 스카우트가 본 범위: 진짜 한계를 품되 눈썰미만큼 흐려요 (가끔 틀려요)
+      const miss = r() < 0.2 ? (r() < 0.5 ? -1 : 1) * eye.w * 0.6 : 0;
+      const mid = cap + miss + (r() - 0.5) * eye.w * 0.5;
+      const a = Math.max(v + 2, Math.round(mid - eye.w / 2)), b = Math.min(98, Math.max(a + 4, Math.round(mid + eye.w / 2)));
+      return { n, g, v, cap, a, b, stop: false };
+    });
+    const live = rows.filter((x) => !x.stop), avg = (k, L = rows) => L.reduce((s, x) => s + x[k], 0) / L.length;
+    const now = avg('v'), capAvg = avg('cap');
+    // 입단 후 성장 곡선: 멈춘 선수는 평평해져요
+    const pts = []; const n = Math.min(yrs, 8);
+    const start = Math.max(12, now - (stalled ? 30 : 8 + yrs * 6) * (0.7 + r() * 0.4));
+    for (let i = 0; i <= n; i++) { const t = i / n; const k = stalled ? 1 - Math.pow(1 - t, 3) : t; pts.push(start + (now - start) * k); }
+    const potHi = live.length ? GR(avg('b', live)) : GR(capAvg), potLo = live.length ? GR(avg('a', live)) : GR(capAvg);
+    const sealGrade = GR(capAvg);
+    const once = stalled && r() < 0.7 ? ['S', 'A'][Math.floor(r() * 2)] : null;   // 입단 때 스카우트가 본 잠재력
+    const inj = p.traits.some((t) => /부상|허리|난조/.test(t));
+    const f = [['🏋️ 훈련', 1], ['🧢 코치', 1], [`🏟️ 시설 ${clubLv}단계`, clubLv >= 3 ? 1 : 0], inj ? ['🩹 부상·난조', 0] : ['🩹 부상 없음', 1]];
+    if (age >= 30) f.push([`🎂 나이 ${age}`, 0]); else if (age <= 23) f.push(['🌱 어린 나이', 1]);
+    const coach = stalled
+      ? ['몇 년째 벽에 부딪힌 듯해요. 이제는 오래 버티는 게 숙제예요.', '지금 실력은 확실해요. 더 크기보단 지키는 시기예요.']
+      : age <= 24 ? ['요즘 몰라보게 좋아졌어요. 아직 끝이 안 보여요!', '손이 빨라요. 1년만 지나면 달라질 거예요.'] : ['조금씩 늘고 있어요. 꾸준함이 무기예요.', '한 단계만 더 올라가면 주전 굳히기예요.'];
+    return { rows, pts, stalled, eye, eyeLv, potLo, potHi, sealGrade, once, f, coach: coach[Math.floor(r() * coach.length)], coachWho: rows[0].n === '구속' ? '투수 코치' : '타격 코치' };
+  }
+
+  const css = `
+  #cbk{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,rgba(20,24,40,.35),rgba(10,12,24,.8));perspective:1400px;font-family:'Cafe24Ssurround','Jua',sans-serif;opacity:0;transition:opacity .2s}
+  #cbk.on{opacity:1}
+  #cbk .wrap{position:relative;transform:scale(.9);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}#cbk.on .wrap{transform:none}
+  #cbk .flip{position:relative;width:660px;height:346px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
+  #cbk .flip.b{transform:rotateY(180deg)}
+  #cbk .fc2{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;background:linear-gradient(#fdf7e8,#f2e2bf);border:3px solid #a8343a;box-shadow:0 7px 0 #6b2a24,0 14px 26px rgba(0,0,0,.55),inset 0 0 0 4px #fbf1da,inset 0 0 0 5.5px #d9a77f;overflow:hidden;color:#1b2235}
+  #cbk .bk{transform:rotateY(180deg);background:#f7edd6 repeating-linear-gradient(0deg,transparent 0 21px,rgba(168,52,58,.07) 21px 22px)}
+  #cbk .x{position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:linear-gradient(#c4474d,#a8343a);border:2.5px solid #fff3dc;color:#fff;display:grid;place-items:center;font-size:17px;box-shadow:0 3px 0 #5a161b;z-index:9;cursor:pointer}
+  #cbk .fl{position:absolute;left:0;top:0;bottom:0;width:250px;background:radial-gradient(circle at 50% 62%,#fff4d2,#e7bf7d 75%,#c98f4d);border-right:3px dashed rgba(168,52,58,.35)}
+  #cbk .fl img{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);height:228px;filter:drop-shadow(0 8px 6px rgba(80,40,10,.35))}
+  #cbk .fl .no{position:absolute;right:12px;top:12px;background:#1f2c4a;color:#f6ecd4;border-radius:10px;padding:4px 9px 2px;font-size:16px}
+  #cbk .gbig{position:absolute;left:12px;top:12px;width:52px;height:52px;border-radius:13px;display:grid;place-items:center;font-size:33px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 -4px 0 rgba(0,0,0,.18);border:2.5px solid #fff6e0}
+  #cbk .GS{background:linear-gradient(#ff7ab0,#d6377f)}#cbk .GA{background:linear-gradient(#ff6b5e,#d23b30)}#cbk .GB{background:linear-gradient(#ffb347,#e07b12)}#cbk .GC{background:linear-gradient(#7ccd6a,#3e9a3a)}#cbk .GD{background:linear-gradient(#6ea7e8,#3a6fc0)}#cbk .GE{background:linear-gradient(#a7a7b2,#6d6d7a)}
+  #cbk .gs{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;color:#fff;font-size:15px;border:2px solid #fff6e0;box-shadow:0 2px 0 rgba(0,0,0,.25);flex:none}
+  #cbk .fr{position:absolute;left:264px;right:16px;top:14px;bottom:12px}
+  #cbk .nm{font-size:30px;color:#1f2c4a;line-height:1}#cbk .inf{font-size:13px;color:#7a6a4a;margin:6px 0 8px}
+  #cbk .pill{display:inline-block;color:#fff;border-radius:11px;padding:3px 9px 1px;font-size:12.5px;margin:0 4px 4px 0;box-shadow:0 2px 0 rgba(0,0,0,.2);background:#1f2c4a}
+  #cbk .st{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;color:#3a2a18}#cbk .st>span:first-child{width:34px}
+  #cbk .bar{flex:1;height:13px;border-radius:7px;background:#e3d2ac;box-shadow:inset 0 2px 3px rgba(0,0,0,.25);position:relative;overflow:hidden}
+  #cbk .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#f39a3d,#c4474d)}
+  #cbk .tap{position:absolute;right:14px;bottom:12px;background:#1f2c4a;color:#f6ecd4;font-size:13px;border-radius:12px;padding:6px 12px 4px;animation:cbob 1.2s ease-in-out infinite alternate}
+  @keyframes cbob{to{transform:translateY(-4px)}}
+  #cbk .hd{position:absolute;left:0;right:0;top:0;height:40px;background:linear-gradient(#c4474d,#a8343a);color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:18px;border-bottom:3px solid #6b2a24}
+  #cbk .hd .sm{font-size:12px;opacity:.85;margin-left:auto;background:rgba(0,0,0,.2);border-radius:9px;padding:3px 9px 1px}
+  #cbk .L{position:absolute;left:16px;top:52px;width:330px}#cbk .R{position:absolute;left:362px;right:14px;top:52px}
+  #cbk .t{font-size:13px;color:#a8343a;margin-bottom:4px;display:flex;align-items:center;gap:6px}#cbk .t small{color:#7a6a4a;font-size:10.5px}
+  #cbk .pr{display:flex;align-items:center;gap:7px;margin:5px 0;font-size:13.5px;color:#3a2a18}#cbk .pr>span:first-child{width:30px}
+  #cbk .pb{flex:1;height:14px;border-radius:7px;background:#e3d2ac;box-shadow:inset 0 2px 3px rgba(0,0,0,.25);position:relative}
+  #cbk .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#f39a3d,#c4474d);width:0;transition:width .8s .5s cubic-bezier(.3,1.2,.5,1)}
+  #cbk .pb u{position:absolute;top:-2px;bottom:-2px;border-radius:7px;border:2px dashed #a8343a;background:repeating-linear-gradient(135deg,rgba(168,52,58,.28) 0 4px,transparent 4px 8px);animation:cpul 1.4s ease-in-out infinite alternate}
+  #cbk .pb b{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:#1b2235;box-shadow:0 0 0 1.5px #fff6e0}
+  @keyframes cpul{to{opacity:.55}}
+  #cbk .rg{width:58px;white-space:nowrap;text-align:right;font-size:12.5px;color:#a8343a}#cbk .rg.stop{color:#7a6a4a}
+  #cbk .sc{margin-top:6px;background:#fff8e6;border:2px solid #d9a77f;border-radius:10px;padding:6px 9px 4px;font-size:12px;color:#5a4428;display:flex;align-items:center;gap:7px;line-height:1.35}#cbk .sc b{color:#a8343a;font-weight:normal}
+  #cbk .gph{height:104px;background:#fffaf0;border:2px solid #d9a77f;border-radius:10px;position:relative;overflow:hidden}
+  #cbk .seal{margin-top:8px;height:58px;border-radius:10px;position:relative;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:12.5px;line-height:1.35}
+  #cbk .seal.lock{background:linear-gradient(135deg,#3b2a1c,#5a3e26);color:#f6e3bb;border:2px solid #2a1c10}
+  #cbk .seal.open{background:#fff3e0;border:2px dashed #a8343a;color:#5a4428}
+  #cbk .seal .env{font-size:30px}#cbk .seal b{color:#ffcf3d;font-weight:normal}
+  #cbk .stamp2{position:absolute;right:10px;top:7px;border:3px solid #a8343a;color:#a8343a;border-radius:8px;padding:3px 9px 0;font-size:17px;transform:rotate(-10deg);background:rgba(255,245,225,.7)}
+  #cbk .flip.b .stamp2{animation:cstamp .45s .7s both cubic-bezier(.3,1.6,.5,1)}
+  @keyframes cstamp{from{transform:rotate(-10deg) scale(2.4);opacity:0}}
+  #cbk .fx{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}#cbk .fx span{font-size:11px;border-radius:9px;padding:3px 7px 1px;color:#fff}#cbk .fx .up{background:#2f7d3a}#cbk .fx .dn{background:#a8343a}
+  #cbk .ch{position:absolute;left:14px;right:14px;bottom:10px;height:44px;display:flex;align-items:center;gap:8px}
+  #cbk .ch .fc{width:44px;height:44px;border-radius:50%;border:3px solid #a8343a;background:#f3dfc0 url(../../assets/ui/pa.webp) center 8%/130% auto no-repeat;flex:none;box-shadow:0 3px 4px rgba(0,0,0,.3)}
+  #cbk .ch .bub{flex:1;background:#fff;border:2.5px solid #3a2208;border-radius:14px;padding:6px 12px 4px;font-size:13.5px;box-shadow:0 3px 0 rgba(58,34,8,.3)}
+  #cbk .ch .bub em{font-style:normal;background:#1f2c4a;color:#f6ecd4;border-radius:6px;font-size:11px;padding:2px 6px 1px;margin-right:6px}
+  `;
+
+  // p: { no, img, name, info, grade, chips:[[txt,color]], age, stats:[[이름, 등급]...], traits:[...] }
+  window.openCardBack = (p, host, startBack) => {
+    if (!document.getElementById('cbkcss')) { const s = document.createElement('style'); s.id = 'cbkcss'; s.textContent = css; document.head.appendChild(s); }
+    const D = build(p);
+    const front = `<div class="fc2"><div class="fl"><img src="../../assets/ui/${p.img}.webp" alt=""><div class="gbig G${p.grade}">${p.grade}</div><div class="no">#${p.no}</div></div>
+     <div class="fr"><div class="nm">${p.name}</div><div class="inf">${p.info}</div>${p.chips.map(([t, c]) => `<span class="pill" style="background:${c}">${t}</span>`).join('')}
+     ${p.stats.map(([n, g]) => `<div class="st"><span>${n}</span><div class="bar"><i style="width:${PCT[g]}%"></i></div><span class="gs G${g}">${g}</span></div>`).join('')}
+     <div style="font-size:12.5px;color:#7a6a4a;margin-top:6px">특징 · <span style="color:#1f2c4a">${p.traits.join(' · ')}</span></div></div>
+     <div class="tap">↻ 카드를 누르면 뒤집혀요</div></div>`;
+    const W = 270, H = 100, n = D.pts.length, ext = D.stalled ? 1 : 2, X = (i) => 18 + i * (W - 36) / (n - 1 + ext), Y = (v) => H - 16 - v * 0.82;
+    const last = n - 1, lx = X(last), ly = Y(D.pts[last]), endX = X(last + ext);
+    const capY = Math.max(8, Y(Math.max(...D.rows.map((x) => x.b || x.cap)) - 6)), loY = Y(D.pts[last] + 4);
+    const fan = D.stalled ? `<line x1="${lx}" y1="${ly}" x2="${endX}" y2="${ly}" stroke="#7a6a4a" stroke-dasharray="3 4" stroke-width="2"/>`
+      : `<polygon points="${lx},${ly} ${endX},${capY} ${endX},${loY}" fill="rgba(168,52,58,.15)" stroke="#a8343a" stroke-dasharray="4 3"/><text x="${endX - 4}" y="${capY + 14}" font-size="15" fill="#a8343a" text-anchor="end">?</text>`;
+    const lab = D.pts.map((_, i) => (i === 0 ? '입단' : i === last ? '지금' : (n > 5 && i % 2) ? '' : `${i}년`)).map((l, i) => (l ? `<text x="${X(i)}" y="${H - 2}" font-size="10" fill="#7a6a4a" text-anchor="middle">${l}</text>` : '')).join('');
+    const graph = `<svg width="${W + 10}" height="${H}" style="position:absolute;left:0;top:0">${[30, 55, 80].map((v) => `<line x1="10" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(168,52,58,.12)"/>`).join('')}${fan}<polyline points="${D.pts.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="#c4474d" stroke-width="3" stroke-linejoin="round"/>${D.pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" fill="#fff" stroke="#c4474d" stroke-width="2.5"/>`).join('')}${lab}</svg>`;
+    const note = D.stalled
+      ? (D.once ? `입단 땐 잠재력 <b>${D.once}</b>라고 봤는데…<br>실제로는 <b>${D.sealGrade}에서 멈췄어요</b>. 잠재력은 약속이 아니에요.` : `성장이 멈췄어요. 진짜 한계는 <b>${D.sealGrade}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`)
+      : `스카우트 눈썰미 <b>${D.eye.g}</b> · ${D.eye.txt}<br>${D.eyeLv < 3 ? '면담실을 키우면 <b>범위가 좁아져요</b>.' : '데이터 라운지 덕분에 <b>거의 정확해요</b>.'}`;
+    const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span><span class="sm">↻ 다시 누르면 앞면</span></div>
+     <div class="L"><div class="t">능력과 가능성 <small>진한 막대 = 지금 · 빗금 = 스카우트가 본 가능성</small></div>
+      ${D.rows.map((x) => `<div class="pr"><span>${x.n}</span><div class="pb"><i data-w="${x.v}"></i>${x.stop ? `<b style="left:calc(${x.v}% - 2px)"></b>` : `<u style="left:${x.a}%;width:${x.b - x.a}%"></u>`}</div><span class="gs G${x.g}">${x.g}</span><span class="rg ${x.stop ? 'stop' : ''}">${x.stop ? '🔒 멈춤' : `→ ${GR(x.a)}~${GR(x.b)}${D.eyeLv < 3 ? '?' : ''}`}</span></div>`).join('')}
+      <div class="sc"><span style="font-size:20px">🔍</span><span>${note}</span></div></div>
+     <div class="R"><div class="t">입단 후 성장 <small>${D.stalled ? '그래프가 평평해졌어요' : '점선 = 앞으로 갈 수 있는 길'}</small></div><div class="gph">${graph}</div>
+      <div class="seal ${D.stalled ? 'open' : 'lock'}"><span class="env">${D.stalled ? '📭' : '✉️'}</span><span>${D.stalled ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : `<b>진짜 한계</b>는 봉인돼 있어요<br>${D.potHi}까지 클지, ${D.potLo}에서 멈출지 몰라요`}</span>${D.stalled ? `<span class="stamp2">한계 ${D.sealGrade}</span>` : ''}</div>
+      <div class="fx">${D.f.map(([t, u]) => `<span class="${u ? 'up' : 'dn'}">${u ? '▲' : '▼'} ${t}</span>`).join('')}</div></div>
+     <div class="ch"><div class="fc"></div><div class="bub"><em>${D.coachWho}</em>${D.coach}</div></div></div>`;
+    document.getElementById('cbk')?.remove();
+    const d = document.createElement('div'); d.id = 'cbk';
+    d.innerHTML = `<div class="wrap"><div class="flip">${front}${back}</div><div class="x">✕</div></div>`;
+    (host || document.body).appendChild(d);
+    const flip = d.querySelector('.flip'), fill = () => d.querySelectorAll('.pb i').forEach((i) => (i.style.width = i.dataset.w + '%'));
+    const turn = (b) => { flip.classList.toggle('b', b); if (b) fill(); window.cardBackSfx?.(); };
+    requestAnimationFrame(() => d.classList.add('on'));
+    if (startBack) setTimeout(() => turn(true), 350);
+    flip.addEventListener('click', () => turn(!flip.classList.contains('b')));
+    const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); };
+    d.querySelector('.x').addEventListener('click', close);
+    d.addEventListener('click', (e) => { if (e.target === d) close(); });
+    return { turn, close, data: D };
+  };
+})();

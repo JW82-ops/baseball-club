@@ -71,6 +71,9 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .stat span:first-child { width: 30px; color: #6b5a3a; }
 .stat .b2 { flex: 1; height: 9px; background: #e3d1a8; border-radius: 5px; overflow: hidden; }
 .stat .b2 i { display: block; height: 100%; background: linear-gradient(90deg, #e88a2e, #d6453f); border-radius: 5px; transition: width .4s; }
+#pcard { cursor: pointer; }
+.fliphint { position: absolute; right: 8px; top: 108px; background: var(--navy); color: var(--cream); font-size: 11px; border-radius: 9px; padding: 3px 8px 1px; animation: fh 1.2s ease-in-out infinite alternate; }
+@keyframes fh { to { transform: translateY(-3px); } }
 .chip { display: inline-block; font-size: 11px; background: var(--navy); color: var(--cream); border-radius: 9px; padding: 2px 7px 1px; margin: 2px 2px 0 0; }
 .stamp { position: absolute; border: 3px solid var(--brick); color: var(--brick); border-radius: 8px; padding: 2px 10px 0; font-size: 17px; transform: rotate(-12deg); opacity: .85; background: rgba(255,245,225,.6); }
 .tabs { position: absolute; top: 48px; left: 10px; right: 10px; display: flex; gap: 6px; z-index: 4; align-items: flex-end; }
@@ -184,7 +187,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="s-squad" class="scr">
     <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
     <div class="bar" data-bar></div>
-    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">라인업</div><div class="tab" data-soon>선수 카드</div><div class="tab" data-soon>훈련</div><div class="tab" data-soon>부상·컨디션</div></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">라인업</div><div class="tab" data-go="card">선수 카드</div><div class="tab" data-soon>훈련</div><div class="tab" data-soon>부상·컨디션</div></div>
     <div class="card" style="left:10px;top:78px;width:478px;height:302px;border-radius:0 12px 12px 12px;padding:4px 8px">
       <table class="tbl" id="lineup"></table>
       <div style="font-size:11px;color:#7a6a4a;margin-top:5px">선발 투수: 한서진 <span class="g gB">B</span> · 불펜 6명 · 줄을 누르면 오른쪽에 선수 카드</div>
@@ -229,7 +232,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="s-money" class="scr">
     <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
     <div class="bar" data-bar></div>
-    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">한눈에</div><div class="tab" data-soon>프런트</div><div class="tab" data-soon>이벤트·굿즈</div><div class="tab" data-soon>스폰서</div></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">한눈에</div><div class="tab" data-soon>프런트</div><div class="tab" data-go="goods">이벤트·굿즈</div><div class="tab" data-soon>스폰서</div></div>
     <div class="card" style="left:10px;top:78px;width:250px;height:232px;border-radius:0 12px 12px 12px">
       <div style="padding:8px 12px 4px;font-size:13px;color:#6b5a3a">이번 시즌 남은 돈</div>
       <div style="padding:0 12px"><span class="led" id="mnyLed" style="font-size:21px"></span><div style="font-size:11px;color:var(--green);margin-top:7px">지난주보다 +3,100만</div></div>
@@ -249,7 +252,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="s-scout" class="scr">
     <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
     <div class="bar" data-bar></div>
-    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">보고서</div><div class="tab" data-soon>드래프트</div><div class="tab" data-soon>FA</div><div class="tab" data-soon>외국인</div><div class="tab" data-soon>트레이드</div></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">보고서</div><div class="tab" data-go="interview">🤝 면담실</div><div class="tab" data-soon>드래프트</div><div class="tab" data-soon>FA</div><div class="tab" data-soon>외국인</div><div class="tab" data-soon>트레이드</div></div>
     <div class="card" style="left:10px;top:78px;width:212px;height:232px;border-radius:0 12px 12px 12px"><div style="padding:5px 10px 2px;font-size:13px;color:var(--navy)">스카우트 파견 <span style="font-size:11px;color:#7a6a4a" id="regN"></span></div><div id="regs"></div>
       <button class="btn sm" style="margin:4px 8px 0;justify-content:center;height:26px;font-size:12px;width:calc(100% - 16px)" data-soon>🚌 직접 순회 떠나기</button></div>
     <div id="pros" style="position:absolute;left:232px;top:80px;width:330px;height:232px;z-index:3"></div>
@@ -290,6 +293,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>구단 사무실은 가로 화면으로 만들었어요</small></div>
 <div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"></div>
 
+<script src="cardback.js"></script>
 <script>
 // 호출: 준우님이 직접 열거나, 경기 시험 화면(match.html?from=hq)이 끝나고 돌아올 때. 본 게임·세이브와 상관없어요.
 const $ = (id) => document.getElementById(id), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -368,7 +372,7 @@ function show(s) {
   if (s === 'vs') drawVS();
   if (s === 'settle') drawSettle();
 }
-const SOON = { money: '<b>경영</b>(재정·시설·굿즈샵) 화면은 아직 공사 중이에요. 곧 열어 드릴게요!', scout: '스카우트 보고서가 한 장 와 있는데… <b>스카우트 면담실</b>은 아직 준비 중이에요.', map: '<b>전국 지도</b>는 다음 단계에서 붙일게요. 원정 다니는 재미가 있을 거예요!', gear: '<b>설정</b>(소리 크기·글자 속도)은 나중에 넣을게요.' };
+const SOON = { money: '<b>경영</b>(재정·시설·굿즈샵) 화면은 아직 공사 중이에요. 곧 열어 드릴게요!', scout: '스카우트 보고서가 한 장 와 있어요. <b>면담실</b>에서 선수를 직접 만나 볼 수 있어요!', map: '<b>전국 지도</b>는 다음 단계에서 붙일게요. 원정 다니는 재미가 있을 거예요!', gear: '<b>설정</b>(소리 크기·글자 속도)은 나중에 넣을게요.' };
 document.addEventListener('click', (e) => {
   if (e.target.closest('.talk') || e.target.id === 'sec') { nextLine(); return; }
   if (onExtraClick(e)) return;
@@ -376,7 +380,10 @@ document.addEventListener('click', (e) => {
   if (b.hasAttribute('data-soon')) { toast('이건 아직 준비 중이에요'); return; }
   const go = b.dataset.go;
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
-  if (go === 'squad') { location.href = './stadium.html?k=clubhouse&lv=3'; return; }   // 선수단 = 클럽하우스로 들어가기 (명단은 라커룸 깃발에서)
+  if (go === 'squad') { location.href = './stadium.html?k=clubhouse&lv=3'; return; }
+  if (go === 'card') { window.openCardBack(cardOf(pick), $('stage'), true); return; }   // 지금 고른 선수 카드를 크게, 뒤집어서
+  if (go === 'interview') { location.href = './stadium.html?k=office&room=scout'; return; }   // 스카우트 면담실 (사무실 안 방)
+  if (go === 'goods') { location.href = './stadium.html?k=stadium&room=teamstore'; return; }   // 굿즈샵 (홈 구장 3단계부터 있어요)   // 선수단 = 클럽하우스로 들어가기 (명단은 라커룸 깃발에서)
   if (go === 'next') { show(ST.wk > LAST ? 'settle' : 'vs'); return; }
   if (go === 'play') { location.href = `./match.html?from=hq&type=${gameType(ST.wk)}&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return; }
   if (go === 'quick') { const h = 2 + Math.floor(Math.random() * 6), a = 1 + Math.floor(Math.random() * 6); finishGame(h > a ? 'win' : h < a ? 'lose' : 'draw', `${h}-${a}`); return; }
@@ -418,8 +425,16 @@ function drawSquad() {
    <div style="padding:6px 12px"><div style="font-size:17px;color:var(--navy)">${r[2]} <span style="font-size:11px;color:#7a6a4a">${r[0]}번 · ${r[1]} · ${r[8]}세 · ${r[9]}</span></div>
    ${stat('타격', r[3])}${stat('파워', r[4])}${stat('주루', r[5])}${stat('수비', r[6])}
    <div>${r[10].map((c) => `<span class="chip">${c}</span>`).join('')}</div>
-   <div style="display:flex;gap:6px;margin-top:9px"><button class="btn sm" data-soon>훈련</button><button class="btn sm" data-soon>계약</button><button class="btn sm pri" data-soon><span class="i medal"></span>주장</button></div></div>`;
+   <div style="display:flex;gap:6px;margin-top:9px"><button class="btn sm" data-soon>훈련</button><button class="btn sm" data-soon>계약</button><button class="btn sm pri" data-soon><span class="i medal"></span>주장</button></div></div>
+   <div class="fliphint">↻ 눌러서 뒷면 보기</div>`;
 }
+// 선수 카드 누르면 크게 뜨고 뒤집혀서 스카우트 리포트(가능성 범위·봉인된 한계·성장 그래프)가 나와요 — cardback.js
+function cardOf(i) {
+  const r = SQUAD[i], best = ['S', 'A', 'B', 'C', 'D', 'E'].find((x) => r.slice(3, 7).includes(x));
+  const cond = { '😆': ['😆 컨디션 최고', '#e08a1e'], '🙂': ['🙂 컨디션 보통', '#3b5a9a'], '😐': ['😐 그저 그래요', '#7a6a4a'], '😣': ['😣 컨디션 난조', '#a8343a'] }[r[7]] || ['🙂 보통', '#3b5a9a'];
+  return { no: 11 + i * 4, img: i % 3 === 0 ? 'p4' : i % 3 === 1 ? 'pa' : 'p9', name: r[2], info: `${r[0]}번 · ${r[1]} · ${r[8]}세 · ${r[9]}`, grade: best, chips: [cond, ...(r[8] <= 24 ? [['🌱 성장기', '#2f7d3a']] : r[8] >= 30 ? [['🔒 베테랑', '#7a6a4a']] : [])], age: r[8], stats: [['타격', r[3]], ['파워', r[4]], ['주루', r[5]], ['수비', r[6]]], traits: r[10] };
+}
+$('pcard').addEventListener('click', (e) => { if (e.target.closest('button')) return; window.openCardBack(cardOf(pick), $('stage'), true); });
 $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; pick = +tr.dataset.i; drawSquad(); });
 
 // ── VS 카드 ──
