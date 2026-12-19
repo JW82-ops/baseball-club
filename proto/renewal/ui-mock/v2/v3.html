@@ -72,7 +72,7 @@ of_grow: () => grow('office1', '구단 사무실이 자라는 길', '사무실�
   { im: 'office3', nm: '구단 사무실', add: ['트로피장', '사진 액자', '구장 보이는 창'], ft: '직원 4명', st: 'lock' },
   { im: 'office4', nm: '단장실', add: ['가죽 의자', '유니폼 액자', '노을 창'], ft: '직원 6명', st: 'lock' },
   { im: 'office5', nm: '구단 사옥', add: ['사옥 꼭대기 층', '우승 트로피', '구장 전망'], ft: '직원 8명', st: 'lock' }]),
-fu1: () => `${scn('fut1')}${pn(93, 222, '📦', '컨테이너 숙소', 1)}${pn(101, 92, '🚌', '낡은 버스', 1)}${pn(300, 200, '⚾', '임대 구장', 1)}${pn(726, 200, '⛺', '그늘막', 1)}${site(560, 150, '🛏️', '기숙사 자리')}
+fu1: () => `${scn('fut1')}${pn(93, 222, '📦', '컨테이너 숙소', 1)}${pn(101, 92, '🚌', '낡은 버스', 1)}${pn(300, 200, '⚾', '임대 구장', 1)}${pn(726, 200, '⛺', '그늘막', 1)}${site(560, 196, '🛏️', '기숙사 자리')}
   ${bar()}${bkb()}${plq('2군 구장', '임대 구장', 1)}${bld('증축하기', '전용 2군 구장 · 2억')}${tip('p9', '2군 감독', '논 옆 구장이라 공이 자꾸 논에 빠져요… 그래도 <b>애들 눈빛</b>은 살아 있어요!')}`,
 fu_grow: () => grow('fut1', '2군 구장이 자라는 길', '단계가 오를수록 유망주가 빨리 커요', [
   { im: 'fut1', nm: '임대 구장', add: ['흙 구장', '컨테이너 숙소', '낡은 버스'], ft: '2군 성장 기본', st: 'now' },
@@ -91,7 +91,7 @@ cp_ok: () => `${scn('camp_okinawa')}${pn(422, 214, '⚾', '캠프 구장', 0)}${
 SC.rules = () => {
   const L = [['①', '나무 현판', '시설 이름 · 지금 단계 · 야구공 5개로 단계 표시'], ['②', '증축 표지판', '공사 표지판처럼 노랑·검정 줄무늬. 다음 단계와 값'], ['③', '깃발 이름표', '물건마다 꽂힌 작은 깃발. 숫자는 그 시설 단계, ▲는 올릴 수 있음'], ['④', '공사 예정지', '바닥에 주황 점선 + 나무 팻말. 새 시설을 지을 수 있는 자리'], ['⑤', '관리인 한 줄', '평소엔 아래 얇은 줄로 한마디만'], ['⑥', '누르면', '주변이 어두워지고, 아래에 관리인 판: 지금 효과 · 단계별 그림 · 버튼']];
   return `<div style="position:absolute;left:8px;top:8px;width:844px;height:390px;transform:scale(.62);transform-origin:0 0;border:3px solid #ffd36b;border-radius:8px;overflow:hidden">${SC.st1()}
-   ${[[422, 74, '①'], [770, 70, '②'], [712, 60, '③'], [600, 300, '④'], [40, 350, '⑤']].map(([x, y, n]) => `<div class="cal" style="left:${x}px;top:${y}px;transform:scale(1.6)">${n}</div>`).join('')}</div>
+   ${[[292, 70, '①'], [688, 56, '②'], [676, 112, '③'], [652, 296, '④'], [40, 350, '⑤']].map(([x, y, n]) => `<div class="cal" style="left:${x}px;top:${y}px;transform:scale(1.6)">${n}</div>`).join('')}</div>
    <div style="position:absolute;left:8px;top:258px;width:523px;height:124px;transform-origin:0 0;border:3px solid #ffd36b;border-radius:8px;overflow:hidden"><div style="width:844px;height:390px;transform:scale(.62);transform-origin:0 0;position:relative;top:-148px">${SC.st3tap()}</div><div class="cal" style="left:20px;top:20px">⑥</div></div>
    <div style="position:absolute;left:542px;top:8px;right:8px;bottom:8px;background:linear-gradient(#fbf4e2,var(--paper));border:3px solid var(--brick);border-radius:12px;padding:8px 10px;font-size:11.5px;line-height:1.4">
     <div style="font-size:15px;color:var(--brick);margin-bottom:4px">그림 위 인터페이스 규칙</div>
