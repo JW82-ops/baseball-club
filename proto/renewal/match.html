@@ -36,9 +36,9 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 @keyframes out { to { transform: scale(0); opacity: 0 } }
 /* 심판 판정: 큰 글자가 통통 튀어나와요 (카페24 써라운드) */
 @font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
-#call { left: 0; right: 0; top: 14cqh; text-align: center; z-index: 9; pointer-events: none; opacity: 0; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; }
-#call b { display: inline-block; font-weight: normal; font-size: 13cqh; line-height: 1; color: var(--cc, #ffd83a); --o: .6cqh; text-shadow: var(--o) 0 #2a1d3a, calc(-1 * var(--o)) 0 #2a1d3a, 0 var(--o) #2a1d3a, 0 calc(-1 * var(--o)) #2a1d3a, .45cqh .45cqh #2a1d3a, -.45cqh .45cqh #2a1d3a, .45cqh -.45cqh #2a1d3a, -.45cqh -.45cqh #2a1d3a, 0 1.4cqh 0 #2a1d3a; letter-spacing: .02em; }
-#call i { display: block; font-style: normal; font-size: 4.4cqh; color: #fff; text-shadow: .3cqh 0 #2a1d3a, -.3cqh 0 #2a1d3a, 0 .3cqh #2a1d3a, 0 -.3cqh #2a1d3a, 0 .6cqh #2a1d3a; margin-top: 1.6cqh; }
+#call { left: 0; right: 0; top: 2.5cqh; text-align: center; z-index: 9; pointer-events: none; opacity: 0; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; }
+#call b { display: inline-block; font-weight: normal; font-size: 11.5cqh; line-height: 1; color: var(--cc, #ffd83a); --o: .6cqh; text-shadow: var(--o) 0 #2a1d3a, calc(-1 * var(--o)) 0 #2a1d3a, 0 var(--o) #2a1d3a, 0 calc(-1 * var(--o)) #2a1d3a, .45cqh .45cqh #2a1d3a, -.45cqh .45cqh #2a1d3a, .45cqh -.45cqh #2a1d3a, -.45cqh -.45cqh #2a1d3a, 0 1.4cqh 0 #2a1d3a; letter-spacing: .02em; }
+#call i { display: block; font-style: normal; font-size: 4.4cqh; color: #fff; text-shadow: .3cqh 0 #2a1d3a, -.3cqh 0 #2a1d3a, 0 .3cqh #2a1d3a, 0 -.3cqh #2a1d3a, 0 .6cqh #2a1d3a; margin-top: 1cqh; }
 #call.on { animation: callIn .5s cubic-bezier(.2,1.7,.4,1) forwards, callOut .3s 1.25s forwards; }
 @keyframes callIn { 0% { opacity: 0; transform: scale(.2) rotate(-8deg) } 100% { opacity: 1; transform: scale(1) rotate(0) } }
 @keyframes callOut { to { opacity: 0; transform: translateY(-3cqh) scale(.9) } }
