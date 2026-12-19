@@ -148,6 +148,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .ch.cur { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #5a4020, 0 0 24px rgba(255,207,61,.6); }
 .ch.cur .st { background: var(--gold); color: #3a2304; }
 .ch.off .st { background: linear-gradient(#7fe06a, #43b23a); color: #fff; animation: glow 1.2s ease-in-out infinite; } @keyframes glow { 50% { filter: brightness(1.2) } }
+.ch.past { filter: grayscale(.4) brightness(.92); } .ch.past .st { background: rgba(0,0,0,.1); color: #5a4a3a; }
 .ch.lock { filter: grayscale(.55) brightness(.82); } .ch.lock .st { background: rgba(0,0,0,.12); color: #5a4a3a; }
 .ch.lock .im::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; background: rgba(0,0,0,.35); border-radius: 9px; }
 #ct .test { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: rgba(255,255,255,.6); cursor: pointer; text-decoration: underline; }
@@ -389,7 +390,7 @@ function openCt() {
   const c = CH();
   $('ctNow').innerHTML = `지금 중계: <b>${c.name}</b> · ${BC.yrs}년 계약 · 남은 기간 ${BC.left}시즌 · 연 ${won(fee(c, BC.yrs))}`;
   $('chs').innerHTML = CHS.map((h) => {
-    const cur = h.id === BC.tier, ok = eligible(h), cls = cur ? 'cur' : ok ? 'off' : 'lock';
+    const cur = h.id === BC.tier, ok = eligible(h), cls = cur ? 'cur' : ok ? (h.id < BC.tier ? 'past' : 'off') : 'lock';
     return `<div class="ch ${cls}" data-ch="${h.id}"><div class="im" style="background-image:url(../../assets/ui/bc/st${h.id}.webp)"><span class="lgo">${h.mark}</span><span class="tier">${[1, 2, 3, 4, 5].map((j) => `<i class="${j <= h.id ? 'on' : ''}"></i>`).join('')}</span></div><b>${h.name}</b><div class="sc">${h.scope}</div><div class="mn">연 ${won(h.fee)}</div><div class="sc">조건: ${h.need}</div><div class="st">${cur ? '지금 중계 중' : ok ? (h.id < BC.tier ? '작은 방송사예요' : '계약 제안 왔어요') : '아직이에요'}</div></div>`;
   }).join('');
   $('ct').classList.add('on');
