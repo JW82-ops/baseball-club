@@ -9,7 +9,7 @@ const face = (img, w = 62) => `<div class="face" style="width:${w}px;height:${w}
 
 const screens = {
 home: () => `<div class="frame"><div class="bgimg" style="background-image:url(${A}plate.webp)"></div>
- <img src="${A}sec.png" style="position:absolute;left:50%;transform:translateX(-46%);top:96px;height:250px;z-index:2">
+ <img src="${A}sec.png" style="position:absolute;left:50%;transform:translateX(-44%);top:128px;height:172px;z-index:2">
  ${bar()}
  <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
   <div class="btn pri" style="height:44px;font-size:19px"><span class="ic">⚾</span>다음 주로 ▶</div>
@@ -25,7 +25,7 @@ home: () => `<div class="frame"><div class="bgimg" style="background-image:url($
    <div>금·토·일 원정 @ 🔥 대구 피닉스</div>
    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a">📩 스카우트 보고서 1장<br>🛍️ 굿즈 신상품 완성</div>
   </div></div>
- <div class="talk" style="left:186px;right:14px;bottom:10px">${face('sec.png')}<div class="say" style="flex:1"><span class="who">비서</span>구단주님, 이번 주는 <b>바닷갈매기와 홈 3연전</b>이에요! 4번 타자 컨디션이 최고예요.</div></div>
+ <div class="talk" style="left:186px;right:14px;bottom:10px">${face('sec.png')}<div class="say" style="flex:1"><span class="who">비서</span>구단주님, 이번 주는 <b>바닷갈매기와 홈 3연전</b>이에요!</div></div>
 </div>`,
 
 squad: () => `<div class="frame"><div class="bgimg dim" style="background-image:url(${A}plate.webp)"></div>
@@ -39,7 +39,7 @@ squad: () => `<div class="frame"><div class="bgimg dim" style="background-image:
  </div>
  <div class="card" style="left:500px;top:52px;right:10px;height:328px;overflow:hidden">
   <div style="height:134px;background:radial-gradient(circle at 50% 75%,#fff3cf,#e7b96b 60%,#b8763c);position:relative;overflow:hidden;border-radius:9px 9px 0 0">
-   <img src="${A}p4.png" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-8px;height:150px">
+   <img src="${A}p4.png" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;height:128px">
    <div style="position:absolute;left:8px;top:8px">${g('A', 'width:40px;height:40px;font-size:26px;border-radius:9px')}</div>
    <div style="position:absolute;right:8px;top:8px" class="chip">#44</div>
   </div>
@@ -58,7 +58,7 @@ vs: () => `<div class="frame"><div class="bgimg dim" style="background-image:url
  <div class="card" style="${side}:22px;top:90px;width:300px;height:212px;border-color:${col};overflow:hidden">
   <div style="background:${col};color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:20px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px">${em}</span>${nm}<span style="margin-left:auto;font-size:12px;opacity:.85">${rec}</span></div>
   <div style="display:flex;padding:8px 10px;gap:10px">
-   <div style="width:112px;height:122px;border-radius:10px;background:radial-gradient(circle at 50% 75%,#fff3cf,#d9b47a);position:relative;overflow:hidden;flex:none"><img src="${A}${img}" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-6px;height:134px"></div>
+   <div style="width:112px;height:122px;border-radius:10px;background:radial-gradient(circle at 50% 75%,#fff3cf,#d9b47a);position:relative;overflow:hidden;flex:none"><img src="${A}${img}" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;height:118px"></div>
    <div style="flex:1;font-size:13px"><div style="color:#7a6a4a;font-size:11px">선발 투수</div><div style="font-size:17px;color:var(--navy);margin-bottom:2px">${pit} ${g(pg)}</div>
     ${stat('공격', tm[0])}${stat('수비', tm[1])}${stat('투수', tm[2])}
    </div></div>
@@ -89,7 +89,7 @@ settle: () => `<div class="frame"><div class="bgimg dim" style="background-image
    <div style="border-top:2px solid var(--ink);margin-top:4px;padding-top:2px;display:flex;font-size:17px"><span>올해 이익</span><span style="margin-left:auto;color:var(--green)">+12억 2천</span></div>
   </div><div class="stamp" style="right:16px;bottom:12px;color:var(--green);border-color:var(--green)">흑자</div></div>
  <div class="card" style="left:558px;top:84px;right:12px;height:244px;overflow:hidden"><h4>⭐ 올해의 선수 · 구단주 평가</h4>
-  <div style="height:112px;background:radial-gradient(circle at 50% 75%,#fff6cf,#f1c463 55%,#c8862f);position:relative;overflow:hidden"><img src="${A}p4.png" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-8px;height:128px"><span class="chip" style="position:absolute;left:6px;top:6px">MVP</span></div>
+  <div style="height:112px;background:radial-gradient(circle at 50% 75%,#fff6cf,#f1c463 55%,#c8862f);position:relative;overflow:hidden"><img src="${A}p4.png" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;height:108px"><span class="chip" style="position:absolute;left:6px;top:6px">MVP</span></div>
   <div style="padding:5px 10px;font-size:13px"><div style="font-size:16px;color:var(--navy)">오태양 <span style="font-size:11px;color:#7a6a4a">타율 .318 · 홈런 34</span></div>
    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">${g('A', 'width:46px;height:46px;font-size:30px;border-radius:12px')}<div style="font-size:12px;line-height:1.5">구단주 평가<br>팬 만족 ★★★★☆</div></div></div>
  </div>
