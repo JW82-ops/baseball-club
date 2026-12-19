@@ -6,7 +6,7 @@ window.cardMock = (who, side, tilt) => {
       graph: [[0, 30], [1, 40], [2, 47]], fc: 'up', scout: 'B', note: '팀장 눈썰미 <b>B</b> · 범위가 한 등급쯤 흔들려요', seal: 0,
       coach: ['타격 코치', '스윙이 몰라보게 좋아졌어요. 아직 끝이 안 보여요!'], f: [['🏋️ 훈련', 1], ['🧢 코치', 1], ['🏟️ 시설 3단계', 1], ['🩹 부상 없음', 1], ['💪 노력파', 1]] },
     vet: { no: 50, img: 'p9', nm: '마준혁', info: '31세 · 지명타자 · 우투좌타 · 9년차', chips: [['🔒 성장 멈춤', '#7a6a4a'], ['🙂 보통', '#e08a1e'], ['🩹 허리 조심', '#a8343a']], gr: 'B', trait: '자존심 셈 · 후배를 잘 챙김',
-      rows: [['타격', 'B', 66, [66, 66], '여기까지'], ['파워', 'A', 82, [82, 82], '여기까지'], ['주루', 'D', 34, [34, 34], '여기까지'], ['수비', 'E', 20, [20, 20], '여기까지'], ['어깨', 'C', 48, [48, 48], '여기까지']],
+      rows: [['타격', 'B', 66, [66, 66], '멈춤'], ['파워', 'A', 82, [82, 82], '멈춤'], ['주루', 'D', 34, [34, 34], '멈춤'], ['수비', 'E', 20, [20, 20], '멈춤'], ['어깨', 'C', 48, [48, 48], '멈춤']],
       graph: [[0, 22], [1, 38], [2, 52], [3, 60], [4, 63], [5, 64], [6, 64]], fc: 'flat', scout: 'S', note: '입단 땐 잠재력 <b>S</b>라고 했는데…', seal: 1,
       coach: ['타격 코치', '몇 년째 벽에 부딪힌 듯해요. 이제는 오래 버티는 게 숙제예요.'], f: [['🏋️ 훈련', 1], ['🧢 코치', 1], ['🩹 허리 부상', 0], ['🎂 나이 31', 0], ['😤 자존심', 0]] },
   }[who];
@@ -17,7 +17,7 @@ window.cardMock = (who, side, tilt) => {
   #cm .back{transform:rotateY(180deg);background:#f7edd6 repeating-linear-gradient(0deg,transparent 0 21px,rgba(168,52,58,.07) 21px 22px)}
   #cm .x{position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:linear-gradient(#c4474d,#a8343a);border:2.5px solid #fff3dc;color:#fff;display:grid;place-items:center;font-size:17px;box-shadow:0 3px 0 #5a161b;z-index:9}
   .fl{position:absolute;left:0;top:0;bottom:0;width:250px;background:radial-gradient(circle at 50% 62%,#fff4d2,#e7bf7d 75%,#c98f4d);border-right:3px dashed rgba(168,52,58,.35)}
-  .fl img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:250px;filter:drop-shadow(0 8px 6px rgba(80,40,10,.35))}
+  .fl img{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);height:228px;filter:drop-shadow(0 8px 6px rgba(80,40,10,.35))}
   .fl .no{position:absolute;right:12px;top:12px;background:#1f2c4a;color:#f6ecd4;border-radius:10px;padding:4px 9px 2px;font-size:16px}
   .gbig{position:absolute;left:12px;top:12px;width:52px;height:52px;border-radius:13px;display:grid;place-items:center;font-size:33px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 -4px 0 rgba(0,0,0,.18);border:2.5px solid #fff6e0}
   .GS{background:linear-gradient(#ff7ab0,#d6377f)}.GA{background:linear-gradient(#ff6b5e,#d23b30)}.GB{background:linear-gradient(#ffb347,#e07b12)}.GC{background:linear-gradient(#7ccd6a,#3e9a3a)}.GD{background:linear-gradient(#6ea7e8,#3a6fc0)}.GE{background:linear-gradient(#a7a7b2,#6d6d7a)}
@@ -35,14 +35,14 @@ window.cardMock = (who, side, tilt) => {
   .L{position:absolute;left:16px;top:52px;width:330px}
   .R{position:absolute;left:362px;right:14px;top:52px}
   .t{font-size:13px;color:#a8343a;margin-bottom:4px;display:flex;align-items:center;gap:6px}.t small{color:#7a6a4a;font-size:10.5px}
-  .pr{display:flex;align-items:center;gap:7px;margin:6px 0;font-size:13.5px;color:#3a2a18}.pr>span:first-child{width:30px}
+  .pr{display:flex;align-items:center;gap:7px;margin:4px 0;font-size:13.5px;color:#3a2a18}.pr>span:first-child{width:30px}
   .pb{flex:1;height:14px;border-radius:7px;background:#e3d2ac;box-shadow:inset 0 2px 3px rgba(0,0,0,.25);position:relative}
   .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#f39a3d,#c4474d)}
   .pb u{position:absolute;top:-2px;bottom:-2px;border-radius:7px;border:2px dashed #a8343a;background:repeating-linear-gradient(135deg,rgba(168,52,58,.28) 0 4px,transparent 4px 8px);animation:pulse 1.4s ease-in-out infinite alternate}
   .pb b{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:#1b2235;box-shadow:0 0 0 1.5px #fff6e0}
   @keyframes pulse{to{opacity:.55}}
-  .rg{width:62px;text-align:right;font-size:12.5px;color:#a8343a}.rg.stop{color:#7a6a4a}
-  .sc{margin-top:8px;background:#fff8e6;border:2px solid #d9a77f;border-radius:10px;padding:6px 9px 4px;font-size:12px;color:#5a4428;display:flex;align-items:center;gap:7px;line-height:1.35}.sc b{color:#a8343a;font-weight:normal}
+  .rg{width:58px;white-space:nowrap;text-align:right;font-size:12.5px;color:#a8343a}.rg.stop{color:#7a6a4a}
+  .sc{margin-top:6px;background:#fff8e6;border:2px solid #d9a77f;border-radius:10px;padding:6px 9px 4px;font-size:12px;color:#5a4428;display:flex;align-items:center;gap:7px;line-height:1.35}.sc b{color:#a8343a;font-weight:normal}
   .gph{height:104px;background:#fffaf0;border:2px solid #d9a77f;border-radius:10px;position:relative}
   .seal{margin-top:8px;height:58px;border-radius:10px;position:relative;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:12.5px;color:#5a4428;line-height:1.35}
   .seal.lock{background:linear-gradient(135deg,#3b2a1c,#5a3e26);color:#f6e3bb;border:2px solid #2a1c10}
@@ -73,7 +73,7 @@ window.cardMock = (who, side, tilt) => {
     ${P.rows.map(([nn, g, v, [a, b], r]) => `<div class="pr"><span>${nn}</span><div class="pb"><i style="width:${v}%"></i>${a < b ? `<u style="left:${a}%;width:${b - a}%"></u>` : `<b style="left:calc(${v}% - 2px)"></b>`}</div><span class="gs G${g}">${g}</span><span class="rg ${a < b ? '' : 'stop'}">${a < b ? '→ ' + r : '🔒 ' + r}</span></div>`).join('')}
     <div class="sc"><span style="font-size:20px">🔍</span><span>${P.note}<br>${P.seal ? '실제로는 <b>B에서 멈췄어요</b>. 잠재력은 약속이 아니에요.' : '눈썰미 좋은 스카우트를 쓰면 <b>범위가 좁아져요</b>.'}</span></div></div>
    <div class="R"><div class="t">입단 후 성장 <small>${P.fc === 'up' ? '점선 = 앞으로 갈 수 있는 길' : '그래프가 평평해졌어요'}</small></div><div class="gph">${graph}</div>
-    <div class="seal ${P.seal ? 'open' : 'lock'}"><span class="env">${P.seal ? '📭' : '✉️'}</span><span>${P.seal ? '봉인 열림 · 진짜 한계는 <b>B</b>였어요' : '<b>진짜 한계</b>는 봉인돼 있어요<br>뛰어 봐야 알아요. S까지 갈 수도, B에서 멈출 수도!'}</span>${P.seal ? '<span class="stamp2">한계 B</span>' : ''}</div>
+    <div class="seal ${P.seal ? 'open' : 'lock'}"><span class="env">${P.seal ? '📭' : '✉️'}</span><span>${P.seal ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : '<b>진짜 한계</b>는 봉인돼 있어요<br>S까지 클지, B에서 멈출지 몰라요'}</span>${P.seal ? '<span class="stamp2">한계 B</span>' : ''}</div>
     <div class="fx">${P.f.map(([t, u]) => `<span class="${u ? 'up' : 'dn'}">${u ? '▲' : '▼'} ${t}</span>`).join('')}</div></div>
    <div class="ch"><div class="fc"></div><div class="bub"><em>${P.coach[0]}</em>${P.coach[1]}</div></div></div>`;
   document.getElementById('cm')?.remove();
