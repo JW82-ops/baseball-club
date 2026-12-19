@@ -445,16 +445,16 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'sit', at: [43, 90], yaw: UP, look: FUT }, { act: 'sit', at: [57, 90], yaw: UP, look: FUT }] : []),
   ],
   rehab: (l) => [
-    { act: 'lie', at: [46, 76], look: FUT, say: 'lie' },
-    { act: 'treat', at: [55, 74], yaw: -1.4, look: TRAINER, say: 'medr' },
+    { act: 'patient', at: [46, 80], look: FUT, say: 'patient' },
+    { act: 'treat', at: [54, 79], yaw: -1.4, look: TRAINER, say: 'medr' },
     { act: 'stretch', at: [26, 84], look: FUT },
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
   food: (l) => [
-    { act: 'vendor', at: [40, 74], look: CHEF, prop: 'tray', say: 'foodr' },
+    { act: 'vendor', path: [[36, 74], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' },
     { act: 'walk', path: [[18, 86], [70, 86]], speed: 2.2, look: FAN, say: 'foodr' },
     { act: 'eat', at: [66, 78], look: FAN2, say: 'foodr' },
-    ...(l >= 2 ? [{ act: 'walk', path: [[80, 80], [30, 80]], speed: 2.6, look: KID, say: 'kid' }, { act: 'vendor', at: [76, 72], look: CHEF, prop: 'tray', say: 'foodr' }] : []),
+    ...(l >= 2 ? [{ act: 'walk', path: [[80, 80], [30, 80]], speed: 2.6, look: KID, say: 'kid' }, { act: 'vendor', path: [[72, 72], [80, 72]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' }] : []),
   ],
   shop: (l) => [
     { act: 'talk', at: [54, 72], look: STAFF, say: 'shopr' },
