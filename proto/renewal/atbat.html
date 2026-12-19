@@ -55,7 +55,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #cast.talk { animation: nodc .28s infinite alternate; }
 #cast { display: none; }
 /* 중계석: 경기 중엔 왼쪽 아래 작은 창, 경기 시작·끝엔 화면 가득 */
-#booth { position: absolute; left: 2cqh; bottom: 1.1cqh; width: 36cqh; height: 25cqh; z-index: 12; border: .7cqh solid var(--brick); border-radius: 1.6cqh; overflow: hidden; background: #2b1d15; box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45); transition: none; }
+#booth { position: absolute; left: 2cqh; bottom: 1.1cqh; width: 40cqh; height: 26cqh; z-index: 12; border: .7cqh solid var(--brick); border-radius: 1.6cqh; overflow: hidden; background: #2b1d15; box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45); transition: none; }
 #booth .tag { position: absolute; left: .9cqh; top: .9cqh; z-index: 2; font-size: 1.9cqh; color: #fff; background: #d0342c; border-radius: .6cqh; padding: .3cqh .9cqh .15cqh; letter-spacing: .02em; pointer-events: none; }
 #booth .tag::before { content: '● '; animation: rec 1s infinite; }
 @keyframes rec { 50% { opacity: .3 } }
@@ -66,7 +66,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #who.b { background: #1f2c4a; }
 #stage.boothfull #sub { z-index: 15; left: 3.2cqh; }
 @keyframes nodc { to { transform: translateY(-2%) } }
-#sub { left: 39.5cqh; right: 3.2cqh; bottom: 1.8cqh; height: 14.6cqh; z-index: 11; border-radius: 1.78cqh; background: linear-gradient(90deg, #f6e9c9, #efdcb2 75%, #ead5a6); border: 0.747cqh solid var(--brick); box-shadow: inset 0 0 0 0.533cqh #f6e9c9, inset 0 0 0 0.853cqh #c98a6a, 0 0.889cqh 1.24cqh rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 5.33cqh; font-size: 5.51cqh; color: #1b2235; }
+#sub { left: 43.5cqh; right: 3.2cqh; bottom: 1.8cqh; height: 14.6cqh; z-index: 11; border-radius: 1.78cqh; background: linear-gradient(90deg, #f6e9c9, #efdcb2 75%, #ead5a6); border: 0.747cqh solid var(--brick); box-shadow: inset 0 0 0 0.533cqh #f6e9c9, inset 0 0 0 0.853cqh #c98a6a, 0 0.889cqh 1.24cqh rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 5.33cqh; font-size: 5.51cqh; color: #1b2235; }
 #sub::before { content: ''; position: absolute; left: -3.73cqh; top: 50%; width: 3.73cqh; height: 4.27cqh; transform: translateY(-50%); background: var(--brick); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 .tkt { position: absolute; z-index: 13; font-family: inherit; font-size: 2.58cqh; color: var(--navy); background: #f4e7c9; border: 0.444cqh solid var(--brick); border-radius: 0.889cqh; padding: 0.8cqh 1.96cqh 0.533cqh; box-shadow: 0 0.533cqh 0 #6b2a24; cursor: pointer; text-decoration: none; }
 .tkt:active { transform: translateY(0.356cqh); box-shadow: 0 0.178cqh 0 #6b2a24; }

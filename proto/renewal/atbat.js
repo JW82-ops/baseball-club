@@ -950,9 +950,9 @@ function makeBooth(host, GB, atlas, crowdImg) {
     p.root.position.set(x, 0, 0); p.root.rotation.y = -Math.sign(x) * 0.18; sc.add(p.root); return p;
   });
   people.forEach((p) => p.pose({}));
-  const lowTop = Math.max(...people.map((p) => new THREE.Box3().setFromObject(p.low.low).max.y));
-  const headY = Math.max(...people.map((p) => p.B.head.getWorldPosition(V()).y));
-  const deskY = lowTop + 0.04;
+  // 책상 높이 = 바지(허리띠) 높이 → 윗도리·손은 책상 위로, 바지·발은 책상 뒤로
+  const lb = new THREE.Box3().setFromObject(people[0].low.low), deskY = (lb.min.y + lb.max.y) / 2 + 0.05;
+  const topY = Math.max(...people.map((p) => new THREE.Box3().setFromObject(p.root).max.y));
   box(5.6, 0.1, 1.3, M(0x7a4e30, 0.45), 0, deskY, 0.75);
   const front = new THREE.Mesh(new THREE.BoxGeometry(5.6, deskY, 0.08), [wood, wood, wood, wood, new THREE.MeshStandardMaterial({ map: bt, roughness: 0.7 }), wood]); front.position.set(0, deskY / 2, 1.38); sc.add(front);
   for (const x of [-1.05, 1.05]) {   // 책상 위 마이크·기록지·물병
@@ -976,9 +976,10 @@ function makeBooth(host, GB, atlas, crowdImg) {
     const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
     if (W === w && H === h) return; w = W; h = H;
     r.setSize(W, H, false); cam.aspect = W / H;
-    // 두 사람 머리부터 책상까지 들어오게: 넓은 화면은 조금 멀리, 작은 창은 바짝
-    const wide = W / H, d = wide > 1.6 ? 8.2 : 9.4 - wide * 0.9;
-    cam.position.set(0, headY * 0.98, d); cam.lookAt(0, headY * 0.72, 0); cam.updateProjectionMatrix();
+    // 전체 화면: 머리 위부터 책상 현수막까지 / 작은 창: 얼굴과 책상 위만 바짝. 두 사람 폭(약 4.4)도 꼭 들어오게
+    const wide = W / H, full = wide > 1.6 && H > 200, lo = full ? deskY * 0.45 : deskY - 0.05, hi = topY + 0.2;
+    const tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max((hi - lo) / 2 / tn, 2.3 / (tn * wide)) * 1.04;
+    cam.position.set(0, (hi + lo) / 2 + d * 0.12, d + 0.6); cam.lookAt(0, (hi + lo) / 2, 0.6); cam.updateProjectionMatrix();
   }
   return {
     host,
