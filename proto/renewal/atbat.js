@@ -723,7 +723,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       look.copy(cam.position).add(f.multiplyScalar(14)); cam.lookAt(look); cam.updateProjectionMatrix();
       setSun(0, -3, 12);
       // 머리가 커진 만큼 중계 화면에선 조금 작게: 투수 머리가 타자·포수를 덮지 않게 (주소 ?pz= ?hz= 로 시험 조절)
-      const cx = MAIN.pos.x + Math.tan(MAIN.yaw) * (RUBBER_MAIN.z - MAIN.pos.z), rub = lefty ? V(2 * cx - RUBBER_MAIN.x, 0, RUBBER_MAIN.z) : RUBBER_MAIN;   // 좌타자 땐 투수를 반대쪽에 세워 타자를 안 가리게
+      const cx = MAIN.pos.x * (1 - (RUBBER_MAIN.z - MAIN.pos.z) / -MAIN.pos.z), rub = lefty ? V(2 * cx - RUBBER_MAIN.x, 0, RUBBER_MAIN.z) : RUBBER_MAIN;   // 좌타자 땐 투수를 홈 플레이트 기준 반대쪽에 세워 타자·포수를 안 가리게
       pitcher.root.scale.setScalar(MAINPS); pitcher.root.position.copy(rub); faceHome(pitcher, rub);
       for (const q of [batter, catcher, ump]) q.root.scale.setScalar(MAINHS);
     } else {
