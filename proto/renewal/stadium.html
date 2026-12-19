@@ -224,13 +224,13 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .node .tg { position: absolute; left: -75px; top: 48px; width: 150px; text-align: center; }
 .node .tg b { display: inline-block; font-weight: normal; font-size: 14px; padding: 3px 10px 2px; border-radius: 6px; background: linear-gradient(#a8744a, #74482a); border: 2px solid #3e2414; }
 .node .tg .chip { margin-top: 4px; height: 24px; font-size: 12px; padding: 0 8px 0 3px; } .node .tg .chip .ico { width: 18px; height: 18px; font-size: 11px; }
-.node.done .m::after { content: '✓'; font-family: 'Jua'; position: absolute; right: -8px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 30%, #8de06a, #3a9a2e); color: #fff; border: 2.5px solid #fff; font-size: 17px; }
-.node.now .m { width: 104px; height: 104px; left: -52px; top: -52px; box-shadow: 0 0 0 3px #b8862a, 0 0 0 7px #ffcf3d, 0 0 26px 8px rgba(255,214,110,.8); animation: glowp 1.4s ease-in-out infinite; }
+.node.st-done .m::after { content: '✓'; font-family: 'Jua'; position: absolute; right: -8px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 30%, #8de06a, #3a9a2e); color: #fff; border: 2.5px solid #fff; font-size: 17px; }
+.node.st-now .m { width: 104px; height: 104px; left: -52px; top: -52px; box-shadow: 0 0 0 3px #b8862a, 0 0 0 7px #ffcf3d, 0 0 26px 8px rgba(255,214,110,.8); animation: glowp 1.4s ease-in-out infinite; }
 @keyframes glowp { 50% { box-shadow: 0 0 0 3px #b8862a, 0 0 0 7px #ffcf3d, 0 0 10px 2px rgba(255,214,110,.5) } }
-.node.now .pin { position: absolute; left: -16px; top: -100px; font-size: 30px; animation: bob 1s ease-in-out infinite; filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
-.node.next .m { border: 4px dashed #ff9a3a; filter: saturate(.5) brightness(.85); }
-.node.lock .m { filter: grayscale(1) brightness(.5) blur(1.5px); }
-.node.lock .lk { position: absolute; left: -16px; top: -18px; font-size: 28px; }
+.node.st-now .pin { position: absolute; left: -16px; top: -100px; font-size: 30px; animation: bob 1s ease-in-out infinite; filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.node.st-next .m { border: 4px dashed #ff9a3a; filter: saturate(.5) brightness(.85); }
+.node.st-lock .m { filter: grayscale(1) brightness(.5) blur(1.5px); }
+.node.st-lock .lk { position: absolute; left: -16px; top: -18px; font-size: 28px; }
 .road .x { right: 14px; top: 12px; }
 #rot { position: fixed; inset: 0; z-index: 99; display: none; place-items: center; text-align: center; color: #fff3d8; font-size: 18px; background: rgba(20,11,5,.92); }
 @media (orientation: portrait) and (max-width: 600px) { #rot { display: grid; } }
@@ -487,7 +487,7 @@ function openRoad() {
   $('road').innerHTML = `<h2 class="ol">홈 구장이 자라는 길</h2><div class="x" id="rd_x">✕</div>
     <svg width="844" height="390"><path d="${path}" fill="none" stroke="#7a5428" stroke-width="18" stroke-linecap="round" opacity=".3"/><path d="${path}" fill="none" stroke="#fff3d8" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/></svg>
     ${LV.map((L, i) => { const st = i + 1 < S.lv ? 'done' : i + 1 === S.lv ? 'now' : i === S.lv ? 'next' : 'lock'; const [x, y] = P[i];
-      return `<div class="node ${st}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${AS}stad${i + 1}.webp)"></div>${st === 'lock' ? '<div class="lk">🔒</div>' : ''}<div class="n ol">${i + 1}</div>${st === 'now' ? '<div class="pin">📍</div>' : ''}
+      return `<div class="node st-${st}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${AS}stad${i + 1}.webp)"></div>${st === 'lock' ? '<div class="lk">🔒</div>' : ''}<div class="n ol">${i + 1}</div>${st === 'now' ? '<div class="pin">📍</div>' : ''}
         <div class="tg"><b class="ol">${L.title}</b><br><span class="chip"><span class="ico">💺</span>${fmtSeat(L.cap)}석</span></div></div>`; }).join('')}`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
