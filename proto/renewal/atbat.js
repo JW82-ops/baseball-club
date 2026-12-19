@@ -631,11 +631,12 @@ const SW = {
   drop: track([[-9, 0.12], [-0.4, 0.12], [-0.12, 0.18], [0.1, 0.1], [1.1, 0.08], [1.7, 0.12], [9, 0.12]]),
 };
 const BATLEN = 1.3;
+const QG = QS.get('bgrip')?.split(',').map(Number), QD = QS.get('bdir')?.split(',').map(Number);   // 준비 자세 시험용 (?bgrip=x,y,z&bdir=x,y,z)
 function batterPose(t) {
   const y = SW.yaw(t);
   return {
     pose: { hips: [0, y * 0.55, 0], spine: [0.22, y * 0.25, 0], chest: [0, y * 0.25, 0], neck: [0, (1.35 - y * 0.9) * 0.45, 0], head: [-0.05, (1.35 - y * 0.9) * 0.55, 0], legL: SW.legL(t), shinL: [SW.shinL(t), 0, 0], legR: SW.legR(t), shinR: [SW.shinR(t), 0, 0] },
-    grip: V(...SW.grip(t)), dir: V(...SW.dir(t)).normalize(), drop: SW.drop(t),
+    grip: V(...((t <= -0.42 && QG) || SW.grip(t))), dir: V(...((t <= -0.42 && QD) || SW.dir(t))).normalize(), drop: SW.drop(t),
   };
 }
 
