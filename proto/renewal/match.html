@@ -668,7 +668,7 @@ async function halfInning(I, half) {
   const att = half === 'top' ? 'away' : 'home', r = halfRuns();
   GS.score[att] += r; GS.line[att][I - 1] = r;
   GS.hits[att] += r + (r ? Math.floor(Math.random() * 2) : (chance(0.45) ? 1 : 0)); if (chance(0.07)) GS.errs[att === 'home' ? 'away' : 'home']++;
-  S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawLine();
+  S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawLine(); tickNow();
   if (GS.skip) { await waitMs(60); return; }
   if (r) ledBoom('run', r, att === 'home');
   await speak(att === 'home' ? (r ? LINES.usRun(r) : LINES.usZero()) : (r ? LINES.themRun(r) : LINES.themZero()));
