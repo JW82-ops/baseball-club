@@ -641,7 +641,7 @@ function batterPose(t) {
 }
 
 // ── 장면 ──
-export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {} }) {
+export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {}, onCall = () => {} }) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -746,6 +746,9 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   const G = { home: 2, away: 3, b: 0, s: 0, o: 2 };
   let T = 0, ph = 'set', pt = 0, step = 0, swingAt = null, hit = null, trot = null, batDrop = null, cheer = 0, catchPop = 0;
   const ballFrom = V(), ballTo = V(), tmpV = V();
+  // 심판 판정: 동작(스트라이크·삼진은 주먹 쭉, 홈런은 손 빙빙, 볼은 가만히) + 목소리·큰 글자는 화면 쪽에서
+  let umpAct = null;
+  function umpCall(k) { umpAct = { k, t: 0 }; onCall(k); }
   function setSides(att) {
     const def = att === 'home' ? 'away' : 'home';
     [batter, runner1, runner3].forEach((p) => p.setKind(att)); [pitcher, catcher, ...fielders.map((f) => f.p)].forEach((p) => p.setKind(def));
@@ -755,7 +758,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     if (M) { G.home = M.score.home; G.away = M.score.away; G.o = M.outs; plan = M.plan.map((k) => ({ k })); runnerOn = [M.bases[0] ? 1 : 0, M.bases[1] ? 1 : 0]; setSides(M.att); }
     else { G.home = 2; G.away = 3; G.o = 2; plan = DEMO; runnerOn = [1, 1]; setSides('home'); }
     G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
-    step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; ball.visible = false; trail.visible = false; fx.reset();
+    step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; umpAct = null; ball.visible = false; trail.visible = false; fx.reset();
     lefty = M ? !!M.lefty : QS.has('lefty');
     batter.root.position.set(lefty ? 1.4 : -1.4, 0, 0.05); batter.root.rotation.y = Math.PI / 2; batter.dropY = 0;
     if (bat.parent !== batter.root) batter.root.add(bat);
@@ -796,6 +799,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
         else if (k >= 1) {
           ball.visible = false; trail.visible = false; catchPop = 0.18;
           if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!', 'ball'); } else if (cur.k === 'k') { G.s = 3; say('헛스윙 삼진!', 'k'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.', 'miss'); }
+          umpCall(cur.k === 'ball' ? (G.b >= 4 ? 'fourball' : 'ball') : cur.k === 'k' ? 'sanjin' : 'strike');
           onCount(G); ph = cur.k === 'k' ? 'kdone' : 'after'; pt = 0;
         }
       }
@@ -828,7 +832,19 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     catcher.reach('R', catcher.root.localToWorld(V(-0.38, 0.9, 0.25)), catcher.root.localToWorld(V(-0.8, 1.0, 0)));
     ump.pose({ spine: [0.55, 0, 0], head: [-0.45, 0, 0], legL: [-0.85, 0, 0.3], shinL: [1.3, 0, 0], legR: [-0.85, 0, -0.3], shinR: [1.3, 0, 0] });
     ump.reach('L', ump.root.localToWorld(V(0.3, 0.95, 0.42)), ump.root.localToWorld(V(0.8, 1.2, 0)));
-    ump.reach('R', ump.root.localToWorld(V(-0.3, 0.95, 0.42)), ump.root.localToWorld(V(-0.8, 1.2, 0)));
+    let umpR = V(-0.3, 0.95, 0.42), umpElb = V(-0.8, 1.2, 0);
+    if (umpAct) {
+      umpAct.t += dt; const a = umpAct.t, k = umpAct.k;
+      const up = smooth(Math.min(1, a / 0.18)) * (a > 1.3 ? Math.max(0, 1 - (a - 1.3) / 0.35) : 1);
+      if (k === 'strike' || k === 'sanjin' || k === 'out') {   // 오른 주먹을 옆으로 쭉 (삼진은 크게 두 번)
+        const big = k === 'sanjin' ? 1.25 : 1, pump = k === 'sanjin' ? Math.abs(Math.sin(a * 9)) * 0.25 : 0;
+        umpR = V(-0.3 - (1.0 * big + pump) * up, 0.95 + 1.15 * big * up, 0.42 - 0.2 * up); umpElb = V(-0.9 - 0.4 * up, 1.4 + 0.5 * up, 0);
+      } else if (k === 'homerun') {   // 손을 머리 위로 빙빙
+        const c = a * 10; umpR = V(-0.3 + Math.cos(c) * 0.25 * up, 0.95 + 1.55 * up + Math.sin(c) * 0.25 * up, 0.42 - 0.3 * up); umpElb = V(-0.7, 1.6 + 0.4 * up, 0);
+      }
+      if (a > 1.8) umpAct = null;
+    }
+    ump.reach('R', ump.root.localToWorld(umpR), ump.root.localToWorld(umpElb));
 
     // ─ 타구 · 주루 ─
     if (hit) hitFrame(dt);
@@ -881,7 +897,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       hit.over = true; ball.visible = false; trail.visible = false;
       onHR(); sfx('homerun', 0.9); cheer = 1;
       fx.burst(hit.land.clone().add(V(0, 10, 0))); fx.burst(V(16, 24, -62)); setTimeout(() => hit && fx.burst(V(-30, 22, -50)), 450); setTimeout(() => hit && fx.burst(V(2, 28, -66)), 900);
-      say('넘어갑니다~! 역전 3점 홈런!', 'hr');
+      say('넘어갑니다~! 역전 3점 홈런!', 'hr'); umpCall('homerun');
     }
     if (hit.over && cutName === 'follow' && t > hit.dur + 1.5) { cut('wide'); camPos.set(-8, 15, 20); look.set(0, 0, -12); cam.fov = 44; }
     if (cutName === 'wide') {
