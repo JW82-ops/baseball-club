@@ -113,7 +113,7 @@ export function createLife(host, opts = {}) {
     else if (kind === 'box') block(u.body, 0.6, 0.45, 0.45, 0xc9a56b, 0, 0.95, 0.28);
     else if (kind === 'plank') block(u.body, 1.6, 0.12, 0.25, C.wood, 0, 0.95, 0.2);
     else if (kind === 'hammer') stick(u.hR, 0.5, 0.05, C.gray, 0.08, 0.1, 0.05, 0.6);
-    else if (kind === 'tray') block(u.head, 0.9, 0.3, 0.6, 0xf3e6c8, 0, 0.62, 0);
+    else if (kind === 'tray') { block(u.head, 0.86, 0.06, 0.56, 0xb9894e, 0, 0.6, 0); ball(u.head, 0.13, C.white, -0.18, 0.7, 0); ball(u.head, 0.11, 0xe2577e, 0.2, 0.69, 0.05); }
     else if (kind === 'rake') { stick(u.body, 1.3, 0.04, C.wood, 0.5, 0.7, 0.2, 0.5); block(u.body, 0.5, 0.08, 0.1, C.gray, 0.82, 0.12, 0.25); }
     else if (kind === 'papers') block(u.hL, 0.32, 0.04, 0.24, C.white, 0.05, 0.02, 0.1);
     else if (kind === 'phone') block(u.hR, 0.08, 0.22, 0.06, C.black, 0, 0.05, 0.05);
@@ -234,7 +234,7 @@ export function createLife(host, opts = {}) {
         case 'sit': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); u.head.rotation.y = Math.sin(t * 0.6) * 0.4; break; }
         case 'patient': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.6 + Math.sin(t * 1.2) * 0.15, 0.55); break; }
         case 'treat': { put(a, pt(a, a.at)); const s = Math.sin(t * 7); u.hL.position.set(-0.3, 0.45 + s * 0.08, 0.35); u.hR.position.set(0.3, 0.45 - s * 0.08, 0.35); u.body.rotation.x = 0.25; break; }
-        case 'lie': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); u.body.rotation.x = -1.35; u.body.position.y = 0.32 + Math.sin(t * 1.4) * 0.015; u.fL.position.set(-0.15, 0.1, 0.05 + Math.max(0, Math.sin(t * 2)) * 0.12); u.fR.position.set(0.15, 0.1, 0.05); u.hL.position.set(-0.45, 0.62, 0.1); u.hR.position.set(0.45, 0.62, 0.1); break; }
+        case 'lie': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); u.body.rotation.x = -1.35; u.body.position.y = 0.78 + Math.sin(t * 1.4) * 0.015; u.fL.position.set(-0.15, 0.1, 0.05 + Math.max(0, Math.sin(t * 2)) * 0.12); u.fR.position.set(0.15, 0.1, 0.05); u.hL.position.set(-0.45, 0.62, 0.1); u.hR.position.set(0.45, 0.62, 0.1); break; }
         case 'eat': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); const e = (Math.sin(t * 2.6) + 1) / 2; u.hR.position.set(0.22, 0.5 + e * 0.5, 0.38 - e * 0.05); u.hL.position.set(-0.32, 0.48, 0.35); u.head.rotation.x = e * 0.12; break; }
         case 'type': { put(a, pt(a, a.at)); u.hL.position.set(-0.3, 0.55 + Math.abs(Math.sin(t * 11)) * 0.08, 0.35); u.hR.position.set(0.3, 0.55 + Math.abs(Math.cos(t * 13)) * 0.08, 0.35); idlePose(a, t); break; }
         case 'phone': { put(a, pt(a, a.at)); a.yaw0 ??= a.yaw; a.yaw = a.yaw0 + Math.sin(t * 0.7) * 0.5; u.hR.position.set(0.36, 1.0, 0.18); u.hL.position.y = 0.6 + Math.max(0, Math.sin(t * 1.7)) * 0.3; idlePose(a, t); break; }

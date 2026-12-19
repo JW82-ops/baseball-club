@@ -338,7 +338,7 @@ for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.
 const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
 // 방 안 (시설 깃발을 누르면 들어가는 곳)
 const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => Math.max(1, st().subs[S.room] || 0);
-const ROOM_FLOOR = [60, 2.0, 95, 3.0];
+const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
 function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k2 = k; }

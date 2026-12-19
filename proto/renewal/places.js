@@ -401,10 +401,10 @@ const roomCast = {
     ...(l >= 3 ? [{ act: 'squat', at: [74, 72], look: GYM }] : []),
   ],
   med: (l) => [
-    { act: 'lie', at: [44, 76], look: GYM, say: 'lie' },
-    { act: 'treat', at: [53, 74], yaw: -1.4, look: TRAINER, say: 'medr' },
-    { act: 'stretch', at: [24, 84], look: GYM2 },
-    ...(l >= 2 ? [{ act: 'patient', at: [68, 80], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [75, 79], yaw: -1.5, look: TRAINER, say: 'medr' }] : []),
+    { act: 'lie', at: [[0, 24, 70, 80][l], 74], look: GYM, say: 'lie' },
+    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, say: 'medr' },
+    { act: 'stretch', at: [l === 1 ? 56 : 22, 86], look: GYM2 },
+    ...(l >= 2 ? [{ act: 'patient', at: [36, 82], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [44, 81], yaw: -1.5, look: { ...TRAINER, cap: C.white }, say: 'medr' }] : []),
     ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
   ],
   rec: (l) => [
@@ -413,9 +413,9 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'lie', at: [72, 82], look: GYM, say: 'lie' }, { act: 'walk', path: [[20, 88], [48, 88]], speed: 2, look: GYM2, prop: 'towel' }] : []),
   ],
   din: (l) => [
-    { act: 'eat', at: [34, 80], look: TEAM, say: 'dinr' },
-    { act: 'eat', at: [48, 80], look: { cap: C.navy }, say: 'dinr' },
-    { act: 'carry', path: [[22, 88], [70, 88]], speed: 2.4, look: CHEF, prop: 'tray', say: 'dinr' },
+    { act: 'eat', at: [42, 80], look: TEAM, say: 'dinr' },
+    { act: 'eat', at: [57, 82], look: { cap: C.navy }, say: 'dinr' },
+    { act: 'carry', path: [[24, 90], [74, 90]], speed: 2.4, look: CHEF, prop: 'tray', say: 'dinr' },
     ...(l >= 2 ? [{ act: 'eat', at: [64, 78], look: GYM2, say: 'dinr' }, { act: 'talk', at: [78, 76], look: TEAM, yaw: -0.8, say: 'lngr' }] : []),
   ],
   lng: (l) => [
