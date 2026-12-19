@@ -299,7 +299,7 @@ const futures = {
   pins: {
     1: { dorm: [14, 50] },
     2: { dorm: [24, 32], academy: [68, 30], rehab: [88, 56] },
-    3: { dorm: [82, 38], academy: [66, 46], rehab: [56, 64], lights: [30, 24] },
+    3: { dorm: [82, 38], academy: [50, 44], rehab: [56, 64], lights: [30, 24] },
     4: { dorm: [80, 36], academy: [66, 40], rehab: [52, 62], lights: [28, 38] },
     5: { dorm: [76, 30], academy: [88, 46], rehab: [70, 62], lights: [40, 30] },
   },

@@ -542,8 +542,8 @@ function openRoad() {
 }
 
 function openMap() {
-  const SPOT = { office: [140, 120], stadium: [422, 110], clubhouse: [704, 120], futures: [270, 270], camp: [574, 270] };
-  const road = 'M 140 150 Q 280 100 422 140 T 704 150 M 300 290 Q 422 230 544 290';
+  const SPOT = { office: [140, 92], stadium: [422, 80], clubhouse: [704, 92], futures: [270, 226], camp: [574, 226] };
+  const road = 'M 140 134 Q 280 84 422 122 T 704 134 M 300 268 Q 422 208 544 268';
   $('mapov').innerHTML = `<h2 class="ol">구단 지도 · 가고 싶은 곳을 눌러요</h2><div class="x" id="mp_x">✕</div>
     <svg width="844" height="390"><path d="${road}" fill="none" stroke="#c9a86a" stroke-width="18" stroke-linecap="round" opacity=".45"/><path d="${road}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
     ${ORDER.map((k) => { const p = PLACES[k], s = S.places[k], Lv = p.levels[s.lv - 1], [x, y] = SPOT[k];
