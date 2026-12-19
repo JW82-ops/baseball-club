@@ -643,12 +643,12 @@ function batterPose(t) {
 // ── 장면 ──
 // ── 구종: 속도(km/h)·날아가는 시간 배율·꺾임(x: +는 우타자 바깥쪽, y: 위아래)·꺾이는 때(클수록 홈 앞에서 늦게)·포물선 높이·꼬리 색 ──
 export const PITCHES = {
-  FB: { ko: '직구', v: [140, 152], arc: 0.07, brk: [0, 0.07], late: 1, col: 0xffffff, css: '#ffffff' },
-  SI: { ko: '싱커', v: [134, 145], arc: 0.12, brk: [-0.3, -0.24], late: 2.4, col: 0xff9a3a, css: '#ff9a3a' },
-  SL: { ko: '슬라이더', v: [128, 140], arc: 0.16, brk: [0.5, -0.12], late: 2.2, col: 0xffd23a, css: '#ffd23a' },
-  CU: { ko: '커브', v: [110, 124], arc: 0.62, brk: [0.12, -0.42], late: 2.6, col: 0x6fd3ff, css: '#6fd3ff' },
-  FK: { ko: '포크', v: [127, 138], arc: 0.14, brk: [0, -0.55], late: 4.2, col: 0xff6ad5, css: '#ff6ad5' },
-  CH: { ko: '체인지업', v: [118, 131], arc: 0.2, brk: [-0.14, -0.32], late: 2.3, col: 0x7dff9a, css: '#7dff9a' },
+  FB: { ko: '직구', v: [140, 152], arc: 0.07, brk: [0, 0.09], late: 1, col: 0xffffff, css: '#ffffff' },
+  SI: { ko: '싱커', v: [134, 145], arc: 0.12, brk: [-0.38, -0.3], late: 2.4, col: 0xff9a3a, css: '#ff9a3a' },
+  SL: { ko: '슬라이더', v: [128, 140], arc: 0.16, brk: [0.65, -0.15], late: 2.2, col: 0xffd23a, css: '#ffd23a' },
+  CU: { ko: '커브', v: [110, 124], arc: 0.7, brk: [0.16, -0.55], late: 2.6, col: 0x6fd3ff, css: '#6fd3ff' },
+  FK: { ko: '포크', v: [127, 138], arc: 0.14, brk: [0, -0.7], late: 4.2, col: 0xff6ad5, css: '#ff6ad5' },
+  CH: { ko: '체인지업', v: [118, 131], arc: 0.2, brk: [-0.18, -0.42], late: 2.3, col: 0x7dff9a, css: '#7dff9a' },
 };
 export const GRADE = { S: 1, A: 0.8, B: 0.6, C: 0.4, D: 0.25 };
 // 투수 한 명: { ab: 0~100 능력, rep: [{ p: 'FB', g: 'A' }, …] } → 공 하나의 구속·꺾임
