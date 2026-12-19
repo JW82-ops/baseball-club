@@ -233,7 +233,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #cnt .inn { background: #f1e2bf; color: #1f2c4a; border-radius: .8cqh; padding: .45cqh .7cqh .2cqh; font-size: 2.6cqh; white-space: nowrap; }
 #cnt .row { display: flex; align-items: center; gap: .35cqh; }
 #cnt .row em { font-style: normal; width: 2.2cqh; font-family: 'Galmuri11', 'Jua', sans-serif; font-size: 2.3cqh; }
-.lp { width: 2.3cqh; height: 2.3cqh; border-radius: 50%; background: #111a12; box-shadow: inset 0 0 0 .25cqh #4a5a48; }
+.lp { display: inline-block; margin: 0 .15cqh; width: 2.3cqh; height: 2.3cqh; border-radius: 50%; background: #111a12; box-shadow: inset 0 0 0 .25cqh #4a5a48; }
 .lp.b { background: radial-gradient(circle at 35% 35%, #9dff9d, #22b33a); box-shadow: 0 0 1cqh #3dff5a; }
 .lp.s { background: radial-gradient(circle at 35% 35%, #fff08a, #e0a81a); box-shadow: 0 0 1cqh #ffd23a; }
 .lp.o { background: radial-gradient(circle at 35% 35%, #ff9a8a, #d8301f); box-shadow: 0 0 1cqh #ff4a3a; }
@@ -621,7 +621,8 @@ function drawMini() {
 }
 function miniTag(t, cls = '') { $('mtag').textContent = t; $('mtag').className = cls; }
 window.__jr = 1;
-window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag, S, SLV };   // 시험용 손잡이
+window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag, S, SLV,   // 시험용 손잡이
+  demo: (g, st2) => { GS = Object.assign({ type: 'open', score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: 21340 }, g); Object.assign(S, st2 || {}); $('start').style.display = 'none'; plankText(GS.type); drawInn(); drawLine(); } };
 
 if (FROM_HQ) $('back').href = `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
 $('rbHome').href = $('back').href;
