@@ -329,6 +329,8 @@ const sounds = Promise.all(['bat', 'mitt', 'homerun', 'cheer', 'crowd', 'ump_str
 // ── 한 경기 ──
 const TYPES = { reg: '정규시즌', open: '개막전', po: '플레이오프', ks: '한국시리즈' };
 const QS = new URLSearchParams(location.search), AUTO = QS.has('auto');
+const FROM_HQ = QS.get('from') === 'hq', HQ = { wk: +QS.get('wk') || 0, w: +QS.get('w') || 0, l: +QS.get('l') || 0 };
+if (FROM_HQ) $('back').href = `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
 let GS = null, momentOn = false, momentAtt = 'home';
 function say(t, key) {   // 3D 장면 안에서 일어나는 일 → 공격·수비에 맞는 편파 멘트
   if (!momentOn || !key) return;
@@ -410,6 +412,7 @@ async function runGame(type) {
   const r = GS.score.home > GS.score.away ? 'win' : GS.score.home < GS.score.away ? 'lose' : 'draw';
   boothFull(true); await speak(LINES.end(r));
   $('endTxt').textContent = `${r === 'win' ? '🌸 매화 승리!' : r === 'lose' ? '패배…' : '무승부'}  ${GS.score.home} : ${GS.score.away}`;
+  if (FROM_HQ) { const a = $('endbox').querySelector('a'); a.textContent = '🏢 사무실로'; a.href = `./hq.html?wk=${HQ.wk + 1}&w=${HQ.w + (r === 'win')}&l=${HQ.l + (r === 'lose')}&r=${r}&sc=${GS.score.home}-${GS.score.away}`; }
   $('endbox').classList.add('on');
 }
 $('skip').addEventListener('click', () => { if (GS) { GS.skip = true; if (speakDone) { const d = speakDone; speakDone = null; clearInterval(typeT); clearTimeout(lineT); d(); } } });
@@ -461,7 +464,11 @@ function begin(type) {
 }
 // ?auto&type=ks 로 열면 바로 시작, 감독 선택도 자동 (시험용)
 if (AUTO) begin(TYPES[QS.get('type')] ? QS.get('type') : 'reg');
-else { $('start').style.display = 'flex'; $('start').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => begin(b.dataset.t), { once: true })); }
+else {
+  // 새 사무실 시험 화면(hq.html)에서 왔으면: 그 주 경기 하나만 고르게, 끝나면 사무실로
+  if (FROM_HQ) { const t = TYPES[QS.get('type')] ? QS.get('type') : 'reg'; $('start').querySelectorAll('button').forEach((b) => { if (b.dataset.t !== t) b.remove(); else b.textContent = `▶ ${TYPES[t]} 시작`; }); $('start').querySelector('b').textContent = '오늘의 경기'; }
+  $('start').style.display = 'flex'; $('start').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => begin(b.dataset.t), { once: true }));
+}
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 </script>
 </body>
