@@ -371,6 +371,7 @@ document.addEventListener('click', (e) => {
   if (b.hasAttribute('data-soon')) { toast('이건 아직 준비 중이에요'); return; }
   const go = b.dataset.go;
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
+  if (go === 'squad') { location.href = './stadium.html?k=clubhouse&lv=3'; return; }   // 선수단 = 클럽하우스로 들어가기 (명단은 라커룸 깃발에서)
   if (go === 'next') { show(ST.wk > LAST ? 'settle' : 'vs'); return; }
   if (go === 'play') { location.href = `./match.html?from=hq&type=${gameType(ST.wk)}&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return; }
   if (go === 'quick') { const h = 2 + Math.floor(Math.random() * 6), a = 1 + Math.floor(Math.random() * 6); finishGame(h > a ? 'win' : h < a ? 'lose' : 'draw', `${h}-${a}`); return; }
@@ -581,7 +582,7 @@ function drawMapTeam() {
 function onExtraClick(e) {
   const t = e.target;
   if (t.id === 'fcard') { closeFacCard(); return true; }
-  const fac = t.closest('[data-fac]'); if (fac) { openFacCard(fac.dataset.fac); return true; }
+  const fac = t.closest('[data-fac]'); if (fac) { const k = fac.dataset.fac; location.href = `./stadium.html?k=${k}&lv=${k === 'camp' ? ['home', 'okinawa', 'australia', 'arizona'].indexOf(FAC.camp.place) + 1 : FAC[k].lv}`; return true; }   // 시설은 2.5D 시설 화면으로
   const fc = t.closest('[data-fc]');
   if (fc) {
     const a = fc.dataset.fc;
@@ -623,7 +624,7 @@ function fit() {
 }
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
 fit();
-show(ST.wk > LAST ? 'settle' : 'home');
+show(QS.get('go') === 'squad' ? 'squad' : ST.wk > LAST ? 'settle' : 'home');
 if (!QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);
 document.fonts.load("16px 'Cafe24Ssurround'", '가').then(() => document.fonts.ready).then(() => { fit(); window.HQ_READY = 1; });
 </script>
