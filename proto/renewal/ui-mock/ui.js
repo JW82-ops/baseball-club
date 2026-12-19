@@ -1,5 +1,17 @@
 // 인터페이스 시안 전용 (게임 코드 아님). ?s=home|squad|vs|match|settle|flow|style
 const S = new URLSearchParams(location.search).get('s') || 'home';
+// 글꼴 비교: ?f=maple|ssurround|dongle (없으면 주아)
+const FONTS = {
+  maple: ['Maplestory', "url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff') format('woff')", ''],
+  ssurround: ['Cafe24Ssurround', "url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff')", ''],
+  dongle: ['Dongle', null, 'font-size-adjust:0.56;'],
+};
+const F = FONTS[new URLSearchParams(location.search).get('f')];
+if (F) {
+  const st = document.createElement('style');
+  st.textContent = (F[1] ? `@font-face{font-family:'${F[0]}';src:${F[1]};font-weight:normal}` : `@import url('https://fonts.googleapis.com/css2?family=Dongle:wght@700&display=swap');`) + `body,.btn,.led,.tab,.chip{font-family:'${F[0]}',sans-serif !important;${F[2]}}`;
+  document.head.appendChild(st);
+}
 const A = './a/';
 const bar = (when = '1년차 5월 2주', sub = '정규시즌 · 32경기째') => `<div class="bar"><div class="badge"><i>🌸</i>한강 매화</div><span class="sp"></span><span class="tag">${sub}</span><div class="led">${when}</div><span class="sp"></span><span class="tag">순위</span><div class="led">3위</div><span class="tag">자금</span><div class="led">12억 4,300만</div><div class="gear">⚙️</div></div>`;
 const g = (x, st = '') => `<span class="g g${x}" style="${st}">${x}</span>`;
@@ -151,4 +163,4 @@ function style() {
    </div></div></div>`;
 }
 document.getElementById('root').innerHTML = S === 'flow' ? flow() : S === 'style' ? style() : screens[S]();
-document.fonts.ready.then(() => setTimeout(() => { window.UI_READY = true; }, 400));
+(F ? document.fonts.load(`20px '${F[0]}'`, '가') : Promise.resolve()).then(() => document.fonts.ready).then(() => setTimeout(() => { window.UI_READY = true; }, 600));
