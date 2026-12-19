@@ -294,6 +294,11 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 // 호출: 준우님이 직접 열거나, 경기 시험 화면(match.html?from=hq)이 끝나고 돌아올 때. 본 게임·세이브와 상관없어요.
 const $ = (id) => document.getElementById(id), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const QS = new URLSearchParams(location.search);
+// 메인 방송사 (news.html 이 시험 화면 전용 저장칸 'proto-bc' 에 써요)
+const BC_NAME = ['동네방네 케이블', '한강 지역방송', '누리 광역방송', '다온 스포츠', '다온 스포츠 월드'];
+const bcTier = () => { try { return (JSON.parse(localStorage.getItem('proto-bc')) || {}).tier || 1; } catch { return 1; } };
+// 경기 중계(match.html)에서 결과를 들고 돌아오면 주간 브리핑부터 보여 줘요
+if (QS.get('r') && !QS.get('bc')) location.replace(`./news.html?${QS.toString()}`);
 // 상태는 주소에만: wk(몇 번째 주, 0=개막) w·l(승·패) r(방금 경기 결과) sc(점수 '5-3')
 const ST = { wk: +QS.get('wk') || 0, w: +QS.get('w') || 0, l: +QS.get('l') || 0, r: QS.get('r'), sc: QS.get('sc') };
 const LAST = 25;   // 0=개막전, 1~23 정규, 24 플레이오프, 25 한국시리즈, 그 뒤 결산
@@ -381,8 +386,7 @@ function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); 
 function finishGame(r, sc) {
   if (r === 'win') ST.w++; else if (r === 'lose') ST.l++;
   ST.wk++; ST.r = r; ST.sc = sc;
-  history.replaceState(null, '', `?wk=${ST.wk}&w=${ST.w}&l=${ST.l}&r=${r}&sc=${sc}`);
-  show(ST.wk > LAST ? 'settle' : 'home');
+  location.href = `./news.html?wk=${ST.wk}&w=${ST.w}&l=${ST.l}&r=${r}&sc=${sc}`;   // 경기가 끝나면 메인 방송사 주간 브리핑부터
 }
 
 // ── 사무실 홈 ──
@@ -477,6 +481,7 @@ async function drawMoney() {
     const [o, n] = await facCount(k), t = await facTitle(k);
     rows.push(`<div class="frow" data-fac="${k}"><div class="th" style="background-image:url('${facImg(k)}')"></div><div style="flex:1;line-height:1.35;min-width:0"><div style="font-size:14px;color:var(--navy)">${FAC_KO[k]} ${k === 'camp' ? '' : lvDots(FAC[k].lv)}</div><div style="font-size:11px;color:#7a6a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t} · 공간 ${o}/${n}</div></div><span class="btn sm" style="height:28px">보기</span></div>`);
   }
+  rows.push(`<div class="frow" data-bc="1"><div class="th" style="background-image:url('../../assets/ui/bc/st${bcTier()}.webp')"></div><div style="flex:1;line-height:1.35;min-width:0"><div style="font-size:14px;color:var(--navy)">📺 중계 방송사</div><div style="font-size:11px;color:#7a6a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${BC_NAME[bcTier() - 1]} · 1년·2년 계약</div></div><span class="btn sm" style="height:28px">보기</span></div>`);
   if (cur === 'money') $('mnyFac').innerHTML = sym(rows.join(''));
   if (!drawMoney.said) { drawMoney.said = 1; talk('money', ['시설을 누르면 <b>지금 모습</b>을 보여 드려요. 들어가면 3D로 구경할 수 있어요!', `이번 주 홈에서 <b>${EVENTS[evPick][1]}</b>를 열면 ${EVENTS[evPick][3]}예요.`]); }
 }
@@ -582,6 +587,7 @@ function drawMapTeam() {
 function onExtraClick(e) {
   const t = e.target;
   if (t.id === 'fcard') { closeFacCard(); return true; }
+  if (t.closest('[data-bc]')) { location.href = `./news.html?view=contract&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return true; }
   const fac = t.closest('[data-fac]'); if (fac) { const k = fac.dataset.fac; location.href = `./stadium.html?k=${k}&lv=${k === 'camp' ? ['home', 'okinawa', 'australia', 'arizona'].indexOf(FAC.camp.place) + 1 : FAC[k].lv}`; return true; }   // 시설은 2.5D 시설 화면으로
   const fc = t.closest('[data-fc]');
   if (fc) {

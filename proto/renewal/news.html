@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>주간 매화 브리핑 — 시험 화면</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<style>
+/* 메인 방송사 주간 브리핑 + 방송 계약실 (시험 화면).
+   호출: hq.html — 경기가 끝나면(다음 주로) 이리로 와서 브리핑을 보고 사무실로 돌아가요. 경영 화면의 '중계 방송사' 줄은 ?view=contract 로.
+   주소: ?wk=&w=&l=&r=win|lose|draw&sc=5-3 &tier=1~5(시험용) &view=contract
+   방송사 계약은 이 시험 화면 전용 저장칸 localStorage 'proto-bc' 에만 써요. 본 게임 세이브는 읽지도 쓰지도 않아요. */
+@font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
+:root { --brick:#a8343a; --navy:#1f2c4a; --cream:#fff3d8; --ink:#2a1d10; --gold:#ffcf3d; --green:#4caf3f; --green-d:#2c6e22; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; background: #0d0806; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--ink); }
+#blur { position: fixed; inset: -40px; background: center / cover; filter: blur(18px) brightness(.35); }
+#stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; background: #111; border-radius: 6px; }
+.sym { font-family: 'Jua', sans-serif !important; }
+
+/* ── 방송 화면 ── */
+#tv { position: absolute; inset: 0; cursor: pointer; }
+.bg { position: absolute; left: 0; width: 844px; height: 474.75px; top: -33.9px; background: center / cover no-repeat; }
+#life { position: absolute; inset: 0; pointer-events: none; }
+#desk { position: absolute; left: 120px; right: 120px; top: 262px; height: 140px; border-radius: 10px 10px 0 0; z-index: 3; display: grid; place-items: center; font-size: 20px; letter-spacing: .04em; }
+.t1 #desk { left: 170px; right: 170px; top: 270px; border-radius: 4px; background: repeating-linear-gradient(90deg, #f3ecdb 0 22px, #e8b4ae 22px 44px); box-shadow: 0 -4px 0 #8a6a4a inset, 0 6px 14px rgba(0,0,0,.5); color: #5a2a1a; font-size: 16px; transform: rotate(-.6deg); }
+.t2 #desk { background: linear-gradient(#8a5a36, #5e3b22); box-shadow: inset 0 6px 0 #a87448, 0 6px 14px rgba(0,0,0,.5); color: #fff3d8; }
+.t3 #desk { background: linear-gradient(#2b3d66, #1a2645); box-shadow: inset 0 5px 0 #c9a24a, inset 0 -3px 0 #0e1630, 0 8px 16px rgba(0,0,0,.5); color: #ffd75a; }
+.t4 #desk { background: linear-gradient(#f7f9fc, #c9d3e4); box-shadow: inset 0 5px 0 #fff, inset 0 -6px 0 #d0342c, 0 0 22px rgba(120,180,255,.45); color: var(--navy); }
+.t5 #desk { left: 90px; right: 90px; border-radius: 60px 60px 0 0; background: linear-gradient(#1a1d2e, #0b0d17); box-shadow: inset 0 4px 0 #ffcf3d, inset 0 0 30px rgba(255,207,61,.25), 0 0 30px rgba(255,207,61,.35); color: #ffcf3d; }
+#desk .mk { display: flex; align-items: center; gap: 10px; margin-top: -54px; }
+#desk .mk em { font-style: normal; font-size: 24px; }
+
+#bug { position: absolute; left: 12px; top: 10px; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px; border-radius: 6px; font-size: 13px; color: #fff; }
+.t1 #bug { background: none; font-family: monospace; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #000; padding: 0; }
+.t2 #bug { background: rgba(30,60,120,.8); }
+.t3 #bug { background: linear-gradient(90deg, var(--navy), #3a5a9a); border-left: 4px solid var(--gold); }
+.t4 #bug { background: linear-gradient(90deg, #d0342c, #8a1f1a); box-shadow: 0 0 12px rgba(255,80,60,.5); }
+.t5 #bug { background: linear-gradient(90deg, #111a33, #2a3a6a); border: 1.5px solid var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(255,207,61,.4); }
+#bug .lg { letter-spacing: .06em; padding-right: 4px; border-right: 1px solid rgba(255,255,255,.5); }
+#live { position: absolute; right: 12px; top: 10px; z-index: 6; display: flex; gap: 6px; align-items: center; font-size: 12px; color: #fff; }
+#live .r { background: #d0342c; border-radius: 4px; padding: 3px 7px 2px; }
+#live .r::before { content: '● '; animation: rec 1s infinite; } @keyframes rec { 50% { opacity: .3 } }
+#live .c { background: rgba(0,0,0,.5); border-radius: 4px; padding: 3px 7px 2px; font-family: monospace; font-size: 13px; }
+.t1 #live .r { display: none; } .t1 #live .c { font-size: 16px; color: #ffe066; background: none; text-shadow: 2px 2px 0 #000; }
+
+/* 화면 속 화면 (뉴스 그래픽) */
+#pip { position: absolute; right: 26px; top: 56px; width: 300px; height: 170px; z-index: 4; border-radius: 10px; overflow: hidden; background: #1f2c4a center / cover; box-shadow: 0 6px 18px rgba(0,0,0,.55); transform: scale(0); transform-origin: 100% 0; transition: transform .45s cubic-bezier(.3,1.4,.5,1); color: #fff; }
+#pip.on { transform: scale(1); }
+.t1 #pip { border-radius: 0; border: 4px solid #ddd; box-shadow: 3px 3px 0 #000; transition: none; filter: saturate(.7) contrast(.9); }
+.t2 #pip { border: 3px solid #fff; }
+.t3 #pip { border: 3px solid var(--gold); }
+.t4 #pip { border: 2px solid rgba(255,255,255,.8); box-shadow: 0 0 0 4px rgba(208,52,44,.6), 0 8px 24px rgba(0,0,0,.6); }
+.t5 #pip { border: 2px solid rgba(255,255,255,.8); box-shadow: 0 0 0 4px rgba(255,207,61,.6), 0 0 30px rgba(255,207,61,.35); }
+#pip .sh { position: absolute; inset: 0; background: linear-gradient(rgba(10,15,30,.15), rgba(10,15,30,.75)); }
+#pip .in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 10px; }
+#pip .tt { position: absolute; left: 0; top: 0; padding: 3px 10px 2px; font-size: 12px; background: rgba(208,52,44,.92); border-radius: 0 0 8px 0; }
+#pip .big { font-size: 42px; line-height: 1; }
+#pip .sc { font-size: 32px; letter-spacing: .04em; text-shadow: 0 2px 0 #000; }
+#pip .nm { font-size: 21px; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+#pip .sm { font-size: 13px; opacity: .95; }
+#pip .stamp { position: absolute; right: 12px; bottom: 12px; padding: 3px 10px 1px; border: 3px solid currentColor; border-radius: 6px; font-size: 20px; transform: rotate(-10deg); }
+#pip .card { width: 220px; padding: 8px 10px 10px; border-radius: 10px; background: linear-gradient(#fff3d8, #f1d9a6); color: var(--ink); box-shadow: 0 4px 0 #8a6a3a; }
+#pip .card .nm { text-shadow: none; }
+#pip .pos { display: inline-block; padding: 2px 8px 1px; border-radius: 8px; background: var(--navy); color: #fff; font-size: 12px; }
+#pip .hl { margin-top: 6px; font-family: inherit; font-size: 14px; color: #fff; background: linear-gradient(#ff6b5a, #d0342c); border: 0; border-radius: 10px; padding: 6px 12px 4px; box-shadow: 0 3px 0 #7a1a14; cursor: pointer; }
+
+/* 아래 자막 */
+#lower { position: absolute; left: 30px; right: 30px; bottom: 18px; z-index: 7; min-height: 62px; display: flex; align-items: stretch; }
+#lower .who { flex: none; display: grid; place-items: center; padding: 0 14px; font-size: 14px; color: #fff; }
+#lower .txt { flex: 1; padding: 9px 14px 8px; font-size: 16px; line-height: 1.4; color: var(--ink); }
+#lower .en { display: none; font-size: 11px; letter-spacing: .1em; margin-top: 2px; }
+.t5 #lower .en { display: block; color: #c9a24a; }
+.t1 #lower { left: 60px; right: 60px; }
+.t1 #lower .who { background: #000; color: #ffe066; font-family: monospace; }
+.t1 #lower .txt { background: rgba(0,0,0,.82); color: #ffe066; font-family: 'Jua'; text-shadow: 1px 1px 0 #000; }
+.t2 #lower .who { background: #2b5aa8; } .t2 #lower .txt { background: rgba(255,255,255,.92); }
+.t3 #lower .who { background: linear-gradient(var(--brick), #7a2226); } .t3 #lower .txt { background: linear-gradient(#fffaf0, #f1e4c4); border-top: 3px solid var(--gold); }
+.t4 #lower .who { background: linear-gradient(#d0342c, #8a1f1a); border-radius: 10px 0 0 10px; }
+.t4 #lower .txt { background: linear-gradient(#fff, #e9eef8); border-radius: 0 10px 10px 0; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+.t5 #lower .who { background: linear-gradient(#2a3a6a, #111a33); color: var(--gold); border: 1.5px solid var(--gold); border-right: 0; border-radius: 10px 0 0 10px; }
+.t5 #lower .txt { background: linear-gradient(#141a2e, #0b0f1c); color: #fff; border: 1.5px solid var(--gold); border-radius: 0 10px 10px 0; box-shadow: 0 0 24px rgba(255,207,61,.3); }
+#lower .txt b { font-weight: normal; color: var(--brick); }
+.t1 #lower .txt b { color: #fff; } .t5 #lower .txt b { color: var(--gold); }
+#lower.slide { animation: slide .4s cubic-bezier(.3,1.3,.5,1); } @keyframes slide { from { transform: translateX(-60px); opacity: 0 } }
+#fix { position: absolute; left: 60px; bottom: 84px; z-index: 7; font-family: monospace; font-size: 13px; color: #fff; background: #d0342c; padding: 2px 8px; display: none; }
+#fix.on { display: block; animation: blink .4s 3; } @keyframes blink { 50% { opacity: .2 } }
+
+#ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 15px; z-index: 6; background: #111; color: #ffd75a; font-size: 11px; line-height: 15px; overflow: hidden; display: none; }
+.t4 #ticker, .t5 #ticker { display: block; }
+#ticker span { position: absolute; white-space: nowrap; animation: crawl 28s linear infinite; }
+@keyframes crawl { from { transform: translateX(844px) } to { transform: translateX(-100%) } }
+
+/* 화질 (동네 방송) */
+#scan { position: absolute; inset: 0; z-index: 8; pointer-events: none; display: none; background: repeating-linear-gradient(rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+.t1 #scan, .t2 #scan { display: block; } .t2 #scan { opacity: .35; }
+.t1 #tv { filter: saturate(.72) contrast(.95) sepia(.12); animation: wob 5s ease-in-out infinite; } @keyframes wob { 25% { transform: translate(1px, -1px) rotate(.15deg) } 60% { transform: translate(-1px, 1px) rotate(-.12deg) } }
+#noise { position: absolute; left: 0; top: 0; width: 844px; height: 390px; z-index: 9; pointer-events: none; opacity: 0; image-rendering: pixelated; }
+.t1 #noise { opacity: .09; }
+#lost { position: absolute; inset: 0; z-index: 9; display: none; place-items: center; color: #fff; font-family: monospace; font-size: 22px; text-shadow: 2px 2px 0 #000; background: repeating-linear-gradient(rgba(255,255,255,.25) 0 2px, rgba(0,0,0,.4) 2px 5px); }
+#lost.on { display: grid; }
+.cut { animation: cut .5s; } @keyframes cut { 0% { filter: brightness(2.2) } 100% { filter: none } }
+#wipe { position: absolute; inset: 0; z-index: 9; pointer-events: none; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.85) 45%, var(--brick) 50%, transparent 55%); }
+#wipe.go { animation: wipe .6s ease-in; } @keyframes wipe { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+
+/* 팬 인터뷰 말풍선 */
+#fans { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.fanb { position: absolute; max-width: 190px; padding: 6px 10px 5px; border-radius: 12px; background: #fffdf5; border: 2px solid #3a2208; font-size: 13px; line-height: 1.35; animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+.fanb::after { content: ''; position: absolute; left: 22px; bottom: -9px; border: 7px solid transparent; border-top-color: #3a2208; border-bottom: 0; }
+@keyframes pop { from { transform: scale(0) } }
+
+/* 조작 */
+.pill { position: absolute; right: 12px; top: 40px; z-index: 12; height: 26px; padding: 0 10px; border-radius: 13px; display: flex; align-items: center; gap: 4px; font-size: 12px; color: #fff; background: rgba(0,0,0,.55); border: 1.5px solid rgba(255,255,255,.5); cursor: pointer; }
+#step { position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 12; display: flex; gap: 5px; pointer-events: none; }
+#step i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: 0 1px 2px rgba(0,0,0,.5); } #step i.on { background: #fff; }
+#hint { position: absolute; right: 40px; bottom: 2px; z-index: 12; font-size: 10.5px; color: rgba(255,255,255,.8); text-shadow: 0 1px 2px #000; pointer-events: none; }
+.t4 #hint, .t5 #hint { bottom: 17px; }
+
+/* 마지막 판 + 계약실 */
+.cb { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 14px; font-family: inherit; font-size: 16px; cursor: pointer; border: 0; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3);
+  background: linear-gradient(#7fe06a, #43b23a 55%, #339a2c); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.15), 0 0 0 2.5px #1f5a17, 0 5px 0 #1f5a17, 0 8px 10px rgba(0,0,0,.35); }
+.cb:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 0 0 2.5px #1f5a17, 0 1px 0 #1f5a17; }
+.cb.or { background: linear-gradient(#ffd27a, #f49a2c 55%, #e07d18); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 0 0 2.5px #7a3e08, 0 5px 0 #7a3e08, 0 8px 10px rgba(0,0,0,.35); }
+#endbox { position: absolute; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(10,6,3,.55); }
+#endbox.on { display: grid; animation: fade .3s; } @keyframes fade { from { opacity: 0 } }
+#endbox .bx { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 24px; border-radius: 16px; background: #fff8e6; border: 3px solid #c99a3a; box-shadow: 0 8px 0 #7a5418, 0 14px 30px rgba(0,0,0,.5); max-width: 520px; text-align: center; }
+#endbox h3 { font-weight: normal; font-size: 20px; color: var(--navy); }
+#endbox .row { display: flex; gap: 12px; }
+#endbox .offer { font-size: 14px; color: #6b5a3a; line-height: 1.5; } #endbox .offer b { font-weight: normal; color: var(--brick); }
+
+#ct { position: absolute; inset: 0; z-index: 30; display: none; background: radial-gradient(ellipse at 50% 30%, #3a2a5a, #160f24 75%); color: #fff; padding: 52px 12px 0; }
+#ct.on { display: block; animation: fade .25s; }
+#ct h2 { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-weight: normal; font-size: 19px; white-space: nowrap; padding: 4px 26px 2px; background: linear-gradient(#cf4d52, #a8343a); box-shadow: 0 4px 0 #5a161b; }
+#ct .x { position: absolute; right: 14px; top: 10px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; font-family: 'Jua'; font-size: 18px; background: linear-gradient(#ff7a6a, #d0342c); box-shadow: 0 3px 0 #7a1a14; }
+#ct .now { margin: 0 auto 9px; width: max-content; font-size: 12.5px; padding: 5px 14px 4px; border-radius: 14px; background: rgba(255,255,255,.1); border: 1.5px solid rgba(255,255,255,.25); }
+#ct .now b { font-weight: normal; color: var(--gold); }
+#ct .chs { display: flex; gap: 9px; justify-content: center; }
+.ch { position: relative; width: 154px; height: 236px; border-radius: 14px; padding: 7px; background: linear-gradient(#fff8e6, #f1dfb7); color: var(--ink); box-shadow: 0 5px 0 #5a4020, 0 10px 18px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: transform .15s; }
+.ch:active { transform: scale(.96); }
+.ch .im { height: 70px; border-radius: 9px; background: center / cover; position: relative; flex: none; }
+.ch .lgo { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px 1px; border-radius: 5px; font-size: 11px; color: #fff; background: rgba(208,52,44,.92); }
+.ch .tier { position: absolute; right: 6px; top: 6px; display: flex; gap: 2px; } .ch .tier i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.4); } .ch .tier i.on { background: var(--gold); box-shadow: 0 0 4px var(--gold); }
+.ch b { font-weight: normal; font-size: 15px; color: var(--navy); }
+.ch .sc { font-size: 11px; color: #7a6a4a; }
+.ch .mn { font-size: 14px; color: var(--green-d); }
+.ch .st { margin-top: auto; text-align: center; font-size: 12px; padding: 6px 0 5px; border-radius: 9px; }
+.ch.cur { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #5a4020, 0 0 24px rgba(255,207,61,.6); }
+.ch.cur .st { background: var(--gold); color: #3a2304; }
+.ch.off .st { background: linear-gradient(#7fe06a, #43b23a); color: #fff; animation: glow 1.2s ease-in-out infinite; } @keyframes glow { 50% { filter: brightness(1.2) } }
+.ch.lock { filter: grayscale(.55) brightness(.82); } .ch.lock .st { background: rgba(0,0,0,.12); color: #5a4a3a; }
+.ch.lock .im::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; background: rgba(0,0,0,.35); border-radius: 9px; }
+#ct .test { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: rgba(255,255,255,.6); cursor: pointer; text-decoration: underline; }
+#ct .back { position: absolute; right: 14px; bottom: 8px; height: 34px; font-size: 14px; }
+#deal { position: absolute; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(0,0,0,.6); }
+#deal.on { display: grid; animation: fade .2s; }
+#deal .bx { width: 520px; padding: 16px 18px; border-radius: 16px; background: #fff8e6; border: 3px solid #c99a3a; box-shadow: 0 8px 0 #7a5418; text-align: center; }
+#deal h3 { font-weight: normal; font-size: 19px; color: var(--navy); margin-bottom: 4px; }
+#deal p { font-size: 13px; color: #6b5a3a; margin-bottom: 10px; }
+#deal .opts { display: flex; gap: 12px; justify-content: center; }
+#deal .op { flex: 1; padding: 10px; border-radius: 12px; border: 2.5px solid #d9bf8c; background: #fffdf5; cursor: pointer; }
+#deal .op:active { transform: scale(.97); }
+#deal .op b { display: block; font-weight: normal; font-size: 18px; color: var(--brick); }
+#deal .op .m { font-size: 16px; color: var(--green-d); margin: 4px 0; }
+#deal .op small { font-size: 11.5px; color: #7a6a4a; line-height: 1.4; display: block; }
+#deal .cancel { margin-top: 10px; font-size: 12px; color: #7a6a4a; cursor: pointer; text-decoration: underline; }
+#toast { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(.8); z-index: 50; padding: 10px 20px 8px; border-radius: 14px; background: rgba(20,12,6,.92); color: #fff; font-size: 15px; line-height: 1.45; opacity: 0; transition: .25s; pointer-events: none; text-align: center; }
+#toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#toast b { font-weight: normal; color: var(--gold); }
+.conf { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fall linear forwards; z-index: 45; }
+@keyframes fall { to { transform: translate(var(--dx), 440px) rotate(var(--r)); } }
+</style>
+</head>
+<body>
+<div id="blur"></div>
+<div id="stage">
+  <div id="tv">
+    <div class="bg" id="bg"></div>
+    <div id="life"></div>
+    <div id="desk"><div class="mk"><em>🌸</em><span id="deskTx"></span></div></div>
+    <div id="fans"></div>
+    <div id="pip"></div>
+    <div id="bug"></div>
+    <div id="live"><span class="r">LIVE</span><span class="c" id="clock"></span></div>
+    <div id="fix"></div>
+    <div id="lower"><div class="who" id="who"></div><div class="txt"><div id="txt"></div><div class="en" id="en"></div></div></div>
+    <div id="ticker"><span id="tick"></span></div>
+    <div id="scan"></div>
+    <canvas id="noise" width="211" height="98"></canvas>
+    <div id="lost">· · · 신호가 약합니다 · · ·</div>
+    <div id="wipe"></div>
+  </div>
+  <div class="pill" id="skip">건너뛰기 <span class="sym">▶▶</span></div>
+  <div id="step"></div>
+  <div id="hint">화면을 누르면 다음 소식</div>
+  <div id="endbox"><div class="bx"><h3 id="endT"></h3><div class="offer" id="endO"></div><div class="row"><button class="cb or" id="toCt">📺 방송 계약</button><button class="cb" id="toHq">🏢 사무실로</button></div></div></div>
+
+  <div id="ct">
+    <h2>📺 중계 방송사 계약실</h2><div class="x" id="ctX">✕</div>
+    <div class="now" id="ctNow"></div>
+    <div class="chs" id="chs"></div>
+    <div class="test" id="ctTest">시험: 조건 다 채우기</div>
+    <button class="cb back" id="ctBack">🏢 사무실로</button>
+  </div>
+  <div id="deal"><div class="bx"><h3 id="dlT"></h3><p id="dlP"></p><div class="opts" id="dlO"></div><div class="cancel" id="dlC">다음에 할게요</div></div></div>
+  <div id="toast"></div>
+</div>
+
+<script type="module">
+import { createLife, C } from './stadium.js';
+const Q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; }
+addEventListener('resize', fit); fit();
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const sym = (h) => h.replace(/([▶●★›✕])/g, '<span class="sym">$1</span>');
+
+// ── 사무실(hq.html)과 같은 주 계산 ──
+const ST = { wk: +Q.get('wk') || 1, w: +Q.get('w') || 0, l: +Q.get('l') || 0, r: Q.get('r') || 'win', sc: Q.get('sc') || '5-3' };
+const LAST = 25;
+const TEAMS = [['🌊', '바닷갈매기'], ['🔥', '대구 피닉스'], ['🦊', '광주 붉은여우'], ['🦉', '수원 아울즈'], ['🚀', '대전 로켓츠'], ['🍊', '제주 탠저린즈']];
+const opp = (wk) => TEAMS[((wk % TEAMS.length) + TEAMS.length) % TEAMS.length];
+const gameType = (wk) => wk === 0 ? 'open' : wk === 24 ? 'po' : wk === 25 ? 'ks' : 'reg';
+const TYPE_NAME = { reg: '정규시즌', open: '개막전', po: '플레이오프', ks: '한국시리즈' };
+const rankNow = () => { const g = ST.w + ST.l; if (!g) return 5; return Math.max(1, Math.min(10, Math.round(9 - ST.w / g * 10))); };
+const won = (x) => { const e = Math.floor(x), m = Math.round((x - e) * 10000); return e ? `${e}억${m ? ' ' + m.toLocaleString('ko-KR') + '만' : ''}` : `${m.toLocaleString('ko-KR')}만`; };
+const hqUrl = () => `./hq.html?wk=${ST.wk}&w=${ST.w}&l=${ST.l}${Q.get('r') ? `&r=${ST.r}&sc=${ST.sc}` : ''}&bc=1`;
+
+// ── 방송사 5단계 (가상의 방송사) ──
+const CHS = [
+  { id: 1, name: '동네방네 케이블', mark: 'CH.3', scope: '동네 케이블', fee: 0.3, need: '처음부터', ok: () => true, anchors: 1 },
+  { id: 2, name: '한강 지역방송', mark: 'HG', scope: '지역 방송', fee: 1, need: '3승 이상', ok: () => ST.w >= 3, anchors: 1 },
+  { id: 3, name: '누리 광역방송', mark: 'NURI', scope: '광역 방송', fee: 3, need: '8승 이상', ok: () => ST.w >= 8, anchors: 2 },
+  { id: 4, name: '다온 스포츠', mark: 'DAON', scope: '전국 방송', fee: 8, need: '14승 또는 3위 안', ok: () => ST.w >= 14 || (ST.w + ST.l >= 10 && rankNow() <= 3), anchors: 2 },
+  { id: 5, name: '다온 스포츠 월드', mark: 'DAON W', scope: '전국 + 해외 중계', fee: 20, need: '우승', ok: () => ST.wk > LAST && rankNow() === 1, anchors: 2 },
+];
+// 시험 화면 전용 저장칸 (본 게임 세이브 아님)
+const KEY = 'proto-bc';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
+const BC = load() || { tier: 1, yrs: 1, left: 1 };
+if (Q.get('tier')) BC.tier = Math.max(1, Math.min(5, +Q.get('tier')));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(BC)); } catch {} };
+let testAll = Q.get('all') === '1';
+const CH = () => CHS[BC.tier - 1];
+const eligible = (c) => testAll || c.ok();
+const fee = (c, y) => c.fee * (y === 2 ? 1.15 : 1);
+
+// ── 스튜디오 ──
+const tv = $('tv');
+const life = createLife($('life'), {});
+const ANCHOR = { hat: 'hair', hairC: 0x2a1a10, shirt: C.navy, hand: C.skin, shoe: C.black };
+const ANCHOR2 = { hat: 'hair', hairC: 0x5a3220, shirt: C.brick, hand: C.skin, shoe: C.black };
+const NAMES = { 1: ['김동네 아나운서'], 2: ['한소리 앵커'], 3: ['나누리 앵커', '오광역 해설'], 4: ['강다온 앵커', '박전국 해설'], 5: ['강다온 앵커', 'J. 윌슨 해설'] };
+function studio() {
+  const t = BC.tier, two = CH().anchors === 2;
+  $('bg').style.backgroundImage = `url(../../assets/ui/bc/st${t}.webp)`; $('blur').style.backgroundImage = `url(../../assets/ui/bc/st${t}.webp)`;
+  document.body.className = 't' + t; $('desk').style.display = ''; $('fans').innerHTML = '';
+  const cast = two
+    ? [{ act: 'talk', at: [38, 77], k: 5.2, look: ANCHOR, yaw: 0.25 }, { act: 'talk', at: [60, 77], k: 5.2, look: ANCHOR2, yaw: -0.25 }]
+    : [{ act: 'talk', at: [t === 1 ? 46 : 44, 77], k: t === 1 ? 5.4 : 5.2, look: t === 1 ? { ...ANCHOR, shirt: 0x8a6a4a } : ANCHOR2 }];
+  if (t === 1) cast.push({ act: 'walk', path: [[7, 74], [15, 74]], k: 3.8, speed: 0.6, look: { hat: 'hair', hairC: 0x111111, shirt: 0x5a6a4a, hand: C.skin } });   // 카메라맨 겸 PD 겸 작가
+  if (t >= 4) cast.push({ act: 'walk', path: [[84, 72], [92, 72]], k: 3.4, speed: 0.5, look: { hat: 'hair', hairC: 0x222222, shirt: 0x333333, hand: C.skin }, prop: 'clip' });   // 플로어 디렉터
+  life.setScene({ floor: null, cast });
+  $('deskTx').textContent = t === 1 ? '주간 매화 소식' : `${CH().name} · 주간 매화 브리핑`;
+  $('bug').innerHTML = t === 1 ? `${CH().mark} 동네방네 케이블` : `<span class="lg">${CH().mark}</span>${CH().name}${t === 5 ? ' · WORLD' : ''}`;
+}
+const clockT = () => { const d = new Date(); $('clock').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+setInterval(clockT, 10000); clockT();
+
+// 동네 방송 지지직
+const nz = $('noise').getContext('2d');
+setInterval(() => { if (BC.tier > 1 || document.hidden) return; const im = nz.createImageData(211, 98); for (let j = 0; j < im.data.length; j += 4) { const v = Math.random() * 255; im.data[j] = im.data[j + 1] = im.data[j + 2] = v; im.data[j + 3] = 255; } nz.putImageData(im, 0, 0); }, 90);
+
+// 자막 오타 (동네 방송일수록 자주)
+const TYPO = [['매화', '메화'], ['승리', '승라'], ['선수', '선쑤'], ['홈런', '홈럼'], ['경기', '경귀'], ['다음 주', '다믐 주'], ['부상', '부산']];
+let typoLeft = 0, fixMsg = '';
+function typo(s) {
+  if (typoLeft <= 0 || Math.random() < 0.35) return s;
+  for (const [a, b] of TYPO) if (s.includes(a)) { typoLeft--; fixMsg = `[정정] ${b} → ${a}`; return s.replace(a, b); }
+  return s;
+}
+
+// ── 이번 주 소식 ──
+const PLAYERS = [['윤하람', '중견수'], ['차은수', '2루수'], ['백도겸', '유격수'], ['오태양', '1루수'], ['마준혁', '지명타자'], ['류시온', '3루수'], ['표건우', '좌익수'], ['남궁찬', '포수'], ['한도윤', '우익수']];
+const PITCH = ['도해솔', '강무진', '서하람', '임채온', '주시우', '권도하'];
+function makeShow() {
+  const last = ST.wk - 1, [, on] = opp(last), [ne, nn] = opp(ST.wk), lt = gameType(Math.max(0, last)), nt = gameType(ST.wk);
+  const [hs, as] = ST.sc.split('-').map(Number), win = ST.r === 'win', lose = ST.r === 'lose';
+  const t = BC.tier, uh = () => (t === 1 && Math.random() < 0.6 ? rnd(['음… ', '어, ', '그러니까… ']) : '');
+  const p = Math.random() < 0.3 ? [rnd(PITCH), '선발 투수'] : rnd(PLAYERS);
+  const pline = p[1] === '선발 투수' ? `${rnd([6, 7, 8])}이닝 ${rnd([1, 2])}실점 · 삼진 ${rnd([7, 8, 9, 11])}개` : `타율 .${rnd([389, 412, 455, 500])} · ${rnd([1, 2, 3])}홈런 ${rnd([5, 6, 8])}타점`;
+  const hurt = Math.random() < 0.45 ? rnd(PLAYERS) : null;
+  const A = NAMES[t], a0 = A[0], a1 = A[1] || A[0];
+  const show = [
+    { k: 'open', en: 'WEEKLY BRIEFING', who: a0, pip: 'open', say: t === 1 ? `${uh()}안, 안녕하세요! ${CH().name} <b>주간 매화 소식</b>입니다. 오늘은… 네, 시작하겠습니다.` : `안녕하세요! ${CH().name}, <b>주간 매화 브리핑</b>입니다. 이번 주 한강 매화 소식 전해 드릴게요.` },
+    { k: 'result', en: 'LAST GAME', who: a0, pip: 'result', say: win ? `${uh()}${TYPE_NAME[lt]}에서 ${on}를 <b>${hs} 대 ${as}</b>로 꺾었습니다! 시즌 ${ST.w}승 ${ST.l}패, 지금 <b>${rankNow()}위</b>예요.` : lose ? `${uh()}아쉽게도 ${on}에게 <b>${hs} 대 ${as}</b>로 졌습니다. 시즌 ${ST.w}승 ${ST.l}패, 지금 <b>${rankNow()}위</b>예요.` : `${uh()}${on}와 <b>${hs} 대 ${as}</b> 무승부였습니다. 지금 <b>${rankNow()}위</b>예요.` },
+    { k: 'potw', en: 'PLAYER OF THE WEEK', who: a1, pip: 'potw', p, pline, say: `${uh()}이 주의 선수는 <b>${p[0]}</b>! ${pline.replace(' · ', ', ')}. ${rnd(['완전히 감이 올라왔어요.', '팬들이 이름을 연호했죠.', '감독도 엄지를 들었습니다.'])}` },
+    { k: 'hurt', en: 'INJURY REPORT', who: a0, pip: 'hurt', hurt, say: hurt ? `${uh()}부상 소식입니다. <b>${hurt[0]}</b> 선수가 ${rnd(['발목', '햄스트링', '손목'])}을 다쳐 <b>${rnd([1, 2])}주</b> 쉽니다. 치료실에서 회복 중이에요.` : `${uh()}부상 소식! 이번 주엔 <b>다친 선수가 없습니다</b>. 치료실이 조용했대요.` },
+    { k: 'next', en: 'NEXT OPPONENT', who: a1, pip: 'next', say: ST.wk > LAST ? '시즌이 모두 끝났습니다. 한 해 동안 응원해 주셔서 고맙습니다!' : `${uh()}다음 상대는 <b>${ne} ${nn}</b>! ${nt === 'reg' ? '화·수·목 홈 3연전이에요.' : `무려 <b>${TYPE_NAME[nt]}</b>입니다!`}` },
+    { k: 'fans', en: 'FAN TALK', who: t <= 2 ? a0 : '현장 리포터', pip: null, say: t === 1 ? '구장 앞에 나와 있습니다. 어… 카메라 잘 나오나요? 팬분들 얘기 들어 볼게요!' : '구장 앞 광장입니다! 팬들 반응 들어 볼게요.' },
+    { k: 'close', en: 'SEE YOU NEXT WEEK', who: a0, pip: 'close', say: `${uh()}지금까지 ${CH().name}였습니다. <b>다음 주</b>에 또 만나요. 매화 화이팅!` },
+  ];
+  show.fanQ = win ? ['어제 경기 보고 울었어요!', '매화 올해 우승 각!', `${p[0]} 사랑해요~`] : lose ? ['괜찮아, 다음 주에 이기면 돼!', '투수 교체가 너무 늦었어요…', '그래도 끝까지 응원할 거예요'] : ['비긴 것도 나쁘지 않죠', '다음엔 꼭 이겨요!', '치킨은 맛있었어요'];
+  return show;
+}
+
+// ── 화면 속 화면 ──
+function pip(s) {
+  const el = $('pip'); el.classList.remove('on'); if (!s.pip) return;
+  const t = BC.tier, [hs, as] = ST.sc.split('-'), [oe, on] = opp(ST.wk - 1), [ne, nn] = opp(ST.wk);
+  let bg = '', fill = '', h = '';
+  if (s.pip === 'open') { bg = `stadium/stad${t}`; h = `<div class="big">🌸</div><div class="nm">주간 매화 브리핑</div><div class="sm">${ST.wk > LAST ? '시즌 결산' : `${ST.wk}주차`} · ${CH().name}</div>`; }
+  else if (s.pip === 'result') { bg = `stadium/night${Math.max(2, t)}`; h = `<span class="tt">지난 경기</span><div class="sc">🌸 ${hs} : ${as} ${oe}</div><div class="sm">한강 매화 vs ${on}</div><div class="stamp" style="color:${ST.r === 'win' ? '#7dff6a' : ST.r === 'lose' ? '#ff8a7a' : '#ffd75a'}">${ST.r === 'win' ? '승리' : ST.r === 'lose' ? '패배' : '무승부'}</div>${t >= 4 ? '<button class="hl" id="hl">▶ 3D 하이라이트</button>' : ''}`; }
+  else if (s.pip === 'potw') { fill = 'linear-gradient(135deg,#ffcf3d,#e0862a)'; h = `<span class="tt">이 주의 선수</span><div class="card"><div style="font-size:28px">⭐</div><div class="nm" style="color:var(--navy)">${s.p[0]}</div><span class="pos">${s.p[1]}</span><div class="sm" style="margin-top:6px;color:#5a4a2a">${s.pline}</div></div>`; }
+  else if (s.pip === 'hurt') { bg = `club/room/med${Math.min(3, Math.max(1, t - 1))}`; h = `<span class="tt">부상 소식</span>${s.hurt ? `<div class="big">🩹</div><div class="nm">${s.hurt[0]}</div><div class="sm">${s.hurt[1]} · 치료실에서 회복 중</div>` : '<div class="big">💪</div><div class="nm">부상자 없음</div><div class="sm">모두 건강해요</div>'}`; }
+  else if (s.pip === 'next') { bg = `stadium/stad${t}`; h = `<span class="tt">다음 상대</span><div class="big">${ST.wk > LAST ? '🏆' : ne}</div><div class="nm">${ST.wk > LAST ? '시즌 끝' : nn}</div><div class="sm">${ST.wk > LAST ? '수고하셨어요' : TYPE_NAME[gameType(ST.wk)]}</div>`; }
+  else if (s.pip === 'close') { fill = 'linear-gradient(135deg,#1f2c4a,#a8343a)'; h = `<div class="big">📺</div><div class="nm">${CH().name}</div><div class="sm">다음 주에 만나요</div>`; }
+  el.style.background = bg ? `#1f2c4a url(../../assets/ui/${bg}.webp) center / cover` : fill;
+  el.innerHTML = (bg ? '<div class="sh"></div>' : '') + `<div class="in">${sym(h)}</div>`;
+  void el.offsetWidth; el.classList.add('on');
+  const hl = $('hl'); if (hl) hl.onclick = (e) => { e.stopPropagation(); location.href = './atbat.html?from=news'; };
+}
+
+// ── 팬 인터뷰 (구장 앞) ──
+function fans(show) {
+  const t = BC.tier;
+  $('bg').style.backgroundImage = 'url(../../assets/ui/bc/street.webp)';
+  $('desk').style.display = 'none';
+  life.setScene({ floor: [60, 2.6, 95, 3.6], cast: [
+    { act: 'phone', at: [22, 84], look: { ...ANCHOR2, shirt: t >= 4 ? C.brick : 0x6a7a8a }, prop: 'phone', yaw: 0.6 },
+    { act: 'talk', at: [44, 82], look: { cap: C.brick, shirt: C.white }, yaw: -0.3 },
+    { act: 'talk', at: [60, 83], look: { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin }, yaw: -0.4 },
+    ...(t >= 3 ? [{ act: 'dance', at: [78, 82] }] : [{ act: 'wander', at: [80, 84], area: [72, 80, 88, 88], k: 2.8, look: { cap: C.orange, shirt: C.sky } }]),
+  ] });
+  $('fans').innerHTML = '';
+  const spots = [[330, 140], [470, 150], [610, 140]];
+  show.fanQ.forEach((q, j) => setTimeout(() => { if (show[i]?.k !== 'fans') return; const b = document.createElement('div'); b.className = 'fanb'; b.textContent = q; b.style.left = (spots[j][0] - 30) + 'px'; b.style.top = spots[j][1] + 'px'; $('fans').appendChild(b); }, 500 + j * 900));
+}
+
+// ── 진행 ──
+let show = [], i = -1, typeT = 0;
+function signalLoss() { $('lost').classList.add('on'); setTimeout(() => $('lost').classList.remove('on'), 1100); }
+function say(s) {
+  clearInterval(typeT); $('fix').classList.remove('on');
+  $('who').textContent = s.who; $('en').textContent = BC.tier === 5 ? s.en : '';
+  const full = typo(s.say), parts = full.split(/(<[^>]+>)/); let out = '', pi = 0, ci = 0;
+  $('lower').classList.remove('slide'); void $('lower').offsetWidth; if (BC.tier >= 3) $('lower').classList.add('slide');
+  typeT = setInterval(() => {
+    if (pi >= parts.length) { clearInterval(typeT); if (fixMsg && full !== s.say) { $('fix').textContent = fixMsg; $('fix').classList.add('on'); fixMsg = ''; } return; }
+    const p = parts[pi]; if (p.startsWith('<')) { out += p; pi++; } else { out += p[ci++] || ''; if (ci >= p.length) { pi++; ci = 0; } }
+    $('txt').innerHTML = out;
+  }, BC.tier === 1 ? 42 : 28);
+}
+function go(n) {
+  if (n >= show.length) return end();
+  const prev = show[i]; i = n; const s = show[i];
+  if (BC.tier >= 3) { $('wipe').classList.remove('go'); void $('wipe').offsetWidth; $('wipe').classList.add('go'); }
+  else { tv.classList.remove('cut'); void tv.offsetWidth; tv.classList.add('cut'); }
+  if (s.k === 'fans') { $('pip').classList.remove('on'); fans(show); }
+  else { if (prev?.k === 'fans') studio(); pip(s); }
+  say(s);
+  $('step').innerHTML = show.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+  if (s.k === show.lossAt) {
+    if (BC.tier === 1) setTimeout(signalLoss, 900);
+    if (BC.tier === 2) setTimeout(() => { tv.style.filter = 'brightness(1.8)'; setTimeout(() => (tv.style.filter = ''), 120); }, 900);
+  }
+}
+function end() {
+  clearInterval(typeT);
+  const up = CHS.filter((c) => c.id > BC.tier && eligible(c)).pop();
+  $('endT').textContent = `${CH().name} 주간 브리핑 끝!`;
+  $('endO').innerHTML = up ? (BC.left >= 2 ? `📨 <b>${up.name}</b>에서 연락이 왔지만, 지금 2년 계약 중이라 내년까지 못 바꿔요.` : `📨 속보! <b>${up.name}</b>(${up.scope})이 중계 계약을 제안했어요!`) : `지금 중계: ${CH().name} · ${BC.yrs}년 계약`;
+  $('endbox').classList.add('on');
+}
+function start() {
+  $('endbox').classList.remove('on'); studio(); show = makeShow(); typoLeft = BC.tier === 1 ? 2 : BC.tier === 2 ? 1 : 0;
+  show.lossAt = rnd(['result', 'potw', 'next']);
+  $('tick').textContent = TEAMS.slice(1).map(([e, n]) => `${e} ${n} ${rnd([2, 3, 4, 5, 6])}:${rnd([1, 2, 3, 4])}`).join('   ·   ') + '   ·   다온 스포츠 · 프로야구 전 경기 생중계';
+  i = -1; go(0);
+}
+$('tv').onclick = () => { if ($('endbox').classList.contains('on') || $('ct').classList.contains('on')) return; go(i + 1); };
+$('skip').onclick = (e) => { e.stopPropagation(); end(); };
+$('toHq').onclick = () => { location.href = hqUrl(); };
+$('toCt').onclick = () => { $('endbox').classList.remove('on'); openCt(); };
+
+// ── 계약실 ──
+function openCt() {
+  const c = CH();
+  $('ctNow').innerHTML = `지금 중계: <b>${c.name}</b> · ${BC.yrs}년 계약 · 남은 기간 ${BC.left}시즌 · 연 ${won(fee(c, BC.yrs))}`;
+  $('chs').innerHTML = CHS.map((h) => {
+    const cur = h.id === BC.tier, ok = eligible(h), cls = cur ? 'cur' : ok ? 'off' : 'lock';
+    return `<div class="ch ${cls}" data-ch="${h.id}"><div class="im" style="background-image:url(../../assets/ui/bc/st${h.id}.webp)"><span class="lgo">${h.mark}</span><span class="tier">${[1, 2, 3, 4, 5].map((j) => `<i class="${j <= h.id ? 'on' : ''}"></i>`).join('')}</span></div><b>${h.name}</b><div class="sc">${h.scope}</div><div class="mn">연 ${won(h.fee)}</div><div class="sc">조건: ${h.need}</div><div class="st">${cur ? '지금 중계 중' : ok ? (h.id < BC.tier ? '작은 방송사예요' : '계약 제안 왔어요') : '아직이에요'}</div></div>`;
+  }).join('');
+  $('ct').classList.add('on');
+}
+$('chs').onclick = (e) => {
+  const el = e.target.closest('[data-ch]'); if (!el) return; const h = CHS[el.dataset.ch - 1];
+  if (h.id === BC.tier) return toast('지금 이 방송사가 중계하고 있어요');
+  if (!eligible(h)) return toast(`${h.name}은(는)<br><b>${h.need}</b>이면 연락이 와요`);
+  if (BC.left >= 2) return toast('지금 2년 계약 중이라<br>내년까지는 바꿀 수 없어요');
+  $('dlT').textContent = `${h.name}과 계약할까요?`;
+  $('dlP').textContent = `${h.scope} · 계약하면 다음 주 브리핑부터 이 방송사가 맡아요.`;
+  $('dlO').innerHTML = `<div class="op" data-y="1"><b>1년 계약</b><div class="m">연 ${won(fee(h, 1))}</div><small>더 큰 방송사가 오면<br>바로 갈아탈 수 있어요</small></div><div class="op" data-y="2"><b>2년 계약</b><div class="m">연 ${won(fee(h, 2))}</div><small>돈은 15% 더 받지만<br>2년 동안 못 바꿔요</small></div>`;
+  $('deal').dataset.ch = h.id; $('deal').classList.add('on');
+};
+$('dlO').onclick = (e) => {
+  const op = e.target.closest('[data-y]'); if (!op) return; const y = +op.dataset.y, h = CHS[$('deal').dataset.ch - 1];
+  BC.tier = h.id; BC.yrs = y; BC.left = y; save(); $('deal').classList.remove('on');
+  confetti(); toast(`📺 ${h.name}과 <b>${y}년 계약</b>!<br>연 ${won(fee(h, y))}`); openCt();
+};
+$('dlC').onclick = () => $('deal').classList.remove('on');
+$('ctX').onclick = () => { $('ct').classList.remove('on'); if (Q.get('view') === 'contract') location.href = hqUrl(); else start(); };
+$('ctBack').onclick = () => { location.href = hqUrl(); };
+$('ctTest').onclick = () => { testAll = true; BC.left = Math.min(BC.left, 1); toast('시험용: 모든 방송사 조건을 채웠어요'); openCt(); };
+
+function toast(h) { $('toast').innerHTML = h; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2000); }
+function confetti() { const cols = ['#ffcf3d', '#e2577e', '#4caf3f', '#3d7fd1', '#fff']; for (let j = 0; j < 70; j++) { const d = document.createElement('div'); d.className = 'conf'; d.style.left = Math.random() * 844 + 'px'; d.style.background = cols[j % cols.length]; d.style.animationDuration = (1.6 + Math.random() * 1.4) + 's'; d.style.setProperty('--dx', (Math.random() - 0.5) * 160 + 'px'); d.style.setProperty('--r', Math.random() * 900 + 'deg'); stage.appendChild(d); setTimeout(() => d.remove(), 3600); } }
+
+// 시즌이 끝나면 남은 계약 기간이 한 해 줄어요 (시험 화면용)
+if (ST.wk > LAST && Q.get('r') && !sessionStorage.getItem(`bc-season-${ST.w}-${ST.l}`)) { BC.left = Math.max(0, BC.left - 1); sessionStorage.setItem(`bc-season-${ST.w}-${ST.l}`, 1); }
+save();
+if (Q.get('view') === 'contract') { studio(); openCt(); } else start();
+window.__bc = { BC, go, end, openCt, start, get i() { return i; } };
+</script>
+</body>
+</html>

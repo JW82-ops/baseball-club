@@ -68,6 +68,9 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #booth .tag { position: absolute; left: .9cqh; top: .9cqh; z-index: 2; font-size: 1.9cqh; color: #fff; background: #d0342c; border-radius: .6cqh; padding: .3cqh .9cqh .15cqh; letter-spacing: .02em; pointer-events: none; }
 #booth .tag::before { content: '● '; animation: rec 1s infinite; }
 @keyframes rec { 50% { opacity: .3 } }
+#booth.bc1::after, #booth.bc2::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 3px); }
+#booth.bc1 canvas { filter: saturate(.7) sepia(.15) contrast(.95); }
+#booth.bc5 { border-color: #ffcf3d; box-shadow: 0 0 18px rgba(255,207,61,.5); }
 #booth.full { left: 0; top: 0; bottom: auto; width: 100%; height: 100%; border: 0; border-radius: 0; z-index: 14; }
 #booth.full .tag { font-size: 2.6cqh; left: 2cqh; top: 2cqh; }
 #who { flex: none; margin-right: 1.6cqh; font-size: 2.5cqh; color: #f6e9c9; background: var(--brick); border-radius: .7cqh; padding: .4cqh 1cqh .25cqh; font-weight: normal; }
@@ -142,7 +145,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="endbox"><b id="endTxt"></b><a class="tkt" href="./match.html">▶ 한 경기 더</a></div>
   <div id="spd" class="abs"><span><b id="kmh">142</b><small>km/h</small></span></div>
   <div id="cast" class="abs"></div>
-  <div id="booth"><span class="tag">LIVE 편파 중계</span></div>
+  <div id="booth"><span class="tag" id="btag">LIVE 편파 중계</span></div>
   <div id="sub" class="abs"><b id="who"></b><span id="say"></span></div>
   <a id="back" class="tkt" href="./index.html">🏢 사무실로</a>
   <div id="note" class="abs">시제품 · 한 경기 (승부처만 3D)</div>
@@ -190,6 +193,10 @@ function led(cv, text) {
 
 // ── 중계진 ──
 const WHO = ['캐스터', '해설'];
+// 메인 방송사 (news.html 의 시험용 계약 'proto-bc'): 중계석 이름표·화질·첫인사가 방송사 단계를 따라가요
+const BC = (() => { try { return JSON.parse(localStorage.getItem('proto-bc')) || { tier: 1 }; } catch { return { tier: 1 }; } })();
+const BC_NAME = ['동네방네 케이블', '한강 지역방송', '누리 광역방송', '다온 스포츠', '다온 스포츠 월드'][BC.tier - 1];
+$('btag').textContent = `LIVE · ${BC_NAME}${BC.tier >= 4 ? ' HD' : ''}`; $('booth').classList.add('bc' + BC.tier);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 const chance = (p) => Math.random() < p;
 const T = { home: '매화', away: '갈매기' };
@@ -396,7 +403,7 @@ async function runGame(type) {
   GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false };
   const big = type !== 'reg'; GS.mMin = big ? 2 : 1; GS.mMax = big ? 3 : 2; GS.mLeft = GS.mMax; GS.mDone = 0;
   drawInn(); drawLine(); st.classList.add('textmode');
-  boothFull(true); await speak(LINES.intro(TYPES[type])); boothFull(false);
+  boothFull(true); await speak([[0, BC.tier === 1 ? `아, 아… 마이크 들어갔나요? ${BC_NAME}입니다!` : `${BC_NAME}에서 전해 드립니다!`, 'hype'], ...LINES.intro(TYPES[type])]); boothFull(false);
   for (let I = 1; I <= 9; I++) {
     // 승부처 이닝: 지고 있거나 동점이면 우리 공격(말), 이기고 있으면 우리 수비(초)에서 3D로
     const mHalf = isMoment(I) ? (GS.score.home <= GS.score.away ? 'bot' : 'top') : null;
