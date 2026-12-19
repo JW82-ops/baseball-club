@@ -1,0 +1,356 @@
+// 시설 2.5D 시험 화면의 장소별 설정: 그림, 단계, 캐릭터(무엇을 하는지), 깃발 자리
+// 호출: proto/renewal/stadium.html (?k=stadium|clubhouse|office|futures|camp)
+// 좌표는 전부 그림(16:9) 위의 % 자리. 땅 위 연습은 다이아몬드 좌표(field: true)로 적어요 — stadium.js 맨 위 설명 참고.
+// 비용·효과는 js/data/club.js 의 BUILDINGS·SUBS 를 그대로 읽어요 (사무실·캠프는 본 게임 데이터에 없어서 여기 시험값).
+import { BUILDINGS } from '../../js/data/club.js';
+import { C } from './stadium.js';
+
+const NEAR = { home: [50, 73.1], first: [76.4, 53.2], second: [50, 45.4], third: [23.5, 53.2] };
+const BIG = { home: [50, 79.8], first: [72.3, 61.7], second: [50, 53.5], third: [27.7, 61.7] };
+const CAMPD = { home: [50, 87.2], first: [75.4, 66.2], second: [50, 53.2], third: [24.7, 66.2] };
+const FUT3 = { home: [36.4, 59], first: [47.1, 54.4], second: [40.2, 49], third: [27.9, 52.5] };
+const BASES = [[0, 0], [1.03, 0], [1.03, 1.03], [0, 1.03], [0, 0]];
+
+// 옷차림
+const TEAM = { cap: C.brick };
+const GYM = { hat: 'hair', shirt: 0x9aa3b5, hand: C.skin, shoe: C.navy };
+const GYM2 = { hat: 'hair', hairC: 0x1a1a1a, shirt: C.brick, hand: C.skin, shoe: C.navy };
+const TRAINER = { cap: C.teal, shirt: C.teal, hand: C.skin };
+const COACH = { cap: C.navy, shirt: C.navy, hand: C.skin };
+const WORK = { hat: 'hard', shirt: C.orange, hand: C.white, shoe: 0x5a4636 };
+const SEC = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.navy, hand: C.skin, shoe: C.black };
+const STAFF = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.white, hand: C.skin, shoe: C.black };
+const CAT = { skin: 0xf2a35e, hat: 'none', shirt: 0xf2a35e, hand: 0xf2a35e, shoe: 0xf2a35e, ears: true };
+const KID = { cap: C.orange, shirt: C.sky };
+const FUT = { cap: C.green, shirt: 0xe9e4d6 };
+
+// 공사 중 인부들 (땅 / 바닥 그림 공통)
+const fieldWorkers = () => [
+  { act: 'carry', field: true, path: [[-0.25, 0.3], [-0.25, 1.0]], look: WORK, prop: 'plank', speed: 0.06, say: 'worker' },
+  { act: 'carry', field: true, path: [[0.3, -0.25], [1.0, -0.25]], look: WORK, prop: 'box', speed: 0.07, say: 'worker' },
+  { act: 'carry', field: true, path: [[0.2, 0.2], [0.75, 0.75]], look: WORK, prop: 'plank', speed: 0.05, say: 'worker' },
+  { act: 'carry', field: true, path: [[1.2, 0.3], [0.6, 1.25]], look: WORK, prop: 'box', speed: 0.06, say: 'worker' },
+  { act: 'hammer', field: true, at: [0.55, 0.05], look: WORK, prop: 'hammer', say: 'worker' },
+  { act: 'boss', field: true, at: [-0.3, -0.05], look: { ...WORK, shirt: C.yellow }, prop: 'clip', say: 'worker' },
+];
+const roomWorkers = (y0 = 74) => [
+  { act: 'carry', path: [[18, y0 + 6], [70, y0 + 8]], look: WORK, prop: 'plank', speed: 3, say: 'worker' },
+  { act: 'carry', path: [[78, y0 + 2], [40, y0]], look: WORK, prop: 'box', speed: 3.5, say: 'worker' },
+  { act: 'hammer', at: [56, y0 + 10], look: WORK, prop: 'hammer', say: 'worker' },
+  { act: 'boss', at: [28, y0 + 2], look: { ...WORK, shirt: C.yellow }, prop: 'clip', say: 'worker' },
+];
+const tinyWorkers = (k = 0.7) => [
+  { act: 'carry', k, path: [[30, 66], [55, 70]], look: WORK, prop: 'box', speed: 2, say: 'worker' },
+  { act: 'carry', k, path: [[60, 72], [80, 66]], look: WORK, prop: 'plank', speed: 2, say: 'worker' },
+  { act: 'hammer', k, at: [46, 74], look: WORK, prop: 'hammer', say: 'worker' },
+  { act: 'boss', k, at: [68, 76], look: { ...WORK, shirt: C.yellow }, prop: 'clip', say: 'worker' },
+];
+
+// ───────────────────────── 홈 구장 ─────────────────────────
+const stadiumField = (lv) => {
+  const f = [
+    { drill: 'catch', field: true, a: [-0.12, 0.42], b: [-0.12, 0.86], look: TEAM },
+    { act: 'run', field: true, path: BASES, loop: true, speed: 0.22 + lv * 0.01, look: { cap: C.navy } },
+    { act: 'rake', field: true, path: [[0.35, 0.62], [0.62, 0.35]], speed: 0.023, look: { cap: C.green, shirt: 0x7aa36b }, prop: 'rake' },
+  ];
+  if (lv === 1) f.push({ act: 'wander', field: true, at: [1.3, 1.3], area: [1.1, 1.1, 1.45, 1.45], look: KID, say: 'kid' });
+  if (lv >= 2) f.push({ drill: 'catch', field: true, a: [0.42, -0.12], b: [0.86, -0.12], look: TEAM }, { act: 'coach', field: true, at: [-0.2, 0.18], look: COACH, prop: 'clip' });
+  if (lv >= 3) f.push({ act: 'dance', field: true, at: lv >= 4 ? [0.6, -0.2] : [0.55, -0.22] });
+  return f;
+};
+const STANDS_FANS = {
+  1: [[9, 63, 0.95], [14, 68, 1]],
+  2: [[7, 55, 0.8], [11, 60, 0.85], [15, 64, 0.9], [90, 61, 0.85], [95, 57, 0.8]],
+  3: [[6, 49, 0.7], [10, 54, 0.75], [4, 56, 0.75], [13, 59, 0.8], [92, 54, 0.75], [96, 50, 0.7], [88, 58, 0.8]],
+  4: [[4, 62], [8, 68], [12, 74], [5, 75], [9, 81], [3, 69], [93, 62], [96, 69], [89, 74], [94, 77], [91, 68]].map(([x, y]) => [x, y, 0.7 + (y - 60) / 60]),
+};
+STANDS_FANS[5] = STANDS_FANS[4];
+const FAN_SHIRTS = [C.brick, C.pink, C.white, C.navy, C.gold];
+
+const stadium = {
+  ko: '홈 구장', icon: '🏟️', dir: 'stadium/', mgr: { img: 'pa', who: '구장 관리인' },
+  levels: BUILDINGS.stadium.levels,
+  img: (lv) => `stad${lv}`, night: (lv) => `night${lv}`, build: (lv) => `build${lv}`,
+  geo: (lv) => ({ diamond: lv >= 4 ? BIG : NEAR }),
+  cast: (lv) => [
+    ...stadiumField(lv),
+    ...STANDS_FANS[lv].map(([x, y, k], i) => ({ act: 'fan', at: [x, y], k, look: { cap: i % 3 ? C.brick : C.navy, shirt: FAN_SHIRTS[i % FAN_SHIRTS.length], hat: i % 4 === 3 ? 'none' : 'cap', hand: C.skin } })),
+    ...(lv >= 3 ? [{ act: 'vendor', path: lv >= 4 ? [[3, 72], [13, 82]] : [[4, 62], [16, 70]], k: lv >= 4 ? 0.95 : 0.85, speed: 0.6, look: { cap: C.orange, shirt: C.orange }, prop: 'tray' }] : []),
+    ...(lv >= 4 ? [{ act: 'vendor', path: [[97, 66], [88, 79]], k: 0.9, speed: 0.6, look: { cap: C.orange, shirt: C.orange }, prop: 'tray' }] : []),
+    ...(lv === 1 ? [{ act: 'cat', path: [[80, 86], [96, 82]], k: 0.7, speed: 0.8, look: CAT }] : []),
+  ],
+  buildCast: () => fieldWorkers(),
+  stat: (lv, L) => ({ ico: '💺', txt: `${(L.cap / 10000).toFixed(L.cap % 10000 ? 1 : 0)}만석`, label: '관중석' }),
+  subs: ['scoreboard', 'foodcourt', 'cheer', 'teamstore', 'bullpen', 'kidszone', 'skybox', 'roof'],
+  start: (lv) => ({ scoreboard: lv >= 4 ? 3 : lv >= 3 ? 2 : 1, foodcourt: lv >= 4 ? 3 : lv >= 2 ? 2 : 1, ...(lv >= 2 ? { cheer: 1 } : {}), ...(lv >= 3 ? { bullpen: 1, teamstore: 1 } : {}), ...(lv >= 4 ? { kidszone: 1 } : {}) }),
+  pins: {
+    1: { scoreboard: [84, 27], foodcourt: [90, 47], cheer: [14, 57] },
+    2: { scoreboard: [64, 25], foodcourt: [5, 42], cheer: [91, 57], teamstore: [21, 38], bullpen: [36, 36], kidszone: [77, 36] },
+    3: { scoreboard: [37, 22], foodcourt: [94, 43], cheer: [88, 53], teamstore: [7, 43], bullpen: [22, 37], kidszone: [72, 38] },
+    4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [79, 38], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [29, 24] },
+  },
+  names: {
+    scoreboard: ['손 점수판', 'LED 점수판', '대형 전광판'], foodcourt: ['천막 매점', '매점 부스', '푸드코트'], cheer: ['응원 의자', '응원 단상', '응원 무대'],
+    teamstore: ['굿즈 매대', '팀 스토어', '플래그십 스토어'], bullpen: ['흙 불펜', '불펜', '최신 불펜'], kidszone: ['모래 놀이터', '키즈존', '키즈 파크'],
+    skybox: ['VIP석', '스카이박스', '스카이 라운지'], roof: ['차양막', '반개폐 지붕', '개폐식 지붕'],
+  },
+  say: {
+    scoreboard: ['점수를 손으로 넘기고 있어요. <b>전광판</b>이 생기면 팬들이 더 많이 와요.', '불이 들어오니까 확실히 사람들이 많이 봐요!', '대형 전광판! 리플레이 나올 때마다 함성이 두 배예요.'],
+    foodcourt: ['천막 하나에 컵라면이 전부예요. 넓히면 <b>관중 1명당 매출</b>이 올라요.', '치킨이 제일 잘 팔려요. <b>푸드코트</b>로 넓히면 줄이 짧아져요.', '푸드코트 대박이에요. 경기보다 먹으러 오는 분도 있어요!'],
+    cheer: ['응원단 자리를 만들면 <b>홈 경기 기세</b>가 올라요.', '응원 단상이 생기니 선수들 기분이 좋아요.', '응원 무대가 들썩들썩! 홈에선 질 것 같지가 않아요.'],
+    teamstore: ['유니폼 몇 벌 걸어 둔 매대예요. <b>굿즈 매출</b>이 생겨요.', '팀 스토어 인기 최고! 모자가 제일 잘 나가요.', '플래그십 스토어 줄이 구장 밖까지 섰어요.'],
+    bullpen: ['흙바닥 불펜이에요. 고치면 <b>투수 체력</b>이 빨리 돌아와요.', '불펜 마운드 새로 다졌어요!', '최신 불펜, 투수들이 다들 좋아해요.'],
+    kidszone: ['아이들 놀 곳을 만들면 <b>가족 팬</b>이 늘어요.', '키즈존에 꼬마 팬들이 가득해요.', '키즈 파크 덕분에 주말마다 가족석이 꽉 차요.'],
+    skybox: ['VIP 손님을 모실 자리예요. <b>홈 경기마다 수입</b>이 생겨요.', '스카이박스 예약이 다 찼어요.', '스카이 라운지는 기업 손님들이 줄 서요.'],
+    roof: ['지붕이 있으면 <b>비 와도 관중</b>이 와요. 부상도 줄어요.', '반쯤 덮이니 한결 나아요.', '개폐식 지붕 완성! 날씨 걱정 끝이에요.'],
+  },
+  pic: (k, l) => (k === 'foodcourt' ? `food${Math.max(1, l)}` : null),
+  tips: {
+    1: ['아직은 <b>동네 야구장</b>이에요. 사람이나 깃발을 눌러 보세요!', '돈이 모이면 오른쪽 위 <b>증축하기</b>로 구장을 키울 수 있어요.', '저기 고양이가 이 구장 터줏대감이에요.'],
+    2: ['관중석이 생기니 응원 소리가 들리네요!', '<b>주황 동그라미</b>는 새 시설을 지을 수 있는 자리예요.'],
+    3: ['이제 제법 프로 구장 같죠? 마스코트 매화봉도 왔어요.', '밤 경기 조명을 켜 볼까요? 오른쪽 아래 <b>밤으로</b>!'],
+    4: ['3만 관중의 함성! 관중석 팬들을 눌러 보세요.', '다음은 <b>돔구장</b>이에요. 꿈의 구장!'],
+    5: ['스카이 돔구장 완성! 리그 최고의 구장이에요.', '지붕 자리에 <b>개폐식 지붕</b>을 올릴 수 있어요.'],
+  },
+  towers: { 1: [[30, 6]], 2: [[30, 5], [75, 5]], 3: [[30, 5], [76, 5]] },
+  stands: { 2: [[3, 50, 16, 66], [86, 50, 98, 64]], 3: [[0, 10, 18, 38], [82, 10, 100, 38], [0, 45, 14, 62], [86, 45, 100, 60]], 4: [[0, 4, 30, 34], [70, 4, 100, 34], [0, 55, 14, 92], [86, 55, 100, 92]], 5: [[0, 4, 30, 34], [70, 4, 100, 34], [0, 55, 14, 92], [86, 55, 100, 92]] },
+};
+stadium.pins[5] = { ...stadium.pins[4], roof: [50, 8] };
+
+// ───────────────────────── 클럽하우스 ─────────────────────────
+const clubhouse = {
+  ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'p4', who: '컨디셔닝 코치' },
+  levels: BUILDINGS.clubhouse.levels,
+  img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
+  geo: (lv) => ({ floor: lv === 1 ? [66, 2.8, 90, 3.6] : lv === 2 ? [66, 2.6, 90, 3.4] : [58, 1.9, 90, 3.2] }),
+  cast: (lv) => ({
+    1: [
+      { act: 'lift', at: [53, 73], look: GYM, prop: 'bar' },
+      { act: 'stretch', at: [36, 85], look: GYM2 },
+      { act: 'sit', at: [24, 75], look: { ...GYM, shirt: C.navy }, prop: 'towel' },
+      { act: 'swing', at: [14, 87], look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: -0.4 },
+    ],
+    2: [
+      { act: 'curl', at: [80, 75], look: GYM, prop: 'dumb', yaw: -0.5 },
+      { act: 'sit', at: [24, 75], look: { ...GYM2, shirt: C.navy }, prop: 'towel' },
+      { act: 'stretch', at: [45, 85], look: GYM2 },
+      { act: 'squat', at: [63, 83], look: GYM },
+      { act: 'walk', path: [[93, 77], [58, 72]], speed: 3, look: { cap: C.brick, shirt: C.white }, prop: 'bat', say: 'walk' },
+    ],
+    3: [
+      { drill: 'catch', ball: 'med', a: [30, 79], b: [56, 83], look: GYM },
+      { act: 'stretch', at: [14, 87], look: GYM2 },
+      { act: 'swing', at: [76, 74], look: { cap: C.navy, shirt: C.white }, prop: 'bat' },
+      { act: 'walk', path: [[6, 66], [40, 70], [62, 68]], speed: 3.5, look: { cap: C.brick, shirt: C.white }, say: 'walk' },
+      { act: 'patient', at: [18, 68], look: { ...GYM, shirt: C.white } },
+      { act: 'treat', at: [24, 70], yaw: -1.5, look: TRAINER },
+      { act: 'coach', at: [50, 66], look: COACH, prop: 'clip' },
+    ],
+    4: [
+      { drill: 'catch', ball: 'med', a: [36, 81], b: [62, 83], look: GYM },
+      { act: 'squat', at: [78, 87], look: GYM },
+      { act: 'sit', at: [14, 63], look: GYM2 }, { act: 'sit', at: [21, 63], look: { ...GYM, shirt: C.navy } },
+      { act: 'stretch', at: [24, 87], look: GYM2 },
+      { act: 'walk', path: [[10, 61], [45, 70], [72, 68]], speed: 3.5, look: { cap: C.brick, shirt: C.white }, say: 'walk' },
+      { act: 'patient', at: [88, 72], look: { ...GYM, shirt: C.white } },
+      { act: 'treat', at: [82, 74], yaw: 1.5, look: TRAINER },
+      { act: 'coach', at: [52, 67], look: COACH, prop: 'clip' },
+    ],
+    5: [
+      { drill: 'catch', ball: 'med', a: [26, 82], b: [50, 86], look: GYM },
+      { act: 'run', path: [[34, 76], [46, 63]], speed: 4, look: GYM2, say: 'run' },
+      { act: 'lift', at: [66, 76], look: GYM, prop: 'bar' },
+      { act: 'squat', at: [78, 87], look: GYM2 },
+      { act: 'sit', at: [16, 63], look: { ...GYM, shirt: C.navy } },
+      { act: 'patient', at: [89, 72], look: { ...GYM, shirt: C.white } },
+      { act: 'treat', at: [83, 74], yaw: 1.5, look: TRAINER },
+      { act: 'coach', at: [56, 70], look: COACH, prop: 'clip' },
+    ],
+  })[lv],
+  buildCast: () => roomWorkers(74),
+  stat: (lv, L) => ({ ico: '💪', txt: `성장 ×${L.growth.toFixed(2)}`, label: '1군 훈련 효율' }),
+  subs: ['weight', 'cage', 'medical', 'dining', 'pitchlab', 'video', 'recovery', 'data', 'lounge', 'mental', 'agility'],
+  start: (lv) => ({ weight: Math.min(3, lv), dining: 1, ...(lv >= 2 ? { medical: Math.min(3, lv - 1) } : {}), ...(lv >= 3 ? { video: 1, cage: 1 } : {}), ...(lv >= 4 ? { lounge: 1, pitchlab: 1 } : {}) }),
+  pins: {
+    1: { weight: [53, 60], cage: [10, 62], medical: [82, 72], dining: [28, 64] },
+    2: { weight: [84, 56], cage: [70, 78], medical: [91, 44], dining: [24, 64], pitchlab: [50, 34], video: [72, 34], recovery: [12, 30], data: [58, 58] },
+    3: { weight: [7, 42], cage: [93, 42], medical: [80, 60], dining: [22, 56], pitchlab: [33, 46], video: [70, 30], recovery: [89, 76], data: [50, 38], lounge: [63, 76], mental: [40, 74], agility: [12, 82] },
+    4: { weight: [9, 44], cage: [92, 44], medical: [80, 62], dining: [36, 46], pitchlab: [26, 40], video: [73, 32], recovery: [89, 80], data: [56, 42], lounge: [18, 54], mental: [64, 48], agility: [44, 88] },
+    5: { weight: [10, 46], cage: [92, 46], medical: [83, 62], dining: [28, 44], pitchlab: [40, 48], video: [62, 48], recovery: [89, 82], data: [70, 38], lounge: [17, 54], mental: [55, 38], agility: [46, 88] },
+  },
+  names: {
+    weight: ['타이어 운동', '체력실', '퍼포먼스 짐'], cage: ['빈터 스윙', '실내 케이지', '배팅 랩'], medical: ['구급 상자', '치료실', '메디컬 센터'], dining: ['라면 식탁', '선수 식당', '셰프 식당'],
+    pitchlab: ['그물 투구', '피칭 랩', '트래킹 피칭 랩'], video: ['작은 TV', '영상 분석실', '분석 센터'], recovery: ['얼음 통', '회복실', '회복 풀·사우나'], data: ['노트북 한 대', '데이터실', '데이터 센터'],
+    lounge: ['소파 구석', '선수 라운지', '라운지 카페'], mental: ['조용한 방', '멘탈 코칭룸', '명상 센터'], agility: ['콘 몇 개', '민첩성 존', '스피드 센터'],
+  },
+  say: {
+    weight: ['타이어로 운동하는 것도 지겨워요… <b>제대로 된 기구</b>가 있으면 파워가 붙어요.', '랙이 두 개뿐이라 순서를 기다려요. <b>퍼포먼스 짐</b>이면 더 잘 커요.', '퍼포먼스 짐! 선수들 몸이 달라졌어요.'],
+    cage: ['공터에서 빈 스윙만 해요. <b>케이지</b>가 있으면 <b>컨택</b>이 늘어요.', '실내 케이지 덕분에 비 와도 쳐요.', '배팅 랩에서 타구 속도까지 재요!'],
+    medical: ['구급 상자 하나뿐이에요. <b>치료실</b>이 있으면 부상이 줄어요.', '치료실 침대가 생겼어요. 회복이 빨라졌어요.', '메디컬 센터! 다친 선수가 금방 돌아와요.'],
+    dining: ['라면만 먹어요… <b>식당</b>이 생기면 선수 <b>기분</b>이 좋아져요.', '밥이 맛있으니 다들 웃어요.', '셰프 식당 최고! 선수들이 일찍 출근해요.'],
+    pitchlab: ['그물에 공만 던져요. <b>피칭 랩</b>이면 <b>제구·변화구</b>가 늘어요.', '피칭 랩에서 회전수를 재요.', '트래킹 장비로 공 하나하나 분석해요.'],
+    video: ['작은 TV로 경기 다시 봐요. <b>분석실</b>이면 <b>선구안</b>이 늘어요.', '영상 분석실에서 상대 투수 공부 중!', '분석 센터 덕분에 약점이 다 보여요.'],
+    recovery: ['얼음 통에 발 담그는 게 전부예요. <b>회복실</b>이면 컨디션이 빨리 돌아와요.', '회복실 덕분에 다음 날이 가뿐해요.', '회복 풀·사우나! 연전도 끄떡없어요.'],
+    data: ['노트북 한 대로 기록해요. <b>데이터실</b>이면 <b>잠재력</b>을 더 정확히 봐요.', '데이터실에서 숨은 재능을 찾아요.', '데이터 센터가 유망주를 콕 집어요.'],
+    lounge: ['쉴 곳이 소파 하나예요. <b>라운지</b>면 선수 사이가 좋아져요.', '라운지에서 다 같이 게임해요.', '라운지 카페가 팀 분위기 최고예요.'],
+    mental: ['조용한 방이 필요해요. <b>멘탈 코칭</b>이면 기분이 덜 떨어져요.', '멘탈 코칭룸에서 마음을 다잡아요.', '명상 센터 덕분에 연패에도 흔들리지 않아요.'],
+    agility: ['콘 몇 개 놓고 뛰어요. <b>민첩성 존</b>이면 <b>주력·수비</b>가 늘어요.', '민첩성 존에서 사다리 훈련 중!', '스피드 센터! 발이 빨라졌어요.'],
+  },
+  pic: (k, l) => (k === 'weight' ? `gym${Math.max(1, l)}` : k === 'medical' ? (l >= 3 ? 'med3' : 'med1') : k === 'dining' ? (l >= 3 ? 'din3' : 'din1') : null),
+  tips: {
+    1: ['컨테이너 라커룸이에요. 선수들이 <b>타이어 바벨</b>로 운동 중이에요!', '선수를 누르면 한마디 해요. 깃발을 누르면 시설 얘기를 해 드릴게요.'],
+    2: ['체력실이 생겼어요! 덤벨 컬 하는 선수 보이세요?', '<b>주황 동그라미</b>에 새 시설을 들일 수 있어요.'],
+    3: ['메디신볼 던지기, 스윙 연습, 치료까지 한곳에서 해요.', '트레이너가 선수 다리를 풀어 주고 있어요.'],
+    4: ['퍼포먼스 센터! 소파에서 쉬는 선수도 있어요.', '다음은 <b>월드클래스 캠퍼스</b>예요.'],
+    5: ['월드클래스 캠퍼스 완성! 실내 훈련장으로 뛰어가는 선수 보이세요?'],
+  },
+};
+
+// ───────────────────────── 구단 사무실 ─────────────────────────
+const OFFICE_LV = [
+  { title: '임시 컨테이너', cost: 0, weeks: 0, staff: 1 },
+  { title: '임대 사무실', cost: 10000, weeks: 1, staff: 2 },
+  { title: '구단 사무실', cost: 30000, weeks: 2, staff: 4 },
+  { title: '단장실', cost: 80000, weeks: 3, staff: 6 },
+  { title: '구단 사옥', cost: 200000, weeks: 4, staff: 8 },
+];
+const office = {
+  ko: '구단 사무실', icon: '🗂️', dir: 'office/', mgr: { img: 'sec', who: '비서' },
+  levels: OFFICE_LV, buildWord: ['사무실 옮기기', '이사'],
+  img: (lv) => `office${lv}`, night: (lv) => `onight${lv}`, build: (lv) => `obld${lv}`,
+  geo: () => ({ floor: [78, 3.0, 90, 3.4] }),
+  cast: (lv) => {
+    const c = [{ act: 'carry', path: [[5, 88], [30, 88]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
+    if (lv === 1) c.push({ act: 'cat', path: [[70, 88], [92, 88]], k: 1.6, speed: 1.2, look: CAT });
+    if (lv >= 2) c.push({ act: 'phone', at: [89, 88], yaw: -0.4, look: STAFF, prop: 'phone' });
+    if (lv >= 3) c.push({ act: 'carry', path: [[96, 89], [62, 89]], speed: 3, look: { ...STAFF, shirt: C.sky }, prop: 'box' });
+    if (lv >= 4) c.push({ act: 'talk', at: [16, 89], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });
+    return c;
+  },
+  buildCast: () => [
+    { act: 'carry', path: [[6, 88], [40, 89]], look: WORK, prop: 'box', speed: 3, say: 'mover' },
+    { act: 'carry', path: [[94, 89], [60, 88]], look: WORK, prop: 'box', speed: 3.5, say: 'mover' },
+    { act: 'boss', at: [22, 89], look: SEC, prop: 'clip', say: 'sec' },
+  ],
+  lines: { sec: ['구단주님, 결재 서류 가져왔어요!', '오늘 일정은 스카우트 보고, 스폰서 미팅이에요.', '이번 주도 화이팅이에요!'], scout: ['고교 대회에서 물건 하나 봤습니다!', '스카우트 리포트 두고 갈게요.'], mover: ['이삿짐 들어갑니다~', '이 상자는 어디에 둘까요?'] },
+  stat: (lv, L) => ({ ico: '👔', txt: `직원 ${L.staff}명`, label: '프런트' }),
+  subs: [],
+  info: {
+    desk: { ico: '📝', name: ['접이식 책상', '중고 책상', '원목 책상', '마호가니 책상', '구단주 책상'], say: '결재 서류가 매주 여기 쌓여요. 계약·연봉 같은 큰일은 다 이 책상에서 정해요.' },
+    shelf: { ico: '📚', name: ['박스 선반', '철제 책장', '진열장', '트로피장', '우승 트로피장'], say: '우승하면 트로피가 여기 하나씩 늘어요. 아직은 자리가 많이 비어 있죠?' },
+    window: { ico: '🪟', name: ['논밭 창', '골목 창', '구장 보이는 창', '노을 창', '구장 전망'], say: '사무실이 클수록 창밖에 구장이 크게 보여요. 저기서 우리 선수들이 뛰어요!' },
+    phone: { ico: '☎️', name: ['휴대폰', '사무실 전화', '사무실 전화', '다이얼 전화', '비서 직통'], say: '스카우트, 스폰서, 다른 구단 단장 전화가 다 여기로 와요.' },
+  },
+  infoPins: {
+    1: { desk: [56, 60], shelf: [18, 32], window: [86, 30], phone: [36, 64] },
+    2: { desk: [44, 62], shelf: [14, 36], window: [82, 34], phone: [66, 66] },
+    3: { desk: [46, 66], shelf: [12, 46], window: [86, 26], phone: [78, 70] },
+    4: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
+    5: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
+  },
+  steam: { 1: [37.5, 54], 2: [61, 68], 3: [37.5, 72], 4: [29.5, 69], 5: [86, 70] },
+  tips: {
+    1: ['구단주님, 사무실이 좀 좁죠? 첫 시즌 잘 마치면 <b>제대로 된 사무실</b>로 옮겨요!', '고양이가 또 들어왔네요… 쫓아낼까요?'],
+    2: ['임대 사무실로 왔어요! 전화 받는 직원도 생겼어요.'],
+    3: ['창밖으로 우리 구장이 보여요. 직원이 넷이에요!'],
+    4: ['단장실이에요. 스카우트도 직접 보고하러 와요.'],
+    5: ['구단 사옥 꼭대기 층! 창밖 구장이 한눈에 보여요.'],
+  },
+};
+
+// ───────────────────────── 2군 퓨처스 파크 ─────────────────────────
+const futures = {
+  ko: '2군 구장', icon: '🌱', dir: 'futures/', mgr: { img: 'p9', who: '2군 감독' },
+  levels: BUILDINGS.futures.levels,
+  img: (lv) => `fut${lv}`, night: (lv) => `fnight${lv}`, build: (lv) => `fbld${lv}`,
+  geo: (lv) => (lv <= 2 ? { diamond: NEAR } : lv === 3 ? { diamond: FUT3 } : {}),
+  cast: (lv) => {
+    if (lv <= 2) return [
+      { drill: 'fungo', field: true, look: FUT },
+      { drill: 'catch', field: true, a: [0.42, -0.14], b: [0.86, -0.14], look: FUT },
+      { drill: 'line', field: true, path: [[-0.18, 0.25], [-0.18, 1.3]], loop: false, n: lv === 1 ? 2 : 3, speed: 0.16, look: FUT },
+      ...(lv === 1 ? [{ act: 'cat', path: [[86, 84], [97, 80]], k: 0.7, speed: 0.8, look: CAT }] : [{ act: 'coach', field: true, at: [-0.28, 0.05], look: COACH, prop: 'clip' }]),
+    ];
+    if (lv === 3) return [
+      { drill: 'bp', field: true, look: FUT },
+      { drill: 'line', path: [[60, 74], [80, 70], [92, 66]], loop: false, n: 4, k: 0.75, speed: 2.4, look: FUT },
+      { drill: 'catch', a: [62, 60], b: [70, 58], k: 0.6, look: FUT },
+      { act: 'walk', path: [[82, 46], [86, 60]], k: 0.6, speed: 1.5, look: FUT, say: 'walk' },
+    ];
+    if (lv === 4) return [
+      { drill: 'line', path: [[12, 56], [24, 50], [36, 56], [24, 62], [12, 56]], loop: true, n: 5, k: 0.5, speed: 2.4, gap: 2.6, look: FUT },
+      { drill: 'catch', a: [62, 66], b: [72, 64], k: 0.6, look: FUT },
+      { drill: 'catch', a: [20, 74], b: [30, 74], k: 0.7, look: FUT },
+      { act: 'walk', path: [[44, 72], [58, 70]], k: 0.65, speed: 1.5, look: FUT, say: 'walk' },
+      { act: 'walk', path: [[50, 50], [48, 62]], k: 0.55, speed: 1.2, look: COACH, say: 'coach' },
+    ];
+    return [
+      { drill: 'line', path: [[34, 56], [45, 51], [56, 56], [45, 61], [34, 56]], loop: true, n: 6, k: 0.45, speed: 2.2, gap: 2.4, look: FUT },
+      { drill: 'catch', a: [80, 72], b: [89, 72], k: 0.6, look: FUT },
+      { drill: 'catch', a: [10, 64], b: [18, 66], k: 0.55, look: FUT },
+      { act: 'walk', path: [[55, 70], [68, 66]], k: 0.6, speed: 1.4, look: FUT, say: 'walk' },
+      { act: 'walk', path: [[30, 76], [44, 74]], k: 0.7, speed: 1.4, look: COACH, say: 'coach' },
+    ];
+  },
+  buildCast: (lv) => (lv <= 2 ? fieldWorkers() : tinyWorkers(0.75)),
+  stat: (lv, L) => ({ ico: '🌱', txt: `2군 ×${L.growth.toFixed(2)}`, label: '2군 성장' }),
+  subs: ['dorm', 'academy', 'rehab', 'lights'],
+  start: (lv) => ({ dorm: Math.min(3, lv), ...(lv >= 3 ? { academy: 1 } : {}), ...(lv >= 4 ? { rehab: 1 } : {}) }),
+  pins: {
+    1: { dorm: [14, 50] },
+    2: { dorm: [24, 32], academy: [68, 30], rehab: [88, 56] },
+    3: { dorm: [82, 38], academy: [66, 46], rehab: [56, 64], lights: [30, 24] },
+    4: { dorm: [80, 36], academy: [66, 40], rehab: [52, 62], lights: [28, 38] },
+    5: { dorm: [76, 30], academy: [88, 46], rehab: [70, 62], lights: [40, 30] },
+  },
+  names: { dorm: ['컨테이너 숙소', '기숙사', '유망주 하우스'], academy: ['교실 하나', '육성 아카데미', '아카데미 캠퍼스'], rehab: ['얼음 찜질 의자', '재활 훈련장', '재활 센터'], lights: ['작업등', '야간 조명', '풀 라이트'] },
+  say: {
+    dorm: ['컨테이너에서 자요… <b>기숙사</b>가 생기면 어린 선수 <b>기분</b>이 좋아져요.', '기숙사 생기고 애들 얼굴이 폈어요.', '유망주 하우스! 집보다 좋대요.'],
+    academy: ['교실 하나로 버텨요. <b>아카데미</b>면 2군이 <b>빨리 커요</b>.', '육성 아카데미에서 기본기를 다져요.', '아카데미 캠퍼스, 유망주 공장이에요!'],
+    rehab: ['얼음 찜질이 전부예요. <b>재활장</b>이면 부상에서 <b>빨리 돌아와요</b>.', '재활 훈련장 덕분에 복귀가 빨라졌어요.', '재활 센터, 1군 못지않아요.'],
+    lights: ['해 지면 연습 끝이에요. <b>야간 조명</b>이면 <b>실전 경험</b>이 늘어요.', '야간 조명 아래서 연습 경기 해요!', '풀 라이트! 밤에도 낮 같아요.'],
+  },
+  pic: () => null,
+  tips: {
+    1: ['논 옆 임대 구장이에요. 그래도 애들 눈빛은 살아 있어요! <b>펑고</b> 받는 거 보세요.', '공이 자꾸 논에 빠져요… 하하.'],
+    2: ['우리 구장이 생겼어요! 펑고, 캐치볼, 러닝 다 여기서 해요.'],
+    3: ['퓨처스 컴플렉스! 배팅 연습 소리가 들리세요?'],
+    4: ['육성 캠퍼스예요. 실내 훈련장 옆으로 러닝 하는 줄 보이세요?'],
+    5: ['유망주 사관학교! 여기서 미래의 스타가 나와요.'],
+  },
+};
+
+// ───────────────────────── 스프링캠프 ─────────────────────────
+export const CAMPS = [
+  { id: 'home', title: '국내 고흥', flag: '🇰🇷', cost: 0, eff: '성장 기본', desc: '돈이 안 들어요. 날씨가 추워 부상 조금 조심' },
+  { id: 'okinawa', title: '일본 오키나와', flag: '🇯🇵', cost: 5000, eff: '성장 +8%', desc: '따뜻하고 연습 경기 상대가 많아요' },
+  { id: 'australia', title: '호주 멜버른', flag: '🇦🇺', cost: 6500, eff: '성장 +10%', desc: '한여름이라 몸이 빨리 올라와요' },
+  { id: 'arizona', title: '미국 애리조나', flag: '🇺🇸', cost: 9500, eff: '성장 +16%', desc: '최고 시설. 멀어서 개막 컨디션 조금 떨어져요' },
+];
+const camp = {
+  ko: '스프링캠프', icon: '🌴', dir: 'camp/', mgr: { img: 'p9', who: '수석 코치' }, isCamp: true,
+  levels: CAMPS,
+  img: (lv) => CAMPS[lv - 1].id, night: null, build: null,
+  geo: () => ({ diamond: CAMPD }),
+  cast: () => [
+    { drill: 'bp', field: true, look: TEAM, of: [[1.7, 1.25], [1.25, 1.7], [1.55, 1.55]] },
+    { drill: 'catch', field: true, a: [-0.16, 0.45], b: [-0.16, 0.92], look: TEAM },
+    { drill: 'line', field: true, path: [[1.15, -0.18], [2.0, -0.18]], loop: false, n: 4, speed: 0.22, look: { cap: C.navy } },
+    { act: 'coach', field: true, at: [-0.3, 0.12], look: COACH, prop: 'clip' },
+    { act: 'stretch', field: true, at: [0.25, -0.25], look: TEAM },
+    { act: 'stretch', field: true, at: [0.38, -0.25], look: TEAM },
+  ],
+  stat: (lv, L) => ({ ico: '🌴', txt: L.eff, label: '캠프 효과' }),
+  subs: [],
+  info: {
+    field: { ico: '⚾', name: ['캠프 구장'], say: '오전엔 수비 훈련, 오후엔 배팅이에요. 지금은 <b>배팅 연습</b> 중!' },
+    pen: { ico: '🎯', name: ['불펜'], say: '투수들이 하루 50개씩 던져요. 어깨는 천천히 올려야 해요.' },
+    track: { ico: '🏃', name: ['러닝 코스'], say: '외야 파울 라인 따라 전력 질주 10번! 다들 헉헉대요.' },
+    dorm: { ico: '🏨', name: ['숙소'], say: '저녁엔 숙소에서 영상 미팅을 해요.' },
+  },
+  infoPins: { all: { field: [50, 46], pen: [84, 56], track: [86, 76], dorm: [18, 30] } },
+  tips: { all: ['스프링캠프예요! 배팅 연습, 캐치볼, 러닝까지 다 보이죠?', '오른쪽 위 <b>캠프지 바꾸기</b>로 다른 나라에 갈 수 있어요.'] },
+};
+
+export const PLACES = { stadium, clubhouse, office, futures, camp };
+export const ORDER = ['office', 'stadium', 'clubhouse', 'futures', 'camp'];

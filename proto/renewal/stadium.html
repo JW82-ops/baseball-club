@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>홈 구장 — 시험 화면</title>
+<title>구단 시설 — 시험 화면</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
-/* 홈 구장 2.5D 시험 화면. 본 게임·세이브는 읽지도 쓰지도 않아요 (돈·단계는 이 화면 안에서만).
-   844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 주소 ?lv=1~5 &night=1 로 바로 볼 수 있어요. */
+/* 구단 시설 2.5D 시험 화면 (홈 구장·클럽하우스·사무실·2군·캠프). 본 게임·세이브는 읽지도 쓰지도 않아요 (돈·단계는 이 화면 안에서만).
+   844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 주소 ?k=stadium|clubhouse|office|futures|camp &lv=1~5 &night=1 로 바로 볼 수 있어요. */
 @font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
 :root { --brick:#a8343a; --brick-d:#6b2a24; --navy:#1f2c4a; --cream:#fff3d8; --paper:#f4e7c9; --ink:#2a1d10; --gold:#ffcf3d; --green:#4caf3f; --green-d:#2c6e22; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -65,7 +65,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .site .ring { position: absolute; left: -36px; top: -13px; width: 72px; height: 26px; border-radius: 50%; border: 3px dashed #ff9a3a; background: rgba(255,170,80,.2); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 18px rgba(255,170,80,.95); background: rgba(255,170,80,.35) } }
 .site .cone { position: absolute; left: 24px; top: -20px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 16px solid #ff7a1a; }
-.site .sign { position: absolute; left: -33px; bottom: 9px; width: 66px; text-align: center; font-size: 11px; line-height: 1.15; color: #4a2c18; padding: 3px 2px 2px; border-radius: 4px;
+.site .sign { position: absolute; left: 0; transform: translateX(-50%); bottom: 9px; min-width: 64px; white-space: nowrap; text-align: center; font-size: 11px; line-height: 1.15; color: #4a2c18; padding: 3px 8px 2px; border-radius: 4px;
   background: linear-gradient(#f6dfae, #e2bf7f); border: 2px solid #7a5428; box-shadow: 0 2px 0 #5a3c1a; }
 .site .sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 4px; height: 10px; margin-left: -2px; background: #7a5428; }
 .site .sign b { display: block; font-weight: normal; font-size: 15px; }
@@ -232,6 +232,49 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .node.st-lock .m { filter: grayscale(1) brightness(.5) blur(1.5px); }
 .node.st-lock .lk { position: absolute; left: -16px; top: -18px; font-size: 28px; }
 .road .x { right: 14px; top: 12px; }
+
+/* 정보 깃발(올릴 수 없는 물건) */
+.pn.info .flag { background: linear-gradient(#34497a, #1f2c4a); filter: drop-shadow(0 2px 0 #0d1526); }
+.pn.info .pole::before { background: radial-gradient(circle at 35% 35%, #e6f2ff, #6fa0d8 60%, #2c4a7a); }
+/* 김 모락모락 */
+.steam { position: absolute; width: 0; height: 0; pointer-events: none; }
+.steam i { position: absolute; left: -4px; bottom: 0; width: 8px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(3px); animation: steam 2.6s ease-out infinite; }
+.steam i:nth-child(2) { left: 2px; animation-delay: -.9s; } .steam i:nth-child(3) { left: -8px; animation-delay: -1.7s; }
+@keyframes steam { from { transform: translateY(0) scaleX(1); opacity: 0 } 20% { opacity: .9 } to { transform: translateY(-30px) scaleX(1.8); opacity: 0 } }
+/* 장소 지도 */
+.mapov { position: absolute; inset: 0; z-index: 26; display: none; background: radial-gradient(ellipse at 50% 45%, #6b8f4e, #3f5e2e 70%, #2a3f1f); }
+.mapov.on { display: block; animation: fade .25s; }
+.mapov::before { content: ''; position: absolute; inset: 0; background: repeating-radial-gradient(circle at 30% 40%, rgba(255,255,255,.03) 0 8px, transparent 8px 22px); }
+.mapov h2 { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-weight: normal; font-size: 20px; padding: 5px 30px 3px; background: linear-gradient(#cf4d52, #a8343a); box-shadow: 0 4px 0 #5a161b; white-space: nowrap; z-index: 2; }
+.mapov .x { right: 14px; top: 12px; }
+.mapov svg { position: absolute; inset: 0; }
+.plc { position: absolute; width: 150px; margin-left: -75px; text-align: center; cursor: pointer; transition: transform .15s; }
+.plc:active { transform: scale(.95); }
+.plc .m { width: 132px; height: 84px; margin: 0 auto; border-radius: 14px; background: center / cover; border: 4px solid #fff3d8; box-shadow: 0 0 0 3px #6b4a2a, 0 7px 0 #3e2414, 0 10px 14px rgba(0,0,0,.5); position: relative; }
+.plc .m em { position: absolute; left: -12px; top: -14px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 19px; background: radial-gradient(circle at 40% 30%, #fff7e0, #f1d9a6 60%, #d9b06a); border: 2.5px solid #7a5428; }
+.plc b { display: inline-block; margin-top: 10px; font-weight: normal; font-size: 15px; padding: 3px 12px 2px; border-radius: 6px; background: linear-gradient(#a8744a, #74482a); border: 2px solid #3e2414; }
+.plc .lvs { display: flex; justify-content: center; gap: 3px; margin-top: 4px; } .plc .lvs i { width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 0 #2a170c; } .plc .lvs i.off { background: rgba(0,0,0,.35); }
+.plc small { display: block; margin-top: 2px; font-size: 11.5px; color: #fff3d8; text-shadow: 0 1px 2px #000; }
+.plc.cur .m { box-shadow: 0 0 0 3px #b8862a, 0 0 0 7px #ffcf3d, 0 0 22px 6px rgba(255,214,110,.8), 0 7px 0 #3e2414; animation: glowp 1.4s ease-in-out infinite; }
+.plc.cur::after { content: '지금 여기'; position: absolute; left: 50%; top: -30px; transform: translateX(-50%); font-size: 12px; color: #3a2304; background: #ffd75a; border-radius: 10px; padding: 2px 9px 1px; white-space: nowrap; animation: bob 1s ease-in-out infinite; }
+/* 캠프지 고르기: 엽서 */
+.pk { position: absolute; inset: 0; z-index: 26; display: none; background: rgba(15,8,3,.78); padding: 54px 18px 0; }
+.pk.on { display: flex; gap: 12px; justify-content: center; animation: fade .25s; }
+.pk h2 { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-weight: normal; font-size: 19px; white-space: nowrap; }
+.pk .x { right: 14px; top: 10px; }
+.post { width: 188px; height: 268px; padding: 7px 7px 10px; background: #fbf8f0; box-shadow: 0 6px 14px rgba(0,0,0,.55); position: relative; cursor: pointer; color: var(--ink); transition: transform .15s; }
+.post:nth-child(odd) { transform: rotate(-2deg); } .post:nth-child(even) { transform: rotate(2deg); }
+.post:active { transform: scale(.96); }
+.post .im { height: 112px; background: center / cover; border-bottom: 3px dashed #d9bf8c; }
+.post .stamp { position: absolute; right: 10px; top: 92px; width: 40px; height: 44px; display: grid; place-items: center; font-size: 22px; background: #fff; border: 2px dashed #c9a56b; transform: rotate(8deg); }
+.post b { display: block; font-weight: normal; font-size: 16px; margin: 10px 2px 4px; color: var(--navy); }
+.post p { font-size: 11.5px; line-height: 1.45; margin: 0 2px; color: #5a4a3a; min-height: 50px; }
+.post .row { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; } .post .chip { height: 26px; font-size: 12px; }
+.post.cur { box-shadow: 0 0 0 4px #ffcf3d, 0 6px 14px rgba(0,0,0,.55); }
+.post.cur::after { content: '지금 여기'; position: absolute; left: 8px; top: 8px; font-size: 11px; color: #fff; background: var(--brick); border-radius: 8px; padding: 2px 8px 1px; }
+.plane { position: absolute; z-index: 38; font-size: 46px; left: -80px; top: 150px; pointer-events: none; animation: plane 1.6s ease-in forwards; filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)); }
+@keyframes plane { to { transform: translate(1000px, -120px) rotate(-8deg); } }
+
 #rot { position: fixed; inset: 0; z-index: 99; display: none; place-items: center; text-align: center; color: #fff3d8; font-size: 18px; background: rgba(20,11,5,.92); }
 @media (orientation: portrait) and (max-width: 600px) { #rot { display: grid; } }
 </style>
@@ -242,7 +285,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
   <div id="world">
     <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
     <div id="sky"></div>
-    <div id="lights"></div>
+    <div id="lights"></div><div id="deco" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="flashes" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="life"></div>
     <div id="pins"></div>
@@ -254,14 +297,15 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
   <div class="hud emb"><div class="med"><svg width="26" height="26" viewBox="-13 -13 26 26"><g fill="#e2577e"><circle r="5.2" cx="0" cy="-6.2"/><circle r="5.2" cx="5.9" cy="-1.9"/><circle r="5.2" cx="3.6" cy="5"/><circle r="5.2" cx="-3.6" cy="5"/><circle r="5.2" cx="-5.9" cy="-1.9"/></g><circle r="3" fill="#ffcf3d"/></svg></div><div class="rib ol">한강 매화</div></div>
   <div class="hud plq"><b class="ol" id="sname">구립 야구장</b><div class="balls" id="balls"></div></div>
   <div class="hud res">
-    <div class="cap" id="capSeat"><span class="em">💺</span><span class="ol" id="seat">1.2만</span></div>
+    <div class="cap" id="capSeat"><span class="em" id="statIco">💺</span><span class="ol" id="seat">1.2만</span></div>
     <div class="cap" id="capCoin"><span class="i coin"></span><span class="ol" id="coin">0</span></div>
   </div>
   <div class="hud bld" id="bld"><div class="in"><span class="hat">🏗️</span><div><span id="bldT">증축하기</span><small id="bldS"></small></div></div></div>
 
-  <div class="hud mgr" id="mgr"><img src="../../assets/ui/pa.webp" alt=""><div class="say"><span class="nm">구장 관리인</span><span id="tip"></span></div></div>
+  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/pa.webp" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span></div></div>
   <div class="hud rbtns" id="rbtns">
-    <div class="rb" id="bRoad"><span class="i map"></span>성장 길</div>
+    <div class="rb" id="bMap"><span class="i map"></span>장소</div>
+    <div class="rb" id="bRoad"><span class="e">⭐</span>성장 길</div>
     <div class="rb" id="bNight"><span class="e" id="nIco">🌙</span><span id="nTx">밤으로</span></div>
     <div class="rb" id="bSnd"><span class="e" id="sIco">🔈</span>소리</div>
   </div>
@@ -273,96 +317,67 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
   <div class="sheet" id="sheet"></div>
   <div class="ov" id="ovBp"></div>
   <div class="road" id="road"></div>
+  <div class="mapov" id="mapov"></div>
+  <div class="pk" id="pk"></div>
 </div>
 <div id="rot">📱 휴대폰을 가로로 돌려 주세요</div>
 
 <script type="module">
 import { createLife, toStage } from './stadium.js';
-import { BUILDINGS, SUBS } from '../../js/data/club.js';
+import { PLACES, ORDER, CAMPS } from './places.js';
+import { SUBS } from '../../js/data/club.js';
 
-const AS = '../../assets/ui/stadium/';
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
-const LV = BUILDINGS.stadium.levels;
-const S = { lv: Math.min(5, Math.max(1, +Q.get('lv') || 1)), night: Q.get('night') === '1', money: 800000, subs: { scoreboard: 1, foodcourt: 1 }, building: null, snd: false, k: 1 };
-// 시험용: 큰 단계로 바로 열면 그 단계까지 있었을 법한 시설을 채워 둬요
-if (S.lv >= 2) Object.assign(S.subs, { cheer: 1, foodcourt: 2 });
-if (S.lv >= 3) Object.assign(S.subs, { scoreboard: 2, bullpen: 1, teamstore: 1 });
-if (S.lv >= 4) Object.assign(S.subs, { scoreboard: 3, foodcourt: 3, kidszone: 1 });
+const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, building: null, snd: false, k2: 1, places: {} };
+for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
+const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
+const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
-// ───────── 판 크기 맞추기 ─────────
-function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k = k; }
+function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k2 = k; }
 addEventListener('resize', fit); fit();
 
-// ───────── 단계별 그림 위 자리 (그림 % 좌표) ─────────
-const PINS = {
-  1: { scoreboard: [84, 27], foodcourt: [90, 47], cheer: [14, 57] },
-  2: { scoreboard: [64, 25], foodcourt: [5, 42], cheer: [91, 57], teamstore: [21, 38], bullpen: [36, 36], kidszone: [77, 36] },
-  3: { scoreboard: [37, 22], foodcourt: [94, 43], cheer: [88, 53], teamstore: [7, 43], bullpen: [22, 37], kidszone: [72, 38] },
-  4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [79, 38], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [29, 24] },
-};
-PINS[5] = { ...PINS[4], roof: [50, 8] };
-const TOWERS = { 1: [[30, 6]], 2: [[30, 5], [75, 5]], 3: [[30, 5], [76, 5]], 4: [], 5: [] };
-const STANDS = { 1: [], 2: [[3, 50, 16, 66], [86, 50, 98, 64]], 3: [[0, 10, 18, 38], [82, 10, 100, 38], [0, 45, 14, 62], [86, 45, 100, 60]], 4: [[0, 4, 30, 34], [70, 4, 100, 34], [0, 55, 14, 92], [86, 55, 100, 92]] };
-STANDS[5] = STANDS[4];
-const NAMES = {
-  scoreboard: ['손 점수판', 'LED 점수판', '대형 전광판'], foodcourt: ['천막 매점', '매점 부스', '푸드코트'], cheer: ['응원 의자', '응원 단상', '응원 무대'],
-  teamstore: ['굿즈 매대', '팀 스토어', '플래그십 스토어'], bullpen: ['흙 불펜', '불펜', '최신 불펜'], kidszone: ['모래 놀이터', '키즈존', '키즈 파크'],
-  skybox: ['VIP석', '스카이박스', '스카이 라운지'], roof: ['차양막', '반개폐 지붕', '개폐식 지붕'],
-};
-const SAY = {
-  scoreboard: ['점수를 손으로 넘기고 있어요. <b>전광판</b>이 생기면 팬들이 더 많이 와요.', '불이 들어오니까 확실히 사람들이 많이 봐요!', '대형 전광판! 리플레이 나올 때마다 함성이 두 배예요.'],
-  foodcourt: ['천막 하나에 컵라면이 전부예요. 넓히면 <b>관중 1명당 매출</b>이 올라요.', '치킨이 제일 잘 팔려요. <b>푸드코트</b>로 넓히면 줄이 짧아져요.', '푸드코트 대박이에요. 경기보다 먹으러 오는 분도 있어요!'],
-  cheer: ['응원단 자리를 만들면 <b>홈 경기 기세</b>가 올라요.', '응원 단상이 생기니 선수들 기분이 좋아요.', '응원 무대가 들썩들썩! 홈에선 질 것 같지가 않아요.'],
-  teamstore: ['유니폼 몇 벌 걸어 둔 매대예요. <b>굿즈 매출</b>이 생겨요.', '팀 스토어 인기 최고! 모자가 제일 잘 나가요.', '플래그십 스토어 줄이 구장 밖까지 섰어요.'],
-  bullpen: ['흙바닥 불펜이에요. 고치면 <b>투수 체력</b>이 빨리 돌아와요.', '불펜 마운드 새로 다졌어요!', '최신 불펜, 투수들이 다들 좋아해요.'],
-  kidszone: ['아이들 놀 곳을 만들면 <b>가족 팬</b>이 늘어요.', '키즈존에 꼬마 팬들이 가득해요.', '키즈 파크 덕분에 주말마다 가족석이 꽉 차요.'],
-  skybox: ['VIP 손님을 모실 자리예요. <b>홈 경기마다 수입</b>이 생겨요.', '스카이박스 예약이 다 찼어요.', '스카이 라운지는 기업 손님들이 줄 서요.'],
-  roof: ['지붕이 있으면 <b>비 와도 관중</b>이 와요. 부상도 줄어요.', '반쯤 덮이니 한결 나아요.', '개폐식 지붕 완성! 날씨 걱정 끝이에요.'],
-};
-const TIPS = {
-  1: ['아직은 <b>동네 야구장</b>이에요. 사람이나 깃발을 눌러 보세요!', '돈이 모이면 오른쪽 위 <b>증축하기</b>로 구장을 키울 수 있어요.', '저기 고양이가 이 구장 터줏대감이에요.'],
-  2: ['관중석이 생기니 응원 소리가 들리네요!', '<b>주황 동그라미</b>는 새 시설을 지을 수 있는 자리예요.'],
-  3: ['이제 제법 프로 구장 같죠? 마스코트 매화봉도 왔어요.', '밤 경기 조명을 켜 볼까요? 오른쪽 아래 <b>밤으로</b>!'],
-  4: ['3만 관중의 함성! 관중석 팬들을 눌러 보세요.', '다음은 <b>돔구장</b>이에요. 꿈의 구장!'],
-  5: ['스카이 돔구장 완성! 리그 최고의 구장이에요.', '지붕 자리에 <b>개폐식 지붕</b>을 올릴 수 있어요.'],
-};
 const ICON = (k) => SUBS[k].icon;
 const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
-const fmtSeat = (n) => `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}만`;
 
-// ───────── 소리 (처음엔 꺼져 있어요) ─────────
-const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
+const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt', 'bat'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
 SFX.crowd.loop = true;
 function play(k, v = 0.6) { if (!S.snd) return; const a = SFX[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
-function ambience() { if (S.snd && S.lv >= 2 && !S.building) { SFX.crowd.volume = 0.06 + S.lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
+function ambience() { if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building) { SFX.crowd.volume = 0.06 + st().lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
 
-// ───────── 3D 캐릭터 층 ─────────
-const life = createLife($('life'), { lv: S.lv, night: S.night, onSpark: (x, y) => spark(x, y) });
-
-// ───────── 배경 ─────────
-let showA = true;
-function bgUrl() { if (S.building) return `${AS}build${S.building}.webp`; return `${AS}${S.night ? 'night' : 'stad'}${S.lv}.webp`; }
-function setBg(instant) {
-  const url = `url(${bgUrl()})`, a = $('bgA'), b = $('bgB');
-  $('blur').style.backgroundImage = url;
-  if (instant) { a.style.backgroundImage = url; a.style.opacity = 1; b.style.opacity = 0; showA = true; return; }
-  const [on, off] = showA ? [b, a] : [a, b]; on.style.backgroundImage = url; on.style.opacity = 1; off.style.opacity = 0; showA = !showA;
+const life = createLife($('life'), { onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
+function scene() {
+  const p = P(), s = st(), lv = S.building || s.lv;
+  life.setNight(!!(s.night && p.night && !S.building));
+  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines });
 }
-// 구름·새·별
+
+let showA = true;
+function bgUrl() { const p = P(), s = st(); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, s.night && p.night ? p.night(s.lv) : p.img(s.lv)); }
+function setBg(instant) {
+  const u = `url(${bgUrl()})`, a = $('bgA'), b = $('bgB');
+  $('blur').style.backgroundImage = u;
+  if (instant) { a.style.backgroundImage = u; a.style.opacity = 1; b.style.opacity = 0; showA = true; return; }
+  const [on, off] = showA ? [b, a] : [a, b]; on.style.backgroundImage = u; on.style.opacity = 1; off.style.opacity = 0; showA = !showA;
+}
 for (let i = 0; i < 5; i++) { const c = document.createElement('div'); c.className = 'cloud'; c.style.top = (6 + Math.random() * 60) + 'px'; c.style.animationDuration = (70 + Math.random() * 60) + 's'; c.style.animationDelay = -(Math.random() * 120) + 's'; c.style.setProperty('--s', (0.6 + Math.random() * 0.7).toFixed(2)); $('sky').appendChild(c); }
 for (let i = 0; i < 40; i++) { const s = document.createElement('div'); s.className = 'star'; s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 70 + 'px'; s.style.animationDelay = -Math.random() * 3 + 's'; $('sky').appendChild(s); }
-setInterval(() => { if (S.night || S.lv >= 5 || document.hidden) return; const b = document.createElement('div'); b.className = 'bird'; b.textContent = 'ᵛ ᵛ ᵛ'; b.style.left = '-60px'; b.style.top = (20 + Math.random() * 60) + 'px'; b.style.animationDuration = (12 + Math.random() * 6) + 's'; $('sky').appendChild(b); setTimeout(() => b.remove(), 20000); }, 9000);
-function lights() { $('lights').innerHTML = (TOWERS[S.lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join(''); }
-// 관중석 사진 플래시
+const outdoor = () => ['stadium', 'futures', 'camp'].includes(S.k) && !(S.k === 'stadium' && st().lv >= 5);
+setInterval(() => { if (st().night || !outdoor() || document.hidden) return; const b = document.createElement('div'); b.className = 'bird'; b.textContent = 'ᵛ ᵛ ᵛ'; b.style.left = '-60px'; b.style.top = (20 + Math.random() * 60) + 'px'; b.style.animationDuration = (12 + Math.random() * 6) + 's'; $('sky').appendChild(b); setTimeout(() => b.remove(), 20000); }, 9000);
+function deco() {
+  const p = P(), lv = st().lv;
+  $('sky').style.display = outdoor() ? '' : 'none';
+  $('lights').innerHTML = S.building ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
+  const m = (p.steam || {})[lv];
+  $('deco').innerHTML = m && !S.building ? (() => { const [x, y] = toStage(...m); return `<div class="steam" style="left:${x}px;top:${y}px"><i></i><i></i><i></i></div>`; })() : '';
+}
 setInterval(() => {
-  if (S.building || document.hidden) return; const zs = STANDS[S.lv] || []; if (!zs.length) return;
-  const n = S.night ? 3 : 1;
-  for (let i = 0; i < n; i++) { if (Math.random() < (S.night ? 0.9 : 0.4)) { const z = zs[(Math.random() * zs.length) | 0]; const [x, y] = toStage(z[0] + Math.random() * (z[2] - z[0]), z[1] + Math.random() * (z[3] - z[1])); const f = document.createElement('div'); f.className = 'flash'; f.style.left = x + 'px'; f.style.top = y + 'px'; $('flashes').appendChild(f); setTimeout(() => f.remove(), 400); } }
+  if (S.building || document.hidden) return; const zs = (P().stands || {})[st().lv] || []; if (!zs.length) return;
+  const n = st().night ? 3 : 1;
+  for (let i = 0; i < n; i++) { if (Math.random() < (st().night ? 0.9 : 0.4)) { const z = zs[(Math.random() * zs.length) | 0]; const [x, y] = toStage(z[0] + Math.random() * (z[2] - z[0]), z[1] + Math.random() * (z[3] - z[1])); const f = document.createElement('div'); f.className = 'flash'; f.style.left = x + 'px'; f.style.top = y + 'px'; $('flashes').appendChild(f); setTimeout(() => f.remove(), 400); } }
 }, 420);
 
-// ───────── 효과 ─────────
 function fxEl(cls, x, y, css = {}) { const d = document.createElement('div'); d.className = cls; d.style.left = x + 'px'; d.style.top = y + 'px'; Object.entries(css).forEach(([k, v]) => d.style.setProperty(k, v)); $('fx').appendChild(d); setTimeout(() => d.remove(), 1600); return d; }
 function spark(x, y) { for (let i = 0; i < 6; i++) fxEl('spark', x, y, { '--dx': (Math.random() - 0.5) * 30 + 'px', '--dy': (-Math.random() * 22) + 'px' }); }
 function dust(x, y, n = 6) { for (let i = 0; i < n; i++) fxEl('dust', x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 14, { '--dx': (Math.random() - 0.5) * 50 + 'px' }); }
@@ -370,148 +385,200 @@ function confetti() { const cols = ['#ffcf3d', '#e2577e', '#4caf3f', '#3d7fd1', 
 let bubT = 0;
 function bubble(x, y, text) { document.querySelectorAll('.bub').forEach((b) => b.remove()); const b = document.createElement('div'); b.className = 'bub'; b.innerHTML = text; b.style.left = Math.max(80, Math.min(764, x)) + 'px'; b.style.top = Math.max(64, y) + 'px'; stage.appendChild(b); clearTimeout(bubT); bubT = setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 260); }, 2200); }
 
-// ───────── 위 계기판 ─────────
 let shownMoney = S.money;
 function hud() {
-  $('sname').textContent = S.building ? `${LV[S.building - 1].title} 공사 중` : LV[S.lv - 1].title;
-  $('balls').innerHTML = LV.map((_, i) => `<i class="${i < S.lv ? '' : 'off'}"></i>`).join('');
-  $('seat').textContent = fmtSeat(LV[S.lv - 1].cap);
+  const p = P(), s = st(), Lv = L(), nx = p.levels[s.lv];
+  $('sname').textContent = S.building ? `${p.levels[S.building - 1].title} ${p.buildWord ? '이사 중' : '공사 중'}` : (p.isCamp ? `${Lv.flag} ${Lv.title}` : Lv.title);
+  $('balls').style.display = p.isCamp ? 'none' : '';
+  $('balls').innerHTML = p.levels.map((_, i) => `<i class="${i < s.lv ? '' : 'off'}"></i>`).join('');
+  const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = sv.txt;
   $('coin').textContent = fmtMoney(shownMoney);
-  const nx = LV[S.lv];
-  $('bld').classList.toggle('max', !nx); $('bld').style.display = S.building ? 'none' : '';
-  $('bldT').textContent = nx ? '증축하기' : '최고 단계'; $('bldS').textContent = nx ? `${nx.title} · ${fmtMoney(nx.cost)}` : '더 키울 곳이 없어요';
-  $('nIco').textContent = S.night ? '☀️' : '🌙'; $('nTx').textContent = S.night ? '낮으로' : '밤으로';
-  $('bNight').style.display = S.building ? 'none' : '';
+  const can = p.isCamp || !!nx;
+  $('bld').classList.toggle('max', !can); $('bld').style.display = S.building ? 'none' : '';
+  if (p.isCamp) { $('bldT').textContent = '캠프지 바꾸기'; $('bldS').textContent = '4곳 중에서 골라요'; }
+  else { const w = p.buildWord ? p.buildWord[0] : '증축하기'; $('bldT').textContent = nx ? w : '최고 단계'; $('bldS').textContent = nx ? `${nx.title} · ${fmtMoney(nx.cost)}` : '더 키울 곳이 없어요'; }
+  $('nIco').textContent = s.night ? '☀️' : '🌙'; $('nTx').textContent = s.night ? '낮으로' : '밤으로';
+  $('bNight').style.display = p.night && !S.building ? '' : 'none';
+  $('bRoad').style.display = p.isCamp ? 'none' : '';
   $('sIco').textContent = S.snd ? '🔊' : '🔈';
-  document.body.classList.toggle('night', S.night && !S.building);
+  $('mgrImg').src = `../../assets/ui/${p.mgr.img}.webp`; $('mgrNm').textContent = p.mgr.who;
+  document.body.classList.toggle('night', !!(s.night && p.night && !S.building));
 }
 function spend(n) {
+  if (!n) return;
   const from = S.money; S.money -= n; const t0 = performance.now();
   const cap = $('capCoin'); cap.classList.remove('bump'); void cap.offsetWidth; cap.classList.add('bump');
   const m = document.createElement('span'); m.className = 'minus ol'; m.textContent = '-' + fmtMoney(n); cap.appendChild(m); setTimeout(() => m.remove(), 1300);
   (function tick(now) { const f = Math.min(1, (now - t0) / 700); shownMoney = Math.round(from - n * (1 - Math.pow(1 - f, 3))); $('coin').textContent = fmtMoney(shownMoney); if (f < 1) requestAnimationFrame(tick); })(t0);
 }
 let tipI = 0;
-function tip(html) { const list = TIPS[S.lv]; $('tip').innerHTML = html || list[tipI++ % list.length]; }
+function tip(html) { const t = P().tips, list = t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; }
 
-// ───────── 깃발·공사 예정지 ─────────
 function pins(fresh = []) {
   const box = $('pins'); box.innerHTML = ''; if (S.building) return;
-  for (const [k, at] of Object.entries(PINS[S.lv])) {
-    const sub = SUBS[k]; if (sub.minLv > S.lv) continue;
-    const [x, y] = toStage(...at); const l = S.subs[k] || 0;
-    const el = document.createElement('div'); el.style.left = x + 'px'; el.style.top = y + 'px'; el.dataset.k = k;
+  const p = P(), s = st(), Lv = L();
+  const at = (p.pins || {})[s.lv] || {};
+  const built = p.subs.filter((k) => s.subs[k] && at[k]);
+  let room = (Lv.slots ?? 9) + 1 - built.length;
+  const place = (x, y, cls, html, onTap, k) => { const el = document.createElement('div'); el.style.left = x + 'px'; el.style.top = Math.max(70, y) + 'px'; el.className = cls; el.innerHTML = html; el.dataset.k = k; el.onclick = (e) => { e.stopPropagation(); onTap(); }; box.appendChild(el); };
+  for (const k of p.subs) {
+    if (!at[k] || SUBS[k].minLv > s.lv) continue;
+    const [x, y] = toStage(...at[k]), l = s.subs[k] || 0, lf = at[k][0] > 70 ? ' lf' : '', nw = fresh.includes(k) ? ' new' : '';
     if (l) {
-      el.className = 'pn' + (at[0] > 70 ? ' lf' : '') + (fresh.includes(k) ? ' new' : '');
-      const canUp = l < 3 && S.money >= sub.levels[l].cost;
-      el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${ICON(k)}</span>${NAMES[k][l - 1]}<span class="gem">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div>${canUp ? '<div class="up">▲</div>' : ''}`;
-    } else {
-      el.className = 'site' + (fresh.includes(k) ? ' new' : '');
-      el.innerHTML = `<div class="ring"></div><div class="cone"></div><div class="sign"><b>${ICON(k)}</b>${NAMES[k][0]} 자리</div>`;
+      const canUp = l < 3 && S.money >= SUBS[k].levels[l].cost;
+      place(x, y, 'pn' + lf + nw, `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${ICON(k)}</span>${p.names[k][l - 1]}<span class="gem">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div>${canUp ? '<div class="up">▲</div>' : ''}`, () => openFac(k, x, y), k);
+    } else if (room-- > 0) {
+      place(x, y, 'site' + nw, `<div class="ring"></div><div class="cone"></div><div class="sign"><b>${ICON(k)}</b>${p.names[k][0]} 자리</div>`, () => openFac(k, x, y), k);
     }
-    el.onclick = (e) => { e.stopPropagation(); openFac(k, x, y); };
-    box.appendChild(el);
+  }
+  const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null;
+  if (ip) for (const [k, q] of Object.entries(ip)) {
+    const inf = p.info[k], [x, y] = toStage(...q);
+    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${inf.ico}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => openInfo(k, x, y), k);
   }
 }
 
-// ───────── 시설 판 ─────────
-let cur = null;
-function openFac(k, x, y) {
-  cur = k; const sub = SUBS[k], l = S.subs[k] || 0, nx = sub.levels[l];
+function sheet(k, x, y, talk, card) {
   const d = $('dim'); d.style.setProperty('--sx', x + 'px'); d.style.setProperty('--sy', (y - 20) + 'px'); d.classList.add('on');
   document.querySelectorAll('#pins > *').forEach((p) => p.classList.toggle('hot', p.dataset.k === k));
-  const pic = k === 'foodcourt' ? ` style="background-image:url(${AS}food${Math.max(1, l)}.webp)"` : '';
-  const nowV = l ? sub.fmt(sub.levels[l - 1].val) : '아직 없어요', nxV = nx ? sub.fmt(nx.val) : '';
-  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/pa.webp" alt=""><div class="talk"><span class="nm">구장 관리인</span>${SAY[k][Math.max(0, l - 1)]}</div>
-    <div class="fcard"><div class="pic"${pic}>${pic ? '' : `<span class="big">${ICON(k)}</span>`}<span class="lvtag">${l ? `${l}단계` : '빈 자리'}</span></div>
-      <div class="x" id="fx_x">✕</div>
-      <h3 class="ol">${l ? NAMES[k][l - 1] : NAMES[k][0] + ' 자리'}<span class="gems">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></h3>
-      <div class="row"><span class="chip"><span class="ico">${ICON(k)}</span>${nowV}</span>${nx ? `<span class="chip"><span class="ar sym">▶</span><span class="nx">${nxV}</span></span>` : ''}</div>
-      ${nx ? `<div class="row b"><span class="chip"><span class="i calendar"></span>${nx.weeks}주</span>
-      <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button></div>` : '<div class="maxed ol">최고 단계</div>'}
-    </div>`;
+  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${P().mgr.img}.webp" alt=""><div class="talk"><span class="nm">${P().mgr.who}</span>${talk}</div><div class="fcard"><div class="x" id="fx_x">✕</div>${card}</div>`;
   $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns').style.display = 'none';
   $('fx_x').onclick = closeFac;
+}
+function openFac(k, x, y) {
+  const p = P(), sub = SUBS[k], l = st().subs[k] || 0, nx = sub.levels[l];
+  const pn = p.pic(k, l), pic = pn ? ` style="background-image:url(${url(S.k, pn)})"` : '';
+  const nowV = l ? sub.fmt(sub.levels[l - 1].val) : '아직 없어요';
+  sheet(k, x, y, p.say[k][Math.max(0, l - 1)], `<div class="pic"${pic}>${pn ? '' : `<span class="big">${ICON(k)}</span>`}<span class="lvtag">${l ? `${l}단계` : '빈 자리'}</span></div>
+      <h3 class="ol">${l ? p.names[k][l - 1] : p.names[k][0] + ' 자리'}<span class="gems">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></h3>
+      <div class="row"><span class="chip"><span class="ico">${ICON(k)}</span>${nowV}</span>${nx ? `<span class="chip"><span class="ar sym">▶</span><span class="nx">${sub.fmt(nx.val)}</span></span>` : ''}</div>
+      ${nx ? `<div class="row b"><span class="chip"><span class="i calendar"></span>${nx.weeks}주</span>
+      <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button></div>` : '<div class="maxed ol">최고 단계</div>'}`);
   const go = $('fx_go'); if (go) go.onclick = () => { if (S.money < nx.cost) { bubble(700, 260, '돈이 조금 모자라요!'); return; } upSub(k, x, y, nx.cost); };
 }
-function closeFac() { cur = null; $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
+function openInfo(k, x, y) {
+  const p = P(), inf = p.info[k], lv = st().lv, nm = inf.name[Math.min(lv, inf.name.length) - 1], sv = p.stat(lv, L());
+  sheet(k, x, y, inf.say, `<div class="pic"><span class="big">${inf.ico}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
+      <h3 class="ol">${nm}</h3>
+      <div class="row"><span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span></div>
+      <div class="row b"><span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : '단계가 오르면 이 물건도 바뀌어요'}</span></div>`);
+}
+function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
 function upSub(k, x, y, cost) {
   closeFac(); spend(cost); play('mitt', 0.5);
-  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); S.subs[k] = (S.subs[k] || 0) + 1; pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${NAMES[k][S.subs[k] - 1]} 완성!`); tip(SAY[k][S.subs[k] - 1]); hud(); } }, 200);
+  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
 }
 
-// ───────── 증축 ─────────
 function openBp() {
-  const nx = LV[S.lv]; if (!nx || S.building) return; const now = LV[S.lv - 1];
-  const unlock = Object.keys(SUBS).filter((k) => SUBS[k].b === 'stadium' && SUBS[k].minLv === S.lv + 1);
+  const p = P(); if (S.building) return;
+  if (p.isCamp) return openCamp();
+  const lv = st().lv, nx = p.levels[lv]; if (!nx) return; const now = L();
+  const unlock = p.subs.filter((k) => SUBS[k].minLv === lv + 1);
+  const a = p.stat(lv, now), b = p.stat(lv + 1, nx);
+  const word = p.buildWord ? p.buildWord[1] : '공사';
   $('ovBp').innerHTML = `<div class="bp"><div class="x" id="bp_x">✕</div>
-    <h2 class="ol">${nx.title} 증축 설계도<small>${S.lv + 1}단계</small></h2>
-    <div class="pics"><div class="polar a"><div class="tape"></div><div class="im" style="background-image:url(${AS}stad${S.lv}.webp)"></div>지금 · ${now.title}</div>
+    <h2 class="ol">${nx.title} ${p.buildWord ? '이사 계획' : '증축 설계도'}<small>${lv + 1}단계</small></h2>
+    <div class="pics"><div class="polar a"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, p.img(lv))})"></div>지금 · ${now.title}</div>
       <div class="arr sym">▶</div>
-      <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${AS}stad${S.lv + 1}.webp)"></div>완공 후 · ${nx.title}<div class="stamp">설계도</div></div></div>
-    <div class="gets"><span class="chip"><span class="ico">💺</span>${fmtSeat(now.cap)}<span class="ar sym">▶</span><span class="nx">${fmtSeat(nx.cap)}석</span></span>
-      <span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar sym">▶</span><span class="nx">${nx.slots}</span></span>
-      ${unlock.map((k) => `<span class="chip"><span class="ico">${ICON(k)}</span>새 자리 · ${NAMES[k][0]}</span>`).join('')}</div>
-    <div class="foot"><span class="chip"><span class="i calendar"></span>공사 ${nx.weeks}주</span>
-      <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="bp_go"><span class="i coin"></span>공사 시작 · ${fmtMoney(nx.cost)}</button></div></div>`;
+      <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, p.img(lv + 1))})"></div>완공 후 · ${nx.title}<div class="stamp">${p.buildWord ? '계약서' : '설계도'}</div></div></div>
+    <div class="gets"><span class="chip"><span class="ico">${a.ico}</span>${a.txt}<span class="ar sym">▶</span><span class="nx">${b.txt}</span></span>
+      ${nx.slots ? `<span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar sym">▶</span><span class="nx">${nx.slots}</span></span>` : ''}
+      ${unlock.map((k) => `<span class="chip"><span class="ico">${ICON(k)}</span>새 자리 · ${p.names[k][0]}</span>`).join('')}</div>
+    <div class="foot"><span class="chip"><span class="i calendar"></span>${word} ${nx.weeks}주</span>
+      <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="bp_go"><span class="i coin"></span>${word} 시작 · ${fmtMoney(nx.cost)}</button></div></div>`;
   $('ovBp').classList.add('on');
   $('bp_x').onclick = () => $('ovBp').classList.remove('on');
   $('bp_go').onclick = () => { if (S.money < nx.cost) return; $('ovBp').classList.remove('on'); startBuild(); };
 }
 let wk = 0, wTimer = 0;
 function startBuild() {
-  const nx = LV[S.lv]; spend(nx.cost); S.building = S.lv + 1; wk = 0;
-  closeFac(); setBg(); life.setBuild(true, S.building); pins(); hud(); ambience();
-  $('wT').textContent = `${nx.title} 공사 중`; $('work').classList.add('on'); weekUi();
-  tip('안전모 쓴 분들이 열심히 짓고 있어요. <b>1주 넘기기</b>로 시간을 보내 보세요.');
-  clearInterval(wTimer); wTimer = setInterval(() => { const [x, y] = toStage(15 + Math.random() * 70, 45 + Math.random() * 35); dust(x, y, 2); }, 700);
+  const p = P(), nx = p.levels[st().lv]; spend(nx.cost); S.building = st().lv + 1; wk = 0;
+  closeFac(); setBg(); scene(); deco(); pins(); hud(); ambience();
+  $('wT').textContent = `${nx.title} ${p.buildWord ? '이사 중' : '공사 중'}`; $('work').classList.add('on'); weekUi();
+  tip(p.buildWord ? '이삿짐 옮기는 중이에요. <b>1주 넘기기</b>로 시간을 보내 보세요.' : '안전모 쓴 분들이 열심히 짓고 있어요. <b>1주 넘기기</b>로 시간을 보내 보세요.');
+  clearInterval(wTimer); wTimer = setInterval(() => { const [x, y] = toStage(15 + Math.random() * 70, 55 + Math.random() * 30); dust(x, y, 2); }, 700);
 }
-function weekUi() { const n = LV[S.building - 1].weeks; $('wN').textContent = `${wk} / ${n}주`; $('wBar').style.width = (wk / n * 100) + '%'; }
-function nextWeek() { if (!S.building) return; const n = LV[S.building - 1].weeks; wk = Math.min(n, wk + 1); weekUi(); const [x, y] = toStage(50, 55); dust(x, y, 5); if (wk >= n) setTimeout(finish, 500); }
+function weekUi() { const n = P().levels[S.building - 1].weeks; $('wN').textContent = `${wk} / ${n}주`; $('wBar').style.width = (wk / n * 100) + '%'; }
+function nextWeek() { if (!S.building) return; const n = P().levels[S.building - 1].weeks; wk = Math.min(n, wk + 1); weekUi(); const [x, y] = toStage(50, 70); dust(x, y, 5); if (wk >= n) setTimeout(finish, 500); }
 function finish() {
-  if (!S.building) return; clearInterval(wTimer); const lv = S.building; S.building = null; S.lv = lv; $('work').classList.remove('on');
+  if (!S.building) return; clearInterval(wTimer); const p = P(), lv = S.building; S.building = null; st().lv = lv; $('work').classList.remove('on');
   const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000);
-  setBg(); life.setLevel(lv); life.setBuild(false); lights();
-  const unlock = Object.keys(SUBS).filter((k) => SUBS[k].b === 'stadium' && SUBS[k].minLv === lv);
+  setBg(); scene(); deco();
+  const unlock = p.subs.filter((k) => SUBS[k].minLv === lv);
   pins(unlock); hud(); confetti(); play('homerun', 0.5); setTimeout(() => play('applause', 0.6), 300); ambience();
   $('balls').children[lv - 1]?.classList.add('pop');
-  $('dT').textContent = `${LV[lv - 1].title} 준공!`; $('dS').textContent = `관중석 ${fmtSeat(LV[lv - 1].cap)}석${unlock.length ? ' · 새 시설 자리 ' + unlock.length + '곳' : ''}`;
+  const sv = p.stat(lv, p.levels[lv - 1]);
+  $('dT').textContent = `${p.levels[lv - 1].title} ${p.buildWord ? '입주!' : '준공!'}`; $('dS').textContent = `${sv.label} ${sv.txt}${unlock.length ? ' · 새 시설 자리 ' + unlock.length + '곳' : ''}`;
   $('done').classList.remove('on'); void $('done').offsetWidth; $('done').classList.add('on'); setTimeout(() => $('done').classList.remove('on'), 3200);
-  tipI = 0; tip(`${LV[lv - 1].title} 완성! 관중석이 <b>${fmtSeat(LV[lv - 1].cap)}석</b>으로 늘었어요.`);
+  tipI = 0; tip(`${p.levels[lv - 1].title} 완성! ${sv.label}이 <b>${sv.txt}</b>(으)로 올랐어요.`);
 }
 
-// ───────── 성장 길 ─────────
+function openCamp() {
+  const s = st();
+  $('pk').innerHTML = `<h2 class="ol">올해 스프링캠프는 어디로 갈까요?</h2><div class="x" id="pk_x">✕</div>
+    ${CAMPS.map((c, i) => `<div class="post ${i + 1 === s.lv ? 'cur' : ''}" data-i="${i}"><div class="im" style="background-image:url(${url('camp', c.id)})"></div><div class="stamp">${c.flag}</div>
+      <b>${c.title}</b><p>${c.desc}</p><div class="row"><span class="chip"><span class="ico">🌴</span>${c.eff}</span><span class="chip"><span class="i coin"></span>${c.cost ? fmtMoney(c.cost) : '무료'}</span></div></div>`).join('')}`;
+  $('pk').classList.add('on'); $('pk_x').onclick = () => $('pk').classList.remove('on');
+  document.querySelectorAll('.post').forEach((el) => (el.onclick = () => {
+    const i = +el.dataset.i; $('pk').classList.remove('on'); if (i + 1 === s.lv) return;
+    spend(CAMPS[i].cost); const pl = document.createElement('div'); pl.className = 'plane'; pl.textContent = '✈️'; stage.appendChild(pl); setTimeout(() => pl.remove(), 1700);
+    setTimeout(() => { s.lv = i + 1; setBg(); scene(); pins(); hud(); tipI = 0; tip(`${CAMPS[i].flag} <b>${CAMPS[i].title}</b>에 도착했어요! ${CAMPS[i].desc}.`); play('cheer', 0.4); }, 900);
+  }));
+}
+
 function openRoad() {
-  const P = [[110, 262], [265, 150], [422, 262], [579, 150], [734, 262]];
-  const path = P.map((p, i) => (i ? `S ${(P[i - 1][0] + p[0]) / 2 + 30} ${(P[i - 1][1] + p[1]) / 2 + (i % 2 ? -70 : 70)} ${p[0]} ${p[1]}` : `M ${p[0]} ${p[1]}`)).join(' ');
-  $('road').innerHTML = `<h2 class="ol">홈 구장이 자라는 길</h2><div class="x" id="rd_x">✕</div>
+  const p = P(), lvN = st().lv, n = p.levels.length;
+  const P5 = [[110, 262], [265, 150], [422, 262], [579, 150], [734, 262]].slice(0, n);
+  const path = P5.map((q, i) => (i ? `S ${(P5[i - 1][0] + q[0]) / 2 + 30} ${(P5[i - 1][1] + q[1]) / 2 + (i % 2 ? -70 : 70)} ${q[0]} ${q[1]}` : `M ${q[0]} ${q[1]}`)).join(' ');
+  $('road').innerHTML = `<h2 class="ol">${p.ko} 성장 길</h2><div class="x" id="rd_x">✕</div>
     <svg width="844" height="390"><path d="${path}" fill="none" stroke="#7a5428" stroke-width="18" stroke-linecap="round" opacity=".3"/><path d="${path}" fill="none" stroke="#fff3d8" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/></svg>
-    ${LV.map((L, i) => { const st = i + 1 < S.lv ? 'done' : i + 1 === S.lv ? 'now' : i === S.lv ? 'next' : 'lock'; const [x, y] = P[i];
-      return `<div class="node st-${st}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${AS}stad${i + 1}.webp)"></div>${st === 'lock' ? '<div class="lk">🔒</div>' : ''}<div class="n ol">${i + 1}</div>${st === 'now' ? '<div class="pin">📍</div>' : ''}
-        <div class="tg"><b class="ol">${L.title}</b><br><span class="chip"><span class="ico">💺</span>${fmtSeat(L.cap)}석</span></div></div>`; }).join('')}`;
+    ${p.levels.map((Lv, i) => { const stt = i + 1 < lvN ? 'done' : i + 1 === lvN ? 'now' : i === lvN ? 'next' : 'lock'; const [x, y] = P5[i]; const sv = p.stat(i + 1, Lv);
+      return `<div class="node st-${stt}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${url(S.k, p.img(i + 1))})"></div>${stt === 'lock' ? '<div class="lk">🔒</div>' : ''}<div class="n ol">${i + 1}</div>${stt === 'now' ? '<div class="pin">📍</div>' : ''}
+        <div class="tg"><b class="ol">${Lv.title}</b><br><span class="chip"><span class="ico">${sv.ico}</span>${sv.txt}</span></div></div>`; }).join('')}`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
 
-// ───────── 누르기 ─────────
-function stageXY(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / S.k, (e.clientY - r.top) / S.k]; }
+function openMap() {
+  const SPOT = { office: [140, 120], stadium: [422, 110], clubhouse: [704, 120], futures: [270, 270], camp: [574, 270] };
+  const road = 'M 140 150 Q 280 100 422 140 T 704 150 M 300 290 Q 422 230 544 290';
+  $('mapov').innerHTML = `<h2 class="ol">구단 지도 · 가고 싶은 곳을 눌러요</h2><div class="x" id="mp_x">✕</div>
+    <svg width="844" height="390"><path d="${road}" fill="none" stroke="#c9a86a" stroke-width="18" stroke-linecap="round" opacity=".45"/><path d="${road}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
+    ${ORDER.map((k) => { const p = PLACES[k], s = S.places[k], Lv = p.levels[s.lv - 1], [x, y] = SPOT[k];
+      return `<div class="plc ${k === S.k ? 'cur' : ''}" data-k="${k}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${url(k, p.img(s.lv))})"><em>${p.icon}</em></div>
+        <b class="ol">${p.ko}</b>${p.isCamp ? `<small>${Lv.flag} ${Lv.title}</small>` : `<div class="lvs">${p.levels.map((_, i) => `<i class="${i < s.lv ? '' : 'off'}"></i>`).join('')}</div><small>${Lv.title}</small>`}</div>`; }).join('')}`;
+  $('mapov').classList.add('on'); $('mp_x').onclick = () => $('mapov').classList.remove('on');
+  document.querySelectorAll('.plc').forEach((el) => (el.onclick = () => { $('mapov').classList.remove('on'); go(el.dataset.k); }));
+}
+function go(k) {
+  if (S.building) { bubble(422, 120, '공사가 끝나면 다른 곳에 갈 수 있어요!'); return; }
+  if (k === S.k) return;
+  S.k = k; closeFac(); tipI = 0;
+  const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000);
+  setBg(); scene(); deco(); pins(); hud(); tip(); ambience();
+  history.replaceState(null, '', `?k=${k}`);
+  preload();
+}
+
+function stageXY(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2]; }
 $('world').addEventListener('click', (e) => {
   const [x, y] = stageXY(e); const h = life.hitAt(x, y);
-  if (h) { bubble(h.x, h.y, h.line); if (h.role === 'fan') play('cheer', 0.35); else if (h.role === 'catch') play('mitt', 0.4); }
+  if (h) { bubble(h.x, h.y, h.line); if (h.role === 'fan') play('cheer', 0.35); else play('mitt', 0.3); }
 });
 $('dim').addEventListener('click', closeFac);
 $('bld').onclick = openBp;
 $('bRoad').onclick = openRoad;
-$('bNight').onclick = () => { S.night = !S.night; life.setNight(S.night); setBg(); hud(); };
+$('bMap').onclick = openMap;
+$('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
 $('bSnd').onclick = () => { S.snd = !S.snd; hud(); ambience(); if (S.snd) play('cheer', 0.4); };
 $('mgr').onclick = () => tip();
 $('wNext').onclick = nextWeek;
-$('wDone').onclick = () => { if (!S.building) return; wk = LV[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
+$('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
 $('back').onclick = () => { location.href = 'hq.html'; };
 
-// 시작
-setBg(true); lights(); pins(); hud(); tip();
-[1, 2, 3, 4, 5].forEach((i) => { new Image().src = `${AS}stad${i}.webp`; new Image().src = `${AS}night${i}.webp`; if (i > 1) new Image().src = `${AS}build${i}.webp`; });
-window.__st = { S, life, openBp, openRoad, openFac, nextWeek, finish, startBuild, closeFac };
+function preload() { const p = P(); p.levels.forEach((_, i) => { new Image().src = url(S.k, p.img(i + 1)); if (p.night) new Image().src = url(S.k, p.night(i + 1)); if (p.build && i) new Image().src = url(S.k, p.build(i + 1)); }); }
+setBg(true); scene(); deco(); pins(); hud(); tip(); preload();
+window.__st = { S, life, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
 </script>
+
 </body>
 </html>
