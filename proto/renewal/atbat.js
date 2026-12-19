@@ -830,12 +830,15 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     if (catchPop > 0) mt.add(V(0, 0, 0.14 * catchPop / 0.18).applyQuaternion(catcher.root.quaternion));
     catcher.reach('L', mt, catcher.root.localToWorld(V(0.7, 0.5, 0.2)));
     catcher.reach('R', catcher.root.localToWorld(V(-0.38, 0.9, 0.25)), catcher.root.localToWorld(V(-0.8, 1.0, 0)));
-    ump.pose({ spine: [0.55, 0, 0], head: [-0.45, 0, 0], legL: [-0.85, 0, 0.3], shinL: [1.3, 0, 0], legR: [-0.85, 0, -0.3], shinR: [1.3, 0, 0] });
-    ump.reach('L', ump.root.localToWorld(V(0.3, 0.95, 0.42)), ump.root.localToWorld(V(0.8, 1.2, 0)));
+    // 판정 땐 쪼그린 자세에서 벌떡 일어나 포수 머리 위로 보이게 (볼은 그대로 앉아 있어요)
+    if (umpAct) umpAct.t += dt;
+    const ua = umpAct ? umpAct.t : 0, up = umpAct && umpAct.k !== 'ball' && umpAct.k !== 'fourball' ? smooth(Math.min(1, ua / 0.18)) * (ua > 1.3 ? Math.max(0, 1 - (ua - 1.3) / 0.35) : 1) : 0;
+    const cr = 1 - 0.85 * up;
+    ump.pose({ spine: [0.55 * cr, 0, 0], head: [-0.45 * cr, 0, 0], legL: [-0.85 * cr, 0, 0.3], shinL: [1.3 * cr, 0, 0], legR: [-0.85 * cr, 0, -0.3], shinR: [1.3 * cr, 0, 0] });
+    ump.reach('L', ump.root.localToWorld(V(0.3, 0.95 + 0.25 * up, 0.42)), ump.root.localToWorld(V(0.8, 1.2, 0)));
     let umpR = V(-0.3, 0.95, 0.42), umpElb = V(-0.8, 1.2, 0);
     if (umpAct) {
-      umpAct.t += dt; const a = umpAct.t, k = umpAct.k;
-      const up = smooth(Math.min(1, a / 0.18)) * (a > 1.3 ? Math.max(0, 1 - (a - 1.3) / 0.35) : 1);
+      const a = ua, k = umpAct.k;
       if (k === 'strike' || k === 'sanjin' || k === 'out') {   // 오른 주먹을 옆으로 쭉 (삼진은 크게 두 번)
         const big = k === 'sanjin' ? 1.25 : 1, pump = k === 'sanjin' ? Math.abs(Math.sin(a * 9)) * 0.25 : 0;
         umpR = V(-0.3 - (1.0 * big + pump) * up, 0.95 + 1.15 * big * up, 0.42 - 0.2 * up); umpElb = V(-0.9 - 0.4 * up, 1.4 + 0.5 * up, 0);
