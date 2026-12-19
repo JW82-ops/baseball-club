@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=844">
+<title>시안 v3 · 시설 A안 인터페이스</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css"><link rel="stylesheet" href="v3.css">
+</head><body style="position:static;background:#140b06">
+<div id="stage"></div>
+<script>
+// 시안 전용 (게임 코드 아님). ?s= 화면 이름
+const S = new URLSearchParams(location.search).get('s') || 'st1';
+const AS = '../../../../assets/', IM = 'img/';
+const sym = (h) => h.replace(/([▶●○★☆▾⇄›✕→▲◀✦])/g, '<span class="sym">$1</span>');
+const bar = () => `<div class="bar"><div class="badge"><em>🌸</em>한강 매화</div><span class="sp"></span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">1년차 6월 2주</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">3위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">14억 2,000만</div><div class="gearbox"><span class="i gear" style="width:28px;height:28px"></span></div></div>`;
+const scn = (img, st = '') => `<div class="scn" style="background-image:url(${IM}${img}.webp);${st}"></div>`;
+const plq = (small, big, lv, extra = '') => `<div class="plq"><small>${small}</small><b>${big}</b>${lv ? `<div class="balls">${[1, 2, 3, 4, 5].map((n) => `<i class="${n > lv ? 'off' : ''}"></i>`).join('')}</div>` : ''}${extra}</div>`;
+const bld = (t, s) => `<div class="bld"><span class="hat">🏗️</span><div>${t}<small>${s}</small></div></div>`;
+const bkb = (t = '경영') => `<button class="btn sm bkb"><span class="sym" style="font-size:12px;margin-right:2px">◀</span>${t}</button>`;
+const pn = (x, y, ic, nm, lv, o = {}) => `<div class="pn${o.on ? ' on' : ''}${o.navy ? ' navy' : ''}" style="left:${x}px;top:${y}px"><div class="foot"></div><div class="pole"></div><div class="flag">${ic} ${nm}${lv ? ` <span class="lv">${lv}</span>` : ''}</div>${o.up ? '<div class="up">▲</div>' : ''}</div>`;
+const site = (x, y, ic, nm) => `<div class="site" style="left:${x}px;top:${y}px"><div class="ring"></div><div class="sign"><em>${ic}</em>${nm}</div></div>`;
+const spot = (x, y, r = 80) => `<div class="spot" style="background:radial-gradient(ellipse ${r * 1.25}px ${r}px at ${x}px ${y - 40}px, rgba(255,240,200,.08) 0, rgba(255,240,200,.05) 60%, rgba(12,7,3,.62) 100%)"></div>`;
+const tip = (img, who, t, r = '') => `<div class="tip"><img src="${AS}ui/${img}.webp"><span class="who" style="background:var(--navy)">${who}</span><span>${t}</span>${r ? `<span class="sp2">${r}</span>` : ''}</div>`;
+const mgr = (m) => `<div class="mgr"><img class="bust" src="${AS}ui/${m.bust}.webp"><span class="nm">${m.who}</span>
+  <div class="tx"><div class="tt">${m.icon} ${m.name} <span class="lvb">${m.lv}</span></div><div class="say2">${m.say}</div><div class="fx">${m.fx.map((f) => `<span class="${f.startsWith('▲') ? 'up' : ''}">${f}</span>`).join('')}</div></div>
+  <div class="pics"><div class="big" style="background-image:url(${IM}${m.big}.webp)"><span>${m.bigL}</span></div><div class="steps">${m.steps.map(([im, l, c]) => `<i class="${c}" style="background-image:url(${IM}${im}.webp)"><b>${l}</b></i>`).join('<span class="sym" style="color:var(--brick);font-size:11px">▶</span>')}</div></div>
+  <div class="acts">${m.acts.map(([t, c]) => `<button class="btn sm ${c || ''}" style="height:${c ? 40 : 32}px;${c ? 'font-size:14px' : ''}">${t}</button>`).join('')}</div></div>`;
+const grow = (bg, t, sub, cards) => `${scn(bg, 'filter:blur(3px) brightness(.6)')}${bar()}<div class="grow"><h3>${t}<small>${sub}</small></h3><div class="gcards">${cards.map((c, i) => `<div class="gc ${c.st || ''}"><div class="im" style="background-image:url(${IM}${c.im}.webp)"><span class="lvn">${i + 1}단계</span></div><div class="bd"><b>${c.nm}</b><ul>${c.add.map((a) => `<li>${a}</li>`).join('')}</ul></div><div class="ft">${c.ft}</div></div>`).join('')}</div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn sm" style="height:34px">닫기</button></div></div>`;
+
+const SC = {
+st1: () => `${scn('stad1')}${pn(101, 236, '🪑', '나무 벤치', 1)}${pn(712, 112, '🔢', '손 점수판', 1, { up: 1 })}${pn(752, 206, '⛺', '천막 매점', 1)}${site(600, 290, '🍢', '응원석 자리')}${site(250, 128, '⚾', '불펜 자리')}
+  ${bar()}${bkb()}${plq('홈 구장', '동네 야구장', 1)}${bld('증축하기', '시민 야구장 · 3억')}${tip('pa', '구장 관리인', '아직은 <b>동네 야구장</b>이에요. 깃발을 누르면 설명해 드릴게요!', '시설 3곳 · 지을 곳 2곳')}`,
+st3tap: () => `${scn('stad3')}${pn(397, 112, '📺', '전광판', 2)}${pn(169, 146, '⚾', '불펜', 1)}${pn(612, 214, '📣', '응원 단상', 2, { up: 1 })}${pn(722, 168, '🍗', '매점', 2, { on: 1 })}${spot(735, 178, 92)}
+  ${bar()}${bkb()}${plq('홈 구장', '프로 볼파크', 3)}
+  ${mgr({ bust: 'pa', who: '구장 관리인', icon: '🍗', name: '매점', lv: '2단계 · 매점 부스', say: '치킨이 제일 잘 팔려요. <b>푸드코트</b>로 넓히면 줄이 짧아지고 메뉴도 늘어요!', fx: ['관중 1명당 +600원', '굿즈 같이 사면 +10%', '▲ 다음: 1명당 +900원'], big: 'food2', bigL: '지금 모습', steps: [['food1', '1', ''], ['food2', '2', 'now'], ['food3', '3', '']], acts: [['푸드코트로 · 1억 2천', 'pri'], ['닫기']] })}`,
+st_grow: () => grow('stad3', '홈 구장이 자라는 길', '단계마다 그림이 바뀌고, 새 시설 자리가 생겨요', [
+  { im: 'stad1', nm: '동네 야구장', add: ['나무 벤치', '손 점수판', '천막 매점'], ft: '관중 3천 명', st: 'done' },
+  { im: 'stad2', nm: '시민 야구장', add: ['플라스틱 관중석', '작은 전광판', '매점 부스'], ft: '관중 8천 명', st: 'done' },
+  { im: 'stad3', nm: '프로 볼파크', add: ['2층 관중석', '응원 단상·불펜', '먹거리 골목'], ft: '관중 1만 7천 명', st: 'now' },
+  { im: 'stad4', nm: '메가 스타디움', add: ['3만 석', '대형 전광판', '스카이박스'], ft: '<span style="color:var(--brick)">증축 18억 · 8주</span>', st: 'next' },
+  { im: 'stad5', nm: '스카이 돔구장', add: ['개폐식 지붕', 'VIP 테라스', '불꽃놀이 무대'], ft: '메가 스타디움 다음', st: 'lock' }]),
+st_bp: () => `${scn('stad3', 'filter:blur(3px) brightness(.6)')}${bar()}<div class="bp">
+  <div class="side"><div class="im" style="background-image:url(${IM}stad3.webp)"></div>지금 · 프로 볼파크</div><div class="arw sym">▶</div>
+  <div class="side nx"><div class="im" style="background-image:url(${IM}stad4.webp)"><span class="tag">설계도</span></div>완공 후 · 메가 스타디움</div>
+  <div class="info"><b>🏗️ 메가 스타디움 증축</b><ul style="margin:4px 0"><li>관중석 1만 7천 → 3만 석</li><li>대형 전광판</li><li>스카이박스 (VIP 수입)</li><li>팀 스토어 자리 2곳 더</li></ul>
+   <div style="font-size:11.5px;color:#6b5a3a">공사 중에도 홈 경기는 해요 (관중 -20%)</div>
+   <div class="cost"><span>비용 <b style="font-size:15px;color:var(--brick)">18억</b></span><span>공사 8주</span></div>
+   <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" style="height:34px">다음에</button><button class="btn sm pri" style="height:40px;font-size:15px;flex:1;justify-content:center">공사 시작</button></div></div></div>`,
+cl1: () => `${scn('club1')}${pn(101, 168, '🚪', '철제 사물함', 1)}${pn(397, 100, '📋', '작전판', 1)}${pn(520, 250, '🏋️', '타이어 운동', 1, { up: 1 })}${site(250, 318, '🩹', '치료실 자리')}${site(700, 300, '🍱', '식당 자리')}
+  ${bar()}${bkb()}${plq('클럽하우스', '컨테이너 라커룸', 1)}${bld('증축하기', '구단 전용 라커룸 · 2억')}${tip('p4', '오태양', '타이어로 운동하는 것도 이제 지겨워요… <b>제대로 된 기구</b>가 있으면 좋겠어요!')}`,
+cl3tap: () => `${scn('club3')}${pn(422, 190, '🚪', '라커룸', 3)}${pn(96, 196, '🏋️', '웨이트장', 2, { on: 1 })}${pn(616, 150, '📺', '영상실', 1)}${pn(768, 200, '🩹', '치료실', 1, { up: 1 })}${spot(100, 210, 95)}
+  ${bar()}${bkb()}${plq('클럽하우스', '프로 클럽하우스', 3)}
+  ${mgr({ bust: 'p4', who: '컨디셔닝 코치', icon: '🏋️', name: '웨이트장', lv: '2단계 · 기본 체력실', say: '랙이 두 개뿐이라 순서를 기다려요. <b>퍼포먼스 짐</b>으로 바꾸면 파워가 훨씬 잘 붙어요.', fx: ['파워·구위 성장 +6%', '체력 회복 +5%', '▲ 다음: 성장 +12%'], big: 'gym2', bigL: '지금 모습', steps: [['gym1', '1', ''], ['gym2', '2', 'now'], ['gym3', '3', '']], acts: [['퍼포먼스 짐으로 · 3억', 'pri'], ['닫기']] })}`,
+cl4tap: () => `${scn('club4')}${pn(120, 196, '🏋️', '웨이트장', 3)}${pn(591, 140, '📺', '영상실', 2)}${pn(212, 268, '🛋️', '라운지', 1)}${pn(745, 200, '🩹', '치료실', 1, { on: 1 })}${spot(752, 215, 90)}
+  ${bar()}${bkb()}${plq('클럽하우스', '퍼포먼스 센터', 4)}
+  ${mgr({ bust: 'pa', who: '팀 닥터', icon: '🩹', name: '치료실', lv: '1단계 · 구급 코너', say: '아직 침대 하나에 얼음 상자뿐이에요. <b>메디컬 센터</b>가 생기면 다친 선수가 훨씬 빨리 돌아와요.', fx: ['부상 회복 기본', '▲ 다음: 회복 2배', '▲ 부상 확률 -10%'], big: 'med1', bigL: '지금 모습', steps: [['med1', '1', 'now'], ['med3', '2', '']], acts: [['메디컬 센터로 · 2억', 'pri'], ['닫기']] })}`,
+cl_grow: () => grow('club3', '클럽하우스가 자라는 길', '안에 들일 수 있는 시설 칸도 함께 늘어요', [
+  { im: 'club1', nm: '컨테이너 라커룸', add: ['녹슨 사물함', '타이어 운동', '라면 식탁'], ft: '시설 칸 2', st: 'done' },
+  { im: 'club2', nm: '구단 전용 라커룸', add: ['나무 사물함', '작은 체력실', '구급 코너'], ft: '시설 칸 3', st: 'done' },
+  { im: 'club3', nm: '프로 클럽하우스', add: ['유니폼 라커', '영상실', '치료실'], ft: '시설 칸 5', st: 'now' },
+  { im: 'club4', nm: '퍼포먼스 센터', add: ['퍼포먼스 짐', '라운지', '피칭 랩'], ft: '<span style="color:var(--brick)">증축 14억 · 8주</span>', st: 'next' },
+  { im: 'club5', nm: '월드클래스 캠퍼스', add: ['실내 훈련장', '회복 풀', '데이터 센터'], ft: '퍼포먼스 센터 다음', st: 'lock' }]),
+of1: () => `${scn('office1')}<img src="${AS}ui/sec.webp" style="position:absolute;left:50%;transform:translateX(-30%);top:126px;height:170px;z-index:2">${bar()}
+  <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
+   <button class="btn pri" style="height:44px;font-size:18px"><span class="i next" style="width:46px;height:46px"></span>다음 주로 ▶</button>
+   <button class="btn" style="height:38px"><span class="i squad"></span>선수단</button><button class="btn" style="height:38px"><span class="i money"></span>경영</button>
+   <button class="btn" style="height:38px"><span class="i scout"></span>스카우트</button><button class="btn" style="height:38px"><span class="i map"></span>전국 지도</button><button class="btn" style="height:38px"><span class="i trophy"></span>기록</button></div>
+  <div class="plq" style="left:calc(50% + 70px)"><small>구단 사무실</small><b>임시 컨테이너</b><div class="balls">${[1, 2, 3, 4, 5].map((n) => `<i class="${n > 1 ? 'off' : ''}"></i>`).join('')}</div></div>${bld('사무실 옮기기', '임대 사무실 · 1억')}
+  <div class="talk done" style="left:186px;right:14px;bottom:10px"><div class="face" style="background-image:url(${AS}ui/sec.webp)"></div><div class="say"><span class="who">비서</span>구단주님, 사무실이 좀 좁죠? 첫 시즌 잘 마치면 <b>제대로 된 사무실</b>로 옮겨요!</div></div>`,
+of_grow: () => grow('office1', '구단 사무실이 자라는 길', '사무실이 커지면 비서·프런트 직원이 늘어요', [
+  { im: 'office1', nm: '임시 컨테이너', add: ['책상 하나', '선풍기', '박스 책장'], ft: '직원 1명', st: 'now' },
+  { im: 'office2', nm: '임대 사무실', add: ['책장', '벽시계', '작은 페넌트'], ft: '<span style="color:var(--brick)">1억 · 시즌 끝에</span>', st: 'next' },
+  { im: 'office3', nm: '구단 사무실', add: ['트로피장', '사진 액자', '구장 보이는 창'], ft: '직원 4명', st: 'lock' },
+  { im: 'office4', nm: '단장실', add: ['가죽 의자', '유니폼 액자', '노을 창'], ft: '직원 6명', st: 'lock' },
+  { im: 'office5', nm: '구단 사옥', add: ['사옥 꼭대기 층', '우승 트로피', '구장 전망'], ft: '직원 8명', st: 'lock' }]),
+fu1: () => `${scn('fut1')}${pn(93, 222, '📦', '컨테이너 숙소', 1)}${pn(101, 92, '🚌', '낡은 버스', 1)}${pn(300, 200, '⚾', '임대 구장', 1)}${pn(760, 200, '⛺', '그늘막', 1)}${site(560, 150, '🛏️', '기숙사 자리')}
+  ${bar()}${bkb()}${plq('2군 구장', '임대 구장', 1)}${bld('증축하기', '전용 2군 구장 · 2억')}${tip('p9', '2군 감독', '논 옆 구장이라 공이 자꾸 논에 빠져요… 그래도 <b>애들 눈빛</b>은 살아 있어요!')}`,
+fu_grow: () => grow('fut1', '2군 구장이 자라는 길', '단계가 오를수록 유망주가 빨리 커요', [
+  { im: 'fut1', nm: '임대 구장', add: ['흙 구장', '컨테이너 숙소', '낡은 버스'], ft: '2군 성장 기본', st: 'now' },
+  { im: 'fut2', nm: '전용 2군 구장', add: ['우리 구장', '미니버스', '새 철망'], ft: '<span style="color:var(--brick)">2억 · 2주</span>', st: 'next' },
+  { im: 'fut3', nm: '퓨처스 컴플렉스', add: ['구장 2면', '기숙사', '배팅 케이지'], ft: '성장 +16%', st: 'lock' },
+  { im: 'fut4', nm: '육성 캠퍼스', add: ['실내 훈련장', '아카데미'], ft: '성장 +25%', st: 'lock' },
+  { im: 'fut5', nm: '유망주 사관학교', add: ['구장 여러 면', '재활 센터', '야간 조명'], ft: '성장 +35%', st: 'lock' }]),
+cp_pick: () => `${scn('camp_okinawa', 'filter:blur(3px) brightness(.55)')}${bar()}<div class="pk"><h3 style="font-weight:normal;color:#ffe9a6;font-size:18px;text-align:center;margin-bottom:8px">올해 스프링캠프는 어디로 갈까요?<small style="color:#d9c7a0;font-size:12px;margin-left:8px">2월 한 달 · 장소마다 그림과 효과가 달라요</small></h3>
+  <div style="display:flex;gap:8px">${[['camp_home', '🇰🇷 국내 (고흥)', '돈이 안 들어요. 날씨가 추워 성장은 기본, 부상 조금 조심', '무료', ''], ['camp_okinawa', '🇯🇵 일본 오키나와', '따뜻하고 연습 경기 상대가 많아요. 성장 +8%, 팀 분위기 좋아짐', '5,000만', 'on'], ['camp_australia', '🇦🇺 호주 멜버른', '한여름이라 몸이 빨리 올라와요. 성장 +10%', '6,500만', ''], ['camp_arizona', '🇺🇸 미국 애리조나', '최고 시설에서 성장 +16%. 멀어서 개막 컨디션 조금 떨어져요', '9,500만', '']].map(([im, n, d, p, c]) => `<div class="pkc ${c}"><div class="im" style="background-image:url(${IM}${im}.webp)"></div><div class="bd"><b>${n}</b><br>${d}</div><div class="pr"><span>${p}</span><button class="btn sm ${c ? 'pri' : ''}" style="height:28px;font-size:12px">${c ? '여기로!' : '고르기'}</button></div></div>`).join('')}</div></div>`,
+cp_ok: () => `${scn('camp_okinawa')}${pn(422, 214, '⚾', '캠프 구장', 0)}${pn(150, 170, '🏟️', '연습 경기장', 0)}${pn(700, 132, '🏨', '바닷가 숙소', 0)}${pn(620, 236, '🥅', '배팅 케이지', 0, { navy: 1 })}
+  ${bar()}${bkb()}${plq('스프링캠프', '일본 오키나와', 0, '<div style="font-size:11px;color:#f2cf8d;margin-top:2px">캠프 3일째 · 25일 남음</div>')}
+  <div class="bld" style="background:linear-gradient(#fff3d6,#f1dcae)"><span class="hat">📋</span><div>훈련 계획<small>오늘: 수비 훈련</small></div></div>
+  ${tip('p9', '한도윤', '바다가 보이는 구장이에요! 연습 경기 상대가 많아서 <b>실전 감각</b>이 빨리 올라와요.', '성장 +8%')}`,
+};
+// 설명판: 첫 화면을 줄여 놓고 오른쪽에 쓰는 법
+SC.rules = () => {
+  const L = [['①', '나무 현판', '시설 이름 · 지금 단계 · 야구공 5개로 단계 표시'], ['②', '증축 표지판', '공사 표지판처럼 노랑·검정 줄무늬. 다음 단계와 값'], ['③', '깃발 이름표', '물건마다 꽂힌 작은 깃발. 숫자는 그 시설 단계, ▲는 올릴 수 있음'], ['④', '공사 예정지', '바닥에 주황 점선 + 나무 팻말. 새 시설을 지을 수 있는 자리'], ['⑤', '관리인 한 줄', '평소엔 아래 얇은 줄로 한마디만'], ['⑥', '누르면', '주변이 어두워지고, 아래에 관리인 판: 지금 효과 · 단계별 그림 · 버튼']];
+  return `<div style="position:absolute;left:8px;top:8px;width:844px;height:390px;transform:scale(.62);transform-origin:0 0;border:3px solid #ffd36b;border-radius:8px;overflow:hidden">${SC.st1()}
+   ${[[422, 74, '①'], [770, 70, '②'], [712, 60, '③'], [600, 300, '④'], [40, 350, '⑤']].map(([x, y, n]) => `<div class="cal" style="left:${x}px;top:${y}px;transform:scale(1.6)">${n}</div>`).join('')}</div>
+   <div style="position:absolute;left:8px;top:258px;width:523px;height:124px;transform-origin:0 0;border:3px solid #ffd36b;border-radius:8px;overflow:hidden"><div style="width:844px;height:390px;transform:scale(.62);transform-origin:0 0;position:relative;top:-148px">${SC.st3tap()}</div><div class="cal" style="left:20px;top:20px">⑥</div></div>
+   <div style="position:absolute;left:542px;top:8px;right:8px;bottom:8px;background:linear-gradient(#fbf4e2,var(--paper));border:3px solid var(--brick);border-radius:12px;padding:8px 10px;font-size:11.5px;line-height:1.4">
+    <div style="font-size:15px;color:var(--brick);margin-bottom:4px">그림 위 인터페이스 규칙</div>
+    ${L.map(([n, t, d]) => `<div style="display:flex;gap:6px;margin-bottom:5px"><span class="cal" style="position:static;margin:0;flex:none">${n}</span><div><b style="font-weight:normal;color:var(--navy);font-size:13px">${t}</b><br>${d}</div></div>`).join('')}
+    <div style="color:#6b5a3a;font-size:10.5px">둥둥 뜬 동그라미 대신, 구장에 실제로 꽂혀 있을 법한 깃발·팻말·간판으로 얹어요.</div></div>`;
+};
+document.getElementById('stage').innerHTML = sym(SC[S]());
+document.fonts.load("16px 'Cafe24Ssurround'", '가').then(() => setTimeout(() => { window.READY = 1; }, 300));
+</script></body></html>
