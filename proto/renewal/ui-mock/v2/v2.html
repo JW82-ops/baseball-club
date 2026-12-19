@@ -46,7 +46,7 @@ const P = {
   card1: { name: '한도윤', no: 34, img: 'p9', sub: '22세 · 우익수 · 우투우타 · 2년차', state: [['🌱 성장기', '#3f8e4f'], ['😆 컨디션 좋음', '#e88a2e'], ['피로 20%', '#5c7bb0']], pers: '노력파 · 큰 경기에 약함',
     st: [['타격', 'C', 'A', 'S'], ['파워', 'D', 'B', 'A'], ['주루', 'B', 'B', 'A'], ['수비', 'B', 'A', 'A'], ['어깨', 'C', 'C', 'B']],
     years: ['입단', '1년차', '지금'], curve: [28, 41, 52], fut: 1,
-    note: '스카우트 눈썰미 <span class="g gB">B</span> → 가능성 범위 ±1등급. 팀장급 스카우트를 쓰면 범위가 좁아져요.<br><span style="color:var(--brick)">진짜 한계는 키워 봐야 알아요.</span>',
+    note: '스카우트 눈썰미 <span class="g gB">B</span> → 가능성 범위가 위아래 1등급 정도. 팀장급 스카우트를 쓰면 범위가 좁아져요.<br><span style="color:var(--brick)">진짜 한계는 키워 봐야 알아요.</span>',
     coach: '스윙이 몰라보게 좋아졌어요. 아직 끝이 안 보여요!' },
   card2: { name: '마준혁', no: 50, img: 'p4', sub: '31세 · 지명타자 · 우투좌타 · 9년차', state: [['🔒 성장 멈춤', '#8a8577'], ['🙂 보통', '#e88a2e'], ['🩹 허리 조심', '#d6453f']], pers: '자존심 셈 · 후배를 잘 챙김',
     st: [['타격', 'B', 'S', 'S', 'B', 1], ['파워', 'A', 'S', 'S', 'A', 1], ['주루', 'D', 'C', 'C', 'D', 1], ['수비', 'E', 'D', 'D', 'E', 1], ['어깨', 'C', 'B', 'B', 'C', 1]],
@@ -62,25 +62,25 @@ function cardScreen(k) {
 // ── A안: 그림 배경 + 캐릭터 + 물건 누르기 ──
 const A = {
   a_stad1: { bg: 'img/stad1.webp', t: '홈 구장 · 동네 야구장', lv: 1, next: '시민 야구장 · 3억',
-    ch: [['p9', 'left:310px;top:218px;height:118px'], ['pa', 'left:470px;top:236px;height:100px;transform:scaleX(-1)']],
-    hs: [['📺', 690, 70], ['🪑', 98, 225], ['⛺', 742, 210], ['＋', 560, 150, 'site'], ['＋', 220, 140, 'site']],
+    ch: [['p9', 'left:330px;top:196px;height:84px'], ['pa', 'left:470px;top:206px;height:76px;transform:scaleX(-1)']],
+    hs: [['📺', 690, 104], ['🪑', 98, 225], ['⛺', 742, 210], ['＋', 560, 150, 'site'], ['＋', 220, 140, 'site']],
     talk: ['pa', '구장 관리인', '구단주님, 아직은 <b>동네 야구장</b>이에요. 비 오면 물웅덩이부터 치워야 해요…'] },
   a_stad4: { bg: 'img/stad4.webp', t: '홈 구장 · 메가 스타디움', lv: 4, next: '스카이 돔구장 · 40억',
-    ch: [['p9', 'left:300px;top:206px;height:120px'], ['p4', 'left:430px;top:222px;height:110px'], ['pa', 'left:560px;top:214px;height:112px;transform:scaleX(-1)']],
-    hs: [['📺', 575, 82], ['💺', 92, 220], ['🍗', 770, 190], ['🥂', 230, 70], ['🧢', 720, 70], ['＋', 422, 70, 'site']],
+    ch: [['p9', 'left:300px;top:200px;height:80px'], ['p4', 'left:395px;top:214px;height:76px'], ['pa', 'left:500px;top:204px;height:80px;transform:scaleX(-1)']],
+    hs: [['📺', 575, 104], ['💺', 92, 220], ['🍗', 770, 190], ['🥂', 230, 110], ['🧢', 720, 112], ['＋', 422, 112, 'site']],
     talk: ['pa', '구장 관리인', '관중석이 3만 석이 됐어요! 이번 주말은 <b>매진</b>이래요!'] },
   a_stad4tap: { bg: 'img/stad4.webp', t: '홈 구장 · 메가 스타디움', lv: 4, next: '스카이 돔구장 · 40억', on: 2,
-    ch: [['p9', 'left:300px;top:206px;height:120px'], ['p4', 'left:430px;top:222px;height:110px'], ['pa', 'left:560px;top:214px;height:112px;transform:scaleX(-1)']],
-    hs: [['📺', 575, 82], ['💺', 92, 220], ['🍗', 770, 190], ['🥂', 230, 70], ['🧢', 720, 70], ['＋', 422, 70, 'site']],
-    pop: { x: 520, y: 140, ax: 'right:-9px;top:44px;transform:rotate(225deg)', h: `<b>🍗 푸드코트</b> ${dots(3)}<br><span class="g gB">B</span> 관중 1명당 매출 +900원<br><span style="color:#6b5a3a;font-size:11.5px">이번 주 치맥 페스티벌과 같이 쓰면 효과 2배</span><div style="display:flex;gap:5px;margin-top:6px"><span class="btn sm" style="height:28px;font-size:12px">메뉴 바꾸기</span><span class="btn sm pri" style="height:28px;font-size:12px">넓히기 · 1억</span></div>` },
+    ch: [['p9', 'left:300px;top:200px;height:80px'], ['p4', 'left:395px;top:214px;height:76px'], ['pa', 'left:500px;top:204px;height:80px;transform:scaleX(-1)']],
+    hs: [['📺', 575, 104], ['💺', 92, 220], ['🍗', 770, 190], ['🥂', 230, 110], ['🧢', 720, 112], ['＋', 422, 112, 'site']],
+    pop: { x: 520, y: 140, ax: 'right:-9px;top:44px;transform:rotate(225deg)', h: `<b>🍗 푸드코트</b> ${dots(3)}<br><span class="g gB">B</span> 관중 1명당 매출 +900원<br><span style="color:#6b5a3a;font-size:11.5px">치맥 페스티벌 주간엔 매출 2배</span><div style="display:flex;gap:5px;margin-top:6px"><span class="btn sm" style="height:28px;font-size:12px">메뉴 바꾸기</span><span class="btn sm pri" style="height:28px;font-size:12px">넓히기 · 1억</span></div>` },
     talk: ['pa', '구장 관리인', '<b>푸드코트</b>예요. 치킨이 제일 잘 팔려요. 자리를 넓히면 줄이 짧아져요!'] },
   a_club1: { bg: 'img/club1.webp', t: '클럽하우스 · 컨테이너 라커룸', lv: 1, next: '구단 전용 라커룸 · 2억', on: 3,
-    ch: [['p4', 'left:360px;top:222px;height:110px'], ['p9', 'left:470px;top:230px;height:104px;transform:scaleX(-1)']],
+    ch: [['p4', 'left:300px;top:216px;height:90px'], ['p9', 'left:410px;top:224px;height:84px;transform:scaleX(-1)']],
     hs: [['🚪', 100, 200], ['📋', 405, 160], ['＋', 560, 262, 'site']],
     pop: { x: 600, y: 160, ax: 'left:-9px;top:74px', h: `<b>＋ 빈 자리</b><br>여기에 <b style="font-size:13px">웨이트장</b>을 지을 수 있어요.<br><span style="color:#6b5a3a;font-size:11.5px">파워·구위·체력이 잘 자라요 · 2주 걸려요</span><div style="display:flex;gap:5px;margin-top:6px"><span class="btn sm" style="height:28px;font-size:12px">다른 시설 보기</span><span class="btn sm pri" style="height:28px;font-size:12px">짓기 · 5천만</span></div>` },
     talk: ['p4', '오태양', '타이어로 운동하는 것도 이제 지겨워요. <b>제대로 된 기구</b>가 있으면 좋겠어요!'] },
   a_club4: { bg: 'img/club4.webp', t: '클럽하우스 · 퍼포먼스 센터', lv: 4, next: '월드클래스 캠퍼스 · 30억',
-    ch: [['p4', 'left:300px;top:226px;height:110px'], ['p9', 'left:420px;top:236px;height:100px'], ['pa', 'left:530px;top:228px;height:106px;transform:scaleX(-1)']],
+    ch: [['p4', 'left:300px;top:220px;height:90px'], ['p9', 'left:400px;top:228px;height:84px'], ['pa', 'left:500px;top:222px;height:88px;transform:scaleX(-1)']],
     hs: [['🏋️', 120, 200], ['🎞️', 591, 140], ['🛋️', 212, 268], ['🚪', 690, 210], ['＋', 760, 120, 'site']],
     talk: ['p9', '한도윤', '여기 오면 그냥 힘이 나요. 영상실에서 제 스윙도 봤어요!'] },
   a_office1: { bg: 'img/office1.webp', t: '구단 사무실 · 임시 컨테이너', lv: 1, next: '구단 사무실 · 1억', office: 1,
@@ -97,7 +97,7 @@ function aScreen(k) {
   const hs = a.hs.map(([e, x, y, c], i) => `<div class="hs ${c || ''}${a.on === i ? ' on' : ''}" style="left:${x}px;top:${y}px">${e}</div>`).join('');
   const pop = a.pop ? `<div class="pop" style="left:${a.pop.x}px;top:${a.pop.y}px">${a.pop.h}<div class="ar" style="${a.pop.ax}"></div></div>` : '';
   const ch = a.ch.map(([img, st]) => `<img class="ch" src="${AS}ui/${img}.webp" style="${st}">`).join('');
-  const top = `<button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6"><span class="i back"></span>${a.office ? '메뉴' : '경영'}</button>
+  const top = `<button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6;height:32px"><span class="i back" style="width:26px;height:26px;margin:0 0 0 -5px"></span>${a.office ? '메뉴' : '경영'}</button>
    <div class="chipT">${a.t} ${dots(a.lv)}</div>
    ${a.next ? `<button class="btn sm pri" style="position:absolute;right:10px;top:50px;z-index:6;height:32px">다음 단계 ▶ ${a.next}</button>` : ''}`;
   return `<div class="bgimg" style="background-image:url('${a.bg}')"></div>${ch}${hs}${bar()}${top}${pop}${talk(a.talk[0], a.talk[1], a.talk[2])}`;
