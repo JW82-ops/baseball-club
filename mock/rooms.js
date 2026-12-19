@@ -33,7 +33,7 @@ window.roomMock = async (kind, l, panel) => {
      <div class="row"><span class="chip"><span class="ico">🌸</span>인형 300만</span><span class="chip"><span class="ico">🧣</span>타월 150만</span></div><div class="row"><span class="chip"><span class="ico">📸</span>포토카드 200만</span><span class="chip"><span class="ico">💰</span>오늘 128만</span></div>
      <div class="row b"><button class="cb">🛠️ 만들기</button><button class="cb or">🏷️ 가격</button></div>`;
   const talk = kind === 'scout' ? '구단주님, 이 친구 <b>직구가 살아 있어요</b>. 변화구는 한 번 더 봐야 알겠습니다. 다른 구단도 노리고 있어요!' : '구단주님, 오늘 <b>모자가 42개</b>나 팔렸어요! 새 굿즈를 하나 더 만들어 볼까요?';
-  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${kind === 'scout' ? 'scout' : 'sec'}.webp" alt=""><div class="talk"><span class="nm">${kind === 'scout' ? '스카우트 팀장' : '굿즈샵 점장'}</span>${talk}</div><div class="fcard"><div class="x">✕</div>${card}</div>`;
+  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${kind === 'scout' ? 'scout' : 'sec'}.webp" alt=""><div class="talk"><span class="nm">${kind === 'scout' ? '스카우트 팀장' : '굿즈샵 점장'}</span>${talk}</div><div class="fcard" style="height:158px"><div class="x">✕</div>${card}</div>`;
   $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns') && ($('rbtns').style.display = 'none');
   await new Promise((r) => setTimeout(r, 600));
 };
