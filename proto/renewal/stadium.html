@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>홈 구장 — 시험 화면</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<style>
+/* 홈 구장 2.5D 시험 화면. 본 게임·세이브는 읽지도 쓰지도 않아요 (돈·단계는 이 화면 안에서만).
+   844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 주소 ?lv=1~5 &night=1 로 바로 볼 수 있어요. */
+@font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
+:root { --brick:#a8343a; --brick-d:#6b2a24; --navy:#1f2c4a; --cream:#fff3d8; --paper:#f4e7c9; --ink:#2a1d10; --gold:#ffcf3d; --green:#4caf3f; --green-d:#2c6e22; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; background: #140b06; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--ink); }
+#blur { position: fixed; inset: -40px; background: center / cover; filter: blur(18px) brightness(.4); }
+#stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; background: #3a281c; border-radius: 6px; }
+/* 글자 테두리: 게임 숫자처럼 */
+.ol { color: #fff; text-shadow: -1.5px -1.5px 0 #3a2208, 1.5px -1.5px 0 #3a2208, -1.5px 1.5px 0 #3a2208, 1.5px 1.5px 0 #3a2208, 0 3px 0 #3a2208; }
+.i { display: inline-block; vertical-align: middle; background: url('../../assets/ui/icons.webp') 0 0 / 400% 300% no-repeat; flex: none; }
+.i.map { background-position: 0 50% } .i.calendar { background-position: 66.667% 50% } .i.coin { background-position: 100% 50% } .i.back { background-position: 100% 100% }
+
+/* ───────── 세상 (그림 + 살아 있는 것들) ───────── */
+#world { position: absolute; inset: 0; }
+.bg { position: absolute; left: 0; width: 844px; height: 474.75px; top: -33.9px; background: center / cover no-repeat; transition: opacity 1.1s ease; }
+#bgB { opacity: 0; }
+#sky { position: absolute; left: 0; right: 0; top: 0; height: 150px; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.cloud { position: absolute; left: 0; width: 150px; height: 46px; border-radius: 50px; background: rgba(255,250,240,.5); filter: blur(6px); animation: drift linear infinite; }
+.cloud::before, .cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.cloud::before { width: 70px; height: 60px; left: 26px; top: -26px; } .cloud::after { width: 54px; height: 44px; left: 78px; top: -14px; }
+@keyframes drift { from { transform: translateX(-220px) scale(var(--s)) } to { transform: translateX(1060px) scale(var(--s)) } }
+body.night .cloud { background: rgba(120,140,190,.25); }
+.bird { position: absolute; font-family: 'Jua'; font-size: 14px; color: #3a2a1a; opacity: .7; animation: fly linear forwards; }
+@keyframes fly { from { transform: translate(0,0) } to { transform: translate(980px,-60px) } }
+.star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: tw 2.4s ease-in-out infinite; display: none; }
+body.night .star { display: block; } @keyframes tw { 50% { opacity: .15 } }
+.flare { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; background: radial-gradient(rgba(255,248,215,.95), rgba(255,236,170,.45) 25%, transparent 65%); mix-blend-mode: screen; opacity: 0; transition: opacity .8s; animation: hum 3s ease-in-out infinite; pointer-events: none; }
+body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) } }
+.flash { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,.6) 30%, transparent 70%); animation: snap .35s ease-out forwards; pointer-events: none; mix-blend-mode: screen; }
+@keyframes snap { from { transform: scale(.4); opacity: 1 } to { transform: scale(2.2); opacity: 0 } }
+#life { position: absolute; inset: 0; pointer-events: none; }
+#pins, #fx { position: absolute; inset: 0; pointer-events: none; }
+#pins > * { pointer-events: auto; }
+
+/* 깃발 이름표 (물건에 꽂힘) */
+.pn { position: absolute; width: 0; height: 0; cursor: pointer; z-index: 2; }
+.pn .pole { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 34px; background: linear-gradient(90deg, #8a6a4a, #3e2a1a); border-radius: 2px; }
+.pn .pole::before { content: ''; position: absolute; left: -2px; top: -5px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c2, #d9a63a 60%, #7a5418); }
+.pn .foot { position: absolute; left: -8px; bottom: -3px; width: 16px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(1px); }
+.pn .flag { position: absolute; left: 1px; bottom: 14px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; color: #fff6e2; padding: 3px 17px 2px 5px;
+  background: linear-gradient(#cf4d52, #a8343a); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); filter: drop-shadow(0 2px 0 #5a161b); transform-origin: 0 50%; animation: sway 2.6s ease-in-out infinite; }
+.pn .flag .ic { font-size: 13px; }
+.pn .flag .gem { display: inline-flex; gap: 1px; }
+.pn .flag .gem i { width: 6px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.3); } .pn .flag .gem i.on { background: radial-gradient(circle at 35% 35%, #fff7c8, #ffcf3d 60%, #c48a10); box-shadow: 0 0 3px #ffcf3d; }
+@keyframes sway { 0%,100% { transform: skewY(0) scaleX(1) } 30% { transform: skewY(-3deg) scaleX(.97) } 65% { transform: skewY(2deg) scaleX(1.02) } }
+.pn.hot .flag { background: linear-gradient(#ffd75a, #f4b52c); color: #3a2304; filter: drop-shadow(0 2px 0 #7a4a00) drop-shadow(0 0 8px rgba(255,214,110,.9)); }
+.pn .up { position: absolute; left: -6px; bottom: 52px; font-family: 'Jua'; color: #7dff6a; font-size: 16px; text-shadow: 0 0 6px #2c6e22, 0 1px 0 #1a3a10; animation: bob 1s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-4px) } }
+.new { animation: popin .7s cubic-bezier(.3,1.8,.5,1) both; }
+@keyframes popin { from { transform: scale(0) translateY(20px) } }
+/* 공사 예정지 */
+.site { position: absolute; width: 0; height: 0; cursor: pointer; z-index: 1; }
+.site .ring { position: absolute; left: -36px; top: -13px; width: 72px; height: 26px; border-radius: 50%; border: 3px dashed #ff9a3a; background: rgba(255,170,80,.2); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 18px rgba(255,170,80,.95); background: rgba(255,170,80,.35) } }
+.site .cone { position: absolute; left: 24px; top: -20px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 16px solid #ff7a1a; }
+.site .sign { position: absolute; left: -33px; bottom: 9px; width: 66px; text-align: center; font-size: 11px; line-height: 1.15; color: #4a2c18; padding: 3px 2px 2px; border-radius: 4px;
+  background: linear-gradient(#f6dfae, #e2bf7f); border: 2px solid #7a5428; box-shadow: 0 2px 0 #5a3c1a; }
+.site .sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 4px; height: 10px; margin-left: -2px; background: #7a5428; }
+.site .sign b { display: block; font-weight: normal; font-size: 15px; }
+.site.hot .sign { box-shadow: 0 0 0 3px #ffcf3d, 0 0 12px #ffcf3d; }
+
+/* 효과 */
+.dust { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: rgba(235,220,190,.75); filter: blur(2px); animation: puff 1.4s ease-out forwards; }
+@keyframes puff { from { transform: scale(.4); opacity: .9 } to { transform: translate(var(--dx), -26px) scale(2.2); opacity: 0 } }
+.spark { position: absolute; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff2a0; box-shadow: 0 0 6px #ffcf3d; animation: spk .45s ease-out forwards; }
+@keyframes spk { to { transform: translate(var(--dx), var(--dy)); opacity: 0 } }
+.conf { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fall linear forwards; z-index: 36; }
+@keyframes fall { to { transform: translate(var(--dx), 440px) rotate(var(--r)); } }
+.bub { position: absolute; z-index: 30; transform: translate(-50%, -100%); padding: 5px 11px 4px; border-radius: 14px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13px; white-space: nowrap; color: var(--ink); box-shadow: 0 3px 0 rgba(58,34,8,.35); animation: bubin .35s cubic-bezier(.3,1.7,.5,1) both; pointer-events: none; }
+.bub::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -6px; border: 6px solid transparent; border-top: 8px solid #3a2208; border-bottom: 0; }
+@keyframes bubin { from { transform: translate(-50%, -80%) scale(.3); opacity: 0 } }
+.bub.out { animation: bubout .25s forwards; } @keyframes bubout { to { transform: translate(-50%, -110%) scale(.8); opacity: 0 } }
+.whiteflash { position: absolute; inset: 0; background: #fff; z-index: 40; pointer-events: none; animation: wf .9s ease-out forwards; } @keyframes wf { from { opacity: 1 } to { opacity: 0 } }
+#dim { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--sx,50%) var(--sy,50%), transparent 60px, rgba(10,5,2,.62) 150px); }
+#dim.on { opacity: 1; pointer-events: auto; }
+
+/* ───────── 위쪽 HUD (떠 있는 게임 계기판) ───────── */
+.hud { position: absolute; z-index: 10; }
+.backsign { left: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(circle at 40% 30%, #c08a55, #8a5a30 60%, #5d3820); border: 3px solid #3e2414; box-shadow: inset 0 2px 0 rgba(255,230,190,.4), 0 4px 0 #2a170c, 0 6px 10px rgba(0,0,0,.4); }
+.backsign .i { width: 34px; height: 34px; }
+.backsign:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,230,190,.4), 0 1px 0 #2a170c; }
+.emb { left: 58px; top: 10px; display: flex; align-items: center; }
+.emb .med { width: 40px; height: 40px; border-radius: 50%; z-index: 2; display: grid; place-items: center; background: radial-gradient(circle at 40% 30%, #fff, #f7d9e4 55%, #e9a8bf); border: 3px solid #b8862a; box-shadow: 0 0 0 2px #6b4a10, 0 3px 6px rgba(0,0,0,.4); }
+.emb .rib { margin-left: -10px; padding: 3px 14px 2px 16px; font-size: 14px; background: linear-gradient(#cf4d52, #a8343a); clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); }
+.plq { left: 50%; top: 6px; transform: translateX(-50%); min-width: 236px; padding: 3px 26px 5px; text-align: center; border-radius: 8px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 3px, rgba(0,0,0,.05) 3px 7px), linear-gradient(#a8744a, #74482a 55%, #5d3820);
+  border: 3px solid #3e2414; box-shadow: inset 0 2px 0 rgba(255,230,190,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 #2a170c, 0 7px 12px rgba(0,0,0,.45); }
+.plq::before, .plq::after { content: ''; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c2, #c99a3a 60%, #7a5418); }
+.plq::before { left: 9px; } .plq::after { right: 9px; }
+.plq b { font-weight: normal; font-size: 18px; display: block; }
+.plq .balls { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
+.plq .balls i { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e9e2d2 60%, #b9ae98); box-shadow: 0 1px 0 #2a170c; position: relative; }
+.plq .balls i::after { content: ''; position: absolute; inset: 2px 3px; border-left: 1.5px solid #d6453f; border-right: 1.5px solid #d6453f; border-radius: 50%; }
+.plq .balls i.off { background: rgba(0,0,0,.3); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); } .plq .balls i.off::after { display: none; }
+.plq .balls i.pop { animation: ballpop .8s cubic-bezier(.3,1.8,.5,1); } @keyframes ballpop { 0% { transform: scale(0) } 60% { transform: scale(1.8) } }
+/* 재화 캡슐 */
+.res { right: 10px; top: 11px; display: flex; gap: 18px; }
+.cap { position: relative; height: 28px; display: flex; align-items: center; padding: 0 12px 0 26px; border-radius: 15px; font-size: 15px; background: linear-gradient(#3b2714, #22150a); border: 2.5px solid #e6b54a; box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 3px 0 #6b4a10, 0 4px 8px rgba(0,0,0,.4); }
+.cap .i { position: absolute; left: -14px; top: 50%; margin-top: -21px; width: 42px; height: 42px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.4)); }
+.cap .em { position: absolute; left: -12px; top: 50%; display: grid; place-items: center; font-size: 17px; margin-top: -17px; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #8fd0ff, #2d7cc4 70%); border: 2.5px solid #fff; box-shadow: 0 2px 0 #123a66; }
+.cap.bump { animation: bump .4s; } @keyframes bump { 40% { transform: scale(1.15) } }
+.cap .minus { position: absolute; right: 6px; top: 26px; font-size: 14px; color: #ff6b5a; animation: rise 1.2s forwards; } @keyframes rise { to { transform: translateY(16px); opacity: 0 } }
+/* 증축 버튼: 공사 표지판 */
+.bld { right: 10px; top: 50px; padding: 4px; border-radius: 12px; cursor: pointer; background: repeating-linear-gradient(-45deg, #1c1c1c 0 7px, #ffd23f 7px 14px); box-shadow: 0 4px 0 #111, 0 8px 12px rgba(0,0,0,.4); animation: nudge 2.4s ease-in-out infinite; transform-origin: 50% 0; }
+.bld .in { display: flex; align-items: center; gap: 6px; padding: 4px 11px 3px 5px; border-radius: 8px; font-size: 15px; color: #2a1d08; background: linear-gradient(#ffe48a, #f4b52c); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+.bld .hat { font-size: 22px; } .bld small { display: block; font-size: 10.5px; color: #6b4a10; }
+.bld:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+.bld.max { animation: none; filter: saturate(.3) brightness(.9); }
+@keyframes nudge { 0%,80%,100% { transform: rotate(0) } 85% { transform: rotate(-4deg) } 90% { transform: rotate(4deg) } 95% { transform: rotate(-2deg) } }
+/* 아래: 관리인 + 둥근 버튼 */
+.mgr { left: 4px; bottom: 0; display: flex; align-items: flex-end; cursor: pointer; }
+.mgr img { height: 88px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.4)); animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes breathe { 50% { transform: scaleY(1.025) } }
+.mgr .say { margin: 0 0 28px -6px; max-width: 420px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
+.mgr .say::before { content: ''; position: absolute; left: -10px; bottom: 10px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
+.mgr .say b { font-weight: normal; color: var(--brick); }
+.nm { position: absolute; left: 10px; top: -11px; font-size: 10.5px; color: #fff; background: var(--navy); border-radius: 6px; padding: 2px 7px 1px; }
+.rbtns { right: 8px; bottom: 8px; display: flex; gap: 8px; }
+.rb { width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; position: relative;
+  background: radial-gradient(circle at 40% 28%, #fff7e0, #f1d9a6 60%, #d9b06a); border: 3px solid #7a5428; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 4px 0 #4a3010, 0 6px 10px rgba(0,0,0,.4); color: #4a2c18; }
+.rb .i { width: 32px; height: 32px; margin: -6px 0 -3px; } .rb .e { font-size: 21px; line-height: 1; margin-bottom: 2px; }
+.rb:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a3010; }
+
+/* ───────── 공통: 사탕 버튼·보상 알약 ───────── */
+.cb { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 18px; border-radius: 14px; font-family: inherit; font-size: 17px; cursor: pointer; border: 0; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3);
+  background: linear-gradient(#8de06a, #4caf3f 55%, #3a9a2e); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.15), 0 0 0 2.5px #1f5a17, 0 5px 0 #1f5a17, 0 8px 10px rgba(0,0,0,.35); }
+.cb::before { content: ''; position: absolute; left: 8px; right: 8px; top: 4px; height: 9px; border-radius: 8px; background: rgba(255,255,255,.35); }
+.cb:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 0 0 2.5px #1f5a17, 0 1px 0 #1f5a17; }
+.cb .i { width: 30px; height: 30px; margin: -4px -2px -4px -6px; }
+.cb.no { filter: grayscale(.8) brightness(.85); }
+.cb.or { background: linear-gradient(#ffd27a, #f49a2c 55%, #e07d18); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.15), 0 0 0 2.5px #7a3e08, 0 5px 0 #7a3e08, 0 8px 10px rgba(0,0,0,.35); }
+.x { position: absolute; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; font-family: 'Jua'; font-size: 18px; color: #fff; z-index: 5;
+  background: radial-gradient(circle at 40% 30%, #ff8a7a, #d6453f 60%, #9a2620); border: 2.5px solid #fff; box-shadow: 0 3px 0 #5a161b, 0 4px 8px rgba(0,0,0,.4); }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 4px; border-radius: 15px; background: #fff8e6; border: 2px solid #d9bf8c; font-size: 13px; white-space: nowrap; color: var(--ink); }
+.chip .ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: radial-gradient(circle at 40% 30%, #fff, #ffe3a6); border: 1.5px solid #c99a3a; }
+.chip .ar { font-family: 'Jua'; color: var(--green-d); } .chip .nx { color: var(--green-d); font-size: 15px; }
+.chip .i { width: 30px; height: 30px; margin: -4px -4px -4px -6px; }
+
+/* ───────── 시설 판 (아래에서 올라오는 게임 대화창) ───────── */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; height: 156px; display: none; pointer-events: none; }
+.sheet > * { pointer-events: auto; }
+.sheet.on { display: block; animation: up .35s cubic-bezier(.2,1.3,.4,1); } @keyframes up { from { transform: translateY(170px) } }
+.sheet .bust { position: absolute; left: 0; bottom: 0; height: 124px; z-index: 3; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.45)); }
+.sheet .talk { position: absolute; left: 100px; bottom: 74px; width: 300px; z-index: 3; padding: 8px 13px 7px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13px; line-height: 1.45; box-shadow: 0 3px 0 rgba(58,34,8,.35); }
+.sheet .talk::before { content: ''; position: absolute; left: -10px; bottom: 8px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
+.sheet .talk b { font-weight: normal; color: var(--brick); }
+.fcard { position: absolute; left: 418px; right: 10px; bottom: 10px; height: 140px; border-radius: 14px; padding: 8px 10px 8px 114px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 3px, rgba(0,0,0,.04) 3px 7px), linear-gradient(#a8744a, #7a4c2c 60%, #5d3820); border: 3px solid #3e2414; box-shadow: inset 0 2px 0 rgba(255,230,190,.35), 0 5px 0 #2a170c, 0 8px 14px rgba(0,0,0,.5); }
+.fcard .pic { position: absolute; left: 8px; top: 8px; width: 98px; height: 118px; border-radius: 10px; background: center / cover radial-gradient(circle at 50% 40%, #fff6dc, #e9cc90); border: 3px solid #f3d9a4; box-shadow: 0 0 0 2px #3e2414; display: grid; place-items: center; overflow: hidden; }
+.fcard .pic .big { font-size: 50px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); margin-top: -12px; }
+.fcard .pic .lvtag { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 11px; padding: 3px 0 2px; background: rgba(31,44,74,.88); color: #fff; }
+.fcard h3 { font-weight: normal; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.fcard .gems { display: inline-flex; gap: 4px; } .fcard .gems i { width: 12px; height: 12px; transform: rotate(45deg); border-radius: 3px; background: rgba(0,0,0,.35); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+.fcard .gems i.on { background: linear-gradient(135deg, #fff7c8, #ffcf3d 50%, #c48a10); box-shadow: 0 0 6px #ffcf3d; }
+.fcard .row { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+.fcard .act { position: absolute; right: 12px; bottom: 14px; }
+.fcard .x { right: -10px; top: -12px; }
+.fcard .maxed { position: absolute; right: 16px; bottom: 18px; font-size: 16px; transform: rotate(-6deg); border: 3px solid #ffe07a; border-radius: 8px; padding: 3px 10px 1px; }
+
+/* ───────── 증축 설계도 ───────── */
+.ov { position: absolute; inset: 0; z-index: 25; display: none; background: rgba(15,8,3,.72); }
+.ov.on { display: block; animation: fade .25s; } @keyframes fade { from { opacity: 0 } }
+.bp { position: absolute; left: 46px; right: 46px; top: 26px; height: 330px; border-radius: 6px; transform-origin: 50% 0; animation: unroll .55s cubic-bezier(.2,1.2,.4,1);
+  background: repeating-linear-gradient(0deg, rgba(190,230,255,.14) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(190,230,255,.14) 0 1px, transparent 1px 18px), linear-gradient(#2a5f9e, #1e4a82); box-shadow: 0 10px 24px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.35); }
+@keyframes unroll { from { transform: scaleY(.04) } }
+.bp::before, .bp::after { content: ''; position: absolute; left: -10px; right: -10px; height: 14px; border-radius: 7px; background: linear-gradient(#e9e2d2, #b9ae98); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.bp::before { top: -7px; } .bp::after { bottom: -7px; }
+.bp h2 { font-weight: normal; text-align: center; font-size: 21px; padding-top: 12px; }
+.bp h2 small { font-size: 12px; margin-left: 6px; color: #bfe3ff; text-shadow: none; }
+.bp .pics { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 8px; }
+.polar { width: 236px; padding: 7px 7px 22px; background: #fbf8f0; box-shadow: 0 4px 10px rgba(0,0,0,.5); position: relative; color: #3a2a1a; font-size: 13px; text-align: center; }
+.polar .im { height: 126px; background: center / cover; margin-bottom: 3px; }
+.polar.a { transform: rotate(-4deg); } .polar.b { transform: rotate(3deg); }
+.polar.b .im { filter: saturate(.55) hue-rotate(170deg) brightness(1.05) contrast(1.05); position: relative; }
+.polar.b .im::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(230,245,255,.25) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(230,245,255,.25) 0 1px, transparent 1px 16px); }
+.polar .tape { position: absolute; left: 50%; top: -9px; width: 64px; height: 18px; margin-left: -32px; background: rgba(255,240,180,.75); transform: rotate(-3deg); }
+.polar .stamp { position: absolute; right: -10px; top: 14px; color: #ff4a3a; border: 3px solid #ff4a3a; border-radius: 6px; padding: 3px 8px 1px; font-size: 15px; transform: rotate(12deg); background: rgba(255,255,255,.6); }
+.bp .arr { font-family: 'Jua'; font-size: 36px; color: #ffd36b; text-shadow: 0 2px 0 #7a4a00; animation: nudgeR 1s ease-in-out infinite; } @keyframes nudgeR { 50% { transform: translateX(5px) } }
+.bp .gets { display: flex; gap: 6px; justify-content: center; margin-top: 12px; flex-wrap: wrap; padding: 0 20px; }
+.bp .foot { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.bp .x { right: -12px; top: -14px; }
+/* 공사 진행 */
+.work { position: absolute; left: 50%; top: 58px; z-index: 12; display: none; width: 330px; margin-left: -165px; padding: 5px; border-radius: 12px; background: repeating-linear-gradient(-45deg, #1c1c1c 0 8px, #ffd23f 8px 16px); box-shadow: 0 4px 0 #111, 0 8px 14px rgba(0,0,0,.45); }
+.work.on { display: block; animation: popin .5s cubic-bezier(.3,1.8,.5,1); }
+.work .in { border-radius: 8px; background: linear-gradient(#fff3d0, #f1dcae); padding: 6px 10px 7px; }
+.work .t { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.work .t span:last-child { color: #6b4a10; font-size: 13px; }
+.work .bar { height: 16px; margin-top: 5px; border-radius: 8px; background: #5a4636; box-shadow: inset 0 2px 3px rgba(0,0,0,.5); overflow: hidden; }
+.work .bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: repeating-linear-gradient(-45deg, #ffcf3d 0 8px, #f49a2c 8px 16px); background-size: 22px 22px; animation: stripe .6s linear infinite; transition: width .5s; }
+@keyframes stripe { to { background-position: 22px 0 } }
+.work .skip { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.work .cb { height: 32px; font-size: 13.5px; padding: 0 12px; }
+/* 준공 */
+.done { position: absolute; left: 0; right: 0; top: 100px; z-index: 35; text-align: center; display: none; pointer-events: none; }
+.done.on { display: block; }
+.done .rib { position: relative; display: inline-block; padding: 8px 44px 6px; font-size: 28px; background: linear-gradient(#cf4d52, #a8343a); box-shadow: 0 5px 0 #5a161b, 0 10px 20px rgba(0,0,0,.5); animation: slam .6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes slam { from { transform: scale(3) rotate(-8deg); opacity: 0 } }
+.done .sub { margin-top: 14px; font-size: 18px; animation: slam .6s .25s cubic-bezier(.3,1.6,.5,1) both; }
+.done .burst { position: absolute; left: 50%; top: 24px; width: 420px; height: 420px; margin: -210px; z-index: -2; background: repeating-conic-gradient(rgba(255,230,140,.4) 0 10deg, transparent 10deg 20deg); border-radius: 50%; -webkit-mask-image: radial-gradient(#000 20%, transparent 65%); mask-image: radial-gradient(#000 20%, transparent 65%); animation: spin 8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
+/* 성장 길 */
+.road { position: absolute; inset: 0; z-index: 25; display: none; background: radial-gradient(ellipse at 50% 40%, #f3e2bb, #dcc08a 70%, #b9935a); }
+.road.on { display: block; animation: fade .3s; }
+.road h2 { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-weight: normal; font-size: 20px; padding: 5px 30px 3px; background: linear-gradient(#cf4d52, #a8343a); box-shadow: 0 4px 0 #5a161b; white-space: nowrap; z-index: 2; }
+.road svg { position: absolute; inset: 0; }
+.node { position: absolute; width: 0; height: 0; }
+.node .m { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%; background: center / cover; border: 4px solid #fff3d8; box-shadow: 0 0 0 3px #6b4a2a, 0 6px 10px rgba(0,0,0,.45); }
+.node .n { position: absolute; left: -15px; top: -60px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: radial-gradient(circle at 40% 30%, #ffd75a, #e0901a); border: 2.5px solid #6b4a2a; z-index: 2; }
+.node .tg { position: absolute; left: -75px; top: 48px; width: 150px; text-align: center; }
+.node .tg b { display: inline-block; font-weight: normal; font-size: 14px; padding: 3px 10px 2px; border-radius: 6px; background: linear-gradient(#a8744a, #74482a); border: 2px solid #3e2414; }
+.node .tg .chip { margin-top: 4px; height: 24px; font-size: 12px; padding: 0 8px 0 3px; } .node .tg .chip .ico { width: 18px; height: 18px; font-size: 11px; }
+.node.done .m::after { content: '✓'; font-family: 'Jua'; position: absolute; right: -8px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 30%, #8de06a, #3a9a2e); color: #fff; border: 2.5px solid #fff; font-size: 17px; }
+.node.now .m { width: 104px; height: 104px; left: -52px; top: -52px; box-shadow: 0 0 0 3px #b8862a, 0 0 0 7px #ffcf3d, 0 0 26px 8px rgba(255,214,110,.8); animation: glowp 1.4s ease-in-out infinite; }
+@keyframes glowp { 50% { box-shadow: 0 0 0 3px #b8862a, 0 0 0 7px #ffcf3d, 0 0 10px 2px rgba(255,214,110,.5) } }
+.node.now .pin { position: absolute; left: -16px; top: -100px; font-size: 30px; animation: bob 1s ease-in-out infinite; filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.node.next .m { border: 4px dashed #ff9a3a; filter: saturate(.5) brightness(.85); }
+.node.lock .m { filter: grayscale(1) brightness(.5) blur(1.5px); }
+.node.lock .lk { position: absolute; left: -16px; top: -18px; font-size: 28px; }
+.road .x { right: 14px; top: 12px; }
+#rot { position: fixed; inset: 0; z-index: 99; display: none; place-items: center; text-align: center; color: #fff3d8; font-size: 18px; background: rgba(20,11,5,.92); }
+@media (orientation: portrait) and (max-width: 600px) { #rot { display: grid; } }
+</style>
+</head>
+<body>
+<div id="blur"></div>
+<div id="stage">
+  <div id="world">
+    <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+    <div id="sky"></div>
+    <div id="lights"></div>
+    <div id="flashes" style="position:absolute;inset:0;pointer-events:none"></div>
+    <div id="life"></div>
+    <div id="pins"></div>
+    <div id="fx"></div>
+  </div>
+  <div id="dim"></div>
+
+  <div class="hud backsign" id="back" title="뒤로"><span class="i back"></span></div>
+  <div class="hud emb"><div class="med"><svg width="26" height="26" viewBox="-13 -13 26 26"><g fill="#e2577e"><circle r="5.2" cx="0" cy="-6.2"/><circle r="5.2" cx="5.9" cy="-1.9"/><circle r="5.2" cx="3.6" cy="5"/><circle r="5.2" cx="-3.6" cy="5"/><circle r="5.2" cx="-5.9" cy="-1.9"/></g><circle r="3" fill="#ffcf3d"/></svg></div><div class="rib ol">한강 매화</div></div>
+  <div class="hud plq"><b class="ol" id="sname">구립 야구장</b><div class="balls" id="balls"></div></div>
+  <div class="hud res">
+    <div class="cap" id="capSeat"><span class="em">💺</span><span class="ol" id="seat">1.2만</span></div>
+    <div class="cap" id="capCoin"><span class="i coin"></span><span class="ol" id="coin">0</span></div>
+  </div>
+  <div class="hud bld" id="bld"><div class="in"><span class="hat">🏗️</span><div><span id="bldT">증축하기</span><small id="bldS"></small></div></div></div>
+
+  <div class="hud mgr" id="mgr"><img src="../../assets/ui/pa.webp" alt=""><div class="say"><span class="nm">구장 관리인</span><span id="tip"></span></div></div>
+  <div class="hud rbtns" id="rbtns">
+    <div class="rb" id="bRoad"><span class="i map"></span>성장 길</div>
+    <div class="rb" id="bNight"><span class="e" id="nIco">🌙</span><span id="nTx">밤으로</span></div>
+    <div class="rb" id="bSnd"><span class="e" id="sIco">🔈</span>소리</div>
+  </div>
+
+  <div class="work" id="work"><div class="in"><div class="t"><span class="ol" id="wT">공사 중</span><span id="wN">0 / 3주</span></div><div class="bar"><i id="wBar"></i></div>
+    <div class="skip"><button class="cb or" id="wNext">▶ 1주 넘기기</button><button class="cb" id="wDone">바로 완공</button></div></div></div>
+  <div class="done" id="done"><div class="burst"></div><div class="rib ol" id="dT">준공!</div><div class="sub ol" id="dS"></div></div>
+
+  <div class="sheet" id="sheet"></div>
+  <div class="ov" id="ovBp"></div>
+  <div class="road" id="road"></div>
+</div>
+<div id="rot">📱 휴대폰을 가로로 돌려 주세요</div>
+
+<script type="module">
+import { createLife, toStage } from './stadium.js';
+import { BUILDINGS, SUBS } from '../../js/data/club.js';
+
+const AS = '../../assets/ui/stadium/';
+const Q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const LV = BUILDINGS.stadium.levels;
+const S = { lv: Math.min(5, Math.max(1, +Q.get('lv') || 1)), night: Q.get('night') === '1', money: 800000, subs: { scoreboard: 1, foodcourt: 1 }, building: null, snd: false, k: 1 };
+// 시험용: 큰 단계로 바로 열면 그 단계까지 있었을 법한 시설을 채워 둬요
+if (S.lv >= 2) Object.assign(S.subs, { cheer: 1, foodcourt: 2 });
+if (S.lv >= 3) Object.assign(S.subs, { scoreboard: 2, bullpen: 1, teamstore: 1 });
+if (S.lv >= 4) Object.assign(S.subs, { scoreboard: 3, foodcourt: 3, kidszone: 1 });
+
+// ───────── 판 크기 맞추기 ─────────
+function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k = k; }
+addEventListener('resize', fit); fit();
+
+// ───────── 단계별 그림 위 자리 (그림 % 좌표) ─────────
+const PINS = {
+  1: { scoreboard: [84, 27], foodcourt: [90, 47], cheer: [14, 57] },
+  2: { scoreboard: [64, 25], foodcourt: [5, 42], cheer: [91, 57], teamstore: [21, 38], bullpen: [36, 36], kidszone: [77, 36] },
+  3: { scoreboard: [37, 22], foodcourt: [94, 43], cheer: [88, 53], teamstore: [7, 43], bullpen: [22, 37], kidszone: [79, 34] },
+  4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [81, 33], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [12, 20] },
+};
+PINS[5] = { ...PINS[4], roof: [50, 8] };
+const TOWERS = { 1: [[30, 6]], 2: [[30, 5], [75, 5]], 3: [[30, 5], [76, 5]], 4: [], 5: [] };
+const STANDS = { 1: [], 2: [[3, 50, 16, 66], [86, 50, 98, 64]], 3: [[0, 10, 18, 38], [82, 10, 100, 38], [0, 45, 14, 62], [86, 45, 100, 60]], 4: [[0, 4, 30, 34], [70, 4, 100, 34], [0, 55, 14, 92], [86, 55, 100, 92]] };
+STANDS[5] = STANDS[4];
+const NAMES = {
+  scoreboard: ['손 점수판', 'LED 점수판', '대형 전광판'], foodcourt: ['천막 매점', '매점 부스', '푸드코트'], cheer: ['응원 의자', '응원 단상', '응원 무대'],
+  teamstore: ['굿즈 매대', '팀 스토어', '플래그십 스토어'], bullpen: ['흙 불펜', '불펜', '최신 불펜'], kidszone: ['모래 놀이터', '키즈존', '키즈 파크'],
+  skybox: ['VIP석', '스카이박스', '스카이 라운지'], roof: ['차양막', '반개폐 지붕', '개폐식 지붕'],
+};
+const SAY = {
+  scoreboard: ['점수를 손으로 넘기고 있어요. <b>전광판</b>이 생기면 팬들이 더 많이 와요.', '불이 들어오니까 확실히 사람들이 많이 봐요!', '대형 전광판! 리플레이 나올 때마다 함성이 두 배예요.'],
+  foodcourt: ['천막 하나에 컵라면이 전부예요. 넓히면 <b>관중 1명당 매출</b>이 올라요.', '치킨이 제일 잘 팔려요. <b>푸드코트</b>로 넓히면 줄이 짧아져요.', '푸드코트 대박이에요. 경기보다 먹으러 오는 분도 있어요!'],
+  cheer: ['응원단 자리를 만들면 <b>홈 경기 기세</b>가 올라요.', '응원 단상이 생기니 선수들 기분이 좋아요.', '응원 무대가 들썩들썩! 홈에선 질 것 같지가 않아요.'],
+  teamstore: ['유니폼 몇 벌 걸어 둔 매대예요. <b>굿즈 매출</b>이 생겨요.', '팀 스토어 인기 최고! 모자가 제일 잘 나가요.', '플래그십 스토어 줄이 구장 밖까지 섰어요.'],
+  bullpen: ['흙바닥 불펜이에요. 고치면 <b>투수 체력</b>이 빨리 돌아와요.', '불펜 마운드 새로 다졌어요!', '최신 불펜, 투수들이 다들 좋아해요.'],
+  kidszone: ['아이들 놀 곳을 만들면 <b>가족 팬</b>이 늘어요.', '키즈존에 꼬마 팬들이 가득해요.', '키즈 파크 덕분에 주말마다 가족석이 꽉 차요.'],
+  skybox: ['VIP 손님을 모실 자리예요. <b>홈 경기마다 수입</b>이 생겨요.', '스카이박스 예약이 다 찼어요.', '스카이 라운지는 기업 손님들이 줄 서요.'],
+  roof: ['지붕이 있으면 <b>비 와도 관중</b>이 와요. 부상도 줄어요.', '반쯤 덮이니 한결 나아요.', '개폐식 지붕 완성! 날씨 걱정 끝이에요.'],
+};
+const TIPS = {
+  1: ['아직은 <b>동네 야구장</b>이에요. 사람이나 깃발을 눌러 보세요!', '돈이 모이면 오른쪽 위 <b>증축하기</b>로 구장을 키울 수 있어요.', '저기 고양이가 이 구장 터줏대감이에요.'],
+  2: ['관중석이 생기니 응원 소리가 들리네요!', '<b>주황 동그라미</b>는 새 시설을 지을 수 있는 자리예요.'],
+  3: ['이제 제법 프로 구장 같죠? 마스코트 매화봉도 왔어요.', '밤 경기 조명을 켜 볼까요? 오른쪽 아래 <b>밤으로</b>!'],
+  4: ['3만 관중의 함성! 관중석 팬들을 눌러 보세요.', '다음은 <b>돔구장</b>이에요. 꿈의 구장!'],
+  5: ['스카이 돔구장 완성! 리그 최고의 구장이에요.', '지붕 자리에 <b>개폐식 지붕</b>을 올릴 수 있어요.'],
+};
+const ICON = (k) => SUBS[k].icon;
+const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
+const fmtSeat = (n) => `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}만`;
+
+// ───────── 소리 (처음엔 꺼져 있어요) ─────────
+const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
+SFX.crowd.loop = true;
+function play(k, v = 0.6) { if (!S.snd) return; const a = SFX[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
+function ambience() { if (S.snd && S.lv >= 2 && !S.building) { SFX.crowd.volume = 0.06 + S.lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
+
+// ───────── 3D 캐릭터 층 ─────────
+const life = createLife($('life'), { lv: S.lv, night: S.night, onSpark: (x, y) => spark(x, y) });
+
+// ───────── 배경 ─────────
+let showA = true;
+function bgUrl() { if (S.building) return `${AS}build${S.building}.webp`; return `${AS}${S.night ? 'night' : 'stad'}${S.lv}.webp`; }
+function setBg(instant) {
+  const url = `url(${bgUrl()})`, a = $('bgA'), b = $('bgB');
+  $('blur').style.backgroundImage = url;
+  if (instant) { a.style.backgroundImage = url; a.style.opacity = 1; b.style.opacity = 0; showA = true; return; }
+  const [on, off] = showA ? [b, a] : [a, b]; on.style.backgroundImage = url; on.style.opacity = 1; off.style.opacity = 0; showA = !showA;
+}
+// 구름·새·별
+for (let i = 0; i < 5; i++) { const c = document.createElement('div'); c.className = 'cloud'; c.style.top = (6 + Math.random() * 60) + 'px'; c.style.animationDuration = (70 + Math.random() * 60) + 's'; c.style.animationDelay = -(Math.random() * 120) + 's'; c.style.setProperty('--s', (0.6 + Math.random() * 0.7).toFixed(2)); $('sky').appendChild(c); }
+for (let i = 0; i < 40; i++) { const s = document.createElement('div'); s.className = 'star'; s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 70 + 'px'; s.style.animationDelay = -Math.random() * 3 + 's'; $('sky').appendChild(s); }
+setInterval(() => { if (S.night || S.lv >= 5 || document.hidden) return; const b = document.createElement('div'); b.className = 'bird'; b.textContent = 'ᵛ ᵛ ᵛ'; b.style.left = '-60px'; b.style.top = (20 + Math.random() * 60) + 'px'; b.style.animationDuration = (12 + Math.random() * 6) + 's'; $('sky').appendChild(b); setTimeout(() => b.remove(), 20000); }, 9000);
+function lights() { $('lights').innerHTML = (TOWERS[S.lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join(''); }
+// 관중석 사진 플래시
+setInterval(() => {
+  if (S.building || document.hidden) return; const zs = STANDS[S.lv] || []; if (!zs.length) return;
+  const n = S.night ? 3 : 1;
+  for (let i = 0; i < n; i++) { if (Math.random() < (S.night ? 0.9 : 0.4)) { const z = zs[(Math.random() * zs.length) | 0]; const [x, y] = toStage(z[0] + Math.random() * (z[2] - z[0]), z[1] + Math.random() * (z[3] - z[1])); const f = document.createElement('div'); f.className = 'flash'; f.style.left = x + 'px'; f.style.top = y + 'px'; $('flashes').appendChild(f); setTimeout(() => f.remove(), 400); } }
+}, 420);
+
+// ───────── 효과 ─────────
+function fxEl(cls, x, y, css = {}) { const d = document.createElement('div'); d.className = cls; d.style.left = x + 'px'; d.style.top = y + 'px'; Object.entries(css).forEach(([k, v]) => d.style.setProperty(k, v)); $('fx').appendChild(d); setTimeout(() => d.remove(), 1600); return d; }
+function spark(x, y) { for (let i = 0; i < 6; i++) fxEl('spark', x, y, { '--dx': (Math.random() - 0.5) * 30 + 'px', '--dy': (-Math.random() * 22) + 'px' }); }
+function dust(x, y, n = 6) { for (let i = 0; i < n; i++) fxEl('dust', x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 14, { '--dx': (Math.random() - 0.5) * 50 + 'px' }); }
+function confetti() { const cols = ['#ffcf3d', '#e2577e', '#4caf3f', '#3d7fd1', '#fff', '#ff8a2a']; for (let i = 0; i < 90; i++) { const d = document.createElement('div'); d.className = 'conf'; d.style.left = Math.random() * 844 + 'px'; d.style.background = cols[i % cols.length]; d.style.animationDuration = (1.8 + Math.random() * 1.6) + 's'; d.style.animationDelay = Math.random() * 0.6 + 's'; d.style.setProperty('--dx', (Math.random() - 0.5) * 160 + 'px'); d.style.setProperty('--r', (Math.random() * 900) + 'deg'); stage.appendChild(d); setTimeout(() => d.remove(), 4200); } }
+let bubT = 0;
+function bubble(x, y, text) { document.querySelectorAll('.bub').forEach((b) => b.remove()); const b = document.createElement('div'); b.className = 'bub'; b.innerHTML = text; b.style.left = Math.max(80, Math.min(764, x)) + 'px'; b.style.top = Math.max(64, y) + 'px'; stage.appendChild(b); clearTimeout(bubT); bubT = setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 260); }, 2200); }
+
+// ───────── 위 계기판 ─────────
+let shownMoney = S.money;
+function hud() {
+  $('sname').textContent = S.building ? `${LV[S.building - 1].title} 공사 중` : LV[S.lv - 1].title;
+  $('balls').innerHTML = LV.map((_, i) => `<i class="${i < S.lv ? '' : 'off'}"></i>`).join('');
+  $('seat').textContent = fmtSeat(LV[S.lv - 1].cap);
+  $('coin').textContent = fmtMoney(shownMoney);
+  const nx = LV[S.lv];
+  $('bld').classList.toggle('max', !nx); $('bld').style.display = S.building ? 'none' : '';
+  $('bldT').textContent = nx ? '증축하기' : '최고 단계'; $('bldS').textContent = nx ? `${nx.title} · ${fmtMoney(nx.cost)}` : '더 키울 곳이 없어요';
+  $('nIco').textContent = S.night ? '☀️' : '🌙'; $('nTx').textContent = S.night ? '낮으로' : '밤으로';
+  $('bNight').style.display = S.building ? 'none' : '';
+  $('sIco').textContent = S.snd ? '🔊' : '🔈';
+  document.body.classList.toggle('night', S.night && !S.building);
+}
+function spend(n) {
+  const from = S.money; S.money -= n; const t0 = performance.now();
+  const cap = $('capCoin'); cap.classList.remove('bump'); void cap.offsetWidth; cap.classList.add('bump');
+  const m = document.createElement('span'); m.className = 'minus ol'; m.textContent = '-' + fmtMoney(n); cap.appendChild(m); setTimeout(() => m.remove(), 1300);
+  (function tick(now) { const f = Math.min(1, (now - t0) / 700); shownMoney = Math.round(from - n * (1 - Math.pow(1 - f, 3))); $('coin').textContent = fmtMoney(shownMoney); if (f < 1) requestAnimationFrame(tick); })(t0);
+}
+let tipI = 0;
+function tip(html) { const list = TIPS[S.lv]; $('tip').innerHTML = html || list[tipI++ % list.length]; }
+
+// ───────── 깃발·공사 예정지 ─────────
+function pins(fresh = []) {
+  const box = $('pins'); box.innerHTML = ''; if (S.building) return;
+  for (const [k, at] of Object.entries(PINS[S.lv])) {
+    const sub = SUBS[k]; if (sub.minLv > S.lv) continue;
+    const [x, y] = toStage(...at); const l = S.subs[k] || 0;
+    const el = document.createElement('div'); el.style.left = x + 'px'; el.style.top = y + 'px'; el.dataset.k = k;
+    if (l) {
+      el.className = 'pn' + (fresh.includes(k) ? ' new' : '');
+      const canUp = l < 3 && S.money >= sub.levels[l].cost;
+      el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${ICON(k)}</span>${NAMES[k][l - 1]}<span class="gem">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div>${canUp ? '<div class="up">▲</div>' : ''}`;
+    } else {
+      el.className = 'site' + (fresh.includes(k) ? ' new' : '');
+      el.innerHTML = `<div class="ring"></div><div class="cone"></div><div class="sign"><b>${ICON(k)}</b>${NAMES[k][0]} 자리</div>`;
+    }
+    el.onclick = (e) => { e.stopPropagation(); openFac(k, x, y); };
+    box.appendChild(el);
+  }
+}
+
+// ───────── 시설 판 ─────────
+let cur = null;
+function openFac(k, x, y) {
+  cur = k; const sub = SUBS[k], l = S.subs[k] || 0, nx = sub.levels[l];
+  const d = $('dim'); d.style.setProperty('--sx', x + 'px'); d.style.setProperty('--sy', (y - 20) + 'px'); d.classList.add('on');
+  document.querySelectorAll('#pins > *').forEach((p) => p.classList.toggle('hot', p.dataset.k === k));
+  const pic = k === 'foodcourt' ? ` style="background-image:url(${AS}food${Math.max(1, l)}.webp)"` : '';
+  const nowV = l ? sub.fmt(sub.levels[l - 1].val) : '아직 없어요', nxV = nx ? sub.fmt(nx.val) : '';
+  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/pa.webp" alt=""><div class="talk"><span class="nm">구장 관리인</span>${SAY[k][Math.max(0, l - 1)]}</div>
+    <div class="fcard"><div class="pic"${pic}>${pic ? '' : `<span class="big">${ICON(k)}</span>`}<span class="lvtag">${l ? `${l}단계` : '빈 자리'}</span></div>
+      <div class="x" id="fx_x">✕</div>
+      <h3 class="ol">${l ? NAMES[k][l - 1] : NAMES[k][0] + ' 자리'}<span class="gems">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></h3>
+      <div class="row"><span class="chip"><span class="ico">${ICON(k)}</span>${nowV}</span></div>
+      ${nx ? `<div class="row"><span class="chip"><span class="ar">▶</span><span class="nx">${nxV}</span></span><span class="chip"><span class="i calendar"></span>${nx.weeks}주</span></div>
+      <button class="cb act ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button>` : '<div class="maxed ol">최고 단계</div>'}
+    </div>`;
+  $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns').style.display = 'none';
+  $('fx_x').onclick = closeFac;
+  const go = $('fx_go'); if (go) go.onclick = () => { if (S.money < nx.cost) { bubble(700, 260, '돈이 조금 모자라요!'); return; } upSub(k, x, y, nx.cost); };
+}
+function closeFac() { cur = null; $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
+function upSub(k, x, y, cost) {
+  closeFac(); spend(cost); play('mitt', 0.5);
+  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); S.subs[k] = (S.subs[k] || 0) + 1; pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${NAMES[k][S.subs[k] - 1]} 완성!`); tip(SAY[k][S.subs[k] - 1]); hud(); } }, 200);
+}
+
+// ───────── 증축 ─────────
+function openBp() {
+  const nx = LV[S.lv]; if (!nx || S.building) return; const now = LV[S.lv - 1];
+  const unlock = Object.keys(SUBS).filter((k) => SUBS[k].b === 'stadium' && SUBS[k].minLv === S.lv + 1);
+  $('ovBp').innerHTML = `<div class="bp"><div class="x" id="bp_x">✕</div>
+    <h2 class="ol">${nx.title} 증축 설계도<small>${S.lv + 1}단계</small></h2>
+    <div class="pics"><div class="polar a"><div class="tape"></div><div class="im" style="background-image:url(${AS}stad${S.lv}.webp)"></div>지금 · ${now.title}</div>
+      <div class="arr">▶</div>
+      <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${AS}stad${S.lv + 1}.webp)"></div>완공 후 · ${nx.title}<div class="stamp">설계도</div></div></div>
+    <div class="gets"><span class="chip"><span class="ico">💺</span>${fmtSeat(now.cap)}<span class="ar">▶</span><span class="nx">${fmtSeat(nx.cap)}석</span></span>
+      <span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar">▶</span><span class="nx">${nx.slots}</span></span>
+      ${unlock.map((k) => `<span class="chip"><span class="ico">${ICON(k)}</span>새 자리 · ${NAMES[k][0]}</span>`).join('')}</div>
+    <div class="foot"><span class="chip"><span class="i calendar"></span>공사 ${nx.weeks}주</span>
+      <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="bp_go"><span class="i coin"></span>공사 시작 · ${fmtMoney(nx.cost)}</button></div></div>`;
+  $('ovBp').classList.add('on');
+  $('bp_x').onclick = () => $('ovBp').classList.remove('on');
+  $('bp_go').onclick = () => { if (S.money < nx.cost) return; $('ovBp').classList.remove('on'); startBuild(); };
+}
+let wk = 0, wTimer = 0;
+function startBuild() {
+  const nx = LV[S.lv]; spend(nx.cost); S.building = S.lv + 1; wk = 0;
+  closeFac(); setBg(); life.setBuild(true, S.building); pins(); hud(); ambience();
+  $('wT').textContent = `${nx.title} 공사 중`; $('work').classList.add('on'); weekUi();
+  tip('안전모 쓴 분들이 열심히 짓고 있어요. <b>1주 넘기기</b>로 시간을 보내 보세요.');
+  clearInterval(wTimer); wTimer = setInterval(() => { const [x, y] = toStage(15 + Math.random() * 70, 45 + Math.random() * 35); dust(x, y, 2); }, 700);
+}
+function weekUi() { const n = LV[S.building - 1].weeks; $('wN').textContent = `${wk} / ${n}주`; $('wBar').style.width = (wk / n * 100) + '%'; }
+function nextWeek() { if (!S.building) return; const n = LV[S.building - 1].weeks; wk = Math.min(n, wk + 1); weekUi(); const [x, y] = toStage(50, 55); dust(x, y, 5); if (wk >= n) setTimeout(finish, 500); }
+function finish() {
+  if (!S.building) return; clearInterval(wTimer); const lv = S.building; S.building = null; S.lv = lv; $('work').classList.remove('on');
+  const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000);
+  setBg(); life.setLevel(lv); life.setBuild(false); lights();
+  const unlock = Object.keys(SUBS).filter((k) => SUBS[k].b === 'stadium' && SUBS[k].minLv === lv);
+  pins(unlock); hud(); confetti(); play('homerun', 0.5); setTimeout(() => play('applause', 0.6), 300); ambience();
+  $('balls').children[lv - 1]?.classList.add('pop');
+  $('dT').textContent = `${LV[lv - 1].title} 준공!`; $('dS').textContent = `관중석 ${fmtSeat(LV[lv - 1].cap)}석${unlock.length ? ' · 새 시설 자리 ' + unlock.length + '곳' : ''}`;
+  $('done').classList.remove('on'); void $('done').offsetWidth; $('done').classList.add('on'); setTimeout(() => $('done').classList.remove('on'), 3200);
+  tipI = 0; tip(`${LV[lv - 1].title} 완성! 관중석이 <b>${fmtSeat(LV[lv - 1].cap)}석</b>으로 늘었어요.`);
+}
+
+// ───────── 성장 길 ─────────
+function openRoad() {
+  const P = [[110, 262], [265, 150], [422, 262], [579, 150], [734, 262]];
+  const path = P.map((p, i) => (i ? `S ${(P[i - 1][0] + p[0]) / 2 + 30} ${(P[i - 1][1] + p[1]) / 2 + (i % 2 ? -70 : 70)} ${p[0]} ${p[1]}` : `M ${p[0]} ${p[1]}`)).join(' ');
+  $('road').innerHTML = `<h2 class="ol">홈 구장이 자라는 길</h2><div class="x" id="rd_x">✕</div>
+    <svg width="844" height="390"><path d="${path}" fill="none" stroke="#7a5428" stroke-width="18" stroke-linecap="round" opacity=".3"/><path d="${path}" fill="none" stroke="#fff3d8" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/></svg>
+    ${LV.map((L, i) => { const st = i + 1 < S.lv ? 'done' : i + 1 === S.lv ? 'now' : i === S.lv ? 'next' : 'lock'; const [x, y] = P[i];
+      return `<div class="node ${st}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${AS}stad${i + 1}.webp)"></div>${st === 'lock' ? '<div class="lk">🔒</div>' : ''}<div class="n ol">${i + 1}</div>${st === 'now' ? '<div class="pin">📍</div>' : ''}
+        <div class="tg"><b class="ol">${L.title}</b><br><span class="chip"><span class="ico">💺</span>${fmtSeat(L.cap)}석</span></div></div>`; }).join('')}`;
+  $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
+}
+
+// ───────── 누르기 ─────────
+function stageXY(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / S.k, (e.clientY - r.top) / S.k]; }
+$('world').addEventListener('click', (e) => {
+  const [x, y] = stageXY(e); const h = life.hitAt(x, y);
+  if (h) { bubble(h.x, h.y, h.line); if (h.role === 'fan') play('cheer', 0.35); else if (h.role === 'catch') play('mitt', 0.4); }
+});
+$('dim').addEventListener('click', closeFac);
+$('bld').onclick = openBp;
+$('bRoad').onclick = openRoad;
+$('bNight').onclick = () => { S.night = !S.night; life.setNight(S.night); setBg(); hud(); };
+$('bSnd').onclick = () => { S.snd = !S.snd; hud(); ambience(); if (S.snd) play('cheer', 0.4); };
+$('mgr').onclick = () => tip();
+$('wNext').onclick = nextWeek;
+$('wDone').onclick = () => { if (!S.building) return; wk = LV[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
+$('back').onclick = () => { location.href = 'hq.html'; };
+
+// 시작
+setBg(true); lights(); pins(); hud(); tip();
+[1, 2, 3, 4, 5].forEach((i) => { new Image().src = `${AS}stad${i}.webp`; new Image().src = `${AS}night${i}.webp`; if (i > 1) new Image().src = `${AS}build${i}.webp`; });
+window.__st = { S, life, openBp, openRoad, openFac, nextWeek, finish, startBuild, closeFac };
+</script>
+</body>
+</html>
