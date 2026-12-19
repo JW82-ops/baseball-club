@@ -50,6 +50,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .pn .flag { position: absolute; left: 1px; bottom: 14px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; color: #fff6e2; padding: 3px 17px 2px 5px;
   background: linear-gradient(#cf4d52, #a8343a); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); filter: drop-shadow(0 2px 0 #5a161b); transform-origin: 0 50%; animation: sway 2.6s ease-in-out infinite; }
 .pn .flag .ic { font-size: 13px; }
+.pn.lf .flag { left: auto; right: 1px; padding: 3px 5px 2px 17px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 9px 50%); transform-origin: 100% 50%; }
 .pn .flag .gem { display: inline-flex; gap: 1px; }
 .pn .flag .gem i { width: 6px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.3); } .pn .flag .gem i.on { background: radial-gradient(circle at 35% 35%, #fff7c8, #ffcf3d 60%, #c48a10); box-shadow: 0 0 3px #ffcf3d; }
 @keyframes sway { 0%,100% { transform: skewY(0) scaleX(1) } 30% { transform: skewY(-3deg) scaleX(.97) } 65% { transform: skewY(2deg) scaleX(1.02) } }
@@ -295,8 +296,8 @@ addEventListener('resize', fit); fit();
 const PINS = {
   1: { scoreboard: [84, 27], foodcourt: [90, 47], cheer: [14, 57] },
   2: { scoreboard: [64, 25], foodcourt: [5, 42], cheer: [91, 57], teamstore: [21, 38], bullpen: [36, 36], kidszone: [77, 36] },
-  3: { scoreboard: [37, 22], foodcourt: [94, 43], cheer: [88, 53], teamstore: [7, 43], bullpen: [22, 37], kidszone: [79, 34] },
-  4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [81, 33], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [12, 20] },
+  3: { scoreboard: [37, 22], foodcourt: [94, 43], cheer: [88, 53], teamstore: [7, 43], bullpen: [22, 37], kidszone: [72, 38] },
+  4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [79, 38], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [18, 25] },
 };
 PINS[5] = { ...PINS[4], roof: [50, 8] };
 const TOWERS = { 1: [[30, 6]], 2: [[30, 5], [75, 5]], 3: [[30, 5], [76, 5]], 4: [], 5: [] };
@@ -398,7 +399,7 @@ function pins(fresh = []) {
     const [x, y] = toStage(...at); const l = S.subs[k] || 0;
     const el = document.createElement('div'); el.style.left = x + 'px'; el.style.top = y + 'px'; el.dataset.k = k;
     if (l) {
-      el.className = 'pn' + (fresh.includes(k) ? ' new' : '');
+      el.className = 'pn' + (at[0] > 70 ? ' lf' : '') + (fresh.includes(k) ? ' new' : '');
       const canUp = l < 3 && S.money >= sub.levels[l].cost;
       el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${ICON(k)}</span>${NAMES[k][l - 1]}<span class="gem">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div>${canUp ? '<div class="up">▲</div>' : ''}`;
     } else {

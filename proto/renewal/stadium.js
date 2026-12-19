@@ -65,7 +65,7 @@ const CAST = {
       { role: 'run', speed: 0.26, cap: C.navy },
       { role: 'rake', a: [0.35, 0.62], b: [0.62, 0.35], cap: C.green },
       { role: 'coach', at: [-0.2, 0.18], cap: C.navy },
-      { role: 'mascot', at: [0.05, -0.3] },
+      { role: 'mascot', at: [0.55, -0.22] },
     ],
     img: [{ role: 'fan', at: [6, 49], s: 0.7 }, { role: 'fan', at: [10, 54], s: 0.75 }, { role: 'fan', at: [4, 56], s: 0.75 }, { role: 'fan', at: [13, 59], s: 0.8 }, { role: 'fan', at: [92, 54], s: 0.75 }, { role: 'fan', at: [96, 50], s: 0.7 }, { role: 'fan', at: [88, 58], s: 0.8 },
       { role: 'vendor', a: [4, 62], b: [16, 70], s: 0.85 }],
@@ -77,7 +77,7 @@ const CAST = {
       { role: 'run', speed: 0.26, cap: C.navy },
       { role: 'rake', a: [0.35, 0.62], b: [0.62, 0.35], cap: C.green },
       { role: 'coach', at: [-0.18, 0.2], cap: C.navy },
-      { role: 'mascot', at: [0.1, -0.32] },
+      { role: 'mascot', at: [0.6, -0.2] },
     ],
     img: [[4, 62], [8, 68], [12, 74], [5, 75], [9, 81], [3, 69], [93, 62], [96, 69], [89, 74], [94, 77], [91, 68]].map((at) => ({ role: 'fan', at, s: 0.7 + (at[1] - 60) / 60 }))
       .concat([{ role: 'vendor', a: [3, 72], b: [13, 82], s: 0.95 }, { role: 'vendor', a: [97, 66], b: [88, 79], s: 0.9 }]),
@@ -146,7 +146,7 @@ export function createLife(host, opts = {}) {
 
   const actors = [], thrown = [];
   let H;
-  const SIZE = 0.17; // 다이아몬드 한 변 대비 캐릭터 키
+  const SIZE = 0.145; // 다이아몬드 한 변 대비 캐릭터 키
   function scaleAt(u, v) { const a = H(u, v), b = H(u + 0.05, v), c = H(u, v + 0.05); return (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - a[0], c[1] - a[1])) / 2 / 0.05 * SIZE / 1.5; }
   function placeField(a, u, v) { const [x, y] = H(u, v); const s = scaleAt(u, v); a.t.position.set(x, -y, y); a.t.scale.setScalar(s * (1 + (a.pop > 0 ? a.pop : 0))); a.sx = x; a.sy = y; a.s = s; }
   function placeImg(a, px, py, k) { const [x, y] = toStage(px, py); const s = 22 * k; a.t.position.set(x, -y, y); a.t.scale.setScalar(s * (1 + (a.pop > 0 ? a.pop : 0))); a.sx = x; a.sy = y; a.s = s; }
