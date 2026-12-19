@@ -369,6 +369,18 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home', floaty = fa
     const logo = new THREE.Mesh(new THREE.CircleGeometry(Rh * 0.2, 16), mat(0xf1e2bf, 0.5));
     const lp = at(0, 0.68, Rh * 0.1); logo.position.copy(lp.p); logo.lookAt(lp.p.clone().add(lp.n)); g.add(logo);
   }
+  // 중계진: 모자 대신 짧은 머리 + 헤드셋(머리띠·귀 덮개·입 앞 마이크)
+  if (gear === 'headset') {
+    const hm = mat(0x3a2618, 0.85), dark = mat(0x22252b, 0.35), pad = mat(0x3b3f47, 0.7), red = mat(0xa8323a, 0.5);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(Rh * 1.04, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hm);
+    top.scale.set(1.04, 0.96, 1.02); top.position.copy(hc); top.rotation.x = -0.18; g.add(top);
+    const fr0 = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.32, 14, 10), hm); fr0.scale.set(1.6, 0.55, 0.7); place(fr0, 0.25, 0.42, -Rh * 0.08, -0.25);   // 앞머리
+    const band = new THREE.Mesh(new THREE.TorusGeometry(Rh * 1.1, Rh * 0.05, 8, 30, Math.PI), dark); band.position.copy(hc); band.scale.set(1.0, 0.98, 1); g.add(band);
+    for (const sd of [-1, 1]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(Rh * 0.3, Rh * 0.3, Rh * 0.16, 20), pad); cup.rotation.z = Math.PI / 2; cup.position.set(hc.x + sd * Rh * 1.1, hc.y - Rh * 0.08, hc.z); g.add(cup);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(Rh * 0.3, Rh * 0.04, 6, 20), red); ring.rotation.y = Math.PI / 2; ring.position.set(hc.x + sd * Rh * 1.19, hc.y - Rh * 0.08, hc.z); g.add(ring); }
+    const boom = new THREE.Mesh(new THREE.TorusGeometry(Rh * 0.85, Rh * 0.03, 6, 20, Math.PI * 0.42), dark); boom.position.set(hc.x + Rh * 0.3, hc.y - Rh * 0.1, hc.z + Rh * 0.12); boom.rotation.set(Math.PI / 2, 0, -0.35); g.add(boom);
+    const mic = new THREE.Mesh(new THREE.SphereGeometry(Rh * 0.12, 12, 10), mat(0x15171b, 0.9)); const mp = at(0.32, -0.52, Rh * 0.22); mic.position.copy(mp.p); g.add(mic);
+  }
   // 포수·심판 마스크는 새 얼굴 바로 앞에
   if (gear === 'mask') buildMask(g, hc.x, hc.y - Rh * 0.22, hc.z + Rh * 1.1, Rh * 0.98, Rh * 1.08, Rh, kind);   // 얼굴에 바짝
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -489,7 +501,7 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     const fr = faceFrame(model, B, bodyType);   // 모델 정면은 +z
     if (!freshHead) rigidHead(model, B, fr);   // 새 머리는 newHead가 원래 뼈 묶음을 보고 직접 다시 묶어요
     const hit = bakeCache && bakeKey && bakeCache.get(bakeKey);
-    if (freshHead) { const hg = gear ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); if (!gear && !floaty) removeBrim(model, fr); /* 원래 모자 챙은 먼저 접어요 */ headInfo = newHead(model, B, fr, face, hg, gear, kind, floaty); }
+    if (freshHead) { const hg = gear && gear !== 'headset' ? addGear(model, B, fr, gear, kind, true) : headFrame(model, fr); if (!gear && !floaty) removeBrim(model, fr); /* 원래 모자 챙은 먼저 접어요 */ headInfo = newHead(model, B, fr, face, hg, gear, kind, floaty); }
     else if (hit) model.traverse((o) => { if (o.isMesh && hit.has(o.name)) o.material.map = hit.get(o.name); });
     else { const res = bakeFace(model, fr, face, atlas, bakeSize); if (bakeCache && bakeKey) { const m2 = new Map(); model.traverse((o) => { if (o.isMesh) m2.set(o.name, o.material.map); }); bakeCache.set(bakeKey, m2); } }
     if (gear && !freshHead) addGear(model, B, fr, gear, kind);
@@ -616,7 +628,7 @@ function batterPose(t) {
 }
 
 // ── 장면 ──
-export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {} }) {
+export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {} }) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -725,7 +737,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     runner1.root.position.set(B1.x - 1.2, 0, B1.z + 0.6); runner1.root.rotation.y = -Math.PI * 0.75;
     runner3.root.position.set(B3.x + 1.2, 0, B3.z + 0.6); runner3.root.rotation.y = Math.PI * 0.75;
     fielders.forEach((f) => { f.p.root.position.copy(f.home); f.p.root.rotation.y = 0; f.moved = false; });
-    cut('main'); say('7회말 2사 1, 3루! 한 점 뒤진 한강 매화, 타석엔 4번 타자예요.');
+    cut('main'); say('7회말 2사 1, 3루! 한 점 뒤진 한강 매화, 타석엔 4번 타자예요.', 'start');
     ph = 'set'; pt = 0;
   }
   function trailOn(from, to) {
@@ -758,7 +770,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
         if (cur.k === 'hr' && k >= 0.86) startHit();
         else if (k >= 1) {
           ball.visible = false; trail.visible = false; catchPop = 0.18;
-          if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.'); }
+          if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!', 'ball'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.', 'miss'); }
           onCount(G); ph = 'after'; pt = 0;
         }
       }
@@ -808,7 +820,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   // ── 홈런 ──
   function startHit() {
     hit = { t: 0, p0: ball.position.clone(), land: V(-21, 8.5, -60), apex: 24, dur: 2.8, over: false };
-    say('쳤습니다! 크게, 크게~'); cheer = 1; stadium.roar();
+    say('쳤습니다! 크게, 크게~', 'hit'); cheer = 1; stadium.roar();
     ph = 'hit'; pt = 0;
   }
   function hitFrame(dt) {
@@ -842,7 +854,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       hit.over = true; ball.visible = false; trail.visible = false;
       onHR(); sfx('homerun', 0.9); cheer = 1;
       fx.burst(hit.land.clone().add(V(0, 10, 0))); fx.burst(V(16, 24, -62)); setTimeout(() => hit && fx.burst(V(-30, 22, -50)), 450); setTimeout(() => hit && fx.burst(V(2, 28, -66)), 900);
-      say('넘어갑니다~! 역전 3점 홈런!');
+      say('넘어갑니다~! 역전 3점 홈런!', 'hr');
     }
     if (hit.over && cutName === 'follow' && t > hit.dur + 1.5) { cut('wide'); camPos.set(-8, 15, 20); look.set(0, 0, -12); cam.fov = 44; }
     if (cutName === 'wide') {
@@ -886,19 +898,97 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       const rp = RUN(T, rr.speed / 8.5); rr.p.dropY = -rp._bob * 0.6; rr.p.pose(rp);
       if (rr.k >= 1) {
         rr.k = 0; rr.i++;
-        if (b === HOME) { G.home++; onScore(G.home, G.away); sfx('cheer', 0.6); cheer = 1; say(G.home === 3 ? '3루 주자 홈인! 동점이에요!' : G.home === 4 ? '1루 주자도 들어와요! 역전!' : '타자까지 홈인! 5대 3, 경기를 뒤집었어요!'); }
+        if (b === HOME) { G.home++; onScore(G.home, G.away); sfx('cheer', 0.6); cheer = 1; say(G.home === 3 ? '3루 주자 홈인! 동점이에요!' : G.home === 4 ? '1루 주자도 들어와요! 역전!' : '타자까지 홈인! 5대 3, 경기를 뒤집었어요!', 'score' + G.home); }
       }
     }
     if (n) trot.focus.copy(f.divideScalar(n));
-    if (all && !trot.done) { trot.done = true; trot.end = trot.t; }
+    if (all && !trot.done) { trot.done = true; trot.end = trot.t; say('', 'end'); }
     if (trot.done && trot.t - trot.end > 2.8) reset();
   }
 
+  const booth = boothHost && GB ? makeBooth(boothHost, GB, atlas, crowdImg) : null;
   reset();
   return {
-    frame, resize, reset,
+    frame, resize, reset, booth,
     lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
     debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump }, cam, sc, r, everyone },
+  };
+}
+
+// ── 중계석: 우리 팀 유니폼 입은 캐스터·해설위원 (같은 둥근 머리 선수 모델 + 헤드셋), 창밖엔 구장 ──
+// 따로 작은 3D 화면(렌더러)을 써서 화면 구석 작은 창·전체 화면 둘 다에 그려요
+function makeBooth(host, GB, atlas, crowdImg) {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  Object.assign(r.domElement.style, { display: 'block', width: '100%', height: '100%' }); host.appendChild(r.domElement);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x2b1d15);
+  const cam = new THREE.PerspectiveCamera(26, 16 / 9, 0.1, 100);
+  sc.add(new THREE.HemisphereLight(0xfff1dc, 0x5a4330, 1.5));
+  const key = new THREE.DirectionalLight(0xfff0d6, 2.3); key.position.set(2.5, 6, 7); sc.add(key);
+  const rim = new THREE.DirectionalLight(0xbfe0ff, 0.9); rim.position.set(-3, 4, -6); sc.add(rim);
+  const M = (c, ro = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: ro, ...extra });
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); sc.add(o); return o; };
+  // 창밖 구장 (중계 그림에서 관중석·광고판 쪽을 잘라서)
+  const cw = document.createElement('canvas'); cw.width = 1024; cw.height = 420;
+  cw.getContext('2d').drawImage(crowdImg, 0, crowdImg.height * 0.08, crowdImg.width, crowdImg.height * 0.5, 0, 0, 1024, 420);
+  const wt = new THREE.CanvasTexture(cw); wt.colorSpace = THREE.SRGBColorSpace;
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.1), new THREE.MeshBasicMaterial({ map: wt, color: 0xe8eef5 })); win.position.set(0, 3.0, -2.6); sc.add(win);
+  const wood = M(0x5a3a26, 0.55), dk = M(0x2a1c14, 0.7);
+  box(10.6, 0.25, 0.3, wood, 0, 5.1, -2.5); box(10.6, 0.25, 0.3, wood, 0, 0.9, -2.5);
+  for (const x of [-5.2, -1.75, 1.75, 5.2]) box(0.18, 4.4, 0.3, wood, x, 3.0, -2.5);
+  box(14, 0.9, 0.3, dk, 0, 0.45, -2.5);
+  // 책상: 위판 + 앞판(팀 현수막)
+  const ban = document.createElement('canvas'); ban.width = 1024; ban.height = 160; const bg = ban.getContext('2d');
+  bg.fillStyle = '#f3ecdb'; bg.fillRect(0, 0, 1024, 160); bg.fillStyle = '#b2343d'; bg.fillRect(0, 0, 1024, 18); bg.fillRect(0, 142, 1024, 18);
+  bg.fillStyle = '#b2343d'; bg.font = 'bold 74px Jua, sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText('🌸 한강 매화 응원 중계석 🌸', 512, 84);
+  const bt = new THREE.CanvasTexture(ban); bt.colorSpace = THREE.SRGBColorSpace;
+  // 중계진: 캐스터(왼쪽)·해설위원(오른쪽, 안경)
+  let glassN = 5; for (let n = 2; n < 80; n++) if (faceFor(n).eye === 'eyeGoggle') { glassN = n; break; }
+  const people = [[11, -1.05, 'B'], [glassN, 1.05, 'B']].map(([n, x, t]) => {
+    const p = makePlayer(GB[t], { kind: 'home', height: 2.55, face: faceFor(n), atlas, bodyType: t, gear: 'headset', freshHead: true, floaty: true, num: 0 });
+    p.root.position.set(x, 0, 0); p.root.rotation.y = -Math.sign(x) * 0.18; sc.add(p.root); return p;
+  });
+  people.forEach((p) => p.pose({}));
+  const lowTop = Math.max(...people.map((p) => new THREE.Box3().setFromObject(p.low.low).max.y));
+  const headY = Math.max(...people.map((p) => p.B.head.getWorldPosition(V()).y));
+  const deskY = lowTop + 0.04;
+  box(5.6, 0.1, 1.3, M(0x7a4e30, 0.45), 0, deskY, 0.75);
+  const front = new THREE.Mesh(new THREE.BoxGeometry(5.6, deskY, 0.08), [wood, wood, wood, wood, new THREE.MeshStandardMaterial({ map: bt, roughness: 0.7 }), wood]); front.position.set(0, deskY / 2, 1.38); sc.add(front);
+  for (const x of [-1.05, 1.05]) {   // 책상 위 마이크·기록지·물병
+    box(0.06, 0.32, 0.06, M(0x22252b, 0.4), x * 0.8, deskY + 0.2, 1.1);
+    const mh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), M(0x15171b, 0.9)); mh.position.set(x * 0.8, deskY + 0.4, 1.1); sc.add(mh);
+    const pap = box(0.5, 0.012, 0.36, M(0xfaf6ee, 0.9), x + 0.15 * Math.sign(x), deskY + 0.06, 0.95); pap.rotation.y = 0.2 * Math.sign(x);
+    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.26, 12), M(0x8fd3ff, 0.15, { transparent: true, opacity: 0.7 })); bot.position.set(x * 1.9, deskY + 0.18, 0.7); sc.add(bot);
+  }
+  // 자세: 말할 땐 손짓·고개 끄덕, 기분에 따라 만세·머리 감싸기·팔짱
+  let speaker = -1, mood = 'idle', moodT = 0, t = 0, w = 0, h = 0;
+  function pose(p, i) {
+    const on = speaker === i, ph = i * 1.7, s = Math.sin(t * 9 + ph);
+    if (mood === 'hype') { const b = Math.abs(Math.sin(t * 7 + ph)); p.pose({ spine: [-0.05, 0, 0], head: [-0.2, 0, 0], armL: [-2.7 + b * 0.3, 0, 0.35], foreL: [-0.3, 0, 0], armR: [-2.7 + b * 0.3, 0, -0.35], foreR: [-0.3, 0, 0] }); p.root.position.y = b * 0.12; return; }
+    p.root.position.y = 0;
+    if (mood === 'sad') { p.pose({ spine: [0.25, 0, 0], head: [0.35, Math.sin(t * 3 + ph) * 0.15, 0], armL: [-2.2, 0, 0.75], foreL: [-1.8, 0, 0], armR: [-2.2, 0, -0.75], foreR: [-1.8, 0, 0] }); return; }
+    if (mood === 'smug' && !on) { p.pose({ spine: [-0.08, 0, 0], head: [-0.1, Math.sin(t * 1.2 + ph) * 0.2, 0.1], armL: [-1.2, 0, 0.5], foreL: [-1.7, 0, 0], armR: [-1.2, 0, -0.5], foreR: [-1.7, 0, 0] }); return; }
+    p.pose({ spine: [0.08, 0, 0], head: [on ? -0.05 + s * 0.07 : 0.03, on ? Math.sin(t * 2.3 + ph) * 0.16 : Math.sin(t * 0.6 + ph) * 0.08, 0],
+      armL: [-0.95, 0, 0.3], foreL: [-0.55, 0, 0], armR: on ? [-1.35 - 0.35 * Math.max(0, s), 0, -0.35] : [-0.95, 0, -0.3], foreR: on ? [-0.95, 0, 0] : [-0.55, 0, 0] });
+  }
+  function resize() {
+    const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
+    if (W === w && H === h) return; w = W; h = H;
+    r.setSize(W, H, false); cam.aspect = W / H;
+    // 두 사람 머리부터 책상까지 들어오게: 넓은 화면은 조금 멀리, 작은 창은 바짝
+    const wide = W / H, d = wide > 1.6 ? 8.2 : 9.4 - wide * 0.9;
+    cam.position.set(0, headY * 0.98, d); cam.lookAt(0, headY * 0.72, 0); cam.updateProjectionMatrix();
+  }
+  return {
+    host,
+    speak(i) { speaker = i; },
+    mood(m, sec = 2.5) { mood = m; moodT = sec; },
+    render(dt) {
+      if (!host.offsetWidth) return;
+      t += dt; if (moodT > 0) { moodT -= dt; if (moodT <= 0) mood = 'idle'; }
+      resize(); people.forEach(pose); r.render(sc, cam);
+    },
   };
 }
 
