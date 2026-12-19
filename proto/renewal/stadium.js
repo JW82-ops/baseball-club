@@ -59,6 +59,8 @@ const LINES = {
   type: ['서류가 산더미예요…', '이번 주 일정 정리 중이에요'],
   phone: ['네, 한강 매화 구단입니다!', '스폰서 쪽 전화예요'],
   carry: ['짐이 많네요~', '이거 어디에 둘까요?'],
+  lie: ['아~ 시원하다…', '거기 거기! 살살요~', '잠들 것 같아요…'],
+  eat: ['밥이 최고예요!', '한 그릇 더 주세요!', '단백질 챙겨 먹어야죠'],
 };
 
 export function createLife(host, opts = {}) {
@@ -232,6 +234,8 @@ export function createLife(host, opts = {}) {
         case 'sit': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); u.head.rotation.y = Math.sin(t * 0.6) * 0.4; break; }
         case 'patient': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.6 + Math.sin(t * 1.2) * 0.15, 0.55); break; }
         case 'treat': { put(a, pt(a, a.at)); const s = Math.sin(t * 7); u.hL.position.set(-0.3, 0.45 + s * 0.08, 0.35); u.hR.position.set(0.3, 0.45 - s * 0.08, 0.35); u.body.rotation.x = 0.25; break; }
+        case 'lie': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); u.body.rotation.x = -1.35; u.body.position.y = 0.32 + Math.sin(t * 1.4) * 0.015; u.fL.position.set(-0.15, 0.1, 0.05 + Math.max(0, Math.sin(t * 2)) * 0.12); u.fR.position.set(0.15, 0.1, 0.05); u.hL.position.set(-0.45, 0.62, 0.1); u.hR.position.set(0.45, 0.62, 0.1); break; }
+        case 'eat': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); const e = (Math.sin(t * 2.6) + 1) / 2; u.hR.position.set(0.22, 0.5 + e * 0.5, 0.38 - e * 0.05); u.hL.position.set(-0.32, 0.48, 0.35); u.head.rotation.x = e * 0.12; break; }
         case 'type': { put(a, pt(a, a.at)); u.hL.position.set(-0.3, 0.55 + Math.abs(Math.sin(t * 11)) * 0.08, 0.35); u.hR.position.set(0.3, 0.55 + Math.abs(Math.cos(t * 13)) * 0.08, 0.35); idlePose(a, t); break; }
         case 'phone': { put(a, pt(a, a.at)); a.yaw0 ??= a.yaw; a.yaw = a.yaw0 + Math.sin(t * 0.7) * 0.5; u.hR.position.set(0.36, 1.0, 0.18); u.hL.position.y = 0.6 + Math.max(0, Math.sin(t * 1.7)) * 0.3; idlePose(a, t); break; }
         case 'hammer': { put(a, pt(a, a.at)); a.yaw = a.yaw || 0.7; idlePose(a, t); const h = Math.sin(t * 8); u.hR.position.y = 0.75 + h * 0.25; if (h > 0.96 && !a.hit) { a.hit = 1; opts.onSpark?.(a.sx + a.s * 0.45, a.sy - a.s * 0.35); } if (h < 0) a.hit = 0; break; }

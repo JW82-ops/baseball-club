@@ -127,6 +127,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .mgr .say { margin: 0 0 28px -6px; max-width: 420px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
 .mgr .say::before { content: ''; position: absolute; left: -10px; bottom: 10px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
 .mgr .say b { font-weight: normal; color: var(--brick); }
+.emb.crumb { cursor: pointer; } .emb.crumb .rib { background: linear-gradient(#3d5a8a, #24345c); }
 .mgr .say { transition: opacity .35s, transform .35s; transform-origin: 0 100%; }
 .mgr.quiet .say { opacity: 0; transform: scale(.7); pointer-events: none; }
 .nm { position: absolute; left: 10px; top: -11px; font-size: 10.5px; color: #fff; background: var(--navy); border-radius: 6px; padding: 2px 7px 1px; }
@@ -296,7 +297,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
   <div id="dim"></div>
 
   <div class="hud backsign" id="back" title="뒤로"><span class="i back"></span></div>
-  <div class="hud emb"><div class="med"><svg width="26" height="26" viewBox="-13 -13 26 26"><g fill="#e2577e"><circle r="5.2" cx="0" cy="-6.2"/><circle r="5.2" cx="5.9" cy="-1.9"/><circle r="5.2" cx="3.6" cy="5"/><circle r="5.2" cx="-3.6" cy="5"/><circle r="5.2" cx="-5.9" cy="-1.9"/></g><circle r="3" fill="#ffcf3d"/></svg></div><div class="rib ol">한강 매화</div></div>
+  <div class="hud emb" id="emb"><div class="med"><svg width="26" height="26" viewBox="-13 -13 26 26"><g fill="#e2577e"><circle r="5.2" cx="0" cy="-6.2"/><circle r="5.2" cx="5.9" cy="-1.9"/><circle r="5.2" cx="3.6" cy="5"/><circle r="5.2" cx="-3.6" cy="5"/><circle r="5.2" cx="-5.9" cy="-1.9"/></g><circle r="3" fill="#ffcf3d"/></svg></div><div class="rib ol" id="rib">한강 매화</div></div>
   <div class="hud plq"><b class="ol" id="sname">구립 야구장</b><div class="balls" id="balls"></div></div>
   <div class="hud res">
     <div class="cap" id="capSeat"><span class="em" id="statIco">💺</span><span class="ol" id="seat">1.2만</span></div>
@@ -335,6 +336,9 @@ const stage = $('stage');
 const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, building: null, snd: false, k2: 1, places: {} };
 for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
 const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
+// 방 안 (시설 깃발을 누르면 들어가는 곳)
+const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => Math.max(1, st().subs[S.room] || 0);
+const ROOM_FLOOR = [60, 2.0, 95, 3.0];
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
 function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k2 = k; }
@@ -346,17 +350,18 @@ const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return
 const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt', 'bat'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
 SFX.crowd.loop = true;
 function play(k, v = 0.6) { if (!S.snd) return; const a = SFX[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
-function ambience() { if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building) { SFX.crowd.volume = 0.06 + st().lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
+function ambience() { if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) { SFX.crowd.volume = 0.06 + st().lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
 
 const life = createLife($('life'), { onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
 function scene() {
+  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) } }); return; }
   const p = P(), s = st(), lv = S.building || s.lv;
   life.setNight(!!(s.night && p.night && !S.building));
   life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines });
 }
 
 let showA = true;
-function bgUrl() { const p = P(), s = st(); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, s.night && p.night ? p.night(s.lv) : p.img(s.lv)); }
+function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM().pre}${subL()}`); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, s.night && p.night ? p.night(s.lv) : p.img(s.lv)); }
 function setBg(instant) {
   const u = `url(${bgUrl()})`, a = $('bgA'), b = $('bgB');
   $('blur').style.backgroundImage = u;
@@ -365,17 +370,17 @@ function setBg(instant) {
 }
 for (let i = 0; i < 5; i++) { const c = document.createElement('div'); c.className = 'cloud'; c.style.top = (6 + Math.random() * 60) + 'px'; c.style.animationDuration = (70 + Math.random() * 60) + 's'; c.style.animationDelay = -(Math.random() * 120) + 's'; c.style.setProperty('--s', (0.6 + Math.random() * 0.7).toFixed(2)); $('sky').appendChild(c); }
 for (let i = 0; i < 40; i++) { const s = document.createElement('div'); s.className = 'star'; s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 70 + 'px'; s.style.animationDelay = -Math.random() * 3 + 's'; $('sky').appendChild(s); }
-const outdoor = () => ['stadium', 'futures', 'camp'].includes(S.k) && !(S.k === 'stadium' && st().lv >= 5);
+const outdoor = () => !S.room && ['stadium', 'futures', 'camp'].includes(S.k) && !(S.k === 'stadium' && st().lv >= 5);
 setInterval(() => { if (st().night || !outdoor() || document.hidden) return; const b = document.createElement('div'); b.className = 'bird'; b.textContent = 'ᵛ ᵛ ᵛ'; b.style.left = '-60px'; b.style.top = (20 + Math.random() * 60) + 'px'; b.style.animationDuration = (12 + Math.random() * 6) + 's'; $('sky').appendChild(b); setTimeout(() => b.remove(), 20000); }, 9000);
 function deco() {
   const p = P(), lv = st().lv;
   $('sky').style.display = outdoor() ? '' : 'none';
-  $('lights').innerHTML = S.building ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
+  $('lights').innerHTML = S.building || S.room ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
   const m = (p.steam || {})[lv];
-  $('deco').innerHTML = m && !S.building ? (() => { const [x, y] = toStage(...m); return `<div class="steam" style="left:${x}px;top:${y}px"><i></i><i></i><i></i></div>`; })() : '';
+  $('deco').innerHTML = m && !S.building && !S.room ? (() => { const [x, y] = toStage(...m); return `<div class="steam" style="left:${x}px;top:${y}px"><i></i><i></i><i></i></div>`; })() : '';
 }
 setInterval(() => {
-  if (S.building || document.hidden) return; const zs = (P().stands || {})[st().lv] || []; if (!zs.length) return;
+  if (S.building || S.room || document.hidden) return; const zs = (P().stands || {})[st().lv] || []; if (!zs.length) return;
   const n = st().night ? 3 : 1;
   for (let i = 0; i < n; i++) { if (Math.random() < (st().night ? 0.9 : 0.4)) { const z = zs[(Math.random() * zs.length) | 0]; const [x, y] = toStage(z[0] + Math.random() * (z[2] - z[0]), z[1] + Math.random() * (z[3] - z[1])); const f = document.createElement('div'); f.className = 'flash'; f.style.left = x + 'px'; f.style.top = y + 'px'; $('flashes').appendChild(f); setTimeout(() => f.remove(), 400); } }
 }, 420);
@@ -390,6 +395,18 @@ function bubble(x, y, text) { document.querySelectorAll('.bub').forEach((b) => b
 let shownMoney = S.money;
 function hud() {
   const p = P(), s = st(), Lv = L(), nx = p.levels[s.lv];
+  $('mgrImg').src = `../../assets/ui/${p.mgr.img}.webp`; $('mgrNm').textContent = p.mgr.who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
+  if (RM()) {
+    const k = S.room, l = subL(), sub = SUBS[k], rx = sub.levels[l];
+    $('sname').textContent = p.names[k][l - 1]; $('balls').style.display = '';
+    $('balls').innerHTML = [0, 1, 2].map((i) => `<i class="${i < l ? '' : 'off'}"></i>`).join('');
+    $('statIco').textContent = ICON(k); $('seat').textContent = sub.fmt(sub.levels[l - 1].val);
+    $('bld').classList.toggle('max', !rx); $('bld').style.display = '';
+    $('bldT').textContent = rx ? '시설 올리기' : '최고 단계'; $('bldS').textContent = rx ? `${p.names[k][l]} · ${fmtMoney(rx.cost)}` : '더 키울 곳이 없어요';
+    ['bNight', 'bRoad', 'bMap'].forEach((id) => ($(id).style.display = 'none'));
+    $('rib').textContent = `‹ ${p.ko}`; $('emb').classList.add('crumb'); document.body.classList.remove('night'); return;
+  }
+  $('rib').textContent = '한강 매화'; $('emb').classList.remove('crumb'); $('bMap').style.display = '';
   $('sname').textContent = S.building ? `${p.levels[S.building - 1].title} ${p.buildWord ? '이사 중' : '공사 중'}` : (p.isCamp ? `${Lv.flag} ${Lv.title}` : Lv.title);
   $('balls').style.display = p.isCamp ? 'none' : '';
   $('balls').innerHTML = p.levels.map((_, i) => `<i class="${i < s.lv ? '' : 'off'}"></i>`).join('');
@@ -415,10 +432,10 @@ function spend(n) {
 }
 let tipI = 0;
 let quietT = 0;
-function tip(html) { const t = P().tips, list = t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), 6500); }
+function tip(html) { const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), 6500); }
 
 function pins(fresh = []) {
-  const box = $('pins'); box.innerHTML = ''; if (S.building) return;
+  const box = $('pins'); box.innerHTML = ''; if (S.building || S.room) return;
   const p = P(), s = st(), Lv = L();
   const at = (p.pins || {})[s.lv] || {};
   const built = p.subs.filter((k) => s.subs[k] && at[k]);
@@ -429,7 +446,7 @@ function pins(fresh = []) {
     const [x, y] = toStage(...at[k]), l = s.subs[k] || 0, lf = at[k][0] > 70 ? ' lf' : '', nw = fresh.includes(k) ? ' new' : '';
     if (l) {
       const canUp = l < 3 && S.money >= SUBS[k].levels[l].cost;
-      place(x, y, 'pn' + lf + nw, `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${ICON(k)}</span>${p.names[k][l - 1]}<span class="gem">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div>${canUp ? '<div class="up">▲</div>' : ''}`, () => openFac(k, x, y), k);
+      place(x, y, 'pn' + lf + nw, `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${ICON(k)}</span>${p.names[k][l - 1]}<span class="gem">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div>${canUp ? '<div class="up">▲</div>' : ''}`, () => (p.rooms && p.rooms[k] ? enterRoom(k, x, y) : openFac(k, x, y)), k);
     } else if (room-- > 0) {
       place(x, y, 'site' + nw, `<div class="ring"></div><div class="cone"></div><div class="sign"><b>${ICON(k)}</b>${p.names[k][0]} 자리</div>`, () => openFac(k, x, y), k);
     }
@@ -464,16 +481,18 @@ function openInfo(k, x, y) {
   sheet(k, x, y, inf.say, `<div class="pic"><span class="big">${inf.ico}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
       <h3 class="ol">${nm}</h3>
       <div class="row"><span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span></div>
-      <div class="row b"><span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : '단계가 오르면 이 물건도 바뀌어요'}</span></div>`);
+      <div class="row b"><span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : inf.link ? '선수 카드·라인업·훈련' : '단계가 오르면 이 물건도 바뀌어요'}</span>${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶</span></button>` : ''}</div>`);
+  if (inf.link) $('fx_link').onclick = () => { location.href = inf.link.href; };
 }
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
 function upSub(k, x, y, cost) {
   closeFac(); spend(cost); play('mitt', 0.5);
-  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
+  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; if (S.room === k) { const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000); setBg(); scene(); hud(); confetti(); play('applause', 0.5); tip(`${P().names[k][st().subs[k] - 1]} 완성! 방이 새로 바뀌었어요.`); return; } pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
 }
 
 function openBp() {
   const p = P(); if (S.building) return;
+  if (RM()) { if (subL() < 3) openFac(S.room, 640, 120); return; }
   if (p.isCamp) return openCamp();
   const lv = st().lv, nx = p.levels[lv]; if (!nx) return; const now = L();
   const unlock = p.subs.filter((k) => SUBS[k].minLv === lv + 1);
@@ -553,6 +572,7 @@ function openMap() {
   document.querySelectorAll('.plc').forEach((el) => (el.onclick = () => { $('mapov').classList.remove('on'); go(el.dataset.k); }));
 }
 function go(k) {
+  S.room = null;
   if (S.building) { bubble(422, 120, '공사가 끝나면 다른 곳에 갈 수 있어요!'); return; }
   if (k === S.k) return;
   S.k = k; closeFac(); tipI = 0;
@@ -562,6 +582,13 @@ function go(k) {
   preload();
 }
 
+function zoom(x, y, cb, out) {
+  const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
+  setTimeout(() => { cb(); w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
+}
+function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}&lv=${st().lv}${S.room ? '&room=' + S.room : ''}`); }
+function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
+function exitRoom() { const k = S.room, at = (P().pins[st().lv] || {})[k], [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2]; }
 $('world').addEventListener('click', (e) => {
   const [x, y] = stageXY(e); const h = life.hitAt(x, y);
@@ -576,11 +603,13 @@ $('bSnd').onclick = () => { S.snd = !S.snd; hud(); ambience(); if (S.snd) play('
 $('mgr').onclick = () => tip();
 $('wNext').onclick = nextWeek;
 $('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
-$('back').onclick = () => { location.href = 'hq.html'; };
+$('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.html'; };
+$('emb').onclick = () => { if (S.room) exitRoom(); };
 
 function preload() { const p = P(); p.levels.forEach((_, i) => { new Image().src = url(S.k, p.img(i + 1)); if (p.night) new Image().src = url(S.k, p.night(i + 1)); if (p.build && i) new Image().src = url(S.k, p.build(i + 1)); }); }
+{ const r = Q.get('room'); if (r && P().rooms && P().rooms[r] && st().subs[r]) S.room = r; }
 setBg(true); scene(); deco(); pins(); hud(); tip(); preload();
-window.__st = { S, life, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
+window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
 </script>
 
 </body>

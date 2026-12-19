@@ -352,5 +352,162 @@ const camp = {
   tips: { all: ['스프링캠프예요! 배팅 연습, 캐치볼, 러닝까지 다 보이죠?', '오른쪽 위 <b>캠프지 바꾸기</b>로 다른 나라에 갈 수 있어요.'] },
 };
 
+
+// ───────────────────────── 시설 안 방 (깃발을 누르면 들어가는 곳) ─────────────────────────
+// 그림: assets/ui/<장소>/room/<pre><단계 1~3>.webp — 사람 없는 방 그림 위에 캐릭터가 움직여요.
+const FAN = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy };
+const FAN2 = { cap: C.navy, shirt: C.brick, hand: C.skin };
+const CHEF = { hat: 'hair', hairC: 0x1a1a1a, shirt: C.white, hand: C.skin, shoe: C.black };
+const UP = Math.PI;   // 뒤돌아 앉기 (화면·칠판을 보는 자세)
+const R = (pre, cast, tip, lines) => ({ pre, cast, tip, lines });
+const ROOM_LINES = {
+  gymr: ['하나… 둘… 으라차!', '오늘은 하체 하는 날!', '쉬는 시간 30초!'],
+  cager: ['딱! 오늘 감 좋아요', '하나만 더 던져 주세요!', '밀어 치기 연습 중이에요'],
+  medr: ['아야야… 살살요!', '여기 뭉쳤네요, 풀어 드릴게요', '얼음찜질 10분 더!'],
+  dinr: ['오늘 반찬 최고예요!', '단백질 챙겨 먹어야죠', '한 그릇 더 주세요!'],
+  vidr: ['이 투수는 몸쪽 승부를 좋아해요', '여기서 배트가 늦었네…', '다시 한번 돌려 볼게요'],
+  lngr: ['오늘 게임 한 판?', '어제 경기 대박이었지!', '커피 한 잔 할래?'],
+  acadr: ['오늘은 번트 수업이에요', '필기 잘 해 두세요!', '질문 있는 사람?'],
+  dormr: ['엄마한테 전화 중이에요', '오늘 훈련 힘들었다…', '내일은 1군 가고 싶다!'],
+  foodr: ['치킨 나왔습니다~', '맥주 한 잔이요!', '줄이 길어도 맛있어요'],
+  shopr: ['이 모자 예쁘다!', '유니폼에 이름 새겨 주세요', '매화봉 인형 하나 주세요!'],
+  penr: ['어깨 데우는 중이에요', '나이스 볼!', '다음 이닝 준비 끝!'],
+  kidsr: ['미끄럼틀 또 탈래!', '매화봉이다~!', '나도 홈런 칠 거야!'],
+  skyr: ['여기서 보니 구장이 한눈에!', '다음 시즌 스폰서 얘기 좀 하시죠', '음식 나왔습니다~'],
+};
+const roomCast = {
+  gym: (l) => [
+    { act: 'lift', at: [50, 75], look: GYM, prop: 'bar', say: 'gymr' },
+    { act: 'squat', at: [30, 82], look: GYM2, say: 'gymr' },
+    { act: 'stretch', at: [70, 83], look: GYM2 },
+    ...(l >= 2 ? [{ act: 'curl', at: [24, 72], look: GYM, prop: 'dumb', yaw: 0.5, say: 'gymr' }, { act: 'coach', at: [62, 70], look: COACH, prop: 'clip' }] : []),
+    ...(l >= 3 ? [{ act: 'lift', at: [80, 74], look: { ...GYM, shirt: C.navy }, prop: 'bar', say: 'gymr' }, { act: 'run', path: [[14, 88], [44, 88]], speed: 4, look: GYM2 }] : []),
+  ],
+  cage: (l) => [
+    { act: 'swing', at: [42, 74], look: TEAM, prop: 'bat', yaw: -0.5, say: 'cager' },
+    { act: 'coach', at: [24, 82], look: COACH, prop: 'clip', yaw: 0.6 },
+    ...(l >= 2 ? [{ act: 'swing', at: [64, 76], look: { cap: C.navy }, prop: 'bat', yaw: -0.5, say: 'cager' }] : [{ act: 'sit', at: [66, 84], look: TEAM, prop: 'towel' }]),
+    ...(l >= 3 ? [{ act: 'type', at: [80, 80], look: STAFF, yaw: -0.6, say: 'type' }] : []),
+  ],
+  pitch: (l) => [
+    { drill: 'catch', a: [34, 84], b: [56, 68], look: TEAM },
+    { act: 'coach', at: [18, 78], look: COACH, prop: 'clip', yaw: 0.6 },
+    ...(l >= 2 ? [{ drill: 'catch', a: [66, 86], b: [78, 70], look: { cap: C.navy } }] : []),
+  ],
+  agil: (l) => [
+    { drill: 'line', path: [[18, 86], [80, 80]], loop: false, n: 2 + l, speed: 3.5, gap: 6, look: GYM2 },
+    { act: 'coach', at: [50, 70], look: COACH, prop: 'clip' },
+    ...(l >= 2 ? [{ act: 'stretch', at: [26, 74], look: GYM }] : []),
+    ...(l >= 3 ? [{ act: 'squat', at: [74, 72], look: GYM }] : []),
+  ],
+  med: (l) => [
+    { act: 'lie', at: [44, 76], look: GYM, say: 'lie' },
+    { act: 'treat', at: [53, 74], yaw: -1.4, look: TRAINER, say: 'medr' },
+    { act: 'stretch', at: [24, 84], look: GYM2 },
+    ...(l >= 2 ? [{ act: 'patient', at: [68, 80], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [75, 79], yaw: -1.5, look: TRAINER, say: 'medr' }] : []),
+    ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
+  ],
+  rec: (l) => [
+    { act: 'sit', at: [30, 78], look: GYM, prop: 'towel', say: 'sit' },
+    { act: 'patient', at: [56, 80], look: GYM2, say: 'patient' },
+    ...(l >= 2 ? [{ act: 'lie', at: [72, 82], look: GYM, say: 'lie' }, { act: 'walk', path: [[20, 88], [48, 88]], speed: 2, look: GYM2, prop: 'towel' }] : []),
+  ],
+  din: (l) => [
+    { act: 'eat', at: [34, 80], look: TEAM, say: 'dinr' },
+    { act: 'eat', at: [48, 80], look: { cap: C.navy }, say: 'dinr' },
+    { act: 'carry', path: [[22, 88], [70, 88]], speed: 2.4, look: CHEF, prop: 'tray', say: 'dinr' },
+    ...(l >= 2 ? [{ act: 'eat', at: [64, 78], look: GYM2, say: 'dinr' }, { act: 'talk', at: [78, 76], look: TEAM, yaw: -0.8, say: 'lngr' }] : []),
+  ],
+  lng: (l) => [
+    { act: 'sit', at: [34, 78], look: GYM, say: 'lngr' },
+    { act: 'talk', at: [50, 76], look: TEAM, yaw: 0.8, say: 'lngr' },
+    { act: 'talk', at: [58, 76], look: GYM2, yaw: -0.8, say: 'lngr' },
+    ...(l >= 2 ? [{ act: 'eat', at: [72, 82], look: { cap: C.navy }, say: 'lngr' }] : []),
+  ],
+  vid: (l) => [
+    { act: 'talk', at: [50, 68], look: COACH, prop: 'clip', say: 'vidr' },
+    { act: 'sit', at: [38, 82], yaw: UP, look: TEAM, say: 'vidr' },
+    { act: 'sit', at: [54, 84], yaw: UP, look: { cap: C.navy }, say: 'vidr' },
+    ...(l >= 2 ? [{ act: 'sit', at: [68, 82], yaw: UP, look: GYM2, say: 'vidr' }] : []),
+    ...(l >= 3 ? [{ act: 'type', at: [22, 78], yaw: 0.6, look: STAFF, say: 'type' }] : []),
+  ],
+  dorm: (l) => [
+    { act: 'sit', at: [32, 82], look: FUT, say: 'dormr' },
+    { act: 'phone', at: [56, 76], look: { ...FUT, cap: undefined, hat: 'hair' }, prop: 'phone', say: 'dormr' },
+    { act: 'stretch', at: [70, 84], look: FUT },
+    ...(l >= 2 ? [{ act: 'walk', path: [[20, 72], [50, 72]], speed: 2, look: FUT, prop: 'towel', say: 'dormr' }] : []),
+  ],
+  acad: (l) => [
+    { act: 'talk', at: [50, 68], look: COACH, prop: 'clip', say: 'acadr' },
+    { act: 'sit', at: [36, 82], yaw: UP, look: FUT, say: 'acadr' },
+    { act: 'sit', at: [50, 84], yaw: UP, look: FUT, say: 'acadr' },
+    { act: 'sit', at: [64, 82], yaw: UP, look: FUT, say: 'acadr' },
+    ...(l >= 2 ? [{ act: 'sit', at: [43, 90], yaw: UP, look: FUT }, { act: 'sit', at: [57, 90], yaw: UP, look: FUT }] : []),
+  ],
+  rehab: (l) => [
+    { act: 'lie', at: [46, 76], look: FUT, say: 'lie' },
+    { act: 'treat', at: [55, 74], yaw: -1.4, look: TRAINER, say: 'medr' },
+    { act: 'stretch', at: [26, 84], look: FUT },
+    ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
+  ],
+  food: (l) => [
+    { act: 'vendor', at: [40, 74], look: CHEF, prop: 'tray', say: 'foodr' },
+    { act: 'walk', path: [[18, 86], [70, 86]], speed: 2.2, look: FAN, say: 'foodr' },
+    { act: 'eat', at: [66, 78], look: FAN2, say: 'foodr' },
+    ...(l >= 2 ? [{ act: 'walk', path: [[80, 80], [30, 80]], speed: 2.6, look: KID, say: 'kid' }, { act: 'vendor', at: [76, 72], look: CHEF, prop: 'tray', say: 'foodr' }] : []),
+  ],
+  shop: (l) => [
+    { act: 'talk', at: [54, 72], look: STAFF, say: 'shopr' },
+    { act: 'walk', path: [[22, 84], [44, 80]], speed: 1.6, look: FAN, say: 'shopr' },
+    { act: 'walk', path: [[76, 86], [60, 82]], speed: 1.4, look: KID, say: 'shopr' },
+    ...(l >= 2 ? [{ act: 'phone', at: [34, 74], look: FAN2, prop: 'phone', say: 'shopr' }] : []),
+  ],
+  pen: (l) => [
+    { drill: 'catch', a: [42, 72], b: [44, 90], look: TEAM },
+    { act: 'coach', at: [22, 80], look: COACH, prop: 'clip', yaw: 0.6, say: 'penr' },
+    ...(l >= 2 ? [{ drill: 'catch', a: [58, 72], b: [62, 90], look: { cap: C.navy } }] : []),
+  ],
+  kids: (l) => [
+    { act: 'wander', at: [36, 80], area: [24, 74, 50, 88], k: 1.9, look: KID, say: 'kidsr' },
+    { act: 'wander', at: [60, 82], area: [52, 76, 74, 90], k: 1.9, look: { cap: C.pink, shirt: C.gold }, say: 'kidsr' },
+    { act: 'walk', path: [[20, 86], [44, 86]], speed: 1.2, look: FAN, say: 'fan' },
+    ...(l >= 2 ? [{ act: 'dance', at: [50, 74] }, { act: 'run', path: [[60, 90], [82, 84]], speed: 3, k: 1.9, look: KID, say: 'kidsr' }] : []),
+  ],
+  sky: (l) => [
+    { act: 'sit', at: [40, 80], yaw: UP, look: FAN2, say: 'skyr' },
+    { act: 'sit', at: [56, 80], yaw: UP, look: FAN, say: 'skyr' },
+    { act: 'carry', path: [[22, 86], [70, 86]], speed: 2, look: CHEF, prop: 'tray', say: 'skyr' },
+    ...(l >= 2 ? [{ act: 'talk', at: [76, 74], look: { ...STAFF, shirt: C.navy }, yaw: -0.6, say: 'skyr' }] : []),
+  ],
+};
+const room = (pre, tip) => R(pre, roomCast[pre], tip, ROOM_LINES);
+clubhouse.rooms = {
+  weight: room('gym', '파워·구위·체력이 자라는 곳이에요. 선수를 눌러 보세요!'),
+  cage: room('cage', '배트 소리가 쉬지 않아요. <b>컨택</b>이 여기서 늘어요.'),
+  pitchlab: room('pitch', '투수들이 그물에 공을 던져요. <b>제구·변화구</b> 연습 중!'),
+  agility: room('agil', '사다리·콘 사이를 뛰어요. <b>주력·수비</b>가 좋아져요.'),
+  medical: room('med', '트레이너가 마사지하고 치료 중이에요. 침대 위 선수를 눌러 보세요.'),
+  recovery: room('rec', '얼음물에 몸 담그고 쉬는 곳이에요. <b>컨디션</b>이 돌아와요.'),
+  dining: room('din', '밥 먹는 시간! 맛있게 먹으면 <b>기분</b>이 올라요.'),
+  lounge: room('lng', '수다 떨고 쉬는 곳이에요. 친해지면 <b>팀 케미</b>가 좋아져요.'),
+  video: room('vid', '코치가 영상을 보여 주며 설명해요. <b>선구안</b>이 늘어요.'),
+};
+futures.rooms = {
+  dorm: room('dorm', '어린 선수들이 사는 곳이에요. 편할수록 <b>기분</b>이 좋아요.'),
+  academy: room('acad', '기본기 수업 중이에요. 2군이 <b>빨리 커요</b>.'),
+  rehab: room('rehab', '다친 선수가 재활 중이에요. 마사지 받고 조금씩 걸어요.'),
+};
+stadium.rooms = {
+  foodcourt: room('food', '경기 날엔 여기가 제일 붐벼요. 관중이 쓰는 돈이 늘어요.'),
+  teamstore: room('shop', '팬들이 모자랑 유니폼을 골라요. <b>굿즈 매출</b>!'),
+  bullpen: room('pen', '불펜 투수들이 몸 푸는 중이에요.'),
+  kidszone: room('kids', '꼬마 팬들이 신났어요. <b>가족 팬</b>이 늘어요.'),
+  skybox: room('sky', 'VIP 손님들이 경기를 봐요. 홈 경기마다 수입이 생겨요.'),
+};
+for (const P of [stadium, clubhouse, futures]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
+// 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
+clubhouse.info = { roster: { ico: '👕', name: ['라커룸 · 선수단'], say: '우리 선수들 라커예요. 선수 명단과 라인업은 여기서 봐요.', link: { txt: '선수 명단 보기', href: 'hq.html?go=squad' } } };
+clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [40, 46] }, 3: { roster: [46, 54] }, 4: { roster: [88, 46] }, 5: { roster: [88, 46] } };
+
 export const PLACES = { stadium, clubhouse, office, futures, camp };
 export const ORDER = ['office', 'stadium', 'clubhouse', 'futures', 'camp'];
