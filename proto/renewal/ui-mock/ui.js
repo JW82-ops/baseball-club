@@ -13,7 +13,7 @@ if (F) {
   document.head.appendChild(st);
 }
 const A = './a/';
-const bar = (when = '1년차 5월 2주', sub = '정규시즌 · 32경기째') => `<div class="bar"><div class="badge"><i>🌸</i>한강 매화</div><span class="sp"></span><span class="tag">${sub}</span>${ic('calendar', 28)}<div class="led">${when}</div><span class="sp"></span>${ic('medal', 28)}<div class="led">3위</div>${ic('coin', 26)}<div class="led">12억 4,300만</div><div class="gear">${ic('gear', 24)}</div></div>`;
+const bar = (when = '1년차 5월 2주', sub = '정규시즌 · 32경기째') => `<div class="bar"><div class="badge"><i>🌸</i>한강 매화</div><span class="sp"></span><span class="tag">${sub}</span>${ic('calendar', 34)}<div class="led">${when}</div><span class="sp"></span>${ic('medal', 34)}<div class="led">3위</div>${ic('coin', 32)}<div class="led">12억 4,300만</div><div class="gear">${ic('gear', 30)}</div></div>`;
 const ic = (n, sz = 30, st = '') => `<img src="${A}ic/${n}.png" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:middle;${st}">`;
 const g = (x, st = '') => `<span class="g g${x}" style="${st}">${x}</span>`;
 const pct = { S: 95, A: 80, B: 64, C: 48, D: 32, E: 18 };
@@ -25,18 +25,18 @@ home: () => `<div class="frame"><div class="bgimg" style="background-image:url($
  <img src="${A}sec.png" style="position:absolute;left:50%;transform:translateX(-44%);top:128px;height:172px;z-index:2">
  ${bar()}
  <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
-  <div class="btn pri" style="height:44px;font-size:19px"><span class="ic">${ic('next', 34)}</span>다음 주로 ▶</div>
-  <div class="btn" style="height:38px"><span class="ic">${ic('squad', 34)}</span>선수단</div>
-  <div class="btn" style="height:38px"><span class="ic">${ic('money', 34)}</span>경영</div>
-  <div class="btn" style="height:38px"><span class="ic">${ic('scout', 34)}</span>스카우트<span class="badgeN">1</span></div>
-  <div class="btn" style="height:38px"><span class="ic">${ic('map', 34)}</span>전국 지도</div>
-  <div class="btn" style="height:38px"><span class="ic">${ic('trophy', 34)}</span>기록</div>
+  <div class="btn pri" style="height:44px;font-size:19px"><span class="ic">${ic('next', 46)}</span>다음 주로 ▶</div>
+  <div class="btn" style="height:38px"><span class="ic">${ic('squad', 44)}</span>선수단</div>
+  <div class="btn" style="height:38px"><span class="ic">${ic('money', 44)}</span>경영</div>
+  <div class="btn" style="height:38px"><span class="ic">${ic('scout', 44)}</span>스카우트<span class="badgeN">1</span></div>
+  <div class="btn" style="height:38px"><span class="ic">${ic('map', 44)}</span>전국 지도</div>
+  <div class="btn" style="height:38px"><span class="ic">${ic('trophy', 44)}</span>기록</div>
  </div>
- <div class="card" style="right:12px;top:52px;width:200px"><h4>${ic('calendar', 20)} 이번 주 일정</h4>
+ <div class="card" style="right:12px;top:52px;width:200px"><h4>${ic('calendar', 24)} 이번 주 일정</h4>
   <div style="padding:6px 9px 8px;font-size:13px;line-height:1.6">
    <div>화·수·목 <span style="color:var(--brick)">홈</span> vs 🌊 바닷갈매기</div>
    <div>금·토·일 원정 @ 🔥 대구 피닉스</div>
-   <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a">${ic('letter', 20)} 스카우트 보고서 1장<br>🛍️ 굿즈 신상품 완성</div>
+   <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a">${ic('letter', 24)} 스카우트 보고서 1장<br>${ic('money', 24)} 굿즈 신상품 완성</div>
   </div></div>
  <div class="talk" style="left:186px;right:14px;bottom:10px">${face('sec.png')}<div class="say" style="flex:1"><span class="who">비서</span>구단주님, 이번 주는 <b>바닷갈매기와 홈 3연전</b>이에요!</div></div>
 </div>`,
@@ -59,8 +59,8 @@ squad: () => `<div class="frame"><div class="bgimg dim" style="background-image:
   <div style="padding:6px 12px">
    <div style="font-size:18px;color:var(--navy)">오태양 <span style="font-size:12px;color:#7a6a4a">4번 · 1루수 · 27세 · 우투우타</span></div>
    ${stat('타격', 'A')}${stat('파워', 'S')}${stat('주루', 'C')}${stat('수비', 'B')}
-   <div><span class="chip">💥 홈런 타자</span><span class="chip">🔥 찬스에 강함</span></div>
-   <div style="display:flex;gap:6px;margin-top:9px"><div class="btn sm">🏋️ 훈련</div><div class="btn sm">📝 계약</div><div class="btn sm pri">⭐ 주장</div></div>
+   <div><span class="chip">홈런 타자</span><span class="chip">찬스에 강함</span></div>
+   <div style="display:flex;gap:6px;margin-top:9px"><div class="btn sm">훈련</div><div class="btn sm">계약</div><div class="btn sm pri">${ic('medal', 22)} 주장</div></div>
   </div></div>
 </div>`,
 
@@ -81,7 +81,7 @@ vs: () => `<div class="frame"><div class="bgimg dim" style="background-image:url
  <div style="position:absolute;left:50%;top:236px;transform:translateX(-50%);z-index:5;font-size:11px;color:#fff;text-align:center;line-height:1.6">이길 확률<br><span class="led" style="font-size:15px">43 : 57</span></div>
  <div style="position:absolute;left:160px;right:22px;bottom:14px;display:flex;gap:10px;justify-content:flex-end;z-index:6;align-items:center">
   <div style="color:#fff;font-size:11px;margin-right:auto;background:rgba(31,44,74,.85);border-radius:6px;padding:4px 8px 2px;line-height:1.4">승부처만 3D로 보고<br>나머지는 빠르게 지나가요</div>
-  <div class="btn sm" style="height:38px">📋 라인업</div><div class="btn sm" style="height:38px">⏩ 결과만</div><div class="btn pri" style="height:44px;font-size:20px;padding:0 20px">▶ 경기 시작</div></div>
+  <div class="btn sm" style="height:38px">${ic('squad', 28)} 라인업</div><div class="btn sm" style="height:38px">결과만 보기</div><div class="btn pri" style="height:44px;font-size:20px;padding:0 20px">▶ 경기 시작</div></div>
  <div class="mini" style="background-image:url(${A}booth.jpg)"></div>
 </div>`,
 
@@ -98,7 +98,7 @@ settle: () => `<div class="frame"><div class="bgimg dim" style="background-image
  </div>
  <div class="card" style="left:274px;top:84px;width:272px;height:244px;background:repeating-linear-gradient(#fffaf0 0 21px,#efe3c8 21px 22px)"><h4>${ic('money', 20)} 올해 돈 결산</h4>
   <div style="padding:6px 14px;font-size:14px;line-height:22px">
-   ${[['🎟️ 관중 수입', '+38억'], ['🛍️ 굿즈샵', '+9억 2천'], ['📺 방송·스폰서', '+21억'], ['👥 선수 연봉', '−41억'], ['🏟️ 시설·운영', '−15억']].map(([a, b]) => `<div style="display:flex"><span>${a}</span><span style="margin-left:auto;color:${b[0] === '+' ? 'var(--green)' : 'var(--brick)'}">${b}</span></div>`).join('')}
+   ${[['관중 수입', '+38억'], ['굿즈샵', '+9억 2천'], ['방송·스폰서', '+21억'], ['선수 연봉', '−41억'], ['시설·운영', '−15억']].map(([a, b]) => `<div style="display:flex"><span>${a}</span><span style="margin-left:auto;color:${b[0] === '+' ? 'var(--green)' : 'var(--brick)'}">${b}</span></div>`).join('')}
    <div style="border-top:2px solid var(--ink);margin-top:4px;padding-top:2px;display:flex;font-size:17px"><span>올해 이익</span><span style="margin-left:auto;color:var(--green)">+12억 2천</span></div>
   </div><div class="stamp" style="right:16px;bottom:12px;color:var(--green);border-color:var(--green)">흑자</div></div>
  <div class="card" style="left:558px;top:84px;right:12px;height:244px;overflow:hidden"><h4>${ic('medal', 20)} 올해의 선수 · 구단주 평가</h4>
@@ -152,8 +152,8 @@ function style() {
    <div style="flex:1">
     <div style="font-size:19px;margin-bottom:10px">🔘 버튼 4종 · 아이콘은 둥근 3D 장난감</div>
     <div style="display:flex;flex-direction:column;gap:15px;width:330px">
-     <div class="btn pri" style="height:50px;font-size:21px"><span class="ic">${ic('next', 34)}</span>다음 주로 ▶<span style="margin-left:auto;font-size:11px;opacity:.85">화면마다 1개</span></div>
-     <div class="btn" style="height:44px"><span class="ic">${ic('squad', 34)}</span>선수단<span class="badgeN">1</span><span style="font-size:11px;color:#7a6a4a">메뉴</span></div>
+     <div class="btn pri" style="height:50px;font-size:21px"><span class="ic">${ic('next', 46)}</span>다음 주로 ▶<span style="margin-left:auto;font-size:11px;opacity:.85">화면마다 1개</span></div>
+     <div class="btn" style="height:44px"><span class="ic">${ic('squad', 44)}</span>선수단<span class="badgeN">1</span><span style="font-size:11px;color:#7a6a4a">메뉴</span></div>
      <div style="display:flex;gap:8px;align-items:center"><div class="btn sm">${ic('back', 22)} 사무실</div><div class="btn sm">⇄ 타순 자동</div><span style="font-size:12px;color:#c9d3e8">작은 버튼</span></div>
      <div class="btn off" style="height:44px"><span class="ic">🔒</span>아직 못 씀</div>
     </div>
