@@ -70,7 +70,7 @@ export function createFacility(host, opts = {}) {
 
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(30, 2, 0.5, 300);
-  const HOME_T = new THREE.Vector3(0, 0, 0.5), HOME_OFF = new THREE.Vector3(17, 24, 27);
+  const HOME_T = new THREE.Vector3(0.6, 0, 2.6), HOME_OFF = new THREE.Vector3(13, 19.5, 21);   // 아래 안내 칸에 가리지 않게 판을 조금 위로
   cam.position.copy(HOME_T).add(HOME_OFF);
   const controls = new OrbitControls(cam, renderer.domElement);
   controls.target.copy(HOME_T); controls.enableDamping = true; controls.dampingFactor = 0.12;
@@ -281,7 +281,7 @@ export function createFacility(host, opts = {}) {
     Object.values(Z).forEach((o) => o.el.classList.toggle('on', o.z.key === picked));
     if (!picked) { flyTo(HOME_T, HOME_OFF); opts.onPick?.(null); return; }
     const o = Z[picked];
-    flyTo(new THREE.Vector3(o.z.x, 0.6, o.z.z), new THREE.Vector3(6.5, 8.5, 9.5));
+    flyTo(new THREE.Vector3(o.z.x, 0.6, o.z.z + 1.4), new THREE.Vector3(6.5, 8.5, 9.5));
     opts.onPick?.({ ...o.z, state: o.st });
   }
   function home() { picked = null; Object.values(Z).forEach((o) => o.el.classList.remove('on')); flyTo(HOME_T, HOME_OFF); }
