@@ -29,7 +29,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .t3 #desk { background: linear-gradient(#2b3d66, #1a2645); box-shadow: inset 0 5px 0 #c9a24a, inset 0 -3px 0 #0e1630, 0 8px 16px rgba(0,0,0,.5); color: #ffd75a; }
 .t4 #desk { background: linear-gradient(#f7f9fc, #c9d3e4); box-shadow: inset 0 5px 0 #fff, inset 0 -6px 0 #d0342c, 0 0 22px rgba(120,180,255,.45); color: var(--navy); }
 .t5 #desk { left: 90px; right: 90px; border-radius: 60px 60px 0 0; background: linear-gradient(#1a1d2e, #0b0d17); box-shadow: inset 0 4px 0 #ffcf3d, inset 0 0 30px rgba(255,207,61,.25), 0 0 30px rgba(255,207,61,.35); color: #ffcf3d; }
-#desk .mk { display: flex; align-items: center; gap: 10px; margin-top: -54px; }
+#desk .mk { position: absolute; left: 0; right: 0; top: 9px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 #desk .mk em { font-style: normal; font-size: 24px; }
 
 #bug { position: absolute; left: 12px; top: 10px; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px; border-radius: 6px; font-size: 13px; color: #fff; }
@@ -112,7 +112,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 
 /* 조작 */
 .pill { position: absolute; right: 12px; top: 40px; z-index: 12; height: 26px; padding: 0 10px; border-radius: 13px; display: flex; align-items: center; gap: 4px; font-size: 12px; color: #fff; background: rgba(0,0,0,.55); border: 1.5px solid rgba(255,255,255,.5); cursor: pointer; }
-#step { position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 12; display: flex; gap: 5px; pointer-events: none; }
+#step { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 12; display: flex; gap: 5px; pointer-events: none; }
 #step i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: 0 1px 2px rgba(0,0,0,.5); } #step i.on { background: #fff; }
 #hint { position: absolute; right: 40px; bottom: 2px; z-index: 12; font-size: 10.5px; color: rgba(255,255,255,.8); text-shadow: 0 1px 2px #000; pointer-events: none; }
 .t4 #hint, .t5 #hint { bottom: 17px; }
@@ -257,8 +257,8 @@ function studio() {
   $('bg').style.backgroundImage = `url(../../assets/ui/bc/st${t}.webp)`; $('blur').style.backgroundImage = `url(../../assets/ui/bc/st${t}.webp)`;
   document.body.className = 't' + t; $('desk').style.display = ''; $('fans').innerHTML = '';
   const cast = two
-    ? [{ act: 'talk', at: [38, 77], k: 5.2, look: ANCHOR, yaw: 0.25 }, { act: 'talk', at: [60, 77], k: 5.2, look: ANCHOR2, yaw: -0.25 }]
-    : [{ act: 'talk', at: [t === 1 ? 46 : 44, 77], k: t === 1 ? 5.4 : 5.2, look: t === 1 ? { ...ANCHOR, shirt: 0x8a6a4a } : ANCHOR2 }];
+    ? [{ act: 'talk', at: [39, 73], k: 3.9, look: ANCHOR, yaw: 0.25 }, { act: 'talk', at: [59, 73], k: 3.9, look: ANCHOR2, yaw: -0.25 }]
+    : [{ act: 'talk', at: [t === 1 ? 46 : 44, 73], k: 4.1, look: t === 1 ? { ...ANCHOR, shirt: 0x8a6a4a } : ANCHOR2 }];
   if (t === 1) cast.push({ act: 'walk', path: [[7, 74], [15, 74]], k: 3.8, speed: 0.6, look: { hat: 'hair', hairC: 0x111111, shirt: 0x5a6a4a, hand: C.skin } });   // 카메라맨 겸 PD 겸 작가
   if (t >= 4) cast.push({ act: 'walk', path: [[84, 72], [92, 72]], k: 3.4, speed: 0.5, look: { hat: 'hair', hairC: 0x222222, shirt: 0x333333, hand: C.skin }, prop: 'clip' });   // 플로어 디렉터
   life.setScene({ floor: null, cast });
@@ -327,14 +327,14 @@ function fans(show) {
   const t = BC.tier;
   $('bg').style.backgroundImage = 'url(../../assets/ui/bc/street.webp)';
   $('desk').style.display = 'none';
-  life.setScene({ floor: [60, 2.6, 95, 3.6], cast: [
-    { act: 'phone', at: [22, 84], look: { ...ANCHOR2, shirt: t >= 4 ? C.brick : 0x6a7a8a }, prop: 'phone', yaw: 0.6 },
-    { act: 'talk', at: [44, 82], look: { cap: C.brick, shirt: C.white }, yaw: -0.3 },
-    { act: 'talk', at: [60, 83], look: { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin }, yaw: -0.4 },
-    ...(t >= 3 ? [{ act: 'dance', at: [78, 82] }] : [{ act: 'wander', at: [80, 84], area: [72, 80, 88, 88], k: 2.8, look: { cap: C.orange, shirt: C.sky } }]),
+  life.setScene({ floor: [55, 1.8, 95, 3.0], cast: [
+    { act: 'phone', at: [24, 74], look: { ...ANCHOR2, shirt: t >= 4 ? C.brick : 0x6a7a8a }, prop: 'phone', yaw: 0.6 },
+    { act: 'talk', at: [42, 73], look: { cap: C.brick, shirt: C.white }, yaw: -0.3 },
+    { act: 'talk', at: [58, 74], look: { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin }, yaw: -0.4 },
+    ...(t >= 3 ? [{ act: 'dance', at: [75, 73] }] : [{ act: 'wander', at: [76, 74], area: [70, 70, 84, 76], k: 2.2, look: { cap: C.orange, shirt: C.sky } }]),
   ] });
   $('fans').innerHTML = '';
-  const spots = [[330, 140], [470, 150], [610, 140]];
+  const spots = [[330, 120], [470, 128], [610, 120]];
   show.fanQ.forEach((q, j) => setTimeout(() => { if (show[i]?.k !== 'fans') return; const b = document.createElement('div'); b.className = 'fanb'; b.textContent = q; b.style.left = (spots[j][0] - 30) + 'px'; b.style.top = spots[j][1] + 'px'; $('fans').appendChild(b); }, 500 + j * 900));
 }
 
