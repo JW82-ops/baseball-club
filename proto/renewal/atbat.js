@@ -203,7 +203,7 @@ function addGear(model, B, fr, gear, kind, fresh = false) {
   const fz = fresh ? 0 : removeBrim(model, fr);
   const hf = headFrame(model, fr), { c, R, cy, cz } = hf;
   const color = gear === 'helmet' ? (kind === 'home' ? 0xa8323a : 0x22335e) : (kind === 'ump' ? 0x1c1d22 : 0x1f2c4a);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: gear === 'helmet' ? 0.22 : 0.4, metalness: 0.1 });
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: gear === 'helmet' ? 0.22 : 0.4, metalness: 0.1 }); if (gear === 'helmet') mat.userData.kindRole = 'cap';
   const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 18, 0, Math.PI * 2, 0, Math.PI * (gear === 'helmet' ? 0.56 : 0.6)), mat);
   shell.scale.set(1, 0.92, 1.04); shell.position.set(c.x, cy, cz); g.add(shell);
   if (gear === 'helmet') {
@@ -361,7 +361,7 @@ function newHead(model, B, fr, face, hg, gear = null, kind = 'home', floaty = fa
   // 헬멧 없는 선수는 팀 색 야구모자 (돔 + 앞챙 + 꼭지 단추 + 앞 마크)
   if (!gear) {
     const cc = kind === 'home' ? 0xa8323a : kind === 'ump' ? 0x1c1d22 : 0x22335e;
-    const cm = mat(cc, 0.55), dome = new THREE.Mesh(new THREE.SphereGeometry(Rh * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cm);
+    const cm = mat(cc, 0.55); if (kind !== 'ump') cm.userData.kindRole = 'cap'; const dome = new THREE.Mesh(new THREE.SphereGeometry(Rh * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cm);
     dome.scale.set(1.04, 0.86, 1.03); dome.position.set(hc.x, hc.y + Rh * 0.2, hc.z); g.add(dome);
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(Rh * 1.1, Rh * 1.1, Rh * 0.05, 28, 1, false, -0.85, 1.7), cm);
     brim.position.set(hc.x, hc.y + Rh * 0.22, hc.z + Rh * 0.12); brim.rotation.x = 0.06; g.add(brim);
@@ -395,7 +395,7 @@ function bigHandsFeet(model, B, height, kind, glove) {
   const u = height, wp = (b) => b.getWorldPosition(V()), out = [];
   const skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.6 });
   const leather = new THREE.MeshStandardMaterial({ color: 0x8a5228, roughness: 0.7 }), lace = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.8 });
-  const shoeC = new THREE.MeshStandardMaterial({ color: kind === 'home' ? 0x7a1f26 : kind === 'ump' ? 0x16171b : 0x1b2442, roughness: 0.45 });
+  const shoeC = new THREE.MeshStandardMaterial({ color: kind === 'home' ? 0x7a1f26 : kind === 'ump' ? 0x16171b : 0x1b2442, roughness: 0.45 }); if (kind !== 'ump') shoeC.userData.kindRole = 'shoe';
   const sole = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.7 });
   const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); out.push(m); return m; };   // 부모 없는 상태의 자리 = 세상 자리로 보고 뼈에 붙여요
   let gloveMesh = null;
@@ -457,11 +457,11 @@ function floatBody(model, B, hi, height, kind, num) {
   const put = (bone, m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.updateMatrix(); bone.attach(m); return m; };
   // 윗도리: 알 모양 (가슴뼈를 따라 숙이고 돌아요)
   const jy = (top + waist) / 2, jh = (top - waist) / 2 * 1.12;
-  const jm = new THREE.MeshStandardMaterial({ map: jerseyTex(kind, num), roughness: 0.75 });
+  const jm = new THREE.MeshStandardMaterial({ map: jerseyTex(kind, num), roughness: 0.75 }); if (kind !== 'ump') jm.userData = { kindRole: 'jersey', num };
   const jersey = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), jm); jersey.scale.set(W, jh, D); jersey.position.set(cx, jy, cz); put(B.chest, jersey);
   // 바지·허리띠: 엉덩이뼈 자리는 따라가되 똑바로 선 채 좌우로만 돌아요 (투구 때 깊이 숙여도 바지가 들려 보이지 않게)
   const low = new THREE.Group(); low.position.copy(hip);
-  const pm = new THREE.MeshStandardMaterial({ color: U.pants, roughness: 0.8 });
+  const pm = new THREE.MeshStandardMaterial({ color: U.pants, roughness: 0.8 }); if (kind !== 'ump') pm.userData.kindRole = 'pants';
   const ph = waist - pantsBot;
   const pants = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), pm); pants.scale.set(W * 0.98, ph, D * 0.98); pants.position.set(cx - hip.x, waist - hip.y, cz - hip.z); low.add(pants);
   const belt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.6 }));
@@ -584,6 +584,18 @@ function makePlayer(src, { kind = 'home', glove = false, height = H, width = 1, 
     B.handL.add(gl); self.glove = gl;
   }
   if (freshHead) self.glove = bigHandsFeet(model, B, height, kind, glove);
+  // 유니폼 갈아입기: 공격 팀(타자·주자)과 수비 팀(투수·포수·야수)이 바뀔 때
+  self.kind = kind;
+  self.setKind = (k) => {
+    if (k === self.kind) return; self.kind = k;
+    const KC = { cap: { home: 0xa8323a, away: 0x22335e }, shoe: { home: 0x7a1f26, away: 0x1b2442 } };
+    root.traverse((o) => {
+      const m = o.isMesh && o.material, role = m && m.userData && m.userData.kindRole; if (!role) return;
+      if (role === 'jersey') { m.map?.dispose(); m.map = jerseyTex(k, m.userData.num); m.needsUpdate = true; }
+      else if (role === 'pants') m.color.set(UNI[k].pants);
+      else if (KC[role]) m.color.setHex(KC[role][k]);
+    });
+  };
   if (floaty && headInfo) {
     // 팔다리 없는 몸: 원래 몸(팔·다리 포함)은 숨기고, 뼈대는 그대로 움직여서 몸통·손·발·머리가 따라가요
     model.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
@@ -702,7 +714,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     cutName = n; const main = n === 'main';
     stadium.group.visible = !main; shadowGround.visible = main;
     sc.background = main ? null : stadium.sky; sc.fog = main ? null : stadium.fog;
-    fielders.forEach((f) => { f.p.root.visible = !main; }); runner1.root.visible = runner3.root.visible = !main;
+    fielders.forEach((f) => { f.p.root.visible = !main; }); runner1.root.visible = !main && !!runnerOn[0]; runner3.root.visible = !main && !!runnerOn[1];
     if (main) {
       cam.fov = MAIN.fov; cam.position.copy(MAIN.pos);
       const f = V(Math.sin(MAIN.yaw) * Math.cos(MAIN.pitch), Math.sin(MAIN.pitch), Math.cos(MAIN.yaw) * Math.cos(MAIN.pitch));
@@ -725,19 +737,27 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
 
   // ── 진행 ──
   const REL = 1.6, CLIP_MAX = 3.98, FLY = 0.46;  // 투구 동작: 1.6초에 공을 놓고, 4초에 처음 자세로 돌아와요
-  const plan = [{ k: 'ball' }, { k: 'miss' }, { k: 'hr' }];
+  const DEMO = [{ k: 'ball' }, { k: 'miss' }, { k: 'hr' }];
+  let plan = DEMO, M = null, runnerOn = [1, 1], finished = false;   // M = 승부처 한 장면 설정 (없으면 예전처럼 같은 장면을 되풀이)
   const G = { home: 2, away: 3, b: 0, s: 0, o: 2 };
   let T = 0, ph = 'set', pt = 0, step = 0, swingAt = null, hit = null, trot = null, batDrop = null, cheer = 0, catchPop = 0;
   const ballFrom = V(), ballTo = V(), tmpV = V();
+  function setSides(att) {
+    const def = att === 'home' ? 'away' : 'home';
+    [batter, runner1, runner3].forEach((p) => p.setKind(att)); [pitcher, catcher, ...fielders.map((f) => f.p)].forEach((p) => p.setKind(def));
+  }
   function reset() {
-    G.home = 2; G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
+    finished = false;
+    if (M) { G.home = M.score.home; G.away = M.score.away; G.o = M.outs; plan = M.plan.map((k) => ({ k })); runnerOn = [M.bases[0] ? 1 : 0, M.bases[1] ? 1 : 0]; setSides(M.att); }
+    else { G.home = 2; G.away = 3; G.o = 2; plan = DEMO; runnerOn = [1, 1]; setSides('home'); }
+    G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
     step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; ball.visible = false; trail.visible = false; fx.reset();
     batter.root.position.set(-1.4, 0, 0.05); batter.root.rotation.y = Math.PI / 2; batter.dropY = 0;
     if (bat.parent !== batter.root) batter.root.add(bat);
     runner1.root.position.set(B1.x - 1.2, 0, B1.z + 0.6); runner1.root.rotation.y = -Math.PI * 0.75;
     runner3.root.position.set(B3.x + 1.2, 0, B3.z + 0.6); runner3.root.rotation.y = Math.PI * 0.75;
     fielders.forEach((f) => { f.p.root.position.copy(f.home); f.p.root.rotation.y = 0; f.moved = false; });
-    cut('main'); say('7회말 2사 1, 3루! 한 점 뒤진 한강 매화, 타석엔 4번 타자예요.', 'start');
+    cut('main'); if (!M) say('7회말 2사 1, 3루! 한 점 뒤진 한강 매화, 타석엔 4번 타자예요.', 'start');
     ph = 'set'; pt = 0;
   }
   function trailOn(from, to) {
@@ -757,7 +777,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
         pitcher.B.handR.getWorldPosition(ballFrom); ball.visible = true;
         catcher.root.localToWorld(ballTo.set(-0.05, 0.98, 0.62));
         if (cur.k === 'ball') ballTo.x += 0.5;          // 바깥쪽으로 빠지는 공
-        if (cur.k === 'miss') ballTo.y -= 0.3;          // 뚝 떨어지는 공
+        if (cur.k === 'miss' || cur.k === 'k') ballTo.y -= 0.3;          // 뚝 떨어지는 공
         onSpeed(138 + Math.floor(Math.random() * 13));
         // 소리는 '맞는 순간·잡는 순간'에 맞춰 미리 예약해요 (늦지 않게)
         if (cur.k === 'hr') at('bat', FLY * 0.86 - (pt - REL), 1); else at('mitt', FLY - (pt - REL), 0.75);
@@ -770,11 +790,13 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
         if (cur.k === 'hr' && k >= 0.86) startHit();
         else if (k >= 1) {
           ball.visible = false; trail.visible = false; catchPop = 0.18;
-          if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!', 'ball'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.', 'miss'); }
-          onCount(G); ph = 'after'; pt = 0;
+          if (cur.k === 'ball') { G.b++; say('초구, 바깥쪽으로 빠졌어요. 볼!', 'ball'); } else if (cur.k === 'k') { G.s = 3; say('헛스윙 삼진!', 'k'); } else { G.s++; say('헛스윙! 뚝 떨어지는 공에 배트가 나갔어요.', 'miss'); }
+          onCount(G); ph = cur.k === 'k' ? 'kdone' : 'after'; pt = 0;
         }
       }
     }
+    if (ph === 'kdone') { pitcher.clipW = 1; pitcher.clipT = Math.min(REL + FLY + pt, CLIP_MAX); if (pt > 2.6) finish(); }
+    if (ph === 'idle') { pitcher.clipW = 1; pitcher.clipT = 0; }
     if (ph === 'after') { pitcher.clipW = 1; pitcher.clipT = Math.min(REL + FLY + pt, CLIP_MAX); if (pt > 1.9) { step++; ph = 'set'; pt = 0; } }
 
     // ─ 타자 (배트를 먼저 정하고, 두 손이 손잡이를 잡게) — 준비 자세 손은 뒤쪽 어깨 높이라 얼굴을 안 가려요 ─
@@ -875,11 +897,19 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     return {
       runners: [
         { p: batter, path: path(batter, [B1, B2, B3, HOME]), speed: 9.5, wait: 0.35, k: 0, i: 0 },
-        { p: runner1, path: path(runner1, [B2, B3, HOME]), speed: 9, wait: 0.15, k: 0, i: 0 },
-        { p: runner3, path: path(runner3, [HOME]), speed: 6.5, wait: 0.05, k: 0, i: 0 },
-      ], focus: V(), done: false, t: 0,
+        runnerOn[0] && { p: runner1, path: path(runner1, [B2, B3, HOME]), speed: 9, wait: 0.15, k: 0, i: 0 },
+        runnerOn[1] && { p: runner3, path: path(runner3, [HOME]), speed: 6.5, wait: 0.05, k: 0, i: 0 },
+      ].filter(Boolean), focus: V(), done: false, t: 0,
     };
   }
+  // 한 장면이 끝나면: 승부처 모드면 결과를 넘기고 멈춰요, 아니면 같은 장면을 처음부터
+  function finish() {
+    if (finished) return; finished = true;
+    if (M) { const done = M.done; M = null; ph = 'idle'; done({ home: G.home, away: G.away }); }
+    else reset();
+  }
+  // 승부처 한 장면 틀기: { att: 'home'|'away'(공격 팀), score: {home, away}, outs, bases: [1루, 3루], plan: ['ball','miss',…,'hr'|'k'] }
+  function playMoment(cfg) { return new Promise((ok) => { M = { ...cfg, done: ok }; hit = null; trot = null; reset(); }); }
   function trotFrame(dt) {
     trot.t += dt; let all = true; const f = V(); let n = 0;
     for (const rr of trot.runners) {
@@ -898,18 +928,19 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       const rp = RUN(T, rr.speed / 8.5); rr.p.dropY = -rp._bob * 0.6; rr.p.pose(rp);
       if (rr.k >= 1) {
         rr.k = 0; rr.i++;
-        if (b === HOME) { G.home++; onScore(G.home, G.away); sfx('cheer', 0.6); cheer = 1; say(G.home === 3 ? '3루 주자 홈인! 동점이에요!' : G.home === 4 ? '1루 주자도 들어와요! 역전!' : '타자까지 홈인! 5대 3, 경기를 뒤집었어요!', 'score' + G.home); }
+        if (b === HOME && M) { G[M.att]++; onScore(G.home, G.away); sfx('cheer', 0.6); cheer = 1; say('홈인!', 'score'); }
+        else if (b === HOME) { G.home++; onScore(G.home, G.away); sfx('cheer', 0.6); cheer = 1; say(G.home === 3 ? '3루 주자 홈인! 동점이에요!' : G.home === 4 ? '1루 주자도 들어와요! 역전!' : '타자까지 홈인! 5대 3, 경기를 뒤집었어요!', 'score' + G.home); }
       }
     }
     if (n) trot.focus.copy(f.divideScalar(n));
-    if (all && !trot.done) { trot.done = true; trot.end = trot.t; say('', 'end'); }
-    if (trot.done && trot.t - trot.end > 2.8) reset();
+    if (all && !trot.done) { trot.done = true; trot.end = trot.t; if (!M) say('', 'end'); }
+    if (trot.done && trot.t - trot.end > 2.8) finish();
   }
 
   const booth = boothHost && GB ? makeBooth(boothHost, GB, atlas, crowdImg) : null;
   reset();
   return {
-    frame, resize, reset, booth,
+    frame, resize, reset, booth, playMoment,
     lowPower() { r.setPixelRatio(1); r.shadowMap.enabled = false; everyone.forEach((p) => p.model.traverse((o) => { if (o.isMesh) o.castShadow = false; })); resize(); },
     debug: { get ph() { return ph; }, get cut() { return cutName; }, get t() { return T; }, P: { pitcher, batter, catcher, ump }, cam, sc, r, everyone },
   };

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>리뉴얼 시제품 · 한 경기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<style>
+/* 진짜 3D 타석: 2안 구장 그림(투수 뒤 중계 화면) 위에 3D 선수, 타구 뒤부터는 3D 구장. 점수판·자막은 중계 시안 그대로 */
+:root { --cream:#f1e2bf; --navy:#1f2c4a; --brick:#a8343a; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; background: #0e1410; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; font-family: 'Jua', system-ui, sans-serif; }
+body::before { content: ''; position: fixed; inset: -40px; background: url('../../assets/game2c/plateA.webp') center / cover; filter: blur(18px) brightness(.45); }
+/* 화면 전체(사파리 주소창·홈 바 아래까지)를 경기장으로 채우고, 점수판·자막은 노치·홈 바를 피한 16:9 판 안에 둬요 */
+#stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; container-type: size; overflow: hidden; background: #2c4a2a; }
+#scene { position: absolute; left: 50%; top: 50%; width: max(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+#stage.follow #scene { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; aspect-ratio: auto; transform: none; }
+#hud { position: absolute; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; container-type: size; pointer-events: none; }
+/* 양옆 이어 붙이기: 그림 가장자리를 늘려 흐리게 (아주 넓은 화면에서 그림이 모자랄 때만 보여요) */
+.side { position: absolute; top: 0; height: 100%; background-image: url('../../assets/game2c/plateA.webp'); background-repeat: no-repeat; filter: blur(5px) brightness(.92); display: none; }
+#stage.follow .side { display: none !important; }
+#hud > * { pointer-events: auto; }
+.abs { position: absolute; }
+#plate { inset: 0; background: url('../../assets/game2c/plateA.webp') center / 100% 100% no-repeat; }
+#stage.follow #plate { visibility: hidden; }
+#view { inset: 0; }
+#view canvas { display: block; width: 100% !important; height: 100% !important; }
+#hrTxt { left: calc(50% - 42.7cqh); top: 4cqh; width: 85.3cqh; height: 48cqh; background: url('../../assets/game2c/hrt.webp') center / contain no-repeat; z-index: 9; transform: scale(0); pointer-events: none; }
+#hrTxt.on { animation: pow .6s cubic-bezier(.2,1.6,.4,1) forwards, wob 1.2s .6s infinite ease-in-out, out .4s 3.2s forwards; }
+@keyframes pow { 0% { transform: scale(0) rotate(-12deg) } 100% { transform: scale(1) rotate(0) } }
+@keyframes wob { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) rotate(1deg) } }
+@keyframes out { to { transform: scale(0); opacity: 0 } }
+#flash { inset: 0; background: #fff; opacity: 0; z-index: 20; pointer-events: none; }
+#flash.on { animation: flash .4s; }
+@keyframes flash { 0% { opacity: .85 } 100% { opacity: 0 } }
+/* 점수판 (시안에서 떼어 온 그림 + 바뀌는 부분만 덧그림) */
+#sb { left: 1.5cqh; top: 1.2cqh; width: 72.6cqh; height: 16.2cqh; z-index: 10; background: url('../../assets/game2c/sb.webp') 0 0 / 100% 100%; }
+#led { position: absolute; left: 35.7%; top: 4.9%; width: 26%; height: 45.1%; }
+.dot { position: absolute; width: 3.46%; height: 15.6%; border-radius: 50%; transform: translate(-50%, -50%); background: #1f2620; box-shadow: inset 0 0 0 0.213cqh #556052; }
+.dot.b.on { background: radial-gradient(circle at 35% 35%, #8af08a, #23a336); box-shadow: 0 0 0.889cqh #3dd65a; }
+.dot.s.on { background: radial-gradient(circle at 35% 35%, #ffe27a, #d9a21a); box-shadow: 0 0 0.889cqh #f2c23a; }
+.dot.o.on { background: radial-gradient(circle at 35% 35%, #ff8a7a, #d02a20); box-shadow: 0 0 0.889cqh #ff4a3a; }
+.base { position: absolute; width: 4.6%; height: 20.5%; transform: translate(-50%, -50%) rotate(45deg); background: #efe3c6; border: 0.267cqh solid #6d5c3a; }
+.base.on { background: linear-gradient(135deg, #ffe066, #e0a020); }
+#spd { right: 1.6cqh; top: .7cqh; width: 27.4cqh; height: 15.6cqh; z-index: 10; background: url('../../assets/game2c/speed.webp') 0 0 / 100% 100%; }
+#spd span { position: absolute; left: 14%; top: 44%; width: 72%; height: 42%; display: flex; align-items: center; justify-content: center; font-size: 4.53cqh; color: var(--navy); letter-spacing: -.03em; }
+#spd small { font-size: 2.4cqh; margin-left: 0.356cqh; }
+#spd.new span { animation: tick .4s; }
+@keyframes tick { 30% { transform: scale(1.18) } }
+#cast { left: 3.4cqh; bottom: 1.1cqh; width: 25.1cqh; height: 25.5cqh; z-index: 12; background: url('../../assets/game2c/caster.webp') center / 100% 100%; -webkit-mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); }
+#cast.talk { animation: nodc .28s infinite alternate; }
+#cast { display: none; }
+/* 중계석: 경기 중엔 왼쪽 아래 작은 창, 경기 시작·끝엔 화면 가득 */
+#booth { position: absolute; left: 2cqh; bottom: 1.1cqh; width: 40cqh; height: 26cqh; z-index: 12; border: .7cqh solid var(--brick); border-radius: 1.6cqh; overflow: hidden; background: #2b1d15; box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45); transition: none; }
+#booth .tag { position: absolute; left: .9cqh; top: .9cqh; z-index: 2; font-size: 1.9cqh; color: #fff; background: #d0342c; border-radius: .6cqh; padding: .3cqh .9cqh .15cqh; letter-spacing: .02em; pointer-events: none; }
+#booth .tag::before { content: '● '; animation: rec 1s infinite; }
+@keyframes rec { 50% { opacity: .3 } }
+#booth.full { left: 0; top: 0; bottom: auto; width: 100%; height: 100%; border: 0; border-radius: 0; z-index: 14; }
+#booth.full .tag { font-size: 2.6cqh; left: 2cqh; top: 2cqh; }
+#who { flex: none; margin-right: 1.6cqh; font-size: 2.5cqh; color: #f6e9c9; background: var(--brick); border-radius: .7cqh; padding: .4cqh 1cqh .25cqh; font-weight: normal; }
+#who:empty { display: none; }
+#who.b { background: #1f2c4a; }
+#stage.boothfull #sub { z-index: 15; left: 3.2cqh; }
+@keyframes nodc { to { transform: translateY(-2%) } }
+#sub { left: 43.5cqh; right: 3.2cqh; bottom: 1.8cqh; height: 14.6cqh; z-index: 11; border-radius: 1.78cqh; background: linear-gradient(90deg, #f6e9c9, #efdcb2 75%, #ead5a6); border: 0.747cqh solid var(--brick); box-shadow: inset 0 0 0 0.533cqh #f6e9c9, inset 0 0 0 0.853cqh #c98a6a, 0 0.889cqh 1.24cqh rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 5.33cqh; font-size: 5.51cqh; color: #1b2235; }
+#sub::before { content: ''; position: absolute; left: -3.73cqh; top: 50%; width: 3.73cqh; height: 4.27cqh; transform: translateY(-50%); background: var(--brick); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.tkt { position: absolute; z-index: 13; font-family: inherit; font-size: 2.58cqh; color: var(--navy); background: #f4e7c9; border: 0.444cqh solid var(--brick); border-radius: 0.889cqh; padding: 0.8cqh 1.96cqh 0.533cqh; box-shadow: 0 0.533cqh 0 #6b2a24; cursor: pointer; text-decoration: none; }
+.tkt:active { transform: translateY(0.356cqh); box-shadow: 0 0.178cqh 0 #6b2a24; }
+#back { right: 1.9cqh; top: 18.2cqh;  }
+#classic { right: 1.9cqh; top: 30cqh;  }
+#note { right: 1.9cqh; top: 24.5cqh; z-index: 13; font-size: 1.87cqh; color: var(--cream); background: rgba(31,44,74,.7); border-radius: 1.07cqh; padding: 0.356cqh 1.24cqh; }
+#start { inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(12,18,14,.45); cursor: pointer; }
+#start b { font-size: 6.04cqh; color: var(--navy); background: #f4e7c9; border: 0.711cqh solid var(--brick); border-radius: 1.78cqh; padding: 2.49cqh 6.04cqh 1.96cqh; box-shadow: 0 0.889cqh 0 #6b2a24; }
+#start small { display: block; font-size: 2.84cqh; margin-top: 1.07cqh; color: #f1e2bf; text-align: center; }
+#rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #121a14; color: var(--cream); font-size: 20px; text-align: center; padding: 30px; }
+#rotate .ph { width: 74px; height: 120px; border: 6px solid var(--cream); border-radius: 14px; animation: turn 2.2s ease-in-out infinite; }
+#rotate small { font-size: 14px; opacity: .7; }
+@keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
+@media (orientation: portrait) { #rotate { display: flex; } }
+#load { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #121a14; color: var(--cream); font-size: 18px; transition: opacity .4s; text-align: center; padding: 20px; }
+
+/* ── 한 경기 진행판: 이닝별 점수 + 승부처 감독 선택 ── */
+#stage.textmode #scene { filter: blur(5px) brightness(.55) saturate(.9); }
+#stage.textmode #spd, #stage.textmode #hrTxt { visibility: hidden; }
+#inn { position: absolute; left: 3.3cqh; top: 10.4cqh; width: 9.4cqh; height: 5.1cqh; z-index: 11; background: #1f2a44; color: #f1e2bf; font-size: 3cqh; display: flex; align-items: center; justify-content: center; border-radius: .6cqh; pointer-events: none; }
+#board { position: absolute; left: 50%; top: 22cqh; transform: translateX(-50%); z-index: 11; background: #f4e7c9; border: .7cqh solid var(--brick); border-radius: 1.6cqh; box-shadow: 0 .9cqh 0 #6b2a24, 0 1.5cqh 2cqh rgba(0,0,0,.35); padding: 1.4cqh 2cqh 1.6cqh; display: none; color: var(--navy); }
+#stage.textmode #board { display: block; }
+#board h3 { font-size: 3.2cqh; font-weight: normal; text-align: center; margin-bottom: 1cqh; color: var(--brick); }
+#board table { border-collapse: collapse; font-size: 3.1cqh; }
+#board td, #board th { width: 5.4cqh; height: 5.4cqh; text-align: center; border: .25cqh solid #d8c49a; font-weight: normal; }
+#board th { font-size: 2.4cqh; color: #7a6a4a; }
+#board td.team { width: auto; padding: 0 1.6cqh; text-align: left; white-space: nowrap; }
+#board td.r { background: #1f2c4a; color: #ffd36b; font-size: 3.4cqh; }
+#board td.now { background: #ffe9a6; }
+#board tr.us td.team { color: var(--brick); }
+#skip { right: 3.2cqh; bottom: 18.6cqh; display: none; }
+#stage.textmode #skip { display: block; }
+#decide { position: absolute; inset: 0; z-index: 16; display: none; align-items: center; justify-content: center; background: rgba(10,14,12,.35); }
+#decide.on { display: flex; }
+#decide .box { background: #f4e7c9; border: .8cqh solid var(--brick); border-radius: 2cqh; box-shadow: 0 1cqh 0 #6b2a24; padding: 2.4cqh 3cqh 2.6cqh; text-align: center; color: var(--navy); max-width: 120cqh; margin-bottom: 18cqh; }
+#decide h2 { font-size: 4.4cqh; font-weight: normal; color: var(--brick); }
+#decide p { font-size: 2.8cqh; margin: .8cqh 0 2cqh; }
+#decide .opts { display: flex; gap: 2.4cqh; justify-content: center; }
+#decide button { font-family: inherit; font-size: 3.4cqh; color: var(--navy); background: #fff8e6; border: .5cqh solid var(--brick); border-radius: 1.4cqh; padding: 1.6cqh 2.6cqh 1.2cqh; box-shadow: 0 .7cqh 0 #6b2a24; cursor: pointer; min-width: 34cqh; }
+#decide button small { display: block; font-size: 2.2cqh; color: #7a6a4a; margin-top: .6cqh; }
+#decide button:active { transform: translateY(.5cqh); box-shadow: 0 .2cqh 0 #6b2a24; }
+#endbox { position: absolute; left: 50%; top: 20cqh; transform: translateX(-50%); z-index: 16; display: none; text-align: center; }
+#endbox.on { display: block; }
+#endbox b { display: block; font-size: 7cqh; color: #fff; text-shadow: 0 .6cqh 0 #6b2a24, 0 0 2cqh rgba(0,0,0,.5); font-weight: normal; }
+#endbox .tkt { position: static; display: inline-block; margin-top: 2cqh; font-size: 3.2cqh; }
+#start .pick { text-align: center; }
+#start .pick b { display: block; margin-bottom: 2.4cqh; }
+#start .pick button { font-family: inherit; font-size: 3.2cqh; color: var(--navy); background: #f4e7c9; border: .5cqh solid var(--brick); border-radius: 1.2cqh; padding: 1.2cqh 2.4cqh .9cqh; margin: 0 .8cqh; box-shadow: 0 .6cqh 0 #6b2a24; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sideL" class="side"></div><div id="sideR" class="side"></div>
+  <div id="scene"><div id="plate" class="abs"></div><div id="view" class="abs"></div></div>
+  <div id="hud">
+  <div id="hrTxt" class="abs"></div>
+  <div id="sb" class="abs"><canvas id="led"></canvas></div>
+  <div id="inn">1회초</div>
+  <div id="board"></div>
+  <button id="skip" class="tkt">⏩ 승부처까지 건너뛰기</button>
+  <div id="decide"><div class="box"><h2 id="dTitle"></h2><p id="dSub"></p><div class="opts" id="dOpts"></div></div></div>
+  <div id="endbox"><b id="endTxt"></b><a class="tkt" href="./match.html">▶ 한 경기 더</a></div>
+  <div id="spd" class="abs"><span><b id="kmh">142</b><small>km/h</small></span></div>
+  <div id="cast" class="abs"></div>
+  <div id="booth"><span class="tag">LIVE 편파 중계</span></div>
+  <div id="sub" class="abs"><b id="who"></b><span id="say"></span></div>
+  <a id="back" class="tkt" href="./index.html">🏢 사무실로</a>
+  <div id="note" class="abs">시제품 · 한 경기 (승부처만 3D)</div>
+  <a id="classic" class="tkt" href="./atbat.html">3D 타석만 보기</a>
+  </div>
+  <div id="start" class="abs"><div class="pick"><b>어떤 경기를 볼까요?</b><button data-t="reg">정규시즌</button><button data-t="open">개막전</button><button data-t="po">플레이오프</button><button data-t="ks">한국시리즈</button><small>정규시즌은 승부처 1~2번, 큰 경기는 3번 3D로 보여 줘요</small></div></div>
+  <div id="flash" class="abs"></div>
+</div>
+<div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>경기 중계는 가로 화면으로 만들었어요</small></div>
+<div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"></div>
+<div id="load">3D 경기장을 준비하는 중…</div>
+<script type="module">
+// 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
+import { createAtBat } from './atbat.js';
+const $ = (id) => document.getElementById(id);
+const st = $('stage');
+
+// ── 점수판 ──
+const SBW = 549, SBH = 122;
+const dotPos = { b: [158, 181, 204], s: [271.5, 294, 317], o: [381.5, 404, 428] };
+for (const k in dotPos) dotPos[k].forEach((x, i) => { const d = document.createElement('i'); d.className = `dot ${k}`; d.id = `d${k}${i}`; d.style.left = (x / SBW * 100) + '%'; d.style.top = (94.5 / SBH * 100) + '%'; $('sb').appendChild(d); });
+[[526.5, 97], [504, 73.5], [481.5, 97]].forEach(([x, y], i) => { const d = document.createElement('i'); d.className = 'base'; d.id = 'base' + (i + 1); d.style.left = (x / SBW * 100) + '%'; d.style.top = (y / SBH * 100) + '%'; $('sb').appendChild(d); });
+const S = { home: 2, away: 3, b: 0, s: 0, o: 2, bases: [1, 0, 1] };
+function drawBoard() {
+  for (const k of ['b', 's', 'o']) dotPos[k].forEach((_, i) => $(`d${k}${i}`).classList.toggle('on', i < S[k]));
+  S.bases.forEach((on, i) => $('base' + (i + 1)).classList.toggle('on', !!on));
+  led($('led'), `${S.home} : ${S.away}`);
+}
+const ledCache = {};
+function led(cv, text) {
+  ledCache[cv.id] = text;
+  const r = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  const g = cv.getContext('2d'), rows = 13, cell = cv.height / rows, cols = Math.max(1, Math.floor(cv.width / cell));
+  const o = document.createElement('canvas'); o.width = cols; o.height = rows; const og = o.getContext('2d');
+  og.fillStyle = '#fff'; og.font = `${rows}px Jua, sans-serif`; og.textBaseline = 'middle';
+  const tw = og.measureText(text).width; og.fillText(text, Math.max(0, (cols - tw) / 2), rows / 2 + 0.5);
+  const px = og.getImageData(0, 0, cols, rows).data;
+  g.clearRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (px[(y * cols + x) * 4 + 3] <= 110) continue;
+    g.beginPath(); g.arc((x + .5) * cell, (y + .5) * cell, cell * .44, 0, 7); g.fillStyle = '#ffb627'; g.shadowColor = 'rgba(255,170,30,.85)'; g.shadowBlur = cell; g.fill();
+  }
+}
+
+// ── 중계진 ──
+const WHO = ['캐스터', '해설'];
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const chance = (p) => Math.random() < p;
+const T = { home: '매화', away: '갈매기' };
+// 상황별 대사 (무조건 우리 매화 편). [누가, 대사, 기분]
+const LINES = {
+  intro: (tn) => rnd([
+    [[0, `${tn}! 한강 매화 팬 여러분 반갑습니다. 오늘도 매화만 응원하는 편파 중계예요!`, 'hype'], [1, '공정한 중계요? 그런 건 우리 방송국에 없습니다. 무조건 매화!', 'smug']],
+    [[0, `${tn}, 한강 매화 대 바닷갈매기! 갈매기 팬분들은 지금 채널 돌리셔도 돼요~`, 'smug'], [1, '오늘 매화가 지면 저 마이크 내려놓겠습니다. 농담 아니에요.']],
+  ]),
+  usRun: (n) => rnd([[[0, `${n}점! 역시 우리 매화 타선이에요!`, 'hype']], [[1, `${n}점 뽑았어요! 갈매기 투수 지금 울고 싶을 거예요~`, 'smug']], [[0, `들어옵니다, ${n}점! 이게 매화 야구죠!`, 'hype']]]),
+  usZero: () => rnd([[[1, '삼자범퇴… 우리 타자들 배트 들고 산책 나왔나요?', 'sad']], [[0, '점수 없이 끝나요. 아니 다들 왜 이래요…', 'sad']], [[1, '방망이를 휘두르긴 했는데요, 공이 안 맞아요. 연습 좀 합시다!', 'sad']], [[0, '이번 회는 조용히 넘어가요. 다음 회엔 해 주겠죠?']]]),
+  themRun: (n) => rnd([[[1, `갈매기가 ${n}점… 우리 수비 지금 자는 거예요?`, 'sad']], [[0, `${n}점 줬어요. 우리 투수 오늘 손이 좀 차갑네요…`, 'sad']], [[1, `${n}점이요? 운이에요, 운. 실력 아닙니다!`, 'smug']]]),
+  themZero: () => rnd([[[0, '갈매기 공격 삼자범퇴! 우리 투수 오늘 긁혔어요!', 'hype']], [[1, '갈매기 타자들 공 구경만 하다 들어가요~', 'smug']], [[0, '깔끔하게 막아요! 우리 수비 최고!', 'hype']]]),
+  moment: (us) => us ? rnd([[[0, '여기가 승부처예요! 한 방이면 뒤집습니다!', 'hype'], [1, '감독님, 여기서 어떻게 하실 거예요? 저 떨려요.']], [[0, '찬스가 왔어요, 찬스! 오늘의 주인공 나와라!', 'hype'], [1, '여기서 못 치면 저 내일 출근 안 합니다.', 'smug']]])
+                     : rnd([[[0, '위기예요, 위기! 여기서 막아야 돼요!', 'sad'], [1, '감독님, 지금 결정하셔야 돼요. 빨리요!']], [[0, '갈매기가 찬스를 잡았어요… 불안합니다.', 'sad'], [1, '괜찮아요, 우리 매화는 위기에 강해요. 아마도요.']]]),
+  atk_ball: () => rnd([[[0, '볼! 갈매기 투수 손이 덜덜 떨리네요~', 'smug']], [[1, '잘 골랐어요! 우리 타자 눈 좋습니다!']]]),
+  atk_miss: () => rnd([[[0, '아이고… 헛스윙. 배트랑 공이 1미터는 떨어졌어요.', 'sad']], [[1, '지금 뭐 하신 거예요? 눈 감고 휘두른 거 아니죠?', 'sad']]]),
+  atk_k: () => rnd([[[0, '삼진… 삼진이에요. 할 말이 없습니다.', 'sad'], [1, '오늘 저녁밥 값은 빼고 줘야겠어요, 진짜로.', 'sad']], [[0, '헛스윙 삼진! 아… 머리가 아파요.', 'sad'], [1, '동네 야구에서도 저런 스윙은 안 나와요!', 'sad']]]),
+  atk_hit: () => rnd([[[0, '쳤습니다! 크게, 크게~!', 'hype']], [[1, '가라, 가라, 제발 가라!!', 'hype']]]),
+  atk_hr: () => rnd([[[0, '넘어갑니다~! 홈런!! 매화 만세!!', 'hype'], [1, '제가 칠 줄 알았어요! 아까 헛스윙은 작전이었어요!', 'hype']], [[0, '담장 밖으로! 홈런입니다!! 울어도 됩니다, 여러분!', 'hype'], [1, '갈매기 투수 고개 숙였네요~ 푹 쉬세요!', 'smug']]]),
+  atk_score: () => rnd([[[0, '들어와요, 들어와!', 'hype']], [[1, '또 들어와요! 오늘 치킨입니다!', 'hype']]]),
+  def_ball: () => rnd([[[1, '볼이요 볼… 우리 투수 왜 이래요, 정신 차려요!', 'sad']], [[0, '빠졌어요. 아, 이러면 안 되는데…', 'sad']]]),
+  def_miss: () => rnd([[[0, '헛스윙! 갈매기 타자 눈 감고 쳤어요~', 'smug']], [[1, '저게 프로 스윙이에요? 우리 투수가 너무 잘 던졌네요!', 'smug']]]),
+  def_k: () => rnd([[[0, '삼진!! 막았습니다!! 우리 투수 최고!!', 'hype'], [1, '갈매기 타자, 그냥 집에 가세요~', 'smug']], [[0, '헛스윙 삼진! 위기 탈출!!', 'hype'], [1, '이 맛에 매화 응원합니다! 감독님 작전 대성공!', 'hype']]]),
+  def_hit: () => rnd([[[0, '아… 맞았어요… 안 돼, 안 돼, 넘어가지 마!', 'sad']], [[1, '설마… 설마… 아니죠?', 'sad']]]),
+  def_hr: () => rnd([[[0, '넘어갔어요… 홈런이에요…', 'sad'], [1, '우리 투수 오늘 저녁은 굶어야겠네요. 정말 화가 납니다.', 'sad']], [[0, '아… 담장을 넘어가요…', 'sad'], [1, '저 공은 누가 봐도 치라고 던진 공이에요!', 'sad']]]),
+  def_score: () => rnd([[[1, '또 들어와요… 그만 좀 들어와요!', 'sad']], [[0, '점수 줬어요… 아이고…', 'sad']]]),
+  after: (us, ok) => us ? (ok ? rnd([[[1, '역시 감독님 작전이 통했어요! 천재 감독님!', 'hype']], [[0, '이 장면, 오늘 밤 뉴스 첫 장면입니다!', 'hype']]]) : rnd([[[1, '감독님… 다음엔 다른 선택 부탁드려요…', 'sad']], [[0, '아쉬워요. 그래도 아직 안 끝났어요!']]]))
+                        : (ok ? rnd([[[0, '막았어요! 우리 매화 위기에 강하다니까요!', 'hype']]]) : rnd([[[1, '이건 투수 탓이에요. 감독님 탓 아닙니다. 아마도요.', 'sad']]])),
+  end: (r) => r === 'win' ? rnd([[[0, '경기 끝! 한강 매화 승리!! 매화 팬 여러분 사랑합니다!', 'hype'], [1, '갈매기 팬 여러분은… 채널 돌리셔도 됩니다~', 'smug']], [[0, '이겼습니다!! 오늘 밤은 다 같이 치킨이에요!', 'hype'], [1, '상대 팀은 오늘 잠 못 잘 거예요. 고소합니다~', 'smug']]])
+          : r === 'lose' ? rnd([[[0, '졌어요… 오늘은 할 말이 없습니다.', 'sad'], [1, '오늘 경기는 없었던 걸로 하겠습니다. 다들 반성하세요!', 'sad']], [[0, '패배입니다… 내일은 꼭 이깁니다.', 'sad'], [1, '저 오늘 마이크 내려놓고 싶어요. 아니, 내일 또 나올게요.', 'sad']]])
+          : [[0, '무승부예요. 이긴 것도 진 것도 아닌… 찝찝하네요.'], [1, '다음엔 시원하게 이겨 봅시다!', 'smug']],
+};
+let typeT = null, lineT = null, speakDone = null;
+const booth = () => game && game.booth;
+function typeLine(who, t, fast, done) {
+  clearInterval(typeT); clearTimeout(lineT); let i = 0;
+  $('who').textContent = WHO[who]; $('who').className = who === 1 ? 'b' : ''; $('say').textContent = '';
+  booth()?.speak(who);
+  typeT = setInterval(() => {
+    i++; $('say').textContent = t.slice(0, i);
+    if (i % 2 === 0 && t[i - 1] && t[i - 1] !== ' ') blip(who);
+    if (i >= t.length) { clearInterval(typeT); booth()?.speak(-1); lineT = setTimeout(done, fast ? 500 : 900 + Math.min(900, t.length * 15)); }
+  }, 40);
+}
+// 여러 줄을 차례로 말해요. 끝나면 풀려요 (새 대사가 오면 앞 대사는 끊어요)
+function speak(lines, fast = false) {
+  if (speakDone) { const d = speakDone; speakDone = null; d(); }
+  return new Promise((ok) => {
+    speakDone = ok; const q = lines.slice();
+    const next = () => { if (speakDone !== ok) return; const l = q.shift(); if (!l) { speakDone = null; ok(); return; } const [who, text, mood] = l; if (mood) { booth()?.mood(mood, 3); voice(mood); } typeLine(who, text, fast, next); };
+    next();
+  });
+}
+const boothFull = (on) => { $('booth').classList.toggle('full', on); st.classList.toggle('boothfull', on); };
+
+// ── 소리: Web Audio로 미리 받아 두고, 동작 시각에 맞춰 '예약'해서 틀어요 (한 박자 늦게 나는 소리 방지) ──
+const AC = window.AudioContext || window.webkitAudioContext;
+const ac = AC ? new AC({ latencyHint: 'interactive' }) : null;
+const BUF = {}, OFF = {};
+let crowdGain = null;
+async function loadSound(k) {
+  if (!ac) return;
+  try {
+    const ab = await (await fetch(`../../assets/sfx/${k}.mp3`)).arrayBuffer();
+    const b = await new Promise((ok, no) => ac.decodeAudioData(ab, ok, no));
+    // 파일 앞의 조용한 부분은 건너뛰어요
+    const d = b.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+    let s = 0; while (s < d.length && Math.abs(d[s]) < pk * 0.12) s++;
+    BUF[k] = b; OFF[k] = k === 'crowd' ? 0 : Math.max(0, s / b.sampleRate - 0.004);
+  } catch (e) { console.warn('소리 못 받음', k, e); }
+}
+const outLat = () => (ac ? (ac.outputLatency || ac.baseLatency || 0) : 0);
+function play(k, vol = 0.8, delay = 0) {
+  if (!ac || ac.state !== 'running' || !BUF[k]) return;
+  const s = ac.createBufferSource(); s.buffer = BUF[k]; const g = ac.createGain(); g.gain.value = vol; s.connect(g).connect(ac.destination);
+  s.start(ac.currentTime + Math.max(0, delay - outLat()), OFF[k]);
+}
+function crowdLoop() {
+  if (!ac || !BUF.crowd || crowdGain) return;
+  const s = ac.createBufferSource(); s.buffer = BUF.crowd; s.loop = true; crowdGain = ac.createGain(); crowdGain.gain.value = 0.22; s.connect(crowdGain).connect(ac.destination); s.start();
+}
+// 블록 목소리: 한 글자마다 삑삑 (캐스터는 조금 높게, 해설은 낮게) + 기분에 따라 짧은 외침
+function syl(f0, dur, when = 0, glide = 1, gain = 0.05, formant = 1000) {
+  if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(60, f0 * glide), t + dur);
+  f.type = 'bandpass'; f.frequency.value = formant; f.Q.value = 3.5;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function blip(who) { const b = who === 0 ? 330 : 230; syl(b * (0.85 + Math.random() * 0.4), 0.055, 0, 0.9 + Math.random() * 0.3, 0.045, who === 0 ? 1200 : 850); }
+function voice(m) {
+  if (m === 'hype') { syl(330, 0.3, 0, 2.1, 0.07, 1100); syl(760, 0.45, 0.28, 1.25, 0.07, 1500); }
+  else if (m === 'sad') { syl(380, 0.12, 0, 1.4, 0.06, 1000); syl(380, 0.45, 0.15, 0.55, 0.06, 700); }
+  else if (m === 'smug') { syl(300, 0.12, 0, 1.3, 0.05, 900); syl(420, 0.12, 0.14, 1.3, 0.05, 1100); syl(520, 0.18, 0.28, 0.8, 0.05, 1200); }
+}
+const swell = (v, sec) => { if (!crowdGain) return; const t = ac.currentTime; crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setTargetAtTime(v, t, 0.15); crowdGain.gain.setTargetAtTime(0.22, t + sec, 1.2); };
+// ── 보이는 화면 전체를 경기장으로 꽉 채우기 (사파리 주소창·탭바 크기가 바뀌어도 다시 맞춤) ──
+// 경기장 그림·3D는 화면을 빈틈없이 덮도록 키우고(위아래·양옆 조금 잘림), 점수판·자막은 노치·홈 바를 피한 안쪽 16:9 판에 둬요
+let game = null;
+function fit() {
+  const vv = window.visualViewport, W = vv ? vv.width : innerWidth, Hh = vv ? vv.height : innerHeight;
+  const ps = getComputedStyle($('safe')), px = (k) => parseFloat(ps[k]) || 0;
+  const sl = px('paddingLeft'), sr = px('paddingRight'), stp = px('paddingTop'), sb = px('paddingBottom');
+  Object.assign(st.style, { left: (vv ? vv.offsetLeft : 0) + 'px', top: (vv ? vv.offsetTop : 0) + 'px', width: W + 'px', height: Hh + 'px' });
+  // 그림 판(16:9)은 화면 높이에 맞추고 최대 1.25배까지만 키워요 → 주소창·탭바로 화면이 납작해도 선수가 너무 커지지 않아요
+  const zoom = Math.min(1.25, Math.max(1, W / (Hh * 16 / 9))), ch = Hh * zoom, cw = Math.max(ch * 16 / 9, Math.min(W, ch * 16 / 9));
+  Object.assign($('scene').style, { width: cw + 'px', height: ch + 'px', left: (W - cw) / 2 + 'px', top: (Hh - ch) / 2 + 'px', transform: 'none' });
+  const gap = Math.max(0, (W - cw) / 2) + 2;
+  for (const [id, side] of [['sideL', 'left'], ['sideR', 'right']]) {
+    const el = $(id); el.style.display = gap > 3 ? 'block' : 'none'; el.style.width = gap + 'px'; el.style[side] = '0px';
+    el.style.backgroundSize = `${(gap / 0.035).toFixed(0)}px ${ch}px`; el.style.backgroundPosition = `${side} 0 top ${((Hh - ch) / 2).toFixed(1)}px`;
+  }
+  // 점수판·자막·버튼은 노치·홈 바를 뺀 영역 전체에 붙여요 (크기는 높이 기준이라 화면이 넓어도 그대로)
+  const aw = Math.max(100, W - sl - sr), ah = Math.max(60, Hh - stp - sb);
+  Object.assign($('hud').style, { width: aw + 'px', height: ah + 'px', left: sl + 'px', top: stp + 'px' });
+  for (const id in ledCache) led($(id), ledCache[id]);
+  game?.resize();
+}
+addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+fit();
+
+const crowdImg = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '../../assets/game2c/plateA.webp'; });
+const pre = ['sb', 'speed', 'hrt'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `../../assets/game2c/${n}.webp`; }));
+const sounds = Promise.all(['bat', 'mitt', 'homerun', 'cheer', 'crowd'].map(loadSound));
+
+// ── 한 경기 ──
+const TYPES = { reg: '정규시즌', open: '개막전', po: '플레이오프', ks: '한국시리즈' };
+const QS = new URLSearchParams(location.search), AUTO = QS.has('auto');
+let GS = null, momentOn = false, momentAtt = 'home';
+function say(t, key) {   // 3D 장면 안에서 일어나는 일 → 공격·수비에 맞는 편파 멘트
+  if (!momentOn || !key) return;
+  const k = (momentAtt === 'home' ? 'atk_' : 'def_') + key;
+  if (LINES[k]) speak(LINES[k]());
+}
+function drawInn() { $('inn').textContent = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`; }
+function drawLine() {
+  const row = (side, name) => `<tr class="${side === 'home' ? 'us' : ''}"><td class="team">${name}</td>${GS.line[side].map((v, i) => `<td class="${i + 1 === GS.inning && ((GS.half === 'top') === (side === 'away')) ? 'now' : ''}">${v}</td>`).join('')}<td class="r">${GS.score[side]}</td></tr>`;
+  $('board').innerHTML = `<h3>${TYPES[GS.type]} · 한강 매화 vs 바닷갈매기</h3><table><tr><th></th>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<th>${n}</th>`).join('')}<th>R</th></tr>${row('away', '🕊 바닷갈매기')}${row('home', '🌸 한강 매화')}</table>`;
+  S.home = GS.score.home; S.away = GS.score.away; drawBoard();
+}
+const halfRuns = () => { const x = Math.random(); return x < 0.66 ? 0 : x < 0.87 ? 1 : x < 0.96 ? 2 : 3; };
+const waitMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
+function pickInnings(n) {
+  const pool = n === 1 ? [7, 8, 9] : n === 2 ? [6, 7, 8, 9] : [5, 6, 7, 8, 9], out = [];
+  while (out.length < n) { const v = rnd(pool); if (!out.includes(v)) out.push(v); }
+  return out.sort((a, b) => a - b);
+}
+const kPlan = () => { const p = ['miss', 'miss', ...Array(Math.floor(Math.random() * 3)).fill('ball')]; p.sort(() => Math.random() - 0.5); return [...p, 'k']; };
+const hrPlan = () => { const p = [...(chance(0.6) ? ['ball'] : []), ...(chance(0.5) ? ['miss'] : [])]; p.sort(() => Math.random() - 0.5); return [...p, 'hr']; };
+function decide(us, sit) {
+  return new Promise((ok) => {
+    const opts = us ? [{ label: `대타 ${rnd([7, 13, 27, 44, 51])}번 투입`, sub: '한 방이 있는 타자예요', p: 0.56 }, { label: '그대로 믿는다', sub: '오늘 감이 좋아 보여요', p: 0.44 }]
+                    : [{ label: '마무리 투수 투입', sub: '우리 팀 최고 마무리', p: 0.6 }, { label: '그대로 간다', sub: '투구 수가 많지만 공이 좋아요', p: 0.46 }];
+    $('dTitle').textContent = `감독의 선택! ${sit}`; $('dSub').textContent = us ? '한 방이면 경기가 뒤집혀요. 어떻게 할까요?' : '여기서 막아야 해요. 어떻게 할까요?';
+    $('dOpts').innerHTML = ''; opts.forEach((o) => { const b = document.createElement('button'); b.innerHTML = `${o.label}<small>${o.sub}</small>`; b.onclick = () => { $('decide').classList.remove('on'); ok(o); }; $('dOpts').appendChild(b); });
+    $('decide').classList.add('on');
+    if (AUTO) setTimeout(() => $('dOpts').firstChild?.click(), 1500);
+  });
+}
+async function halfInning(I, half) {
+  const att = half === 'top' ? 'away' : 'home', r = halfRuns();
+  GS.score[att] += r; GS.line[att][I - 1] = r; drawLine();
+  if (GS.skip) { await waitMs(60); return; }
+  await speak(att === 'home' ? (r ? LINES.usRun(r) : LINES.usZero()) : (r ? LINES.themRun(r) : LINES.themZero()));
+}
+async function keyMoment(I, half) {
+  const att = half === 'top' ? 'away' : 'home', us = att === 'home';
+  GS.skip = false;
+  const outs = chance(0.75) ? 2 : 1, bases = rnd([[1, 1], [1, 0], [0, 1]]);
+  const bt = bases[0] && bases[1] ? '1, 3루' : bases[0] ? '1루' : '3루';
+  const diff = GS.score.home - GS.score.away, st2 = diff === 0 ? '동점' : diff > 0 ? `${diff}점 앞선 매화` : `${-diff}점 뒤진 매화`;
+  const sit = `${I}회${half === 'top' ? '초' : '말'} ${outs}사 ${bt}, ${st2}`;
+  S.b = 0; S.s = 0; S.o = outs; S.bases = [bases[0], 0, bases[1]]; drawBoard();
+  await speak(LINES.moment(us));
+  const choice = await decide(us, sit);
+  await speak([[0, `감독님 선택: ${choice.label}! 가 봅시다!`, 'hype']], true);
+  const ok = Math.random() < choice.p, homer = us ? ok : !ok;
+  // 3D 승부처
+  st.classList.remove('textmode'); momentAtt = att; momentOn = true; last = performance.now();
+  const res = await game.playMoment({ att, score: { ...GS.score }, outs, bases, plan: homer ? hrPlan() : kPlan() });
+  momentOn = false; st.classList.add('textmode');
+  const runs = res[att] - GS.score[att]; GS.score.home = res.home; GS.score.away = res.away; GS.line[att][I - 1] = runs; drawLine();
+  await speak(LINES.after(us, ok));
+}
+async function runGame(type) {
+  GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false };
+  const n = type === 'reg' ? (chance(0.5) ? 1 : 2) : 3, mInn = pickInnings(n);
+  drawInn(); drawLine(); st.classList.add('textmode');
+  boothFull(true); await speak(LINES.intro(TYPES[type])); boothFull(false);
+  for (let I = 1; I <= 9; I++) {
+    // 승부처 이닝: 지고 있거나 동점이면 우리 공격(말), 이기고 있으면 우리 수비(초)에서 3D로
+    const mHalf = mInn.includes(I) ? (GS.score.home <= GS.score.away ? 'bot' : 'top') : null;
+    for (const half of ['top', 'bot']) {
+      if (half === 'bot' && I === 9 && GS.score.home > GS.score.away) { GS.line.home[8] = 'X'; drawLine(); break; }
+      GS.inning = I; GS.half = half; drawInn(); drawLine();
+      if (mHalf === half) await keyMoment(I, half); else await halfInning(I, half);
+      if (half === 'bot' && I === 9 && GS.score.home > GS.score.away) break;   // 끝내기
+    }
+  }
+  GS.skip = false;
+  const r = GS.score.home > GS.score.away ? 'win' : GS.score.home < GS.score.away ? 'lose' : 'draw';
+  boothFull(true); await speak(LINES.end(r));
+  $('endTxt').textContent = `${r === 'win' ? '🌸 매화 승리!' : r === 'lose' ? '패배…' : '무승부'}  ${GS.score.home} : ${GS.score.away}`;
+  $('endbox').classList.add('on');
+}
+$('skip').addEventListener('click', () => { if (GS) { GS.skip = true; if (speakDone) { const d = speakDone; speakDone = null; clearInterval(typeT); clearTimeout(lineT); d(); } } });
+
+
+try {
+  game = await createAtBat($('view'), {
+    crowdImg, modelUrl: '../../assets/models/player2c.glb?v=1', boothHost: $('booth'),
+    bodies: { B: '../../assets/models/playerB.glb?v=1', C: '../../assets/models/playerC.glb?v=1' }, faceUrl: '../../assets/models/faceparts.webp?v=1',
+    say,
+    sfx: (k, v) => { play(k, v); if (k === 'homerun') swell(0.75, 2.5); if (k === 'cheer') swell(0.55, 1.2); },
+    at: (k, delay, v) => play(k, v, delay),
+    onScore: (h, a) => { S.home = h; S.away = a; if (momentOn && (h !== GS.score.home || a !== GS.score.away)) S.bases = [0, 0, 0]; drawBoard(); },
+    onCount: (g) => { S.b = g.b; S.s = g.s; S.o = g.o; drawBoard(); },
+    onSpeed: (v) => { $('kmh').textContent = v; $('spd').classList.remove('new'); void $('spd').offsetWidth; $('spd').classList.add('new'); },
+    onHR: () => { $('hrTxt').classList.remove('on'); void $('hrTxt').offsetWidth; $('hrTxt').classList.add('on'); },
+    onCut: (n) => { const was = st.classList.contains('follow'); st.classList.toggle('follow', n !== 'main'); if (was !== (n !== 'main')) game?.resize(); if (n === 'main') $('hrTxt').classList.remove('on'); if (n === 'follow') { $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); swell(0.6, 2); } },
+  });
+} catch (e) {
+  $('load').textContent = '3D를 시작하지 못했어요: ' + (e?.message || e); throw e;
+}
+await Promise.all([...pre, document.fonts.ready]);
+S.home = 0; S.away = 0; S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0];
+fit(); drawBoard(); st.classList.add('textmode');
+$('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 450);
+
+// ── 돌리기: 3D는 승부처에서만 움직이고, 중계석은 늘 그려요 ──
+let last = performance.now(), slow = 0, frames = 0, lowered = false;
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  game.booth?.render(Math.min(dt, 0.05));
+  if (momentOn) {
+    game.frame(dt);
+    frames++; if (dt > 0.034) slow++;
+    if (!lowered && frames > 120 && slow / frames > 0.35) { lowered = true; game.lowPower(); }
+    if (frames > 240) { frames = 0; slow = 0; }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.PROTO_READY = 1; window.GAME = game; window.MATCH = { get GS() { return GS; }, get momentOn() { return momentOn; } };
+function begin(type) {
+  $('start').style.display = 'none';
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  sounds.then(crowdLoop);
+  last = performance.now();
+  runGame(type);
+}
+// ?auto&type=ks 로 열면 바로 시작, 감독 선택도 자동 (시험용)
+if (AUTO) begin(TYPES[QS.get('type')] ? QS.get('type') : 'reg');
+else { $('start').style.display = 'flex'; $('start').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => begin(b.dataset.t), { once: true })); }
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+</script>
+</body>
+</html>
