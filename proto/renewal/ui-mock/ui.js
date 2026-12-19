@@ -163,5 +163,6 @@ function style() {
     <div style="font-size:13px;color:#c9d3e8;margin-top:10px;line-height:1.6">· 가로 폰 기준. 위 상태줄과 아래 말풍선은 모든 화면 같은 자리<br>· 버튼은 노치·홈 바 안쪽, 남는 곳은 배경으로 채움</div>
    </div></div></div>`;
 }
-document.getElementById('root').innerHTML = S === 'flow' ? flow() : S === 'style' ? style() : screens[S]();
+// 카페24 써라운드에 없는 기호(▶ ● 등)는 주아로
+document.getElementById('root').innerHTML = (S === 'flow' ? flow() : S === 'style' ? style() : screens[S]()).replace(/([▶●○★☆▾⇄])/g, '<span class="sym">$1</span>');
 (F ? document.fonts.load(`20px '${F[0]}'`, '가') : Promise.resolve()).then(() => document.fonts.ready).then(() => setTimeout(() => { window.UI_READY = true; }, 600));
