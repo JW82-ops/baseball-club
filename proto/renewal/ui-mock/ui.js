@@ -121,7 +121,7 @@ money: () => `<div class="frame"><div class="bgimg dim" style="background-image:
  ${tabs('사무실', ['한눈에', '시설', '프런트', '이벤트·굿즈', '스폰서'])}
  <div class="card" style="left:10px;top:78px;width:262px;height:240px;border-radius:0 12px 12px 12px">
   <div style="padding:8px 12px 4px;font-size:13px;color:#6b5a3a">이번 시즌 남은 돈</div>
-  <div style="padding:0 12px"><span class="led" style="font-size:22px">12억 4,300만</span><div style="font-size:11px;color:var(--green);margin-top:3px">지난주보다 +3,100만</div></div>
+  <div style="padding:0 12px"><span class="led" style="font-size:22px">12억 4,300만</span><div style="font-size:11px;color:var(--green);margin-top:7px">지난주보다 +3,100만</div></div>
   <div style="display:flex;align-items:flex-end;gap:9px;height:86px;padding:4px 14px 0">
    ${[[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]].map(([m, a, b]) => `<div style="flex:1;text-align:center;font-size:10px;color:#7a6a4a"><div style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:70px">${a ? `<i style="display:block;width:9px;height:${a}px;background:var(--green);border-radius:3px 3px 0 0"></i><i style="display:block;width:9px;height:${b}px;background:var(--brick);border-radius:3px 3px 0 0"></i>` : '<i style="display:block;width:20px;height:6px;border:1.5px dashed #cdb588;border-radius:3px"></i>'}</div>${m}월</div>`).join('')}
   </div>
@@ -176,10 +176,10 @@ map: () => {
   const coast = [[126.1, 37.72], [126.55, 37.45], [126.8, 37.05], [126.15, 36.85], [126.5, 36.35], [126.65, 35.95], [126.4, 35.55], [126.25, 34.85], [126.5, 34.3], [127.05, 34.55], [127.7, 34.68], [128.1, 34.88], [128.45, 34.8], [128.75, 34.78], [129.1, 35.08], [129.42, 35.5], [129.58, 36.05], [129.42, 36.6], [129.42, 37.05], [128.92, 37.78], [128.6, 38.2], [128.38, 38.62], [127.9, 38.32], [127.2, 38.32], [126.68, 37.95]];
   const d = 'M' + coast.map(([a, b]) => P(a, b).map((v) => v.toFixed(1)).join(' ')).join(' L') + 'Z';
   const [jx, jy] = P(126.55, 33.38);
-  const T = [['🌸', '한강 매화', 126.98, 37.57, '#a8343a', 1, 'U'], ['⚓', '인천 비버즈', 126.3, 37.5, '#7d879b', 0, 'L'], ['🌙', '수원 아울즈', 127.1, 37.05, '#3b3a78', 0, 'L'], ['🐺', '춘천 울브즈', 127.73, 37.88, '#5aa9d6', 0, 'R'], ['⚡', '대전 로켓츠', 127.38, 36.35, '#16a3a8', 0, 'R'], ['🔥', '대구 피닉스', 128.6, 35.87, '#d9342b', 2, 'R'], ['⭐', '광주 붉은여우', 126.85, 35.16, '#e8662f', 0, 'L'], ['🌊', '부산 웨일즈', 129.07, 35.12, '#2f7fd6', 0, 'R'], ['💗', '창원 버니즈', 128.55, 35.3, '#ff8fb1', 0, 'L'], ['🍊', '제주 탠저린즈', 126.53, 33.42, '#ff9a1f', 0, 'R']];
+  const T = [['🌸', '한강 매화', 126.98, 37.57, '#a8343a', 1, 'U'], ['⚓', '인천 비버즈', 126.3, 37.5, '#7d879b', 0, 'L'], ['🌙', '수원 아울즈', 127.1, 37.05, '#3b3a78', 0, 'L'], ['🐺', '춘천 울브즈', 127.73, 37.88, '#5aa9d6', 0, 'R'], ['⚡', '대전 로켓츠', 127.38, 36.35, '#16a3a8', 0, 'R'], ['🔥', '대구 피닉스', 128.6, 35.87, '#d9342b', 2, 'R'], ['⭐', '광주 붉은여우', 126.85, 35.16, '#e8662f', 0, 'L'], ['🌊', '부산 웨일즈', 129.07, 35.12, '#2f7fd6', 0, 'R'], ['💗', '창원 버니즈', 128.55, 35.3, '#ff8fb1', 0, 'LU'], ['🍊', '제주 탠저린즈', 126.53, 33.42, '#ff9a1f', 0, 'R']];
   const [sx, sy] = P(126.98, 37.57), [dx, dy] = P(128.6, 35.87);
   const pins = T.map(([e, n, lo, la, c, k, side]) => { const [x, y] = P(lo, la); const w = n.length * 11 + 10, r = k === 1 ? 15 : k === 2 ? 14 : 11;
-    const [lx, ly] = side === 'L' ? [-r - 4 - w, -10] : side === 'R' ? [r + 4, -10] : side === 'U' ? [-w / 2, -r - 24] : [-w / 2, r + 4];
+    const [lx, ly] = side === 'LU' ? [-r - w + 4, -r - 22] : side === 'L' ? [-r - 4 - w, -10] : side === 'R' ? [r + 4, -10] : side === 'U' ? [-w / 2, -r - 24] : [-w / 2, r + 4];
     return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)})"><circle r="${r}" fill="#fff" stroke="${c}" stroke-width="${k ? 4 : 3}"/>${k === 2 ? '<circle r="19" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="4 3"/>' : ''}<text y="${k === 1 ? 6 : 5}" text-anchor="middle" font-size="${k === 1 ? 16 : 13}">${e}</text><rect x="${lx}" y="${ly}" width="${w}" height="19" rx="9" fill="${k === 1 ? '#a8343a' : 'rgba(31,44,74,.85)'}"/><text x="${lx + w / 2}" y="${ly + 14}" text-anchor="middle" font-size="11" fill="#fff">${n}</text></g>`; }).join('');
   return `<div class="frame" style="background:linear-gradient(#bfe3f0,#86c3dc)">
   <svg width="844" height="390" style="position:absolute;inset:0">
