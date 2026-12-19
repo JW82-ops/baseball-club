@@ -85,7 +85,7 @@ const A = {
     talk: ['p9', '한도윤', '여기 오면 그냥 힘이 나요. 영상실에서 제 스윙도 봤어요!'] },
   a_office1: { bg: 'img/office1.webp', t: '구단 사무실 · 임시 컨테이너', lv: 1, next: '구단 사무실 · 1억', office: 1,
     ch: [['sec', 'left:400px;top:150px;height:170px']],
-    hs: [['🪟', 692, 120], ['📦', 120, 150], ['＋', 560, 70, 'site']],
+    hs: [['🪟', 692, 120], ['📦', 120, 150], ['＋', 560, 112, 'site']],
     talk: ['sec', '비서', '구단주님, 사무실이 좀 좁죠? 첫 시즌 잘 마치면 <b>제대로 된 사무실</b>로 옮겨요!'] },
   a_office5: { bg: AS + 'office2c/plate.webp', t: '구단 사무실 · 구단 사옥', lv: 5, office: 1,
     ch: [['sec', 'left:400px;top:126px;height:176px']],
@@ -97,7 +97,7 @@ function aScreen(k) {
   const hs = a.hs.map(([e, x, y, c], i) => `<div class="hs ${c || ''}${a.on === i ? ' on' : ''}" style="left:${x}px;top:${y}px">${e}</div>`).join('');
   const pop = a.pop ? `<div class="pop" style="left:${a.pop.x}px;top:${a.pop.y}px">${a.pop.h}<div class="ar" style="${a.pop.ax}"></div></div>` : '';
   const ch = a.ch.map(([img, st]) => `<img class="ch" src="${AS}ui/${img}.webp" style="${st}">`).join('');
-  const top = `<button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6;height:32px"><span class="i back" style="width:26px;height:26px;margin:0 0 0 -5px"></span>${a.office ? '메뉴' : '경영'}</button>
+  const top = `<button class="btn sm" style="position:absolute;left:10px;top:50px;z-index:6;height:32px"><span class="sym" style="font-size:12px;margin-right:2px">◀</span>${a.office ? '메뉴' : '경영'}</button>
    <div class="chipT">${a.t} ${dots(a.lv)}</div>
    ${a.next ? `<button class="btn sm pri" style="position:absolute;right:10px;top:50px;z-index:6;height:32px">다음 단계 ▶ ${a.next}</button>` : ''}`;
   return `<div class="bgimg" style="background-image:url('${a.bg}')"></div>${ch}${hs}${bar()}${top}${pop}${talk(a.talk[0], a.talk[1], a.talk[2])}`;
