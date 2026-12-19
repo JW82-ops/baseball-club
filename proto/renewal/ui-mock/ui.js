@@ -121,27 +121,26 @@ money: () => `<div class="frame"><div class="bgimg dim" style="background-image:
  ${tabs('사무실', ['한눈에', '시설', '프런트', '이벤트·굿즈', '스폰서'])}
  <div class="card" style="left:10px;top:78px;width:262px;height:240px;border-radius:0 12px 12px 12px">
   <div style="padding:8px 12px 4px;font-size:13px;color:#6b5a3a">이번 시즌 남은 돈</div>
-  <div style="padding:0 12px"><span class="led" style="font-size:24px">12억 4,300만</span> <span style="font-size:12px;color:var(--green)">▲ 지난주 +3,100만</span></div>
-  <div style="display:flex;align-items:flex-end;gap:9px;height:96px;padding:10px 14px 0">
-   ${[[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]].map(([m, a, b]) => `<div style="flex:1;text-align:center;font-size:10px;color:#7a6a4a"><div style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:78px">${a ? `<i style="display:block;width:9px;height:${a}px;background:var(--green);border-radius:3px 3px 0 0"></i><i style="display:block;width:9px;height:${b}px;background:var(--brick);border-radius:3px 3px 0 0"></i>` : '<i style="display:block;width:20px;height:6px;border:1.5px dashed #cdb588;border-radius:3px"></i>'}</div>${m}월</div>`).join('')}
+  <div style="padding:0 12px"><span class="led" style="font-size:22px">12억 4,300만</span><div style="font-size:11px;color:var(--green);margin-top:3px">지난주보다 +3,100만</div></div>
+  <div style="display:flex;align-items:flex-end;gap:9px;height:86px;padding:4px 14px 0">
+   ${[[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]].map(([m, a, b]) => `<div style="flex:1;text-align:center;font-size:10px;color:#7a6a4a"><div style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:70px">${a ? `<i style="display:block;width:9px;height:${a}px;background:var(--green);border-radius:3px 3px 0 0"></i><i style="display:block;width:9px;height:${b}px;background:var(--brick);border-radius:3px 3px 0 0"></i>` : '<i style="display:block;width:20px;height:6px;border:1.5px dashed #cdb588;border-radius:3px"></i>'}</div>${m}월</div>`).join('')}
   </div>
-  <div style="padding:4px 12px;font-size:11px;color:#6b5a3a"><span style="color:var(--green)">■</span> 들어온 돈 <span style="color:var(--brick);margin-left:8px">■</span> 나간 돈</div>
+  <div style="padding:4px 12px;font-size:11px;color:#6b5a3a"><i style="display:inline-block;width:9px;height:9px;background:var(--green);border-radius:2px"></i> 들어온 돈 <i style="display:inline-block;width:9px;height:9px;background:var(--brick);border-radius:2px;margin-left:8px"></i> 나간 돈</div>
   <div style="margin:4px 10px 0;border-top:1px dashed #cdb588;padding-top:5px;font-size:12px;display:flex;justify-content:space-between"><span>관중 8,400명 ${g('B')}</span><span>팬 4만 2천 ${g('C')}</span><span>굿즈 ${g('B')}</span></div>
  </div>
  <div class="card" style="left:282px;top:78px;width:272px;height:240px"><h4>${ic('map', 22)} 시설 · 공사</h4>
   <div style="padding:4px 10px">
-   ${[['🏟️', '홈 구장', '시민 야구장', 2, '관중석 1만 7천 · 다음: 프로 볼파크 8억', 'pri', '짓기'], ['🏠', '클럽하우스', '훈련장 Lv.1', 1, '1군 훈련 효율 ↑ · 다음: 3억', '', '짓기'], ['🌱', '2군 퓨처스 파크', '공사 중 2주 남음', 2, '2군 성장 속도 ↑', 'off', '공사 중']].map(([e, n, t, lv, d, c, b]) => `
-   <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e3cfa5">
-    <div style="width:44px;height:44px;border-radius:10px;background:#fff6dc;border:2px solid #d9bf8c;display:grid;place-items:center;font-size:24px;flex:none">${e}</div>
+   ${[['🏟️', '홈 구장', '시민 야구장', 2, '관중석 1만 7천 · 다음 단계 8억', 'pri', '짓기'], ['🏠', '클럽하우스', '훈련장 Lv.1', 1, '1군 훈련 효율 · 다음 단계 3억', '', '짓기'], ['🌱', '2군 퓨처스 파크', '공사 60% · 2주 남음', 2, '2군 선수 성장 빨라짐', 'off', '공사 중']].map(([e, n, t, lv, d, c, b]) => `
+   <div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #e3cfa5">
+    <div style="width:40px;height:40px;border-radius:10px;background:#fff6dc;border:2px solid #d9bf8c;display:grid;place-items:center;font-size:24px;flex:none">${e}</div>
     <div style="flex:1;line-height:1.35"><div style="font-size:14px;color:var(--navy)">${n} ${lvDots(lv)}</div><div style="font-size:11px;color:#7a6a4a">${t}<br>${d}</div></div>
     <div class="btn sm ${c}" style="height:28px">${b}</div></div>`).join('')}
-   ${`<div style="margin-top:7px;height:8px;border-radius:5px;background:#e3d1a8;overflow:hidden"><i style="display:block;width:60%;height:100%;background:linear-gradient(90deg,#7fbf5a,#3f8e4f)"></i></div><div style="font-size:10px;color:#7a6a4a;margin-top:2px">퓨처스 파크 공사 60%</div>`}
   </div></div>
  <div class="card" style="left:564px;top:52px;right:10px;height:266px"><h4>${ic('coin', 22)} 이번 주 홈 이벤트</h4>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px 8px">
-   ${[['🎆', '불꽃놀이 나이트', '3,000만', '관중 +15%', 1], ['🍗', '치킨 페스티벌', '1,200만', '굿즈 +45%', 0], ['🎈', '가족의 날', '1,500만', '팬 ↑ 입장료 −15%', 0], ['👕', '유니폼 증정', '5,000만', '관중 +20%', 0]].map(([e, n, c, d, on]) => `<div style="border:2px solid ${on ? 'var(--brick)' : '#d9bf8c'};background:${on ? '#ffe9a6' : '#fff8e6'};border-radius:10px;padding:5px 6px;text-align:center;position:relative"><div style="font-size:24px;line-height:1.1">${e}</div><div style="font-size:12px;color:var(--navy)">${n}</div><div style="font-size:10px;color:#7a6a4a">${d}</div><div style="font-size:11px;color:var(--brick)">${c}</div>${on ? '<span class="chip" style="position:absolute;right:-4px;top:-7px;background:var(--brick)">선택</span>' : ''}</div>`).join('')}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px 8px">
+   ${[['🎆', '불꽃놀이 나이트', '3,000만', '관중 +15%', 1], ['🍗', '치킨 페스티벌', '1,200만', '굿즈 +45%', 0], ['🎈', '가족의 날', '1,500만', '팬 늘고 입장료 할인', 0], ['👕', '유니폼 증정', '5,000만', '관중 +20%', 0]].map(([e, n, c, d, on]) => `<div style="border:2px solid ${on ? 'var(--brick)' : '#d9bf8c'};background:${on ? '#ffe9a6' : '#fff8e6'};border-radius:10px;padding:3px 6px;text-align:center;position:relative"><div style="font-size:19px;line-height:1.1">${e}</div><div style="font-size:12px;color:var(--navy)">${n}</div><div style="font-size:10px;color:#7a6a4a">${d}</div><div style="font-size:11px;color:var(--brick)">${c}</div>${on ? '<span class="chip" style="position:absolute;right:-4px;top:-7px;background:var(--brick)">선택</span>' : ''}</div>`).join('')}
   </div>
-  <div style="margin:0 8px;border-top:1px dashed #cdb588;padding-top:5px;font-size:12px;line-height:1.55"><div style="color:#7a6a4a;font-size:11px">스폰서 2/3칸</div><div>🥤 한빛음료 · 주 600만 · 2년</div><div>🚗 바람모터스 · 주 900만 · 1년 <span class="chip" style="background:var(--green)">재계약 제안</span></div></div>
+  <div style="margin:0 8px;border-top:1px dashed #cdb588;padding-top:5px;font-size:11.5px;line-height:1.45"><div style="color:#7a6a4a;font-size:11px">스폰서 2/3칸</div><div>🥤 한빛음료 · 주 600만 · 2년</div><div>🚗 바람모터스 · 주 900만 · 1년 <span class="chip" style="background:var(--green)">재계약 제안</span></div></div>
  </div>
  <div class="talk" style="left:10px;right:10px;bottom:8px">${face('sec.png', 52)}<div class="say" style="flex:1;font-size:15px;padding:7px 26px 6px 18px"><span class="who">비서</span>이번 주 홈에서 <b>불꽃놀이 나이트</b>를 열면 관중이 15% 늘어요. 3,000만 원 쓸까요?</div></div>
 </div>`,
@@ -149,21 +148,20 @@ money: () => `<div class="frame"><div class="bgimg dim" style="background-image:
 scout: () => `<div class="frame"><div class="bgimg dim" style="background-image:url(${A}plate.webp)"></div>
  ${bar()}
  ${tabs('사무실', ['보고서', '드래프트', 'FA', '외국인', '트레이드'])}
- <div class="card" style="left:10px;top:78px;width:212px;height:240px;border-radius:0 12px 12px 12px"><div style="padding:7px 10px 3px;font-size:13px;color:var(--navy)">스카우트 파견 <span style="font-size:11px;color:#7a6a4a">2명 / 2명</span></div>
-  ${[['🏫', '수도권 고교', 1, '리포트 2장'], ['🏞️', '지방 고교', 0, ''], ['🎓', '대학 리그', 0, ''], ['🧢', '독립리그', 0, ''], ['🌴', '중남미', 1, '3주째'], ['🇺🇸', '미국·호주', 0, ''], ['🗾', '일본·대만', 0, '']].map(([e, n, on, d]) => `<div style="display:flex;align-items:center;gap:6px;margin:3px 8px;padding:3px 7px 2px;border-radius:8px;background:${on ? '#ffe9a6' : 'transparent'};border:1.5px solid ${on ? 'var(--brick)' : 'transparent'};font-size:13px"><span style="font-size:16px">${e}</span>${n}<span style="margin-left:auto;font-size:10px;color:var(--brick)">${on ? '🔭 ' + d : ''}</span></div>`).join('')}
-  <div class="btn sm" style="margin:6px 8px 0;justify-content:center;height:26px;font-size:12px">🚌 직접 순회 떠나기</div>
+ <div class="card" style="left:10px;top:78px;width:212px;height:240px;border-radius:0 12px 12px 12px"><div style="padding:5px 10px 2px;font-size:13px;color:var(--navy)">스카우트 파견 <span style="font-size:11px;color:#7a6a4a">2명 / 2명</span></div>
+  ${[['🏫', '수도권 고교', 1, '리포트 2장'], ['🏞️', '지방 고교', 0, ''], ['🎓', '대학 리그', 0, ''], ['🧢', '독립리그', 0, ''], ['🌴', '중남미', 1, '3주째'], ['🇺🇸', '미국·호주', 0, ''], ['🗾', '일본·대만', 0, '']].map(([e, n, on, d]) => `<div style="display:flex;align-items:center;gap:6px;margin:1px 8px;padding:2px 7px 1px;border-radius:8px;background:${on ? '#ffe9a6' : 'transparent'};border:1.5px solid ${on ? 'var(--brick)' : 'transparent'};font-size:13px"><span style="font-size:16px">${e}</span>${n}<span style="margin-left:auto;font-size:10px;color:var(--brick)">${on ? '🔭 ' + d : ''}</span></div>`).join('')}
+  <div class="btn sm" style="margin:4px 8px 0;justify-content:center;height:26px;font-size:12px">🚌 직접 순회 떠나기</div>
  </div>
- <div style="position:absolute;left:232px;top:52px;width:330px;height:268px;z-index:3">
-  <div style="color:#fff;font-size:13px;margin:0 0 6px 4px;text-shadow:0 1px 2px #000">새 보고서 3장 · 눌러서 자세히</div>
+ <div style="position:absolute;left:232px;top:80px;width:330px;height:240px;z-index:3">
   ${[['서도윤', '18세 · 투수 · 수도권 고교', 'A', ['B', '?', 'C'], '4,000만', 1, 3], ['Luis R.', '21세 · 유격수 · 도미니카', 'B', ['C', 'B', '?'], '6,500만', 0, 2], ['한결', '19세 · 포수 · 수도권 고교', 'C', ['?', 'C', 'D'], '1,800만', 0, 1]].map(([n, d, pot, st, fee, on, star]) => `
-  <div class="card" style="position:relative;margin-bottom:8px;height:78px;display:flex;align-items:center;gap:10px;padding:0 10px;${on ? 'border-color:#d18a1a;box-shadow:0 5px 0 #8a5a12,0 0 0 3px #ffd36b,0 8px 12px rgba(0,0,0,.35)' : ''}">
+  <div class="card" style="position:relative;margin-bottom:6px;height:74px;display:flex;align-items:center;gap:10px;padding:0 10px;${on ? 'border-color:#d18a1a;box-shadow:0 5px 0 #8a5a12,0 0 0 3px #ffd36b,0 8px 12px rgba(0,0,0,.35)' : ''}">
    <div class="port" style="width:58px;height:62px;border-radius:9px;flex:none;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 75%,#fff3cf,#d9b47a)"><img src="${A}${on ? 'p9.png' : 'pa.png'}" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;height:60px;${on ? '' : 'filter:brightness(0) opacity(.35)'}"></div>
    <div style="flex:1;line-height:1.35"><div style="font-size:15px;color:var(--navy)">${n} <span style="color:#e0901a">${'★'.repeat(star)}</span></div><div style="font-size:11px;color:#7a6a4a">${d}</div><div style="font-size:11px;margin-top:2px">${['공', '수', '체'].map((k, i) => `${k} ${st[i] === '?' ? '<span class="g" style="background:#b7a98c">?</span>' : g(st[i])}`).join(' ')}</div></div>
    <div style="text-align:center;font-size:10px;color:#7a6a4a">잠재력<br>${g(pot, 'width:30px;height:30px;font-size:19px;border-radius:8px')}<br>${fee}</div>
   </div>`).join('')}
  </div>
  <div class="card" style="left:572px;top:52px;right:10px;height:266px;overflow:hidden">
-  <div style="height:112px;background:radial-gradient(circle at 50% 75%,#fff3cf,#e7b96b 60%,#b8763c);position:relative;overflow:hidden"><img src="${A}p9.png" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;height:108px"><span class="chip" style="position:absolute;left:6px;top:6px;background:#d18a1a">숨은 보석?</span></div>
+  <div style="height:92px;background:radial-gradient(circle at 50% 75%,#fff3cf,#e7b96b 60%,#b8763c);position:relative;overflow:hidden"><img src="${A}p9.png" style="position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;height:90px"><span class="chip" style="position:absolute;left:6px;top:6px;background:#d18a1a">숨은 보석?</span></div>
   <div style="padding:6px 10px;font-size:12px;line-height:1.5"><div style="font-size:16px;color:var(--navy)">서도윤 <span style="font-size:11px;color:#7a6a4a">우투우타 · 최고 146km</span></div>
    <div>${stat('구속', 'B')}${stat('제구', 'C')}<div class="stat"><span>변화</span><div class="bar2" style="background:repeating-linear-gradient(45deg,#e3d1a8 0 5px,#d6c193 5px 10px)"></div><span class="g" style="background:#b7a98c">?</span></div></div>
    <div style="font-size:11px;color:#6b5a3a">"한 번 더 보면 변화구가 보여요"</div>
@@ -174,13 +172,15 @@ scout: () => `<div class="frame"><div class="bgimg dim" style="background-image:
 
 map: () => {
   // 대한민국 윤곽 (경도·위도 → 화면). 시안용 손그림 수준
-  const P = (lo, la) => [(lo - 125.6) * 52 + 300, (38.75 - la) * 52 * 1.22 + 48];
+  const P = (lo, la) => [(lo - 125.6) * 46 + 280, (38.75 - la) * 46 * 1.22 + 52];
   const coast = [[126.1, 37.72], [126.55, 37.45], [126.8, 37.05], [126.15, 36.85], [126.5, 36.35], [126.65, 35.95], [126.4, 35.55], [126.25, 34.85], [126.5, 34.3], [127.05, 34.55], [127.7, 34.68], [128.1, 34.88], [128.45, 34.8], [128.75, 34.78], [129.1, 35.08], [129.42, 35.5], [129.58, 36.05], [129.42, 36.6], [129.42, 37.05], [128.92, 37.78], [128.6, 38.2], [128.38, 38.62], [127.9, 38.32], [127.2, 38.32], [126.68, 37.95]];
   const d = 'M' + coast.map(([a, b]) => P(a, b).map((v) => v.toFixed(1)).join(' ')).join(' L') + 'Z';
   const [jx, jy] = P(126.55, 33.38);
-  const T = [['🌸', '한강 매화', 126.98, 37.57, '#a8343a', 1], ['⚓', '인천 비버즈', 126.62, 37.46, '#7d879b'], ['🌙', '수원 아울즈', 127.02, 37.24, '#3b3a78'], ['🐺', '춘천 울브즈', 127.73, 37.88, '#5aa9d6'], ['⚡', '대전 로켓츠', 127.38, 36.35, '#16a3a8'], ['🔥', '대구 피닉스', 128.6, 35.87, '#d9342b', 2], ['⭐', '광주 붉은여우', 126.85, 35.16, '#e8662f'], ['🌊', '부산 웨일즈', 129.07, 35.18, '#2f7fd6'], ['💗', '창원 버니즈', 128.62, 35.25, '#ff8fb1'], ['🍊', '제주 탠저린즈', 126.53, 33.5, '#ff9a1f']];
+  const T = [['🌸', '한강 매화', 126.98, 37.57, '#a8343a', 1, 'U'], ['⚓', '인천 비버즈', 126.3, 37.5, '#7d879b', 0, 'L'], ['🌙', '수원 아울즈', 127.1, 37.05, '#3b3a78', 0, 'L'], ['🐺', '춘천 울브즈', 127.73, 37.88, '#5aa9d6', 0, 'R'], ['⚡', '대전 로켓츠', 127.38, 36.35, '#16a3a8', 0, 'R'], ['🔥', '대구 피닉스', 128.6, 35.87, '#d9342b', 2, 'R'], ['⭐', '광주 붉은여우', 126.85, 35.16, '#e8662f', 0, 'L'], ['🌊', '부산 웨일즈', 129.07, 35.12, '#2f7fd6', 0, 'R'], ['💗', '창원 버니즈', 128.55, 35.3, '#ff8fb1', 0, 'L'], ['🍊', '제주 탠저린즈', 126.53, 33.42, '#ff9a1f', 0, 'R']];
   const [sx, sy] = P(126.98, 37.57), [dx, dy] = P(128.6, 35.87);
-  const pins = T.map(([e, n, lo, la, c, k]) => { const [x, y] = P(lo, la); const left = lo < 127.1 && la > 35 ? 1 : 0; return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)})"><circle r="${k === 1 ? 15 : k === 2 ? 14 : 11}" fill="#fff" stroke="${c}" stroke-width="${k ? 4 : 3}"/>${k === 2 ? '<circle r="19" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="4 3"/>' : ''}<text y="${k === 1 ? 6 : 5}" text-anchor="middle" font-size="${k === 1 ? 16 : 13}">${e}</text><g transform="translate(${left ? -16 : 16},0)"><rect x="${left ? -n.length * 11 - 8 : 0}" y="-10" width="${n.length * 11 + 8}" height="19" rx="9" fill="${k === 1 ? '#a8343a' : 'rgba(31,44,74,.85)'}"/><text x="${left ? -n.length * 5.5 - 4 : n.length * 5.5 + 4}" y="4" text-anchor="middle" font-size="11" fill="#fff">${n}</text></g></g>`; }).join('');
+  const pins = T.map(([e, n, lo, la, c, k, side]) => { const [x, y] = P(lo, la); const w = n.length * 11 + 10, r = k === 1 ? 15 : k === 2 ? 14 : 11;
+    const [lx, ly] = side === 'L' ? [-r - 4 - w, -10] : side === 'R' ? [r + 4, -10] : side === 'U' ? [-w / 2, -r - 24] : [-w / 2, r + 4];
+    return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)})"><circle r="${r}" fill="#fff" stroke="${c}" stroke-width="${k ? 4 : 3}"/>${k === 2 ? '<circle r="19" fill="none" stroke="#ffd36b" stroke-width="3" stroke-dasharray="4 3"/>' : ''}<text y="${k === 1 ? 6 : 5}" text-anchor="middle" font-size="${k === 1 ? 16 : 13}">${e}</text><rect x="${lx}" y="${ly}" width="${w}" height="19" rx="9" fill="${k === 1 ? '#a8343a' : 'rgba(31,44,74,.85)'}"/><text x="${lx + w / 2}" y="${ly + 14}" text-anchor="middle" font-size="11" fill="#fff">${n}</text></g>`; }).join('');
   return `<div class="frame" style="background:linear-gradient(#bfe3f0,#86c3dc)">
   <svg width="844" height="390" style="position:absolute;inset:0">
    <defs><pattern id="wv" width="40" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 q10 -6 20 0 t20 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/></pattern>
@@ -200,17 +200,17 @@ map: () => {
    <div style="padding:5px 10px;font-size:12px;line-height:1.5"><div class="stat"><span style="width:44px">인기도</span><div class="bar2"><i style="width:58%"></i></div>${g('C')}</div><div class="stat"><span style="width:44px">신뢰</span><div class="bar2"><i style="width:40%"></i></div>${g('D')}</div>
    <div style="font-size:11px;color:#6b5a3a;margin-top:3px">이번 주 지역 활동 1번</div>
    <div style="display:flex;gap:4px;margin-top:4px"><div class="btn sm" style="height:26px;font-size:11px;padding:0 6px">🏫 일일 코치</div><div class="btn sm" style="height:26px;font-size:11px;padding:0 6px">🛒 시장 데이</div></div></div></div>
-  <div style="position:absolute;left:10px;top:258px;width:200px;z-index:4;background:rgba(31,44,74,.88);color:var(--cream);border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6">이번 주 원정 · 금~일<br><span style="color:#ffd36b">서울 → 대구</span> 버스 4시간 · 피로 조금</div>
-  <div class="card" style="right:10px;top:52px;width:250px;height:262px;overflow:hidden">
+  <div style="position:absolute;left:10px;top:258px;width:200px;z-index:4;background:rgba(31,44,74,.88);color:var(--cream);border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6">이번 주 원정 · 금~일<br><span style="color:#ffd36b">서울에서 대구로</span> 버스 4시간 · 피로 조금</div>
+  <div class="card" style="right:10px;top:52px;width:250px;height:226px;overflow:hidden">
    <div style="background:#d9342b;color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:18px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px">🔥</span>대구 피닉스<span style="margin-left:auto;font-size:11px;opacity:.9">2위</span></div>
    <div style="padding:7px 12px;font-size:12px;line-height:1.5">
     <div style="color:#6b5a3a;font-size:11px">"폭발하는 공격 야구" · 홈 대구 파크</div>
     ${stat('공격', 'A')}${stat('수비', 'B')}${stat('투수', 'B')}
     <div style="display:flex;justify-content:space-between;margin-top:3px"><span>올해 상대 전적</span><span style="color:var(--brick)">2승 3패</span></div>
     <div style="display:flex;align-items:center;gap:6px;margin-top:3px"><span>라이벌</span><span style="flex:1;height:9px;border-radius:5px;background:linear-gradient(90deg,#ffd36b,#e0571f);position:relative"><i style="position:absolute;left:72%;top:-4px;width:4px;height:17px;background:var(--ink);border-radius:2px"></i></span><span style="font-size:11px">🔥 뜨거움</span></div>
-    <div style="display:flex;gap:6px;margin-top:9px"><div class="btn sm" style="height:30px">🏟️ 구장 구경</div><div class="btn sm pri" style="height:30px">${ic('next', 24)} 원정 준비</div></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><div class="btn sm" style="height:30px">🏟️ 구장 구경</div><div class="btn sm pri" style="height:30px">${ic('next', 24)} 원정 준비</div></div>
    </div></div>
-  <div class="talk" style="left:220px;right:270px;bottom:8px">${face('sec.png', 46)}<div class="say" style="flex:1;font-size:14px;padding:6px 24px 5px 16px"><span class="who">비서</span>금요일엔 <b>대구 원정</b>이에요. 피닉스가 요즘 방망이가 뜨거워요!</div></div>
+  <div class="talk" style="right:10px;width:330px;bottom:8px">${face('sec.png', 46)}<div class="say" style="flex:1;font-size:14px;padding:6px 24px 5px 16px"><span class="who">비서</span>금요일엔 <b>대구 원정</b>이에요. 피닉스가 요즘 방망이가 뜨거워요!</div></div>
  </div>`;
 },
 });
