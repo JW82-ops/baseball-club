@@ -218,14 +218,14 @@ map: () => {
 
 // 시설 3D 구성안 (코드 없이 구조만). 시설·등급·안의 공간은 지금 게임 데이터(BUILDINGS·SUBS·CAMP_LOCS) 그대로
 function fac() {
-  const col = (em, name, lvs, rooms, note) => `<div style="flex:1;background:linear-gradient(#fbf4e2,var(--paper));border:3px solid var(--brick);border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.35);color:var(--navy);overflow:hidden">
+  const col = (em, name, lvs, rooms, note, place) => `<div style="flex:1;background:linear-gradient(#fbf4e2,var(--paper));border:3px solid var(--brick);border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.35);color:var(--navy);overflow:hidden">
    <div style="background:var(--brick);color:#fff;font-size:19px;padding:6px 12px 4px">${em} ${name}</div>
-   <div style="padding:6px 12px;font-size:12px;color:#7a6a4a">누르면 뜨는 그림 카드 (등급마다 모습이 바뀜)</div>
-   <div style="padding:0 12px;font-size:13px;line-height:1.55">${lvs.map((t, i) => `<div><span class="chip" style="margin:0 4px 0 0;background:${i === 1 ? 'var(--brick)' : 'var(--navy)'}">Lv.${i + 1}</span>${t}</div>`).join('')}</div>
+   <div style="padding:6px 12px;font-size:12px;color:#7a6a4a">누르면 뜨는 그림 카드 (${place ? '장소' : '등급'}마다 모습이 바뀜)</div>
+   <div style="padding:0 12px;font-size:13px;line-height:1.55">${lvs.map((t, i) => `<div><span class="chip" style="margin:0 4px 0 0;background:${i === 1 ? 'var(--brick)' : 'var(--navy)'}">${place ? '장소' : 'Lv.' + (i + 1)}</span>${t}</div>`).join('')}</div>
    <div style="margin:8px 12px 0;border-top:1px dashed #cdb588;padding-top:6px;font-size:12px;color:#7a6a4a">들어가면 3D로 보이는 공간 (지으면 생김)</div>
    <div style="padding:4px 10px 8px;display:flex;flex-wrap:wrap;gap:4px">${rooms.map(([e, n, lv]) => `<span style="background:#fff8e6;border:1.5px solid #d9bf8c;border-radius:8px;padding:2px 6px 1px;font-size:12px">${e} ${n}${lv > 1 ? `<span style="color:var(--brick);font-size:10px"> Lv${lv}~</span>` : ''}</span>`).join('')}</div>
    ${note ? `<div style="padding:0 12px 8px;font-size:11px;color:#6b5a3a">${note}</div>` : ''}</div>`;
-  const step = (n, t, sub, inner) => `<div style="flex:1;text-align:center;color:var(--cream)"><div style="font-size:18px;margin-bottom:6px"><span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd36b;color:var(--navy);margin-right:6px">${n}</span>${t}</div><div style="height:150px;border:3px dashed #ffd36b;border-radius:14px;background:rgba(0,0,0,.18);display:grid;place-items:center;font-size:13px;color:#c9d3e8;line-height:1.6;padding:8px">${inner}</div><div style="font-size:12px;color:#c9d3e8;margin-top:5px">${sub}</div></div>`;
+  const step = (n, t, sub, inner) => `<div style="flex:1;text-align:center;color:var(--cream)"><div style="font-size:18px;margin-bottom:6px"><span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd36b;color:var(--navy);margin-right:6px">${n}</span>${t}</div><div style="height:150px;border:3px dashed #ffd36b;border-radius:14px;background:rgba(0,0,0,.18);display:grid;place-items:center;font-size:13px;color:#c9d3e8;line-height:1.6;padding:8px"><div>${inner}</div></div><div style="font-size:12px;color:#c9d3e8;margin-top:5px">${sub}</div></div>`;
   return `<div style="width:1280px;height:720px;position:relative;background:linear-gradient(#2b3d63,#1a2440);overflow:hidden;padding:16px 24px">
   <div style="color:var(--cream);font-size:27px">시설은 눈으로 보이게 <span style="font-size:15px;color:#c9d3e8">· 누르면 그림 카드, 들어가면 둥근 장난감 3D</span></div>
   <div style="display:flex;gap:18px;align-items:flex-start;margin-top:12px">
@@ -239,7 +239,7 @@ function fac() {
    ${col('🏟️', '홈 구장', ['구립 야구장', '시민 야구장', '프로 볼파크', '메가 스타디움', '스카이 돔구장'], [['⚾', '그라운드', 1], ['💺', '관중석', 1], ['📺', '전광판', 1], ['🍗', '푸드코트', 1], ['📣', '응원 단상', 1], ['🧢', '팀 스토어', 2], ['⚾', '불펜', 2], ['🎠', '키즈존', 2], ['🥂', '스카이박스', 3], ['🌂', '개폐식 지붕', 5]])}
    ${col('🏠', '클럽하우스', ['컨테이너 라커룸', '구단 전용 라커룸', '프로 클럽하우스', '퍼포먼스 센터', '월드클래스 캠퍼스'], [['🚪', '라커룸', 1], ['🏋️', '웨이트장', 1], ['🏏', '배팅 케이지', 1], ['🏥', '메디컬', 1], ['🍱', '선수 식당', 1], ['🎯', '피칭 랩', 2], ['🎞️', '영상 분석실', 2], ['♨️', '회복실', 2], ['📊', '데이터 센터', 2], ['🛋️', '라운지', 3], ['🧘', '멘탈 룸', 3], ['👟', '민첩성 센터', 3]])}
    ${col('🌱', '2군 퓨처스 파크', ['임대 구장', '전용 2군 구장', '퓨처스 컴플렉스', '육성 캠퍼스', '유망주 사관학교'], [['⚾', '연습 구장', 1], ['🛏️', '기숙사', 1], ['📚', '육성 아카데미', 2], ['🩹', '재활 훈련장', 2], ['💡', '야간 조명', 3]])}
-   ${col('🌴', '스프링캠프', ['국내 (고흥·제주)', '일본 오키나와', '호주 멜버른', '미국 애리조나'], [['⚾', '불펜', 1], ['🏏', '배팅 케이지', 1], ['🏃', '러닝 트랙', 1], ['🏨', '숙소', 1]], '등급 대신 장소마다 그림 1장 · 캠프 기간(2~3월)에만 열려요')}
+   ${col('🌴', '스프링캠프', ['국내 (고흥·제주)', '일본 오키나와', '호주 멜버른', '미국 애리조나'], [['⚾', '불펜', 1], ['🏏', '배팅 케이지', 1], ['🏃', '러닝 트랙', 1], ['🏨', '숙소', 1]], '등급 대신 장소마다 그림 1장 · 캠프 기간(2~3월)에만 열려요', 1)}
   </div>
   </div>`;
 }
@@ -297,5 +297,5 @@ function style() {
    </div></div></div>`;
 }
 // 카페24 써라운드에 없는 기호(▶ ● 등)는 주아로
-document.getElementById('root').innerHTML = (S === 'flow' ? flow() : S === 'style' ? style() : S === 'fac' ? fac() : screens[S]()).replace(/([▶●○★☆▾⇄])/g, '<span class="sym">$1</span>');
+document.getElementById('root').innerHTML = (S === 'flow' ? flow() : S === 'style' ? style() : S === 'fac' ? fac() : screens[S]()).replace(/([▶●○★☆▾⇄›])/g, '<span class="sym">$1</span>');
 (F ? document.fonts.load(`20px '${F[0]}'`, '가') : Promise.resolve()).then(() => document.fonts.ready).then(() => setTimeout(() => { window.UI_READY = true; }, 600));
