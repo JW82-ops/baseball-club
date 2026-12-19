@@ -621,6 +621,7 @@ function drawMini() {
 }
 function miniTag(t, cls = '') { $('mtag').textContent = t; $('mtag').className = cls; }
 window.__jr = 1;
+window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag, S, SLV };   // 시험용 손잡이
 
 if (FROM_HQ) $('back').href = `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
 $('rbHome').href = $('back').href;
