@@ -13,10 +13,10 @@
 .plq .balls i::after { content: ''; position: absolute; inset: 2px 3px; border-left: 1.5px solid #d6453f; border-right: 1.5px solid #d6453f; border-radius: 50%; }
 .plq .balls i.off { background: rgba(0,0,0,.28); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); } .plq .balls i.off::after { display: none; }
 /* 증축 버튼: 공사 표지판 */
-.bld { position: absolute; right: 10px; top: 48px; z-index: 6; display: flex; align-items: center; gap: 7px; padding: 4px 12px 3px 6px; border-radius: 10px; font-size: 15px; color: #2a1d08;
-  background: linear-gradient(#ffd75a, #f4b52c); border: 3px solid transparent; background-clip: padding-box; box-shadow: 0 0 0 3px #1c1c1c, 0 4px 0 3px #1c1c1c, 0 8px 12px rgba(0,0,0,.4); position: absolute; }
-.bld::before { content: ''; position: absolute; inset: -6px; border-radius: 12px; z-index: -1; background: repeating-linear-gradient(-45deg, #1c1c1c 0 6px, #ffd75a 6px 12px); }
+.bld { position: absolute; right: 10px; top: 46px; z-index: 6; padding: 4px; border-radius: 12px; background: repeating-linear-gradient(-45deg, #1c1c1c 0 7px, #ffd23f 7px 14px); box-shadow: 0 4px 0 #111, 0 8px 12px rgba(0,0,0,.4); }
+.bld .in { display: flex; align-items: center; gap: 7px; padding: 4px 12px 3px 6px; border-radius: 8px; font-size: 15px; color: #2a1d08; background: linear-gradient(#ffe48a, #f4b52c); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
 .bld .hat { font-size: 22px; } .bld small { display: block; font-size: 10.5px; color: #6b4a10; }
+.bld.plain { background: #8a6a4a; } .bld.plain .in { background: linear-gradient(#fff3d6, #f1dcae); }
 .bkb { position: absolute; left: 10px; top: 48px; z-index: 6; height: 34px; }
 /* 깃발 이름표 */
 .pn { position: absolute; z-index: 4; width: 0; height: 0; }
@@ -42,18 +42,18 @@
 /* 누름: 주변 어둡게 */
 .spot { position: absolute; inset: 40px 0 0; z-index: 5; pointer-events: none; }
 /* 관리인 판 */
-.mgr { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 132px; z-index: 7; display: flex; gap: 10px; padding: 9px 12px 9px 118px; border-radius: 14px;
+.mgr { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 132px; z-index: 7; display: flex; gap: 10px; padding: 8px 10px 8px 112px; border-radius: 14px;
   background: linear-gradient(90deg, #f8ecd0, #efdcb2 70%, #e9d3a3); border: 3px solid var(--brick); box-shadow: inset 0 0 0 2px #f8ecd0, inset 0 0 0 3.5px #c98a6a, 0 5px 0 var(--brick-d), 0 8px 14px rgba(0,0,0,.45); }
-.mgr .bust { position: absolute; left: -2px; bottom: 0; height: 168px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.35)); }
+.mgr .bust { position: absolute; left: 0; bottom: 18px; height: 108px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.35)); }
 .mgr .nm { position: absolute; left: 14px; bottom: 7px; font-size: 11px; color: #f6e9c9; background: var(--navy); border-radius: 5px; padding: 2px 7px 1px; }
-.mgr .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.45; }
+.mgr .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.45; }
 .mgr .tt { display: flex; align-items: center; gap: 7px; font-size: 18px; color: var(--navy); }
 .mgr .tt .lvb { font-size: 11px; color: #fff; background: var(--brick); border-radius: 9px; padding: 2px 8px 1px; }
 .mgr .say2 b { font-weight: normal; color: var(--brick); }
 .mgr .fx { display: flex; gap: 5px; flex-wrap: wrap; }
-.mgr .fx span { font-size: 11.5px; background: #fff8e6; border: 1.5px solid #d9bf8c; border-radius: 8px; padding: 2px 7px 1px; }
+.mgr .fx span { font-size: 11px; background: #fff8e6; border: 1.5px solid #d9bf8c; border-radius: 8px; padding: 1px 6px 0; white-space: nowrap; }
 .mgr .fx span.up { border-color: var(--green); color: var(--green); }
-.mgr .pics { width: 236px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+.mgr .pics { width: 200px; flex: none; display: flex; flex-direction: column; gap: 4px; }
 .mgr .big { height: 74px; border-radius: 8px; border: 2.5px solid var(--brick-d); background: center / cover; position: relative; }
 .mgr .big span { position: absolute; left: 4px; top: 4px; font-size: 10.5px; color: #fff; background: rgba(31,44,74,.85); border-radius: 5px; padding: 1px 6px 0; }
 .mgr .steps { display: flex; gap: 4px; align-items: center; }
@@ -61,7 +61,7 @@
 .mgr .steps i.now { border-color: var(--brick); box-shadow: 0 0 0 2px #ffe9a6; }
 .mgr .steps i.lock { filter: grayscale(1) brightness(.55) blur(.6px); }
 .mgr .steps i b { position: absolute; right: 2px; bottom: 1px; font-weight: normal; font-size: 10px; color: #fff; text-shadow: 0 1px 2px #000; }
-.mgr .acts { width: 128px; flex: none; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.mgr .acts { width: 120px; flex: none; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
 .mgr .acts .btn { justify-content: center; }
 .tip { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 6; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 52px; border-radius: 12px; font-size: 14px;
   background: linear-gradient(90deg, rgba(248,236,208,.96), rgba(239,220,178,.96)); border: 2.5px solid var(--brick); box-shadow: 0 3px 0 var(--brick-d), 0 5px 10px rgba(0,0,0,.35); }

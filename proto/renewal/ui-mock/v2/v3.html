@@ -13,7 +13,7 @@ const sym = (h) => h.replace(/([▶●○★☆▾⇄›✕→▲◀✦])/g, '<s
 const bar = () => `<div class="bar"><div class="badge"><em>🌸</em>한강 매화</div><span class="sp"></span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">1년차 6월 2주</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">3위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">14억 2,000만</div><div class="gearbox"><span class="i gear" style="width:28px;height:28px"></span></div></div>`;
 const scn = (img, st = '') => `<div class="scn" style="background-image:url(${IM}${img}.webp);${st}"></div>`;
 const plq = (small, big, lv, extra = '') => `<div class="plq"><small>${small}</small><b>${big}</b>${lv ? `<div class="balls">${[1, 2, 3, 4, 5].map((n) => `<i class="${n > lv ? 'off' : ''}"></i>`).join('')}</div>` : ''}${extra}</div>`;
-const bld = (t, s) => `<div class="bld"><span class="hat">🏗️</span><div>${t}<small>${s}</small></div></div>`;
+const bld = (t, s, ic = '🏗️', cl = '') => `<div class="bld ${cl}"><div class="in"><span class="hat">${ic}</span><div>${t}<small>${s}</small></div></div></div>`;
 const bkb = (t = '경영') => `<button class="btn sm bkb"><span class="sym" style="font-size:12px;margin-right:2px">◀</span>${t}</button>`;
 const pn = (x, y, ic, nm, lv, o = {}) => `<div class="pn${o.on ? ' on' : ''}${o.navy ? ' navy' : ''}" style="left:${x}px;top:${y}px"><div class="foot"></div><div class="pole"></div><div class="flag">${ic} ${nm}${lv ? ` <span class="lv">${lv}</span>` : ''}</div>${o.up ? '<div class="up">▲</div>' : ''}</div>`;
 const site = (x, y, ic, nm) => `<div class="site" style="left:${x}px;top:${y}px"><div class="ring"></div><div class="sign"><em>${ic}</em>${nm}</div></div>`;
@@ -27,7 +27,7 @@ const grow = (bg, t, sub, cards) => `${scn(bg, 'filter:blur(3px) brightness(.6)'
   <div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn sm" style="height:34px">닫기</button></div></div>`;
 
 const SC = {
-st1: () => `${scn('stad1')}${pn(101, 236, '🪑', '나무 벤치', 1)}${pn(712, 112, '🔢', '손 점수판', 1, { up: 1 })}${pn(752, 206, '⛺', '천막 매점', 1)}${site(600, 290, '🍢', '응원석 자리')}${site(250, 128, '⚾', '불펜 자리')}
+st1: () => `${scn('stad1')}${pn(101, 236, '🪑', '나무 벤치', 1)}${pn(690, 150, '🔢', '손 점수판', 1, { up: 1 })}${pn(752, 206, '⛺', '천막 매점', 1)}${site(600, 290, '🍢', '응원석 자리')}${site(215, 170, '⚾', '불펜 자리')}
   ${bar()}${bkb()}${plq('홈 구장', '동네 야구장', 1)}${bld('증축하기', '시민 야구장 · 3억')}${tip('pa', '구장 관리인', '아직은 <b>동네 야구장</b>이에요. 깃발을 누르면 설명해 드릴게요!', '시설 3곳 · 지을 곳 2곳')}`,
 st3tap: () => `${scn('stad3')}${pn(397, 112, '📺', '전광판', 2)}${pn(169, 146, '⚾', '불펜', 1)}${pn(612, 214, '📣', '응원 단상', 2, { up: 1 })}${pn(722, 168, '🍗', '매점', 2, { on: 1 })}${spot(735, 178, 92)}
   ${bar()}${bkb()}${plq('홈 구장', '프로 볼파크', 3)}
@@ -84,7 +84,7 @@ cp_pick: () => `${scn('camp_okinawa', 'filter:blur(3px) brightness(.55)')}${bar(
   <div style="display:flex;gap:8px">${[['camp_home', '🇰🇷 국내 (고흥)', '돈이 안 들어요. 날씨가 추워 성장은 기본, 부상 조금 조심', '무료', ''], ['camp_okinawa', '🇯🇵 일본 오키나와', '따뜻하고 연습 경기 상대가 많아요. 성장 +8%, 팀 분위기 좋아짐', '5,000만', 'on'], ['camp_australia', '🇦🇺 호주 멜버른', '한여름이라 몸이 빨리 올라와요. 성장 +10%', '6,500만', ''], ['camp_arizona', '🇺🇸 미국 애리조나', '최고 시설에서 성장 +16%. 멀어서 개막 컨디션 조금 떨어져요', '9,500만', '']].map(([im, n, d, p, c]) => `<div class="pkc ${c}"><div class="im" style="background-image:url(${IM}${im}.webp)"></div><div class="bd"><b>${n}</b><br>${d}</div><div class="pr"><span>${p}</span><button class="btn sm ${c ? 'pri' : ''}" style="height:28px;font-size:12px">${c ? '여기로!' : '고르기'}</button></div></div>`).join('')}</div></div>`,
 cp_ok: () => `${scn('camp_okinawa')}${pn(422, 214, '⚾', '캠프 구장', 0)}${pn(150, 170, '🏟️', '연습 경기장', 0)}${pn(700, 132, '🏨', '바닷가 숙소', 0)}${pn(620, 236, '🥅', '배팅 케이지', 0, { navy: 1 })}
   ${bar()}${bkb()}${plq('스프링캠프', '일본 오키나와', 0, '<div style="font-size:11px;color:#f2cf8d;margin-top:2px">캠프 3일째 · 25일 남음</div>')}
-  <div class="bld" style="background:linear-gradient(#fff3d6,#f1dcae)"><span class="hat">📋</span><div>훈련 계획<small>오늘: 수비 훈련</small></div></div>
+  ${bld('훈련 계획', '오늘: 수비 훈련', '📋', 'plain')}
   ${tip('p9', '한도윤', '바다가 보이는 구장이에요! 연습 경기 상대가 많아서 <b>실전 감각</b>이 빨리 올라와요.', '성장 +8%')}`,
 };
 // 설명판: 첫 화면을 줄여 놓고 오른쪽에 쓰는 법
