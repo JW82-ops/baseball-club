@@ -967,7 +967,7 @@ function makeBooth(host, GB, atlas, crowdImg) {
     const on = speaker === i, ph = i * 1.7, s = Math.sin(t * 9 + ph);
     if (mood === 'hype') { const b = Math.abs(Math.sin(t * 7 + ph)); p.pose({ spine: [-0.05, 0, 0], head: [-0.2, 0, 0], armL: [-2.7 + b * 0.3, 0, 0.35], foreL: [-0.3, 0, 0], armR: [-2.7 + b * 0.3, 0, -0.35], foreR: [-0.3, 0, 0] }); p.root.position.y = b * 0.12; return; }
     p.root.position.y = 0;
-    if (mood === 'sad') { p.pose({ spine: [0.25, 0, 0], head: [0.35, Math.sin(t * 3 + ph) * 0.15, 0], armL: [-2.2, 0, 0.75], foreL: [-1.8, 0, 0], armR: [-2.2, 0, -0.75], foreR: [-1.8, 0, 0] }); return; }
+    if (mood === 'sad') { p.pose({ spine: [0.12, 0, 0], head: [0.1, Math.sin(t * 3 + ph) * 0.22, 0], armL: [-2.55, 0, 0.95], foreL: [-1.9, 0, 0], armR: [-2.55, 0, -0.95], foreR: [-1.9, 0, 0] }); return; }   // 고개 절레절레 + 머리 감싸기
     if (mood === 'smug' && !on) { p.pose({ spine: [-0.08, 0, 0], head: [-0.1, Math.sin(t * 1.2 + ph) * 0.2, 0.1], armL: [-1.2, 0, 0.5], foreL: [-1.7, 0, 0], armR: [-1.2, 0, -0.5], foreR: [-1.7, 0, 0] }); return; }
     p.pose({ spine: [0.08, 0, 0], head: [on ? -0.05 + s * 0.07 : 0.03, on ? Math.sin(t * 2.3 + ph) * 0.16 : Math.sin(t * 0.6 + ph) * 0.08, 0],
       armL: [-0.95, 0, 0.3], foreL: [-0.55, 0, 0], armR: on ? [-1.35 - 0.35 * Math.max(0, s), 0, -0.35] : [-0.95, 0, -0.3], foreR: on ? [-0.95, 0, 0] : [-0.55, 0, 0] });
@@ -977,7 +977,8 @@ function makeBooth(host, GB, atlas, crowdImg) {
     if (W === w && H === h) return; w = W; h = H;
     r.setSize(W, H, false); cam.aspect = W / H;
     // 전체 화면: 머리 위부터 책상 현수막까지 / 작은 창: 얼굴과 책상 위만 바짝. 두 사람 폭(약 4.4)도 꼭 들어오게
-    const wide = W / H, full = wide > 1.6 && H > 200, lo = full ? deskY * 0.45 : deskY - 0.05, hi = topY + 0.2;
+    const wide = W / H, full = wide > 1.6 && H > 200, hi = topY + 0.2, lo0 = full ? deskY * 0.3 : deskY - 0.05;
+    const lo = full ? lo0 - (hi - lo0) * 0.28 : lo0;   // 전체 화면은 아래 자막 자리만큼 비워 둬요 (현수막이 자막에 안 가리게)
     const tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max((hi - lo) / 2 / tn, 2.3 / (tn * wide)) * 1.04;
     cam.position.set(0, (hi + lo) / 2 + d * 0.12, d + 0.6); cam.lookAt(0, (hi + lo) / 2, 0.6); cam.updateProjectionMatrix();
   }
