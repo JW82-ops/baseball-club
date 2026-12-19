@@ -89,6 +89,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #inn { position: absolute; left: 3.3cqh; top: 10.4cqh; width: 9.4cqh; height: 5.1cqh; z-index: 11; background: #1f2a44; color: #f1e2bf; font-size: 3cqh; display: flex; align-items: center; justify-content: center; border-radius: .6cqh; pointer-events: none; }
 #board { position: absolute; left: 50%; top: 22cqh; transform: translateX(-50%); z-index: 11; background: #f4e7c9; border: .7cqh solid var(--brick); border-radius: 1.6cqh; box-shadow: 0 .9cqh 0 #6b2a24, 0 1.5cqh 2cqh rgba(0,0,0,.35); padding: 1.4cqh 2cqh 1.6cqh; display: none; color: var(--navy); }
 #stage.textmode #board { display: block; }
+#board:empty { display: none !important; }
 #board h3 { font-size: 3.2cqh; font-weight: normal; text-align: center; margin-bottom: 1cqh; color: var(--brick); }
 #board table { border-collapse: collapse; font-size: 3.1cqh; }
 #board td, #board th { width: 5.4cqh; height: 5.4cqh; text-align: center; border: .25cqh solid #d8c49a; font-weight: normal; }
