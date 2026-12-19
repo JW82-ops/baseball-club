@@ -18,14 +18,18 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 /* 화면 전체(사파리 주소창·홈 바 아래까지)를 경기장으로 채우고, 점수판·자막은 노치·홈 바를 피한 16:9 판 안에 둬요 */
 #stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; container-type: size; overflow: hidden; background: #2c4a2a; }
 #scene { position: absolute; left: 50%; top: 50%; width: max(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
-#hud { position: absolute; z-index: 10; left: 50%; top: 50%; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); container-type: size; pointer-events: none; }
+#stage.follow #scene { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; aspect-ratio: auto; transform: none; }
+#hud { position: absolute; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; container-type: size; pointer-events: none; }
+/* 양옆 이어 붙이기: 그림 가장자리를 늘려 흐리게 (아주 넓은 화면에서 그림이 모자랄 때만 보여요) */
+.side { position: absolute; top: 0; height: 100%; background-image: url('../../assets/game2c/plateA.webp'); background-repeat: no-repeat; filter: blur(5px) brightness(.92); display: none; }
+#stage.follow .side { display: none !important; }
 #hud > * { pointer-events: auto; }
 .abs { position: absolute; }
 #plate { inset: 0; background: url('../../assets/game2c/plateA.webp') center / 100% 100% no-repeat; }
 #stage.follow #plate { visibility: hidden; }
 #view { inset: 0; }
 #view canvas { display: block; width: 100% !important; height: 100% !important; }
-#hrTxt { left: 26%; top: 4%; width: 48%; height: 48%; background: url('../../assets/game2c/hrt.webp') center / contain no-repeat; z-index: 9; transform: scale(0); pointer-events: none; }
+#hrTxt { left: calc(50% - 42.7cqh); top: 4cqh; width: 85.3cqh; height: 48cqh; background: url('../../assets/game2c/hrt.webp') center / contain no-repeat; z-index: 9; transform: scale(0); pointer-events: none; }
 #hrTxt.on { animation: pow .6s cubic-bezier(.2,1.6,.4,1) forwards, wob 1.2s .6s infinite ease-in-out, out .4s 3.2s forwards; }
 @keyframes pow { 0% { transform: scale(0) rotate(-12deg) } 100% { transform: scale(1) rotate(0) } }
 @keyframes wob { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) rotate(1deg) } }
@@ -34,32 +38,32 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #flash.on { animation: flash .4s; }
 @keyframes flash { 0% { opacity: .85 } 100% { opacity: 0 } }
 /* 점수판 (시안에서 떼어 온 그림 + 바뀌는 부분만 덧그림) */
-#sb { left: .82%; top: 1.2%; width: 40.85%; height: 16.22%; z-index: 10; background: url('../../assets/game2c/sb.webp') 0 0 / 100% 100%; }
+#sb { left: 1.5cqh; top: 1.2cqh; width: 72.6cqh; height: 16.2cqh; z-index: 10; background: url('../../assets/game2c/sb.webp') 0 0 / 100% 100%; }
 #led { position: absolute; left: 35.7%; top: 4.9%; width: 26%; height: 45.1%; }
-.dot { position: absolute; width: 3.46%; height: 15.6%; border-radius: 50%; transform: translate(-50%, -50%); background: #1f2620; box-shadow: inset 0 0 0 .12cqw #556052; }
-.dot.b.on { background: radial-gradient(circle at 35% 35%, #8af08a, #23a336); box-shadow: 0 0 .5cqw #3dd65a; }
-.dot.s.on { background: radial-gradient(circle at 35% 35%, #ffe27a, #d9a21a); box-shadow: 0 0 .5cqw #f2c23a; }
-.dot.o.on { background: radial-gradient(circle at 35% 35%, #ff8a7a, #d02a20); box-shadow: 0 0 .5cqw #ff4a3a; }
-.base { position: absolute; width: 4.6%; height: 20.5%; transform: translate(-50%, -50%) rotate(45deg); background: #efe3c6; border: .15cqw solid #6d5c3a; }
+.dot { position: absolute; width: 3.46%; height: 15.6%; border-radius: 50%; transform: translate(-50%, -50%); background: #1f2620; box-shadow: inset 0 0 0 0.213cqh #556052; }
+.dot.b.on { background: radial-gradient(circle at 35% 35%, #8af08a, #23a336); box-shadow: 0 0 0.889cqh #3dd65a; }
+.dot.s.on { background: radial-gradient(circle at 35% 35%, #ffe27a, #d9a21a); box-shadow: 0 0 0.889cqh #f2c23a; }
+.dot.o.on { background: radial-gradient(circle at 35% 35%, #ff8a7a, #d02a20); box-shadow: 0 0 0.889cqh #ff4a3a; }
+.base { position: absolute; width: 4.6%; height: 20.5%; transform: translate(-50%, -50%) rotate(45deg); background: #efe3c6; border: 0.267cqh solid #6d5c3a; }
 .base.on { background: linear-gradient(135deg, #ffe066, #e0a020); }
-#spd { left: 83.71%; top: .66%; width: 15.4%; height: 15.56%; z-index: 10; background: url('../../assets/game2c/speed.webp') 0 0 / 100% 100%; }
-#spd span { position: absolute; left: 14%; top: 44%; width: 72%; height: 42%; display: flex; align-items: center; justify-content: center; font-size: 2.55cqw; color: var(--navy); letter-spacing: -.03em; }
-#spd small { font-size: 1.35cqw; margin-left: .2cqw; }
+#spd { right: 1.6cqh; top: .7cqh; width: 27.4cqh; height: 15.6cqh; z-index: 10; background: url('../../assets/game2c/speed.webp') 0 0 / 100% 100%; }
+#spd span { position: absolute; left: 14%; top: 44%; width: 72%; height: 42%; display: flex; align-items: center; justify-content: center; font-size: 4.53cqh; color: var(--navy); letter-spacing: -.03em; }
+#spd small { font-size: 2.4cqh; margin-left: 0.356cqh; }
 #spd.new span { animation: tick .4s; }
 @keyframes tick { 30% { transform: scale(1.18) } }
-#cast { left: 1.93%; top: 73.4%; width: 14.14%; height: 25.53%; z-index: 12; background: url('../../assets/game2c/caster.webp') center / 100% 100%; -webkit-mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); }
+#cast { left: 3.4cqh; bottom: 1.1cqh; width: 25.1cqh; height: 25.5cqh; z-index: 12; background: url('../../assets/game2c/caster.webp') center / 100% 100%; -webkit-mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); mask: radial-gradient(circle at 50% 49.5%, #000 47.5%, transparent 48.5%); }
 #cast.talk { animation: nodc .28s infinite alternate; }
 @keyframes nodc { to { transform: translateY(-2%) } }
-#sub { left: 15.6%; top: 83.6%; width: 82.6%; height: 14.6%; z-index: 11; border-radius: 1cqw; background: linear-gradient(90deg, #f6e9c9, #efdcb2 75%, #ead5a6); border: .42cqw solid var(--brick); box-shadow: inset 0 0 0 .3cqw #f6e9c9, inset 0 0 0 .48cqw #c98a6a, 0 .5cqw .7cqw rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 3cqw; font-size: 3.1cqw; color: #1b2235; }
-#sub::before { content: ''; position: absolute; left: -2.1cqw; top: 50%; width: 2.1cqw; height: 2.4cqw; transform: translateY(-50%); background: var(--brick); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
-.tkt { position: absolute; z-index: 13; font-family: inherit; font-size: 1.45cqw; color: var(--navy); background: #f4e7c9; border: .25cqw solid var(--brick); border-radius: .5cqw; padding: .45cqw 1.1cqw .3cqw; box-shadow: 0 .3cqw 0 #6b2a24; cursor: pointer; text-decoration: none; }
-.tkt:active { transform: translateY(.2cqw); box-shadow: 0 .1cqw 0 #6b2a24; }
-#back { right: 1.1%; top: 18.2%; }
-#classic { right: 1.1%; top: 30%; }
-#note { right: 1.1%; top: 24.5%; z-index: 13; font-size: 1.05cqw; color: var(--cream); background: rgba(31,44,74,.7); border-radius: .6cqw; padding: .2cqw .7cqw; }
+#sub { left: 27.7cqh; right: 3.2cqh; bottom: 1.8cqh; height: 14.6cqh; z-index: 11; border-radius: 1.78cqh; background: linear-gradient(90deg, #f6e9c9, #efdcb2 75%, #ead5a6); border: 0.747cqh solid var(--brick); box-shadow: inset 0 0 0 0.533cqh #f6e9c9, inset 0 0 0 0.853cqh #c98a6a, 0 0.889cqh 1.24cqh rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 5.33cqh; font-size: 5.51cqh; color: #1b2235; }
+#sub::before { content: ''; position: absolute; left: -3.73cqh; top: 50%; width: 3.73cqh; height: 4.27cqh; transform: translateY(-50%); background: var(--brick); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.tkt { position: absolute; z-index: 13; font-family: inherit; font-size: 2.58cqh; color: var(--navy); background: #f4e7c9; border: 0.444cqh solid var(--brick); border-radius: 0.889cqh; padding: 0.8cqh 1.96cqh 0.533cqh; box-shadow: 0 0.533cqh 0 #6b2a24; cursor: pointer; text-decoration: none; }
+.tkt:active { transform: translateY(0.356cqh); box-shadow: 0 0.178cqh 0 #6b2a24; }
+#back { right: 1.9cqh; top: 18.2cqh;  }
+#classic { right: 1.9cqh; top: 30cqh;  }
+#note { right: 1.9cqh; top: 24.5cqh; z-index: 13; font-size: 1.87cqh; color: var(--cream); background: rgba(31,44,74,.7); border-radius: 1.07cqh; padding: 0.356cqh 1.24cqh; }
 #start { inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(12,18,14,.45); cursor: pointer; }
-#start b { font-size: 3.4cqw; color: var(--navy); background: #f4e7c9; border: .4cqw solid var(--brick); border-radius: 1cqw; padding: 1.4cqw 3.4cqw 1.1cqw; box-shadow: 0 .5cqw 0 #6b2a24; }
-#start small { display: block; font-size: 1.6cqw; margin-top: .6cqw; color: #f1e2bf; text-align: center; }
+#start b { font-size: 6.04cqh; color: var(--navy); background: #f4e7c9; border: 0.711cqh solid var(--brick); border-radius: 1.78cqh; padding: 2.49cqh 6.04cqh 1.96cqh; box-shadow: 0 0.889cqh 0 #6b2a24; }
+#start small { display: block; font-size: 2.84cqh; margin-top: 1.07cqh; color: #f1e2bf; text-align: center; }
 #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #121a14; color: var(--cream); font-size: 20px; text-align: center; padding: 30px; }
 #rotate .ph { width: 74px; height: 120px; border: 6px solid var(--cream); border-radius: 14px; animation: turn 2.2s ease-in-out infinite; }
 #rotate small { font-size: 14px; opacity: .7; }
@@ -70,6 +74,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 </head>
 <body>
 <div id="stage">
+  <div id="sideL" class="side"></div><div id="sideR" class="side"></div>
   <div id="scene"><div id="plate" class="abs"></div><div id="view" class="abs"></div></div>
   <div id="hud">
   <div id="hrTxt" class="abs"></div>
@@ -162,10 +167,17 @@ function fit() {
   const ps = getComputedStyle($('safe')), px = (k) => parseFloat(ps[k]) || 0;
   const sl = px('paddingLeft'), sr = px('paddingRight'), stp = px('paddingTop'), sb = px('paddingBottom');
   Object.assign(st.style, { left: (vv ? vv.offsetLeft : 0) + 'px', top: (vv ? vv.offsetTop : 0) + 'px', width: W + 'px', height: Hh + 'px' });
-  const cw = Math.max(W, Hh * 16 / 9), ch = cw * 9 / 16;
-  Object.assign($('scene').style, { width: cw + 'px', left: (W - cw) / 2 + 'px', top: (Hh - ch) / 2 + 'px', transform: 'none' });
-  const aw = Math.max(100, W - sl - sr), ah = Math.max(60, Hh - stp - sb), hw = Math.min(aw, ah * 16 / 9), hh = hw * 9 / 16;
-  Object.assign($('hud').style, { width: hw + 'px', left: sl + (aw - hw) / 2 + 'px', top: stp + (ah - hh) / 2 + 'px', transform: 'none' });
+  // 그림 판(16:9)은 화면 높이에 맞추고 최대 1.25배까지만 키워요 → 주소창·탭바로 화면이 납작해도 선수가 너무 커지지 않아요
+  const zoom = Math.min(1.25, Math.max(1, W / (Hh * 16 / 9))), ch = Hh * zoom, cw = Math.max(ch * 16 / 9, Math.min(W, ch * 16 / 9));
+  Object.assign($('scene').style, { width: cw + 'px', height: ch + 'px', left: (W - cw) / 2 + 'px', top: (Hh - ch) / 2 + 'px', transform: 'none' });
+  const gap = Math.max(0, (W - cw) / 2) + 2;
+  for (const [id, side] of [['sideL', 'left'], ['sideR', 'right']]) {
+    const el = $(id); el.style.display = gap > 3 ? 'block' : 'none'; el.style.width = gap + 'px'; el.style[side] = '0px';
+    el.style.backgroundSize = `${(gap / 0.035).toFixed(0)}px ${ch}px`; el.style.backgroundPosition = `${side} 0 top ${((Hh - ch) / 2).toFixed(1)}px`;
+  }
+  // 점수판·자막·버튼은 노치·홈 바를 뺀 영역 전체에 붙여요 (크기는 높이 기준이라 화면이 넓어도 그대로)
+  const aw = Math.max(100, W - sl - sr), ah = Math.max(60, Hh - stp - sb);
+  Object.assign($('hud').style, { width: aw + 'px', height: ah + 'px', left: sl + 'px', top: stp + 'px' });
   for (const id in ledCache) led($(id), ledCache[id]);
   game?.resize();
 }
@@ -188,7 +200,7 @@ try {
     onCount: (g) => { S.b = g.b; S.s = g.s; S.o = g.o; if (g.b === 0 && g.s === 0) S.bases = [1, 0, 1]; drawBoard(); },
     onSpeed: (v) => { $('kmh').textContent = v; $('spd').classList.remove('new'); void $('spd').offsetWidth; $('spd').classList.add('new'); },
     onHR: () => { $('hrTxt').classList.remove('on'); void $('hrTxt').offsetWidth; $('hrTxt').classList.add('on'); },
-    onCut: (n) => { st.classList.toggle('follow', n !== 'main'); if (n === 'main') $('hrTxt').classList.remove('on'); if (n === 'follow') { $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); swell(0.6, 2); } },
+    onCut: (n) => { const was = st.classList.contains('follow'); st.classList.toggle('follow', n !== 'main'); if (was !== (n !== 'main')) game?.resize(); if (n === 'main') $('hrTxt').classList.remove('on'); if (n === 'follow') { $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); swell(0.6, 2); } },
   });
 } catch (e) {
   $('load').textContent = '3D를 시작하지 못했어요: ' + (e?.message || e); throw e;
