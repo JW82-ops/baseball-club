@@ -410,7 +410,7 @@ const roomCast = {
   rec: (l) => [
     { act: 'sit', at: [30, 78], look: GYM, prop: 'towel', say: 'sit' },
     { act: 'patient', at: [56, 80], look: GYM2, say: 'patient' },
-    ...(l >= 2 ? [{ act: 'lie', at: [72, 82], look: GYM, say: 'lie' }, { act: 'walk', path: [[20, 88], [48, 88]], speed: 2, look: GYM2, prop: 'towel' }] : []),
+    ...(l >= 2 ? [{ act: 'sit', at: [72, 82], look: GYM, prop: 'towel', say: 'sit' }, { act: 'walk', path: [[20, 88], [48, 88]], speed: 2, look: GYM2, prop: 'towel' }] : []),
   ],
   din: (l) => [
     { act: 'eat', at: [42, 80], look: TEAM, say: 'dinr' },
