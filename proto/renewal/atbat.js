@@ -420,6 +420,7 @@ function bigHandsFeet(model, B, height, kind, glove) {
 // 등판 글씨가 들어간 유니폼 그림 (구 모양 펼친 그림: 가로 0.25 = 앞, 0.75 = 등)
 // 비율 비교용: 주소 ?hx=머리배율&bs=몸통배율 (기본은 고른 값)
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+const MAINPS = +QS.get('pz') || 0.44, MAINHS = +QS.get('hz') || 0.86;
 const HEADX = +QS.get('hx') || 1.7, BODYS = +QS.get('bs') || 0.7, LEGC = +QS.get('lc') || 0.72;
 const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
 function jerseyTex(kind, num) {
@@ -695,10 +696,13 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       const f = V(Math.sin(MAIN.yaw) * Math.cos(MAIN.pitch), Math.sin(MAIN.pitch), Math.cos(MAIN.yaw) * Math.cos(MAIN.pitch));
       look.copy(cam.position).add(f.multiplyScalar(14)); cam.lookAt(look); cam.updateProjectionMatrix();
       setSun(0, -3, 12);
-      pitcher.root.scale.setScalar(0.55); pitcher.root.position.copy(RUBBER_MAIN); faceHome(pitcher, RUBBER_MAIN);
+      // 머리가 커진 만큼 중계 화면에선 조금 작게: 투수 머리가 타자·포수를 덮지 않게 (주소 ?pz= ?hz= 로 시험 조절)
+      pitcher.root.scale.setScalar(MAINPS); pitcher.root.position.copy(RUBBER_MAIN); faceHome(pitcher, RUBBER_MAIN);
+      for (const q of [batter, catcher, ump]) q.root.scale.setScalar(MAINHS);
     } else {
       setSun(0, -18, 46);
       pitcher.root.scale.setScalar(1); pitcher.root.position.copy(MOUND); faceHome(pitcher, MOUND);
+      for (const q of [batter, catcher, ump]) q.root.scale.setScalar(1);
     }
     onCut(n);
   }
