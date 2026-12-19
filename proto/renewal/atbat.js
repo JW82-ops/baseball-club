@@ -621,8 +621,8 @@ function RUN(t, speed = 1) {
 
 // ── 타자 스윙 (타자 기준 좌표: 앞 +z, 투수 쪽 +x, 발바닥 0) — 0초 = 배트에 맞는 순간 ──
 const SW = {
-  grip: track([[-9, [0.55, 0.95, 0.2]], [-0.42, [0.55, 0.95, 0.2]], [-0.22, [0.45, 1.16, -0.04]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [0.55, 0.95, 0.2]], [9, [0.55, 0.95, 0.2]]]),
-  dir: track([[-9, [0.15, 0.5, -0.85]], [-0.42, [0.15, 0.5, -0.85]], [-0.22, [-0.45, 0.72, -0.55]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [0.15, 0.5, -0.85]], [9, [0.15, 0.5, -0.85]]]),
+  grip: track([[-9, [-0.28, 1.22, 0.04]], [-0.42, [-0.28, 1.22, 0.04]], [-0.22, [-0.4, 1.3, -0.02]], [-0.1, [-0.14, 1.48, 0.5]], [0, [0.18, 1.12, 0.62]], [0.1, [0.4, 1.22, 0.36]], [0.28, [0.22, 1.58, 0.0]], [1.1, [0.2, 1.62, -0.02]], [1.7, [-0.28, 1.22, 0.04]], [9, [-0.28, 1.22, 0.04]]]),
+  dir: track([[-9, [-0.5, 0.82, -0.28]], [-0.42, [-0.5, 0.82, -0.28]], [-0.22, [-0.62, 0.66, -0.42]], [-0.1, [-0.55, 0.28, -0.8]], [0, [0.15, 0.04, 1]], [0.1, [1, 0.12, -0.2]], [0.28, [0.25, 0.55, -0.8]], [1.1, [0.2, 0.6, -0.78]], [1.45, [0.1, 1, -0.4]], [1.7, [-0.5, 0.82, -0.28]], [9, [-0.5, 0.82, -0.28]]]),
   yaw: track([[-9, -0.32], [-0.42, -0.32], [-0.22, -0.45], [-0.08, -0.1], [0, 0.55], [0.12, 1.05], [0.3, 1.2], [1.1, 1.2], [1.7, -0.32], [9, -0.32]]),
   legL: track([[-9, [-0.62, 0, 0.16]], [-0.4, [-0.62, 0, 0.16]], [-0.26, [-0.6, 0, 0.12]], [-0.12, [-0.15, 0, 0.3]], [0, [-0.05, 0, 0.3]], [1.1, [-0.05, 0, 0.3]], [1.7, [-0.62, 0, 0.16]], [9, [-0.62, 0, 0.16]]]),
   shinL: track([[-9, 0.4], [-0.4, 0.4], [-0.26, 0.9], [-0.12, 0.25], [0, 0.1], [1.1, 0.1], [1.7, 0.4], [9, 0.4]]),
@@ -705,6 +705,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
 
   // ── 카메라 컷 ── 중계(투수 뒤): 구장 그림의 홈·타석선에 맞춰 잰 카메라. 투수는 그림 속 투수판에 서도록 작게
   const RUBBER_MAIN = V(0.97, 0, -7.33), MOUND = V(0, 0.36, -14);
+  let lefty = QS.has('lefty');   // 좌타자: 1루 쪽 타석에 서고 자세를 좌우로 뒤집어요
   const MAIN = { pos: V(-0.389, 0.862, -13.067), yaw: 6.298 * Math.PI / 180, pitch: -1.451 * Math.PI / 180, fov: 24.21 };
   let cutName = 'main';
   const look = V(), camPos = V();
@@ -721,13 +722,15 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       look.copy(cam.position).add(f.multiplyScalar(14)); cam.lookAt(look); cam.updateProjectionMatrix();
       setSun(0, -3, 12);
       // 머리가 커진 만큼 중계 화면에선 조금 작게: 투수 머리가 타자·포수를 덮지 않게 (주소 ?pz= ?hz= 로 시험 조절)
-      pitcher.root.scale.setScalar(MAINPS); pitcher.root.position.copy(RUBBER_MAIN); faceHome(pitcher, RUBBER_MAIN);
+      const rub = lefty ? V(2 * MAIN.pos.x - RUBBER_MAIN.x, 0, RUBBER_MAIN.z) : RUBBER_MAIN;   // 좌타자 땐 투수를 반대쪽에 세워 타자를 안 가리게
+      pitcher.root.scale.setScalar(MAINPS); pitcher.root.position.copy(rub); faceHome(pitcher, rub);
       for (const q of [batter, catcher, ump]) q.root.scale.setScalar(MAINHS);
     } else {
       setSun(0, -18, 46);
       pitcher.root.scale.setScalar(1); pitcher.root.position.copy(MOUND); faceHome(pitcher, MOUND);
       for (const q of [batter, catcher, ump]) q.root.scale.setScalar(1);
     }
+    if (lefty) batter.root.scale.z *= -1;
     onCut(n);
   }
   function resize() {
@@ -752,7 +755,8 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     else { G.home = 2; G.away = 3; G.o = 2; plan = DEMO; runnerOn = [1, 1]; setSides('home'); }
     G.b = 0; G.s = 0; onScore(G.home, G.away); onCount(G);
     step = 0; hit = null; trot = null; batDrop = null; swingAt = null; cheer = 0; ball.visible = false; trail.visible = false; fx.reset();
-    batter.root.position.set(-1.4, 0, 0.05); batter.root.rotation.y = Math.PI / 2; batter.dropY = 0;
+    lefty = M ? !!M.lefty : QS.has('lefty');
+    batter.root.position.set(lefty ? 1.4 : -1.4, 0, 0.05); batter.root.rotation.y = Math.PI / 2; batter.dropY = 0;
     if (bat.parent !== batter.root) batter.root.add(bat);
     runner1.root.position.set(B1.x - 1.2, 0, B1.z + 0.6); runner1.root.rotation.y = -Math.PI * 0.75;
     runner3.root.position.set(B3.x + 1.2, 0, B3.z + 0.6); runner3.root.rotation.y = Math.PI * 0.75;
