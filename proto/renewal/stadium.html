@@ -15,6 +15,7 @@ html, body { height: 100%; background: #140b06; overflow: hidden; overscroll-beh
 body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--ink); }
 #blur { position: fixed; inset: -40px; background: center / cover; filter: blur(18px) brightness(.4); }
 #stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; background: #3a281c; border-radius: 6px; }
+.sym { font-family: 'Jua', sans-serif !important; }
 /* 글자 테두리: 게임 숫자처럼 */
 .ol { color: #fff; text-shadow: -1.5px -1.5px 0 #3a2208, 1.5px -1.5px 0 #3a2208, -1.5px 1.5px 0 #3a2208, 1.5px 1.5px 0 #3a2208, 0 3px 0 #3a2208; }
 .i { display: inline-block; vertical-align: middle; background: url('../../assets/ui/icons.webp') 0 0 / 400% 300% no-repeat; flex: none; }
@@ -156,7 +157,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .sheet .talk { position: absolute; left: 100px; bottom: 74px; width: 300px; z-index: 3; padding: 8px 13px 7px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13px; line-height: 1.45; box-shadow: 0 3px 0 rgba(58,34,8,.35); }
 .sheet .talk::before { content: ''; position: absolute; left: -10px; bottom: 8px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
 .sheet .talk b { font-weight: normal; color: var(--brick); }
-.fcard { position: absolute; left: 418px; right: 10px; bottom: 10px; height: 140px; border-radius: 14px; padding: 8px 10px 8px 114px;
+.fcard { position: absolute; left: 404px; right: 10px; bottom: 10px; height: 140px; border-radius: 14px; padding: 8px 10px 8px 114px;
   background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 3px, rgba(0,0,0,.04) 3px 7px), linear-gradient(#a8744a, #7a4c2c 60%, #5d3820); border: 3px solid #3e2414; box-shadow: inset 0 2px 0 rgba(255,230,190,.35), 0 5px 0 #2a170c, 0 8px 14px rgba(0,0,0,.5); }
 .fcard .pic { position: absolute; left: 8px; top: 8px; width: 98px; height: 118px; border-radius: 10px; background: center / cover radial-gradient(circle at 50% 40%, #fff6dc, #e9cc90); border: 3px solid #f3d9a4; box-shadow: 0 0 0 2px #3e2414; display: grid; place-items: center; overflow: hidden; }
 .fcard .pic .big { font-size: 50px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); margin-top: -12px; }
@@ -165,7 +166,9 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .fcard .gems { display: inline-flex; gap: 4px; } .fcard .gems i { width: 12px; height: 12px; transform: rotate(45deg); border-radius: 3px; background: rgba(0,0,0,.35); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
 .fcard .gems i.on { background: linear-gradient(135deg, #fff7c8, #ffcf3d 50%, #c48a10); box-shadow: 0 0 6px #ffcf3d; }
 .fcard .row { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
-.fcard .act { position: absolute; right: 12px; bottom: 14px; }
+.fcard .row .chip { font-size: 12.5px; height: 28px; }
+.fcard .row.b { align-items: center; gap: 12px; margin-top: 10px; }
+.fcard .row.b .cb { height: 40px; font-size: 16px; }
 .fcard .x { right: -10px; top: -12px; }
 .fcard .maxed { position: absolute; right: 16px; bottom: 18px; font-size: 16px; transform: rotate(-6deg); border: 3px solid #ffe07a; border-radius: 8px; padding: 3px 10px 1px; }
 
@@ -264,7 +267,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
   </div>
 
   <div class="work" id="work"><div class="in"><div class="t"><span class="ol" id="wT">공사 중</span><span id="wN">0 / 3주</span></div><div class="bar"><i id="wBar"></i></div>
-    <div class="skip"><button class="cb or" id="wNext">▶ 1주 넘기기</button><button class="cb" id="wDone">바로 완공</button></div></div></div>
+    <div class="skip"><button class="cb or" id="wNext"><span class="sym">▶</span> 1주 넘기기</button><button class="cb" id="wDone">바로 완공</button></div></div></div>
   <div class="done" id="done"><div class="burst"></div><div class="rib ol" id="dT">준공!</div><div class="sub ol" id="dS"></div></div>
 
   <div class="sheet" id="sheet"></div>
@@ -297,7 +300,7 @@ const PINS = {
   1: { scoreboard: [84, 27], foodcourt: [90, 47], cheer: [14, 57] },
   2: { scoreboard: [64, 25], foodcourt: [5, 42], cheer: [91, 57], teamstore: [21, 38], bullpen: [36, 36], kidszone: [77, 36] },
   3: { scoreboard: [37, 22], foodcourt: [94, 43], cheer: [88, 53], teamstore: [7, 43], bullpen: [22, 37], kidszone: [72, 38] },
-  4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [79, 38], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [18, 25] },
+  4: { scoreboard: [67, 25], foodcourt: [22, 33], teamstore: [79, 38], cheer: [91, 61], bullpen: [8, 58], kidszone: [38, 31], skybox: [29, 24] },
 };
 PINS[5] = { ...PINS[4], roof: [50, 8] };
 const TOWERS = { 1: [[30, 6]], 2: [[30, 5], [75, 5]], 3: [[30, 5], [76, 5]], 4: [], 5: [] };
@@ -423,9 +426,9 @@ function openFac(k, x, y) {
     <div class="fcard"><div class="pic"${pic}>${pic ? '' : `<span class="big">${ICON(k)}</span>`}<span class="lvtag">${l ? `${l}단계` : '빈 자리'}</span></div>
       <div class="x" id="fx_x">✕</div>
       <h3 class="ol">${l ? NAMES[k][l - 1] : NAMES[k][0] + ' 자리'}<span class="gems">${[0, 1, 2].map((i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></h3>
-      <div class="row"><span class="chip"><span class="ico">${ICON(k)}</span>${nowV}</span></div>
-      ${nx ? `<div class="row"><span class="chip"><span class="ar">▶</span><span class="nx">${nxV}</span></span><span class="chip"><span class="i calendar"></span>${nx.weeks}주</span></div>
-      <button class="cb act ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button>` : '<div class="maxed ol">최고 단계</div>'}
+      <div class="row"><span class="chip"><span class="ico">${ICON(k)}</span>${nowV}</span>${nx ? `<span class="chip"><span class="ar sym">▶</span><span class="nx">${nxV}</span></span>` : ''}</div>
+      ${nx ? `<div class="row b"><span class="chip"><span class="i calendar"></span>${nx.weeks}주</span>
+      <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button></div>` : '<div class="maxed ol">최고 단계</div>'}
     </div>`;
   $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns').style.display = 'none';
   $('fx_x').onclick = closeFac;
@@ -444,10 +447,10 @@ function openBp() {
   $('ovBp').innerHTML = `<div class="bp"><div class="x" id="bp_x">✕</div>
     <h2 class="ol">${nx.title} 증축 설계도<small>${S.lv + 1}단계</small></h2>
     <div class="pics"><div class="polar a"><div class="tape"></div><div class="im" style="background-image:url(${AS}stad${S.lv}.webp)"></div>지금 · ${now.title}</div>
-      <div class="arr">▶</div>
+      <div class="arr sym">▶</div>
       <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${AS}stad${S.lv + 1}.webp)"></div>완공 후 · ${nx.title}<div class="stamp">설계도</div></div></div>
-    <div class="gets"><span class="chip"><span class="ico">💺</span>${fmtSeat(now.cap)}<span class="ar">▶</span><span class="nx">${fmtSeat(nx.cap)}석</span></span>
-      <span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar">▶</span><span class="nx">${nx.slots}</span></span>
+    <div class="gets"><span class="chip"><span class="ico">💺</span>${fmtSeat(now.cap)}<span class="ar sym">▶</span><span class="nx">${fmtSeat(nx.cap)}석</span></span>
+      <span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar sym">▶</span><span class="nx">${nx.slots}</span></span>
       ${unlock.map((k) => `<span class="chip"><span class="ico">${ICON(k)}</span>새 자리 · ${NAMES[k][0]}</span>`).join('')}</div>
     <div class="foot"><span class="chip"><span class="i calendar"></span>공사 ${nx.weeks}주</span>
       <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="bp_go"><span class="i coin"></span>공사 시작 · ${fmtMoney(nx.cost)}</button></div></div>`;
