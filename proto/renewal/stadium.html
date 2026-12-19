@@ -481,7 +481,7 @@ function openInfo(k, x, y) {
   sheet(k, x, y, inf.say, `<div class="pic"><span class="big">${inf.ico}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
       <h3 class="ol">${nm}</h3>
       <div class="row"><span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span></div>
-      <div class="row b"><span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : inf.link ? '선수 카드·라인업·훈련' : '단계가 오르면 이 물건도 바뀌어요'}</span>${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶</span></button>` : ''}</div>`);
+      <div class="row b">${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
   if (inf.link) $('fx_link').onclick = () => { location.href = inf.link.href; };
 }
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
