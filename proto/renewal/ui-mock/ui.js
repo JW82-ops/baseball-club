@@ -21,7 +21,7 @@ home: () => `<div class="frame"><div class="bgimg" style="background-image:url($
  </div>
  <div class="card" style="right:12px;top:52px;width:200px"><h4>📅 이번 주 일정</h4>
   <div style="padding:6px 9px 8px;font-size:13px;line-height:1.6">
-   <div>화·수·목 <span style="color:var(--brick)">홈</span> vs 🕊 바닷갈매기</div>
+   <div>화·수·목 <span style="color:var(--brick)">홈</span> vs 🌊 바닷갈매기</div>
    <div>금·토·일 원정 @ 🔥 대구 피닉스</div>
    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a">📩 스카우트 보고서 1장<br>🛍️ 굿즈 신상품 완성</div>
   </div></div>
@@ -54,7 +54,7 @@ squad: () => `<div class="frame"><div class="bgimg dim" style="background-image:
 vs: () => `<div class="frame"><div class="bgimg dim" style="background-image:url(${A}plateA.webp)"></div>
  ${bar('1년차 5월 2주 화', '정규시즌 · 33경기째')}
  <div class="ribbon" style="top:50px">오늘의 경기 · 한강 매화 구장</div>
- ${[['left', '🌸', '한강 매화', '12승 9패 · 3위', 'var(--brick)', 'p9.png', '한서진', 'B', ['A', 'B', 'B'], '최근 5경기 ●●○●● · 4번 오태양 컨디션 최고'], ['right', '🕊', '바닷갈매기', '14승 7패 · 1위', 'var(--navy)', 'pa.png', '도해솔', 'A', ['B', 'A', 'A'], '최근 5경기 ●●●○● · 올해 상대 전적 1승 2패']].map(([side, em, nm, rec, col, img, pit, pg, tm, foot]) => `
+ ${[['left', '🌸', '한강 매화', '12승 9패 · 3위', 'var(--brick)', 'p9.png', '한서진', 'B', ['A', 'B', 'B'], '최근 5경기 ●●○●● · 4번 오태양 컨디션 최고'], ['right', '🌊', '바닷갈매기', '14승 7패 · 1위', 'var(--navy)', 'pa.png', '도해솔', 'A', ['B', 'A', 'A'], '최근 5경기 ●●●○● · 올해 상대 전적 1승 2패']].map(([side, em, nm, rec, col, img, pit, pg, tm, foot]) => `
  <div class="card" style="${side}:22px;top:90px;width:300px;height:212px;border-color:${col};overflow:hidden">
   <div style="background:${col};color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:20px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px">${em}</span>${nm}<span style="margin-left:auto;font-size:12px;opacity:.85">${rec}</span></div>
   <div style="display:flex;padding:8px 10px;gap:10px">
@@ -79,7 +79,7 @@ settle: () => `<div class="frame"><div class="bgimg dim" style="background-image
  <div class="ribbon" style="top:48px">1년차 시즌 결산</div>
  <div class="card" style="left:12px;top:84px;width:250px;height:244px"><h4>🏁 최종 순위</h4>
   <table class="tbl" style="font-size:12px"><tr><th>순위</th><th class="l">구단</th><th>승</th><th>패</th></tr>
-  ${[['1', '🕊 바닷갈매기', 85, 56], ['2', '🔥 대구 피닉스', 81, 60], ['3', '🌸 한강 매화', 78, 62], ['4', '🦊 광주 붉은여우', 74, 67], ['5', '🦉 수원 아울즈', 72, 69], ['6', '🚀 대전 로켓츠', 69, 72], ['7', '🍊 제주 탠저린즈', 66, 75]].map((r, i) => `<tr class="${i === 2 ? 'us' : ''}"><td>${r[0]}</td><td class="l">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}
+  ${[['1', '🌊 바닷갈매기', 85, 56], ['2', '🔥 대구 피닉스', 81, 60], ['3', '🌸 한강 매화', 78, 62], ['4', '🦊 광주 붉은여우', 74, 67], ['5', '🦉 수원 아울즈', 72, 69], ['6', '🚀 대전 로켓츠', 69, 72], ['7', '🍊 제주 탠저린즈', 66, 75]].map((r, i) => `<tr class="${i === 2 ? 'us' : ''}"><td>${r[0]}</td><td class="l">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}
   <tr><td colspan="4" style="font-size:10px;color:#9a8a6a;border:none">8~10위 더 보기 ▾</td></tr></table>
   <div class="stamp" style="right:10px;bottom:10px;font-size:15px">가을야구 진출!</div>
  </div>
