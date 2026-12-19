@@ -127,6 +127,8 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .mgr .say { margin: 0 0 28px -6px; max-width: 420px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
 .mgr .say::before { content: ''; position: absolute; left: -10px; bottom: 10px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
 .mgr .say b { font-weight: normal; color: var(--brick); }
+.mgr .say { transition: opacity .35s, transform .35s; transform-origin: 0 100%; }
+.mgr.quiet .say { opacity: 0; transform: scale(.7); pointer-events: none; }
 .nm { position: absolute; left: 10px; top: -11px; font-size: 10.5px; color: #fff; background: var(--navy); border-radius: 6px; padding: 2px 7px 1px; }
 .rbtns { right: 8px; bottom: 8px; display: flex; gap: 8px; }
 .rb { width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; position: relative;
@@ -412,7 +414,8 @@ function spend(n) {
   (function tick(now) { const f = Math.min(1, (now - t0) / 700); shownMoney = Math.round(from - n * (1 - Math.pow(1 - f, 3))); $('coin').textContent = fmtMoney(shownMoney); if (f < 1) requestAnimationFrame(tick); })(t0);
 }
 let tipI = 0;
-function tip(html) { const t = P().tips, list = t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; }
+let quietT = 0;
+function tip(html) { const t = P().tips, list = t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), 6500); }
 
 function pins(fresh = []) {
   const box = $('pins'); box.innerHTML = ''; if (S.building) return;

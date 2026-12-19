@@ -122,25 +122,25 @@ const clubhouse = {
   ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'p4', who: '컨디셔닝 코치' },
   levels: BUILDINGS.clubhouse.levels,
   img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
-  geo: (lv) => ({ floor: lv === 1 ? [66, 2.8, 90, 3.6] : lv === 2 ? [66, 2.6, 90, 3.4] : [58, 1.9, 90, 3.2] }),
+  geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45] }),
   cast: (lv) => ({
     1: [
       { act: 'lift', at: [53, 73], look: GYM, prop: 'bar' },
-      { act: 'stretch', at: [36, 85], look: GYM2 },
-      { act: 'sit', at: [24, 75], look: { ...GYM, shirt: C.navy }, prop: 'towel' },
-      { act: 'swing', at: [14, 87], look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: -0.4 },
+      { act: 'stretch', at: [38, 80], look: GYM2 },
+      { act: 'sit', at: [26, 74], look: { ...GYM, shirt: C.navy }, prop: 'towel' },
+      { act: 'swing', at: [90, 88], look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: 0.5 },
     ],
     2: [
       { act: 'curl', at: [80, 75], look: GYM, prop: 'dumb', yaw: -0.5 },
       { act: 'sit', at: [24, 75], look: { ...GYM2, shirt: C.navy }, prop: 'towel' },
-      { act: 'stretch', at: [45, 85], look: GYM2 },
+      { act: 'stretch', at: [45, 80], look: GYM2 },
       { act: 'squat', at: [63, 83], look: GYM },
       { act: 'walk', path: [[93, 77], [58, 72]], speed: 3, look: { cap: C.brick, shirt: C.white }, prop: 'bat', say: 'walk' },
     ],
     3: [
       { drill: 'catch', ball: 'med', a: [30, 79], b: [56, 83], look: GYM },
-      { act: 'stretch', at: [14, 87], look: GYM2 },
-      { act: 'swing', at: [76, 74], look: { cap: C.navy, shirt: C.white }, prop: 'bat' },
+      { act: 'stretch', at: [86, 86], look: GYM2 },
+      { act: 'swing', at: [74, 74], look: { cap: C.navy, shirt: C.white }, prop: 'bat' },
       { act: 'walk', path: [[6, 66], [40, 70], [62, 68]], speed: 3.5, look: { cap: C.brick, shirt: C.white }, say: 'walk' },
       { act: 'patient', at: [18, 68], look: { ...GYM, shirt: C.white } },
       { act: 'treat', at: [24, 70], yaw: -1.5, look: TRAINER },
@@ -150,7 +150,7 @@ const clubhouse = {
       { drill: 'catch', ball: 'med', a: [36, 81], b: [62, 83], look: GYM },
       { act: 'squat', at: [78, 87], look: GYM },
       { act: 'sit', at: [14, 63], look: GYM2 }, { act: 'sit', at: [21, 63], look: { ...GYM, shirt: C.navy } },
-      { act: 'stretch', at: [24, 87], look: GYM2 },
+      { act: 'stretch', at: [62, 90], look: GYM2 },
       { act: 'walk', path: [[10, 61], [45, 70], [72, 68]], speed: 3.5, look: { cap: C.brick, shirt: C.white }, say: 'walk' },
       { act: 'patient', at: [88, 72], look: { ...GYM, shirt: C.white } },
       { act: 'treat', at: [82, 74], yaw: 1.5, look: TRAINER },
@@ -173,8 +173,8 @@ const clubhouse = {
   start: (lv) => ({ weight: Math.min(3, lv), dining: 1, ...(lv >= 2 ? { medical: Math.min(3, lv - 1) } : {}), ...(lv >= 3 ? { video: 1, cage: 1 } : {}), ...(lv >= 4 ? { lounge: 1, pitchlab: 1 } : {}) }),
   pins: {
     1: { weight: [53, 60], cage: [10, 62], medical: [82, 72], dining: [28, 64] },
-    2: { weight: [84, 56], cage: [70, 78], medical: [91, 44], dining: [24, 64], pitchlab: [50, 34], video: [72, 34], recovery: [12, 30], data: [58, 58] },
-    3: { weight: [7, 42], cage: [93, 42], medical: [80, 60], dining: [22, 56], pitchlab: [33, 46], video: [70, 30], recovery: [89, 76], data: [50, 38], lounge: [63, 76], mental: [40, 74], agility: [12, 82] },
+    2: { weight: [84, 56], cage: [70, 78], medical: [91, 46], dining: [24, 64], pitchlab: [50, 34], video: [74, 36], recovery: [12, 30], data: [58, 58] },
+    3: { weight: [7, 42], cage: [93, 42], medical: [80, 60], dining: [22, 56], pitchlab: [33, 46], video: [64, 34], recovery: [89, 76], data: [50, 38], lounge: [63, 76], mental: [40, 74], agility: [12, 82] },
     4: { weight: [9, 44], cage: [92, 44], medical: [80, 62], dining: [36, 46], pitchlab: [26, 40], video: [73, 32], recovery: [89, 80], data: [56, 42], lounge: [18, 54], mental: [64, 48], agility: [44, 88] },
     5: { weight: [10, 46], cage: [92, 46], medical: [83, 62], dining: [28, 44], pitchlab: [40, 48], video: [62, 48], recovery: [89, 82], data: [70, 38], lounge: [17, 54], mental: [55, 38], agility: [46, 88] },
   },
@@ -218,19 +218,19 @@ const office = {
   ko: '구단 사무실', icon: '🗂️', dir: 'office/', mgr: { img: 'sec', who: '비서' },
   levels: OFFICE_LV, buildWord: ['사무실 옮기기', '이사'],
   img: (lv) => `office${lv}`, night: (lv) => `onight${lv}`, build: (lv) => `obld${lv}`,
-  geo: () => ({ floor: [78, 3.0, 90, 3.4] }),
+  geo: () => ({ floor: [72, 2.3, 88, 2.7] }),
   cast: (lv) => {
-    const c = [{ act: 'carry', path: [[5, 88], [30, 88]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
-    if (lv === 1) c.push({ act: 'cat', path: [[70, 88], [92, 88]], k: 1.6, speed: 1.2, look: CAT });
-    if (lv >= 2) c.push({ act: 'phone', at: [89, 88], yaw: -0.4, look: STAFF, prop: 'phone' });
-    if (lv >= 3) c.push({ act: 'carry', path: [[96, 89], [62, 89]], speed: 3, look: { ...STAFF, shirt: C.sky }, prop: 'box' });
-    if (lv >= 4) c.push({ act: 'talk', at: [16, 89], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });
+    const c = [{ act: 'carry', path: [[24, 78], [52, 80]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
+    if (lv === 1) c.push({ act: 'cat', path: [[66, 84], [92, 86]], k: 1.3, speed: 1.2, look: CAT });
+    if (lv >= 2) c.push({ act: 'phone', at: [88, 80], yaw: -0.4, look: STAFF, prop: 'phone' });
+    if (lv >= 3) c.push({ act: 'carry', path: [[94, 84], [62, 84]], speed: 3, look: { ...STAFF, shirt: C.sky }, prop: 'box' });
+    if (lv >= 4) c.push({ act: 'talk', at: [26, 82], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });
     return c;
   },
   buildCast: () => [
-    { act: 'carry', path: [[6, 88], [40, 89]], look: WORK, prop: 'box', speed: 3, say: 'mover' },
-    { act: 'carry', path: [[94, 89], [60, 88]], look: WORK, prop: 'box', speed: 3.5, say: 'mover' },
-    { act: 'boss', at: [22, 89], look: SEC, prop: 'clip', say: 'sec' },
+    { act: 'carry', path: [[10, 80], [40, 82]], look: WORK, prop: 'box', speed: 3, say: 'mover' },
+    { act: 'carry', path: [[92, 82], [60, 82]], look: WORK, prop: 'box', speed: 3.5, say: 'mover' },
+    { act: 'boss', at: [50, 78], look: SEC, prop: 'clip', say: 'sec' },
   ],
   lines: { sec: ['구단주님, 결재 서류 가져왔어요!', '오늘 일정은 스카우트 보고, 스폰서 미팅이에요.', '이번 주도 화이팅이에요!'], scout: ['고교 대회에서 물건 하나 봤습니다!', '스카우트 리포트 두고 갈게요.'], mover: ['이삿짐 들어갑니다~', '이 상자는 어디에 둘까요?'] },
   stat: (lv, L) => ({ ico: '👔', txt: `직원 ${L.staff}명`, label: '프런트' }),
@@ -242,9 +242,9 @@ const office = {
     phone: { ico: '☎️', name: ['휴대폰', '사무실 전화', '사무실 전화', '다이얼 전화', '비서 직통'], say: '스카우트, 스폰서, 다른 구단 단장 전화가 다 여기로 와요.' },
   },
   infoPins: {
-    1: { desk: [56, 60], shelf: [18, 32], window: [86, 30], phone: [36, 64] },
+    1: { desk: [56, 60], shelf: [18, 32], window: [80, 42], phone: [36, 64] },
     2: { desk: [44, 62], shelf: [14, 36], window: [82, 34], phone: [66, 66] },
-    3: { desk: [46, 66], shelf: [12, 46], window: [86, 26], phone: [78, 70] },
+    3: { desk: [46, 66], shelf: [12, 46], window: [84, 40], phone: [78, 70] },
     4: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
     5: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
   },
