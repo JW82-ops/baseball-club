@@ -324,10 +324,15 @@ function drawLine() {
 }
 const halfRuns = () => { const x = Math.random(); return x < 0.66 ? 0 : x < 0.87 ? 1 : x < 0.96 ? 2 : 3; };
 const waitMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
-function pickInnings(n) {
-  const pool = n === 1 ? [7, 8, 9] : n === 2 ? [6, 7, 8, 9] : [5, 6, 7, 8, 9], out = [];
-  while (out.length < n) { const v = rnd(pool); if (!out.includes(v)) out.push(v); }
-  return out.sort((a, b) => a - b);
+// 승부처 고르기: 점수 차가 가까울 때만 3D. 보통 경기는 꼭 1번(많아야 2번), 큰 경기는 꼭 2번(많아야 3번).
+function isMoment(I) {
+  if (GS.mLeft <= 0) return false;
+  const start = GS.mMax === 3 ? 5 : 6, need = GS.mMin - GS.mDone, innLeft = 10 - I;
+  if (I < start) return false;
+  if (need > 0 && need >= innLeft) return true;          // 남은 이닝이 모자라면 꼭 넣기(9회는 마지막 아웃)
+  const gap = Math.abs(GS.score.home - GS.score.away);
+  if (gap > (GS.mMax === 3 ? 3 : 2)) return false;        // 점수 차가 크면 3D 없이 빠르게
+  return I >= 8 || chance(0.5);
 }
 const kPlan = () => { const p = ['miss', 'miss', ...Array(Math.floor(Math.random() * 3)).fill('ball')]; p.sort(() => Math.random() - 0.5); return [...p, 'k']; };
 const hrPlan = () => { const p = [...(chance(0.6) ? ['ball'] : []), ...(chance(0.5) ? ['miss'] : [])]; p.sort(() => Math.random() - 0.5); return [...p, 'hr']; };
@@ -336,8 +341,8 @@ function decide(us, sit) {
     const opts = us ? [{ label: `대타 ${rnd([7, 13, 27, 44, 51])}번 투입`, sub: '한 방이 있는 타자예요', p: 0.56 }, { label: '그대로 믿는다', sub: '오늘 감이 좋아 보여요', p: 0.44 }]
                     : [{ label: '마무리 투수 투입', sub: '우리 팀 최고 마무리', p: 0.6 }, { label: '그대로 간다', sub: '투구 수가 많지만 공이 좋아요', p: 0.46 }];
     $('dTitle').textContent = `감독의 선택! ${sit}`; $('dSub').textContent = us ? '한 방이면 경기가 뒤집혀요. 어떻게 할까요?' : '여기서 막아야 해요. 어떻게 할까요?';
-    $('dOpts').innerHTML = ''; opts.forEach((o) => { const b = document.createElement('button'); b.innerHTML = `${o.label}<small>${o.sub}</small>`; b.onclick = () => { $('decide').classList.remove('on'); ok(o); }; $('dOpts').appendChild(b); });
-    $('decide').classList.add('on');
+    $('dOpts').innerHTML = ''; opts.forEach((o) => { const b = document.createElement('button'); b.innerHTML = `${o.label}<small>${o.sub}</small>`; b.onclick = () => { $('decide').classList.remove('on'); $('board').style.visibility = ''; ok(o); }; $('dOpts').appendChild(b); });
+    $('decide').classList.add('on'); $('board').style.visibility = 'hidden';
     if (AUTO) setTimeout(() => $('dOpts').firstChild?.click(), 1500);
   });
 }
@@ -368,12 +373,13 @@ async function keyMoment(I, half) {
 }
 async function runGame(type) {
   GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false };
-  const n = type === 'reg' ? (chance(0.5) ? 1 : 2) : 3, mInn = pickInnings(n);
+  const big = type !== 'reg'; GS.mMin = big ? 2 : 1; GS.mMax = big ? 3 : 2; GS.mLeft = GS.mMax; GS.mDone = 0;
   drawInn(); drawLine(); st.classList.add('textmode');
   boothFull(true); await speak(LINES.intro(TYPES[type])); boothFull(false);
   for (let I = 1; I <= 9; I++) {
     // 승부처 이닝: 지고 있거나 동점이면 우리 공격(말), 이기고 있으면 우리 수비(초)에서 3D로
-    const mHalf = mInn.includes(I) ? (GS.score.home <= GS.score.away ? 'bot' : 'top') : null;
+    const mHalf = isMoment(I) ? (GS.score.home <= GS.score.away ? 'bot' : 'top') : null;
+    if (mHalf) { GS.mLeft--; GS.mDone++; }
     for (const half of ['top', 'bot']) {
       if (half === 'bot' && I === 9 && GS.score.home > GS.score.away) { GS.line.home[8] = 'X'; drawLine(); break; }
       GS.inning = I; GS.half = half; drawInn(); drawLine();
