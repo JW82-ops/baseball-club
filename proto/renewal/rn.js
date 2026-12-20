@@ -276,6 +276,46 @@ export function gapNag(i = 0) {
   return { sec: `구단주님, 아직 <b>${names}</b> 자리가 비어 있어요. ${WHY[pick.role]}. <b>${where}</b>에서 면접을 볼 수 있어요.`,
     mgr: m && pick.role !== 'manager' ? `${m.name} 감독도 "${pick.ko}가 없으니 ${WHY[pick.role].replace(/요$/, '요.')} 빨리 좀 뽑아 주십시오" 하고 부탁하네요.` : null, role: pick.role, where };
 }
+// ── 선수 뽑을 때 회의: 스카우트 팀장·감독·2군 감독이 한마디씩 ──
+// 같은 선수를 봐도 사람마다 보는 눈이 달라요. 능력이 높을수록 진짜(숨은 잠재력·지금 실력)에 가깝게, 낮으면 틀릴 수도 있어요.
+// 자리가 비어 있으면 그 사람 의견은 없어요(빈 자리로 보여 줘요). 같은 사람·같은 선수면 다시 열어도 같은 말을 해요.
+const hseed = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return x >>> 0; };
+const noise = (t) => { const a = hseed(t) / 4294967296, b = hseed(t + '#') / 4294967296; return (a + b - 1) * 1.7; };   // -1.7~1.7, 가운데가 많아요
+const eyeOf = (s, ks) => (s ? ks.reduce((t, k) => t + (s.stats?.[k] ?? 45), 0) / ks.length : 0);
+export function meeting(pid, ctx = 'draft') {
+  const p = S.players[pid]; if (!p) return [];
+  const pot = potOvr(p), cur = calcOvr(p), out = [], young = p.age <= 24;
+  const first = me().roster.map((id) => S.players[id]).filter((x) => x && x.level === 1 && x.type === p.type).map(calcOvr).sort((a, b) => b - a);
+  const reg = first[p.type === 'P' ? 9 : 8] ?? 55;   // 1군 주전 마지노선 (투수 10번째·야수 9번째)
+  const add = (role, s, verdict, say) => out.push({ role, ko: roleKo(role), name: s?.name || '', grade: s?.grade || null, verdict, say, empty: !s });
+  // 스카우트 팀장: 잠재력(크면 어디까지)
+  const hs = staffOf('headScout');
+  if (hs) {
+    const ks = p.foreign || (p.nat && p.nat !== 'KR') ? ['foreign'] : /대$|대학/.test(p.origin || '') ? ['college'] : ['highschool'];
+    const eye = eyeOf(hs, [...ks, p.type === 'P' ? 'pitcherEye' : 'batterEye']), err = (100 - eye) / 4.2 * noise(hs.name + pid), est = pot + err;
+    const sure = eye >= 75 ? ' 제 눈은 확실합니다.' : eye < 58 ? ' 솔직히 제 눈이 틀릴 수도 있어요.' : '';
+    add('headScout', hs, est >= 74 ? 1 : est >= 64 ? 0 : -1,
+      (est >= 80 ? `크면 리그 정상급(${gradeOf(est)})까지 봅니다. 놓치면 후회해요.` : est >= 72 ? `주전감(${gradeOf(est)})으로 클 수 있습니다.` : est >= 64 ? `잘 크면 쓸 만한 백업(${gradeOf(est)}) 정도예요.` : '기대만큼 크긴 어려워 보입니다.') + sure);
+  } else add('headScout', null, 0, '스카우트 팀장 자리가 비어 있어서 잠재력을 제대로 본 사람이 없어요.');
+  // 감독: 지금 당장 1군에서 쓸 수 있나 (감독은 눈앞의 성적이 먼저)
+  const m = staffOf('manager');
+  if (m) {
+    const eye = eyeOf(m, ['tactics', 'develop']), estC = cur + (100 - eye) / 6 * noise(m.name + pid), d = estC - reg;
+    add('manager', m, d >= 0 ? 1 : d >= -7 ? 0 : -1,
+      d >= 3 ? '바로 1군에서 쓰겠습니다. 지금 우리 주전보다 낫습니다.' : d >= 0 ? '1군 엔트리에 넣어 볼 만합니다.' : d >= -7 ? (young ? '1~2년은 기다려야 합니다. 당장은 2군입니다.' : '백업으로는 쓰겠지만 주전은 아닙니다.') : ctx === 'draft' ? '당장 제 구상엔 없습니다. 키우는 건 2군 몫이에요.' : '솔직히 지금 우리 전력에 도움이 안 됩니다.');
+  } else add('manager', null, 0, '감독 자리가 비어 있어서 1군에서 쓸지 말해 줄 사람이 없어요.');
+  // 2군 감독: 키울 수 있나 (어린 선수만 진지하게 봐요)
+  if (ctx === 'draft' || young) {
+    const f = staffOf('futuresMgr');
+    if (f) {
+      const eye = eyeOf(f, ['develop']), est = pot + (100 - eye) / 4.6 * noise(f.name + pid), gap = est - cur;
+      const yrs = Math.max(1, Math.min(5, Math.round((reg - cur) / 4)));
+      add('futuresMgr', f, young && est >= 68 ? 1 : young && gap >= 8 ? 0 : -1,
+        !young ? '2군에서 키울 나이는 지났어요. 바로 쓰실 거면 감독님 판단입니다.' : est >= 72 ? `제가 맡으면 ${yrs}년 안에 1군감으로 만들겠습니다.` : gap >= 8 ? '몸은 좋은데 시간이 꽤 걸립니다. 3년은 보셔야 해요.' : '더 클 여지가 많아 보이진 않네요.');
+    } else add('futuresMgr', null, 0, '2군 감독 자리가 비어 있어서 키울 계획을 세울 사람이 없어요.');
+  }
+  return out;
+}
 // 시즌이 끝나면 계약이 끝나는 우리 선수 (FA 자격이 생기는 선수 먼저) — 시즌 중 FA 협상실에서 미리 보여 줘요
 export function faSoon(n = 4) {
   return me().roster.map((id) => S.players[id]).filter((p) => p && (p.contract?.years ?? 1) <= 1)
@@ -514,6 +554,7 @@ export function faDone() {
 const tcard = (id, team) => { const p = S.players[id]; return p ? { ...pcard(p), val: Math.round(playerValue(p, team)) } : null; };
 export function tradeCall(opts = {}) {
   if (!tradeOpen(S)) return { closed: true };
+  if (opts.keep && S.rn.trade) { const o = S.rn.trade, other = S.teams[o.otherId]; return { team: teamOf(o.otherId), give: o.give.map((id) => tcard(id, me())), get: o.get.map((id) => tcard(id, other)), cash: o.cash || 0 }; }   // 회의 보고 돌아올 때: 같은 제안 그대로
   for (let i = 0; i < 6; i++) {
     const o = aiTradeOffer(S, opts); if (!o) continue;
     const other = S.teams[o.otherId], ev = evaluateTrade(S, o.otherId, o.give, o.get, o.cash || 0);
@@ -588,4 +629,4 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

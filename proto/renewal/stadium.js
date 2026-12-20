@@ -253,6 +253,7 @@ export function createLife(host, opts = {}) {
   renderer.setPixelRatio(Math.min(2.5, devicePixelRatio || 1));
   renderer.setClearColor(0x000000, 0);
   renderer.setSize(STAGE.w, STAGE.h, false);
+  addEventListener('pagehide', () => { try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} }, { once: true });   // 다른 화면으로 갈 때 WebGL 을 바로 놓아요 (사파리가 여러 화면을 오가도 무겁지 않게)
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   host.appendChild(renderer.domElement);
 
@@ -577,6 +578,7 @@ export function headShot(name, look = {}) {
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(112, 112); r.setPixelRatio(1); r.setClearColor(0x000000, 0);
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff3e0, 0x6b5a48, 1.35)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-0.6, 0.9, 1); sc.add(d);
       PR = { r, sc, cam: new THREE.OrthographicCamera(-0.6, 0.6, 1.62, 0.42, -20, 20) }; PR.cam.position.set(0, 0, 10);
+      addEventListener('pagehide', () => { try { PR.r.dispose(); PR.r.forceContextLoss(); } catch (e) {} PR = null; }, { once: true });   // 화면을 떠날 때 그림판(WebGL)을 바로 돌려줘요 (폰 메모리)
     }
     const t = chibi({ faceN: hashStr(name), ...look }); t.children[1] && (t.children[1].visible = false); t.rotation.y = 0.28; PR.sc.add(t);
     PR.r.render(PR.sc, PR.cam); const u = PR.r.domElement.toDataURL('image/png'); PR.sc.remove(t);

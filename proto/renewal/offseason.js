@@ -7,6 +7,7 @@
 import { at2, tapAt, DR_SCR, FA_SET } from './places.js';
 import { headShot, C } from './stadium.js';
 const pface = (n) => headShot(n, { cap: C.brick });
+import { faceOf } from './hire.js';
 
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
@@ -28,6 +29,21 @@ export function install(PLACES, R, X) {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '정말?'; return; }
       const n = R.releaseOne(b.dataset.rel); X.close(); X.repaint(); X.tip(`${n}${jo(n, '과', '와')} 작별했어요. 이제 정원이 <b>${R.roomLeft()}자리</b> 남았어요.`); if (then) then();
     }));
+  }
+
+  // ── 회의: 선수 한 명을 두고 스카우트 팀장·감독·2군 감독이 한마디씩 (능력 따라 맞을 수도 틀릴 수도) ──
+  function meetingSheet(p, ctx, x, y, back, actLabel, act) {
+    const L = R.meeting(p.pid, ctx), has = L.filter((o) => !o.empty), up = has.filter((o) => o.verdict > 0).length, dn = has.filter((o) => o.verdict < 0).length;
+    const sum = !has.length ? '아무도 의견을 못 냈어요. 코치진 자리부터 채워야 해요.' : up && !dn ? '다들 찬성이에요.' : dn && !up ? '다들 고개를 젓네요.' : '의견이 갈려요. 누구 말을 믿을지는 구단주님 몫이에요.';
+    const row = (o) => `<div class="mt${o.empty ? ' no' : ''} v${o.verdict}"><i style="${o.empty ? '' : `background-image:url(${faceOf(o.name, o.role)})`}"></i><span><em>${o.ko}${o.empty ? '' : ` ${o.name} ${gr(o.grade)}`}</em><br>${o.say}</span></div>`;
+    X.sheet('hire', x, y, `<b>${p.name}</b>을(를) 두고 회의를 열었어요. ${sum}`,
+      `<style>.mts{display:flex;flex-direction:column;gap:4px;margin:-2px 0 0 -104px}.mt{display:flex;align-items:center;gap:7px;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 7px;font-size:12px;line-height:1.3;color:#3e2414}
+      .mt i{flex:none;width:34px;height:34px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.mt em{font-style:normal;color:#7a5a3a;font-size:11px}.mt .gr{width:15px;height:15px;font-size:9.5px;vertical-align:-2px}
+      .mt.v1{border-color:#2f7d3a;background:#eaf6df}.mt.v-1{border-color:#c0392b;background:#ffe9e0}.mt.no{background:rgba(255,246,220,.55);border-style:dashed;color:#6a5a4a}.mt.no i{background:rgba(0,0,0,.12);border-style:dashed}</style>
+      <div class="mts">${L.map(row).join('')}</div>
+      <div class="row b" style="margin:6px 0 0 -104px">${act ? `<button class="cb" id="mt_go">${actLabel}</button>` : ''}<button class="cb or" id="mt_back">돌아가기</button></div>`);
+    if (act) X.$('mt_go').onclick = act;
+    X.$('mt_back').onclick = back;
   }
 
   // ── FA 협상실: 재계약 · FA 시장 ──
@@ -84,7 +100,7 @@ export function install(PLACES, R, X) {
       ? `<div class="row b" style="gap:6px;margin-top:12px">${ANN.map(([k, t]) => `<button class="cb${k === 'cut' ? ' or' : ''}" data-ann="${k}" style="height:34px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
       : `<div class="row" style="align-items:center;gap:5px"><button class="cb or" data-sal="-" style="${sm};width:30px;padding:0">−</button><span class="chip" style="min-width:118px;justify-content:center">연봉 ${fmt(o.sal)}</span><button class="cb or" data-sal="+" style="${sm};width:30px;padding:0">+</button></div>
          <div class="row" style="align-items:center;gap:4px">${[1, 2, 3, 4].map((v) => `<button class="cb${o.yrs === v ? '' : ' or'}" data-yr="${v}" style="${sm}">${v}년</button>`).join('')}<button class="cb" id="ct_ok" style="height:30px;font-size:13.5px;padding:0 10px;margin-left:4px">도장 쾅</button></div>
-         <div class="row" style="gap:10px;font-size:11.5px;margin-top:5px"><span class="chip" id="ct_nx" style="cursor:pointer;height:26px">다른 선수 ▸</span>${m === 'nego' ? '<span class="chip" id="ct_rel" style="cursor:pointer;height:26px;color:#a8343a">내보내기</span>' : ''}</div>`;
+         <div class="row" style="gap:10px;font-size:11.5px;margin-top:5px"><span class="chip" id="ct_mt" style="cursor:pointer;height:26px;border-color:#2c6aa0;color:#2c6aa0">코치진 회의</span><span class="chip" id="ct_nx" style="cursor:pointer;height:26px">다른 선수 ▸</span>${m === 'nego' ? '<span class="chip" id="ct_rel" style="cursor:pointer;height:26px;color:#a8343a">내보내기</span>' : ''}</div>`;
     X.sheet('hire', x, y, talk, `<div class="pic" style="${pface(p.name) ? `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/ch/pl${(p.age + p.name.length) % 6 + 1}.webp);background-size:150%;background-position:50% 18%`}"><span class="lvtag">${m === 'fa' ? 'FA' : p.kind === 'annual' ? '연봉' : '재계약'}</span></div>
       <h3 class="ol" style="font-size:16px">${gr(p.grade)}${p.name} <span style="font-size:11px;color:#7a6a4a">${p.pos} ${p.age}세</span><span style="font-size:11px;color:#7a6a4a;margin-left:auto">마음${heart}</span></h3>${body}`);
     X.$('sheet').querySelector('.fcard').style.height = '154px';
@@ -92,6 +108,7 @@ export function install(PLACES, R, X) {
     X.$('sheet').querySelectorAll('[data-sal]').forEach((b) => (b.onclick = () => { o.sal = Math.max(3000, r100(o.sal * (b.dataset.sal === '+' ? 1.05 : 0.95))); again(); }));
     X.$('sheet').querySelectorAll('[data-yr]').forEach((b) => (b.onclick = () => { o.yrs = +b.dataset.yr; again(); }));
     X.$('sheet').querySelectorAll('[data-ann]').forEach((b) => (b.onclick = () => { o.mode = b.dataset.ann; const r = R.negoAnnual(p.pid, o.mode); X.close(); X.play('mitt', 0.5); X.confetti(); X.refresh(); X.repaint(); X.bubble(x, y - 40, o.mode === 'cut' ? '…알겠습니다' : '계약!'); X.tip(r.msg + (o.mode === 'cut' ? '. 기분이 많이 상했어요.' : '.')); }));
+    const mt = X.$('ct_mt'); if (mt) mt.onclick = () => meetingSheet(p, m === 'fa' ? 'fa' : 'nego', x, y, () => again(), '계약서로', () => again());
     const nx = X.$('ct_nx'); if (nx) nx.onclick = () => { if (m === 'nego') st.ni++; else st.fi++; X.close(); X.repaint(); };
     const rel = X.$('ct_rel'); if (rel) rel.onclick = () => { if (!rel.dataset.sure) { rel.dataset.sure = 1; rel.textContent = '정말 내보내요?'; return; } R.negoRelease(p.pid); X.close(); X.repaint(); X.tip(`<b>${p.name}</b>${jo(p.name, '은', '는')} 재계약하지 않기로 했어요. FA 시장에 나가요.`); };
     const ok = X.$('ct_ok'); if (ok) ok.onclick = () => {
@@ -144,11 +161,12 @@ export function install(PLACES, R, X) {
   function candSheet(p, x, y) {
     const v = R.draftView();
     X.sheet('hire', x, y, p.fog ? `<b>${p.origin}</b> ${p.pos}예요. 스카우트가 아직 잘 못 봐서 가능성이 <b>${p.lo}~${p.hi}</b> 사이로 넓어요. 스카우트 팀장이 좋을수록, 그 지역에 스카우트를 보낼수록 잘 보여요.` : `<b>${p.name}</b>(${p.age}세, ${p.origin}) ${p.pos}${p.arch ? ` · ${p.arch}` : ''}. 지금은 ${p.grade}, 크면 <b>${p.lo}~${p.hi}</b>까지 보여요.${p.gem ? ' 우리 스카우트만 아는 <b>숨은 보석</b>이에요!' : ''}`,
-      `<div class="pic" style="background-image:url(../../assets/ui/ch/pl${(p.age + p.name.length) % 6 + 1}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${v.round ? `${v.round}라운드` : '우선지명'}</span></div>
+      `<div class="pic" style="${p.fog || !pface(p.name) ? `background-image:url(../../assets/ui/ch/pl${(p.age + p.name.length) % 6 + 1}.webp);background-size:150%;background-position:50% 18%${p.fog ? ';filter:brightness(.35)' : ''}` : `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%`}"><span class="lvtag">${v.round ? `${v.round}라운드` : '우선지명'}</span></div>
       <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px;color:#7a6a4a">${p.pos} · ${p.age}세</span></h3>
       <div class="row"><span class="chip">가능성 ${gr(p.lo)}~${gr(p.hi)}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span>${p.gem ? '<span class="chip" style="border-color:#c99a2a">★ 숨은 보석</span>' : ''}</div>
-      <div class="row b"><button class="cb" id="dr_ok">지명하기</button><span class="chip">정원 ${65 - R.roomLeft()}/65</span></div>`);
+      <div class="row b"><button class="cb" id="dr_ok">지명하기</button><button class="cb or" id="dr_mt" style="font-size:14px">코치진 회의</button><span class="chip">정원 ${65 - R.roomLeft()}/65</span></div>`);
     X.$('sheet').querySelector('.fcard').style.height = '150px';
+    X.$('dr_mt').onclick = () => meetingSheet(p.fog ? { ...p, name: `${p.origin} ${p.pos}` } : p, 'draft', x, y, () => candSheet(p, x, y), '지명하기', () => { candSheet(p, x, y); X.$('dr_ok').click(); });
     X.$('dr_ok').onclick = () => {
       if (R.roomLeft() <= 0) { X.close(); releaseSheet(x, y, () => X.repaint()); X.tip('정원이 꽉 차서 지명할 수 없어요. 먼저 한 명을 정리해요.'); return; }
       const r = R.draftMine(p.pid); X.close(); st.ci = 0; X.play('applause', 0.5); X.confetti(); X.repaint(); X.bubble(x, y - 40, '지명!');
@@ -168,16 +186,17 @@ export function install(PLACES, R, X) {
   // ── 구단 사무실 전화: 트레이드 ──
   const O = PLACES.office, phone = O.info?.phone;
   if (phone) O.info.phone = { ...phone, quick: false, open: (x, y) => tradeSheet(x, y) };
-  function tradeSheet(x, y) {
-    const o = R.tradeCall();
+  function tradeSheet(x, y, keep) {
+    const o = R.tradeCall(keep ? { keep: 1 } : {});
     if (!o || o.closed) { X.tip(o?.closed ? '지금은 트레이드 기간이 아니에요. 시즌 앞쪽(70%)과 오프시즌에만 전화가 와요.' : '지금은 트레이드 제안이 없어요. 조금 뒤에 다시 받아 봐요.'); X.bubble(x, y - 40, '조용하네요'); return; }
     const row = (L) => L.map((p) => `<div class="chip" style="margin:3px 0 0;height:30px;max-width:100%"><span class="ico" style="background:url(${pface(p.name)}) center/120% no-repeat;background-position:50% 30%"></span>${gr(p.grade)}${p.name} <small style="color:#7a6a4a">${p.pos} ${p.age}세 · ${fmt(p.salary)}</small></div>`).join('');
     X.sheet('hire', x, y, `<b>${o.team.name}</b> 단장 전화예요. 우리 <b>${o.give.map((p) => p.name).join('·')}</b>${jo(o.give.at(-1).name, '을', '를')} 원하고, 대신 <b>${o.get.map((p) => p.name).join('·')}</b>${jo(o.get.at(-1).name, '을', '를')} 주겠대요.`,
       `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;line-height:1.5"><div><div class="ol" style="font-size:12.5px">보내는 선수</div>${row(o.give)}</div><div><div class="ol" style="font-size:12.5px">받는 선수 <img src="${M16}e_${o.team.emblem}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px"></div>${row(o.get)}</div></div>
-      <div class="row b"><button class="cb" id="tr_ok" style="height:34px;font-size:14px">받아들이기</button><button class="cb or" id="tr_no" style="height:34px;font-size:14px">거절</button><button class="cb or" id="tr_more" style="height:34px;font-size:14px">다른 제안</button></div>`);
+      <div class="row b"><button class="cb" id="tr_ok" style="height:34px;font-size:14px">받아들이기</button><button class="cb or" id="tr_no" style="height:34px;font-size:14px">거절</button><button class="cb or" id="tr_more" style="height:34px;font-size:14px">다른 제안</button><button class="cb or" id="tr_mt" style="height:34px;font-size:14px">코치진 회의</button></div>`);
     X.$('sheet').querySelector('.fcard').style.height = '150px';
     X.$('tr_ok').onclick = () => { const r = R.tradeAccept(); X.close(); X.repaint(); if (!r) return; if (!r.ok) { X.tip(r.msg); return; } X.refresh(); X.confetti(); X.play('applause', 0.5); X.tip(`트레이드 성사! <b>${r.gave.join('·')}</b>${jo(r.gave.at(-1), '을', '를')} 보내고 <b>${r.got.join('·')}</b>${jo(r.got.at(-1), '을', '를')} 데려왔어요. 작전판에서 기용을 다시 볼 수 있어요.`); };
     X.$('tr_no').onclick = () => { R.tradeDecline(); X.close(); X.tip('정중히 거절했어요.'); };
+    X.$('tr_mt').onclick = () => { const g = [...o.get].sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; meetingSheet(g, 'trade', x, y, () => tradeSheet(x, y, 1)); };
     X.$('tr_more').onclick = () => { R.tradeDecline(); X.close(); setTimeout(() => tradeSheet(x, y), 250); };
   }
 }
