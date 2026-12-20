@@ -75,6 +75,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .tbl tr.us td { background: #ffe9a6; color: var(--brick); }
 .tbl tr { cursor: pointer; }
 .tbl td.l, .tbl th.l { text-align: left; }
+.tbl.tight td, .tbl.tight th { padding: 0 5px; line-height: 17.5px; font-size: 12px; }
 /* 선수단 라인업: 나무판 줄 + 날씨 컨디션 */
 #lineup { border-collapse: separate; border-spacing: 0 3px; }
 #lineup td { background: linear-gradient(#fbf0d6, #efdcb2); border-bottom: 0; border-top: 1px solid #fff6e0; }
@@ -328,7 +329,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     </div>
     <div class="talk" style="left:12px;right:200px;bottom:8px"><div class="face" data-secface style="width:50px;height:50px;background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say" style="font-size:15px;min-height:44px;padding:7px 26px 6px 18px"></div></div>
     <button class="btn pri" style="position:absolute;right:12px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="home"><span class="i back" style="width:36px;height:36px"></span>사무실로</button>
-    <button class="btn pri" id="nextSeason" style="display:none;position:absolute;right:170px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="season"><span class="i next" style="width:36px;height:36px"></span>다음 시즌으로</button>
+    <button class="btn pri" id="nextSeason" style="display:none;position:absolute;right:12px;bottom:62px;height:44px;font-size:17px;z-index:6" data-go="season"><span class="i next" style="width:36px;height:36px"></span>다음 시즌으로</button>
   </div>
 
   <!-- 경영 -->
@@ -630,6 +631,7 @@ function drawVS() {
 function drawSettleRN() {
   const over = R.seasonOver(), rows = R.standingsRows(), rk = rankNow(), t = R.me(), lg = t.ledger || {};
   $('setTitle').textContent = over ? `${R.S.season}년 시즌 결산` : `지금까지 기록 (${t.w + t.l + (t.t || 0)}경기)`;
+  $('rank').classList.add('tight'); $('rankStamp').style.cssText = 'right:8px;top:6px;bottom:auto;font-size:12px';
   $('rank').innerHTML = `<tr><th>순위</th><th class="l">구단</th><th>승패</th></tr>` + rows.map((x) => `<tr class="${x.id === R.S.userTeamId ? 'us' : ''}"><td>${x.rank}</td><td class="l">${embH(x.emblem, 16)} ${x.short}</td><td>${x.w}-${x.l}</td></tr>`).join('');
   const champ = R.S.post?.champion;
   $('rankStamp').textContent = champ === R.S.userTeamId ? '우승!' : rk <= 5 ? '가을야구 진출!' : '내년엔 가을로!';
@@ -637,7 +639,7 @@ function drawSettleRN() {
   const tv = (lg.broadcast || 0) + (lg.sponsor || 0);
   const items = [['관중 수입', M(lg.ticket)], ['굿즈샵', M(lg.merch)], ['방송·스폰서', M(tv)], ['상금·그 밖', M(inc - (lg.ticket || 0) - (lg.merch || 0) - tv)], ['선수 연봉', -M(lg.salary)], ['시설·운영', -M(exp - (lg.salary || 0))]];
   const net = M(inc - exp);
-  $('money').innerHTML = items.map(([a, b]) => `<div style="display:flex"><span>${a}</span><span style="margin-left:auto;color:${b >= 0 ? 'var(--green)' : 'var(--brick)'}">${b >= 0 ? '+' : '−'}${won(Math.abs(b))}</span></div>`).join('') + `<div style="border-top:2px solid var(--ink);margin-top:4px;padding-top:2px;display:flex;font-size:16px"><span>이익</span><span style="margin-left:auto;color:${net >= 0 ? 'var(--green)' : 'var(--brick)'}">${net >= 0 ? '+' : '−'}${won(Math.abs(net))}</span></div>`;
+  $('money').innerHTML = items.filter(([, b]) => Math.abs(b) >= 0.0001).map(([a, b]) => `<div style="display:flex"><span>${a}</span><span style="margin-left:auto;color:${b >= 0 ? 'var(--green)' : 'var(--brick)'}">${b >= 0 ? '+' : '−'}${won(Math.abs(b))}</span></div>`).join('') + `<div style="border-top:2px solid var(--ink);margin-top:4px;padding-top:2px;display:flex;font-size:16px"><span>이익</span><span style="margin-left:auto;color:${net >= 0 ? 'var(--green)' : 'var(--brick)'}">${net >= 0 ? '+' : '−'}${won(Math.abs(net))}</span></div>`;
   $('moneyStamp').textContent = net >= 0 ? '흑자' : '적자';
   const mv = R.teamMvp(); $('mvpName').textContent = mv?.name || '-'; $('mvpLine').textContent = mv?.line || '';
   const og = rk <= 2 ? 'S' : rk <= 4 ? 'A' : rk <= 6 ? 'B' : 'C'; $('ownerG').className = `g g${og}`; $('ownerG').textContent = og;

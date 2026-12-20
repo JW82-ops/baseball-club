@@ -434,7 +434,7 @@ const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac'))
 const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} if (R && k !== 'scout') rnSave(); };
 // 이어 하는 게임(rn.js) 저장이 있으면 진짜 돈·시설 단계로 (주소에 ?lv= 나 ?demo 가 있으면 예전 시험 화면처럼)
 const R = !Q.has('lv') && !Q.has('demo') && (await import('./rn.js')).load() ? window.RN : null;
-if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); }
+if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); document.querySelector('#emb .med').innerHTML = `<img src="../../assets/ui/m16/e_${R.S.rn.emblem}.webp" alt="" style="width:100%;height:100%">`; }
 const rnSave = () => { if (!R) return; for (const k of ORDER) { if (k !== 'camp') R.setFac(k, k === S.k && S.building ? S.building : S.places[k].lv); if (Object.keys(S.places[k].subs || {}).length) R.setSubs(k, S.places[k].subs); } R.save(); };
 for (const k of ORDER) { const P = PLACES[k]; if (R) { const lv = Math.min(P.levels.length, Math.max(1, R.facLv(k))); S.places[k] = { lv, subs: R.subsOf(k) || (P.start ? P.start(lv) : {}), night: false }; continue; } const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
 const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];

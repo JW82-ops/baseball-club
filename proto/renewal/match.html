@@ -295,6 +295,10 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #start .tix em { font-style: normal; font-size: 3.4cqh; display: block; }
 #start .tix small { font-size: 2.3cqh; color: #ffd36b; margin: 0; display: block; }
 #sub:has(#say:empty) { display: none; }   /* 아직 할 말이 없을 땐 빈 자막 칸 숨기기 */
+#sb { container-type: inline-size; }
+.sbn { position: absolute; top: 6.5%; height: 39.5%; display: flex; align-items: center; gap: 3cqw; padding-left: 2.5cqw; border-radius: 2px; color: #f6ead2; z-index: 1; }
+.sbn img { height: 84%; }
+.sbn b { font-weight: normal; font-size: 6.4cqw; white-space: nowrap; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
 </style>
 </head>
 <body>
@@ -348,6 +352,8 @@ const dotPos = { b: [158, 181, 204], s: [271.5, 294, 317], o: [381.5, 404, 428] 
 for (const k in dotPos) dotPos[k].forEach((x, i) => { const d = document.createElement('i'); d.className = `dot ${k}`; d.id = `d${k}${i}`; d.style.left = (x / SBW * 100) + '%'; d.style.top = (94.5 / SBH * 100) + '%'; $('sb').appendChild(d); });
 [[526.5, 97], [504, 73.5], [481.5, 97]].forEach(([x, y], i) => { const d = document.createElement('i'); d.className = 'base'; d.id = 'base' + (i + 1); d.style.left = (x / SBW * 100) + '%'; d.style.top = (y / SBH * 100) + '%'; $('sb').appendChild(d); });
 const S = { home: 2, away: 3, b: 0, s: 0, o: 2, bases: [1, 0, 1] };
+// 이어 하는 게임: 점수판 그림 속 팀 이름 칸을 우리 구단·오늘 상대로 덮어요 (왼쪽 빨강 = 우리)
+if (RG) { const lab = (l, w, bg, emb, nm) => { const d = document.createElement('div'); d.className = 'sbn'; Object.assign(d.style, { left: l + '%', width: w + '%', background: bg }); d.innerHTML = `<img src="../../assets/ui/m16/e_${emb}.webp" alt=""><b>${nm}</b>`; $('sb').appendChild(d); }; lab(2.9, 31.4, 'linear-gradient(#9c2d2d,#7d2222)', RM.S.rn.emblem, RME.short); lab(62.3, 35.8, 'linear-gradient(#23324f,#18233b)', ROPP.emblem, ROPP.short); }
 function drawBoard() {
   for (const k of ['b', 's', 'o']) dotPos[k].forEach((_, i) => $(`d${k}${i}`).classList.toggle('on', i < S[k]));
   S.bases.forEach((on, i) => $('base' + (i + 1)).classList.toggle('on', !!on));
