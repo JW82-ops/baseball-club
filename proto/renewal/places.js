@@ -208,12 +208,17 @@ const office = {
   levels: OFFICE_LV, buildWord: ['사무실 옮기기', '이사'],
   img: (lv) => `office${lv}`, night: (lv) => `onight${lv}`, build: (lv) => `obld${lv}`,
   geo: (lv) => ({ floor: [72, 2.3, 88, 2.7], size: lv >= 4 ? [80, 26, 46] : [78, 28, 46] }),   // 키: 의자 등받이·책상 기준
+  // 구단주 책상에서 바라보는 그림이라, 사람은 책상 건너편에 서요. fore = 책상 윗면 선(그림 %) — 이 선 아래 그림을 사람 위에 한 번 더 그려서 허리 아래가 책상에 가려 보여요
+  fore: {
+    1: [[17, 74], [93, 72], [93, 100], [17, 100]], 2: [[25, 73.5], [76, 72], [76, 100], [25, 100]], 3: [[17, 70], [91, 68], [91, 100], [17, 100]],
+    4: [[0, 79], [100, 78], [100, 100], [0, 100]], 5: [[0, 74], [100, 73], [100, 100], [0, 100]],
+  },
   cast: (lv) => {
-    const c = [{ act: 'carry', path: [[26, 74], [50, 75]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
-    if (lv === 1) c.push({ act: 'cat', path: [[58, 76], [80, 76]], k: 1.1, speed: 1.2, look: CAT });
-    if (lv >= 2) c.push({ act: 'phone', at: [88, 80], yaw: -0.4, look: STAFF, prop: 'phone' });
-    if (lv >= 3) c.push({ act: 'carry', path: [[94, 84], [62, 84]], speed: 3, look: { ...STAFF, shirt: C.sky }, prop: 'box' });
-    if (lv >= 4) c.push({ act: 'talk', at: [26, 82], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });
+    const T = { 1: [[67, 82], [30, 0]], 2: [[34, 80.5], [65, 80]], 3: [[63, 77], [27, 77]], 4: [[30, 87], [86, 87]], 5: [[20, 82], [63, 82]] }[lv];
+    const c = [{ act: 'talk', use: 1, at: T[0], yaw: -0.35, look: SEC, prop: 'papers', say: 'sec' }];   // 비서: 책상 건너편에서 결재 서류 들고
+    if (lv === 1) c.push({ act: 'cat', path: [[62, 71.5], [86, 71.5]], k: 1.1, speed: 1.2, look: CAT });   // 고양이는 책상 위를 걸어 다녀요
+    if (lv === 2 || lv === 3) c.push({ act: 'phone', use: 1, at: T[1], yaw: lv === 2 ? -0.4 : 0.4, look: STAFF, prop: 'phone' });
+    if (lv >= 4) c.push({ act: 'read', use: 1, at: T[1], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });   // 스카우트 팀장이 보고서 들고 보고하러
     return c;
   },
   buildCast: () => [
@@ -551,8 +556,8 @@ const money = {
       { acc: [36, 84], y: -1.0, read: [45, 76], shelf: null, phone: null },
       { acc: [30, 79], y: -1.0, read: [48, 74], shelf: [68, 78], phone: [88, 84], sit: 1 },
       { acc: [33, 82], y: -1.0, read: [44, 74], shelf: [70, 78], phone: [88, 85] },
-      { acc: [36, 84], y: -1.0, read: [50, 76], shelf: [68, 78], phone: [88, 85] },
-      { acc: [42, 84], y: -1.0, read: [56, 76], shelf: [78, 80], phone: null, spon: [64, 87] },
+      { acc: [31, 74], y: -1.1, read: [50, 64], shelf: [68, 64], phone: [86, 68] },   // 4·5단계: 책상·게시판·진열장 바로 앞
+      { acc: [37, 76], y: -1.1, read: [52, 64], shelf: [76, 70], phone: null, spon: [60, 80] },
     ][lv - 1];
     const c = [
       { act: P.sit ? 'write' : 'type', at: P.acc, use: 1, yaw: P.y, look: ACC, say: 'acc' },
