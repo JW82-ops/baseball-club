@@ -102,33 +102,27 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #rotate small { font-size: 14px; opacity: .7; }
 @keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
 @media (orientation: portrait) { #rotate { display: flex; } }
-#load { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #121a14; color: var(--cream); font-size: 18px; transition: opacity .4s; text-align: center; padding: 20px; }
-
-/* 로딩: 작은 선수들이 던지고(왼쪽) 치고(오른쪽) 받아요 — 큰 머리·작은 알 몸통·떠 있는 손발 */
-#load .ld { display: flex; flex-direction: column; align-items: center; gap: 18px; transform: scale(1.25); }
-#load .ldf { position: relative; width: 300px; height: 120px; border-radius: 60px 60px 14px 14px; background: radial-gradient(ellipse at 50% 120%, #4c8a46 0 60%, #3a6e37 61% 100%); box-shadow: inset 0 -6px 0 #2c5229; overflow: hidden; }
-#load .mound { position: absolute; left: 34px; bottom: 10px; width: 70px; height: 16px; border-radius: 50%; background: #b98a55; }
-#load .plate { position: absolute; right: 52px; bottom: 12px; width: 60px; height: 14px; border-radius: 50%; background: #b98a55; }
-#load .kid { position: absolute; bottom: 14px; width: 46px; height: 66px; }
-#load .kid i { position: absolute; display: block; }
-#load .hd { left: 3px; top: 0; width: 40px; height: 38px; border-radius: 50%; background: #ffd9b8; box-shadow: inset -3px -3px 0 rgba(0,0,0,.08); z-index: 2; }
-#load .cp { left: -1px; top: -2px; width: 42px; height: 20px; border-radius: 22px 22px 6px 6px; background: #b2423f; }
-#load .kcat .cp { background: #24345c; } #load .kbat .cp { background: #b2423f; }
-#load .ey { top: 21px; width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; } #load .ey.l { left: 11px; } #load .ey.r { left: 24px; width: 7px; height: 3px; top: 22px; border-radius: 2px; }
-#load .ck { top: 26px; width: 8px; height: 5px; border-radius: 50%; background: #f4a6a6; } #load .ck.l { left: 4px; } #load .ck.r { left: 29px; }
-#load .bd { left: 11px; top: 36px; width: 24px; height: 20px; border-radius: 50%; background: #f7f3ea; }
-#load .hn { top: 38px; width: 10px; height: 10px; border-radius: 50%; background: #ffd9b8; } #load .hn.l { left: 1px; } #load .hn.r { left: 35px; }
-#load .ft { top: 56px; width: 13px; height: 8px; border-radius: 50%; background: #24345c; } #load .ft.l { left: 9px; } #load .ft.r { left: 24px; }
-#load .kpit { left: 46px; } #load .kpit .hn.r { animation: throw 2.4s ease-in-out infinite; } #load .kpit .hd { animation: nod 2.4s ease-in-out infinite; }
-@keyframes throw { 0%, 12% { transform: translate(0, 0); } 24% { transform: translate(-8px, -26px); } 32% { transform: translate(10px, -6px); } 40%, 100% { transform: translate(0, 0); } }
-@keyframes nod { 24% { transform: translateY(2px) rotate(-6deg); } 34% { transform: rotate(5deg); } 50% { transform: none; } }
-#load .kbat { right: 66px; transform: scaleX(-1); } #load .kbat .stick { left: 36px; top: -4px; width: 7px; height: 42px; border-radius: 4px; background: #c08a52; transform-origin: 50% 100%; transform: rotate(-35deg); animation: swing 2.4s ease-in-out infinite; z-index: 1; }
-@keyframes swing { 0%, 40% { transform: rotate(-35deg); } 50% { transform: rotate(-150deg); } 60%, 100% { transform: rotate(-35deg); } }
-#load .kcat { right: 22px; bottom: 10px; transform: scale(.85); } #load .kcat .mitt { left: -6px; top: 34px; width: 16px; height: 14px; border-radius: 50%; background: #8a5a3a; animation: mitt 2.4s ease-in-out infinite; }
-@keyframes mitt { 0%, 40% { transform: none; } 48% { transform: translateY(-4px); } 60% { transform: none; } }
-#load .lball { position: absolute; left: 92px; bottom: 60px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.4); opacity: 0; animation: lball 2.4s linear infinite; }
-@keyframes lball { 0%, 28% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(118px, 14px); } 62% { transform: translate(70px, -40px); } 76% { transform: translate(10px, -78px) scale(.7); opacity: 1; } 80%, 100% { opacity: 0; transform: translate(0, -90px) scale(.5); } }
-#load .lt { font-size: 17px; }
+#load { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #f3c79a; color: var(--cream); font-size: 18px; transition: opacity .4s; text-align: center; overflow: hidden; }
+/* 로딩: 노을 진 동네 야구장(그림)에서 확정 캐릭터 꼬마 선수들이 던지고·치고·받아요 (3D 몸을 그대로 찍은 그림) */
+#load .lsc { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background: url(../../assets/ui/load/bg.webp) center / 100% 100%; }
+#load .spr { position: absolute; width: 24%; aspect-ratio: 1; }
+#load .spr img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: 2.4s step-end infinite; }
+#load .spit { left: 9%; top: 31%; } #load .sbat { left: 67.5%; top: 29%; } #load .scat { left: 79.5%; top: 29.5%; width: 22%; }
+#load .p0 { animation-name: fp0 !important; } @keyframes fp0 { 0% { opacity: 1; } 25% { opacity: 0; } 58.3% { opacity: 1; } }
+#load .p1 { animation-name: fp1 !important; } @keyframes fp1 { 0% { opacity: 0; } 25% { opacity: 1; } 41.7% { opacity: 0; } }
+#load .p2 { animation-name: fp2 !important; } @keyframes fp2 { 0% { opacity: 0; } 41.7% { opacity: 1; } 58.3% { opacity: 0; } }
+#load .b0 { animation-name: fb0 !important; } @keyframes fb0 { 0% { opacity: 1; } 60.4% { opacity: 0; } 91.7% { opacity: 1; } }
+#load .b1 { animation-name: fb1 !important; } @keyframes fb1 { 0% { opacity: 0; } 60.4% { opacity: 1; } 66.7% { opacity: 0; } }
+#load .b2 { animation-name: fb2 !important; } @keyframes fb2 { 0% { opacity: 0; } 66.7% { opacity: 1; } 91.7% { opacity: 0; } }
+#load .c0 { animation-name: fc0 !important; } @keyframes fc0 { 0% { opacity: 1; } 58.3% { opacity: 0; } 70.8% { opacity: 1; } }
+#load .c1 { animation-name: fc1 !important; } @keyframes fc1 { 0% { opacity: 0; } 58.3% { opacity: 1; } 70.8% { opacity: 0; } }
+#load .lball { position: absolute; width: 1.5%; aspect-ratio: 1; margin: -.75% 0 0 -.75%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 45%, #e6dfcf); box-shadow: 0 1px 3px rgba(0,0,0,.35); opacity: 0; animation: lball 2.4s linear infinite; }
+@keyframes lball { 0%, 44% { opacity: 0; left: 21%; top: 47%; } 45% { opacity: 1; left: 21%; top: 47%; } 62% { left: 71%; top: 55%; transform: scale(1); } 76% { left: 55%; top: 22%; transform: scale(.85); } 92% { left: 40%; top: 4%; transform: scale(.6); opacity: 1; } 93%, 100% { opacity: 0; left: 40%; top: 4%; } }
+#load .tak { position: absolute; left: 66%; top: 38%; font-size: clamp(20px, 4.2vw, 40px); color: #fff6dc; -webkit-text-stroke: 6px #b2423f; paint-order: stroke fill; opacity: 0; animation: tak 2.4s ease-out infinite; }
+@keyframes tak { 0%, 61% { opacity: 0; transform: scale(.4) rotate(-12deg); } 64% { opacity: 1; transform: scale(1.15) rotate(-8deg); } 78% { opacity: 1; transform: scale(1) rotate(-8deg); } 86%, 100% { opacity: 0; transform: scale(1) rotate(-8deg) translateY(-10px); } }
+#load .star { position: absolute; left: 70%; top: 52%; width: 9%; aspect-ratio: 1; margin: -4.5% 0 0 -4.5%; opacity: 0; animation: star 2.4s ease-out infinite; background: radial-gradient(circle, #fff 0 10%, rgba(255,236,150,.9) 22%, transparent 60%); clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%); }
+@keyframes star { 0%, 60% { opacity: 0; transform: scale(.2); } 63% { opacity: 1; transform: scale(1.1) rotate(20deg); } 74%, 100% { opacity: 0; transform: scale(1.4) rotate(40deg); } }
+#load .lt { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); padding: .35em 1.2em .3em; font-size: clamp(15px, 2.6vw, 22px); color: #fff6dc; white-space: nowrap; border-radius: 999px; background: linear-gradient(#c9504c, #9e3a37); border: 3px solid #5a1f1c; box-shadow: 0 4px 0 #5a1f1c, 0 8px 14px rgba(0,0,0,.3); }
 #load .dots i { font-style: normal; animation: dot 1.2s infinite; } #load .dots i:nth-child(2) { animation-delay: .2s; } #load .dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes dot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
 
@@ -360,7 +354,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>경기 중계는 가로 화면으로 만들었어요</small></div>
 <div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"></div>
-<div id="load"><div class="ld"><div class="ldf"><i class="mound"></i><i class="plate"></i><div class="kid kpit"><i class="ft l"></i><i class="ft r"></i><i class="bd"></i><i class="hd"><i class="cp"></i><i class="ey l"></i><i class="ey r"></i><i class="ck l"></i><i class="ck r"></i></i><i class="hn l"></i><i class="hn r"></i></div><div class="kid kcat"><i class="ft l"></i><i class="ft r"></i><i class="bd"></i><i class="hd"><i class="cp"></i><i class="ey l"></i><i class="ey r"></i><i class="ck l"></i><i class="ck r"></i></i><i class="hn l"></i><i class="hn r"></i><i class="mitt"></i></div><div class="kid kbat"><i class="ft l"></i><i class="ft r"></i><i class="bd"></i><i class="hd"><i class="cp"></i><i class="ey l"></i><i class="ey r"></i><i class="ck l"></i><i class="ck r"></i></i><i class="hn l"></i><i class="hn r"></i><i class="stick"></i></div><i class="lball"></i></div><div class="lt">3D 경기장을 준비하는 중<span class="dots"><i>.</i><i>.</i><i>.</i></span></div></div></div>
+<div id="load"><div class="lsc"><div class="spr spit"><img class="p0" src="../../assets/ui/load/p0.webp" alt=""><img class="p1" src="../../assets/ui/load/p1.webp" alt=""><img class="p2" src="../../assets/ui/load/p2.webp" alt=""></div><div class="spr scat"><img class="c0" src="../../assets/ui/load/c0.webp" alt=""><img class="c1" src="../../assets/ui/load/c1.webp" alt=""></div><div class="spr sbat"><img class="b0" src="../../assets/ui/load/b0.webp" alt=""><img class="b1" src="../../assets/ui/load/b1.webp" alt=""><img class="b2" src="../../assets/ui/load/b2.webp" alt=""></div><i class="lball"></i><i class="star"></i><div class="tak">딱!</div></div><div class="lt">3D 경기장으로 가는 중<span class="dots"><i>.</i><i>.</i><i>.</i></span></div></div>
 <script>
 // 모듈이 멈추면 로딩 화면에 그대로 머물지 않게: 무슨 문제인지와 사무실로 돌아가는 길을 보여 줘요
 (() => { const f = (m) => { const l = document.getElementById('load'); if (!l || l.dataset.err) return; l.dataset.err = 1; l.innerHTML = `<div style="line-height:1.7">경기를 여는 중에 문제가 생겼어요<br><small style="opacity:.7">${String(m).slice(0, 120)}</small><br><a href="./hq.html" style="color:#ffd35a">사무실로 돌아가기</a></div>`; };
