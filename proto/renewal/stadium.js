@@ -400,8 +400,8 @@ export function createLife(host, opts = {}) {
         const fs = (c.pos || [[0.55, 1.12], [1.12, 0.55], [0.1, 0.92]]).map((q) => make({ ...base, act: 'field', at: q, look, prop: 'mitt' }));
         const fb = make({ ...base, act: 'field', at: [1.0, 0.1], look, prop: 'mitt' });
         drills.push({ kind: 'fungo', coach, fs, fb, t: Math.random() * 3, i: 0, balls: [newBall()] });
-      } else if (c.drill === 'line') {
-        const n = c.loop === false ? 1 : Math.min(c.n || 4, opts.lineMax || 99);   // 왕복하는 줄은 돌아설 때 서로 부딪쳐 겹치니 한 명만 const L = c.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - c.path[i][0], q[1] - c.path[i][1]), 0);
+      } else if (c.drill === 'line') {   // 왕복하는 줄은 돌아설 때 서로 부딪쳐 겹치니 한 명만
+        const n = c.loop === false ? 1 : Math.min(c.n || 4, opts.lineMax || 99); const L = c.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - c.path[i][0], q[1] - c.path[i][1]), 0);
         const d0 = Math.random() * L;
         for (let i = 0; i < n; i++) { const a = make({ ...base, act: 'run', path: c.path, loop: c.loop !== false, speed: c.speed || (f ? 0.2 : 3), look: c.look }); a.d = d0 - i * Math.max(c.gap || 0, f ? 0.26 : 4.5); }   // 줄지어 뛰는 사람끼리 몸이 겹치지 않게 간격
       }
