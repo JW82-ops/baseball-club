@@ -643,7 +643,7 @@ function pins(fresh = []) {
   const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null;
   if (ip) for (const [k, q] of Object.entries(ip)) {
     const inf = p.info[k], [x, y] = toStage(...q);
-    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.go ? (location.href = inf.go) : inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
+    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.open ? inf.open(x, y) : inf.go ? (location.href = inf.go) : inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
   }
   box.classList.toggle('many', box.querySelectorAll('.pn').length >= 7);   // 깃발이 붐비면 동그란 배지로
 }
@@ -735,7 +735,7 @@ function openFac(k, x, y) {
       <div class="row"><span class="chip"><span class="ico">${icoH(k)}</span>${nowV}</span>${nx ? `<span class="chip"><span class="ar sym">▶</span><span class="nx">${sub.fmt(nx.val)}</span></span>` : ''}</div>
       ${nx ? `<div class="row b"><span class="chip"><span class="i calendar"></span>${nx.weeks}주</span>
       <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button></div>` : '<div class="maxed ol">최고 단계</div>'}`);
-  const go = $('fx_go'); if (go) go.onclick = () => { if (S.money < nx.cost) { bubble(700, 260, '돈이 조금 모자라요!'); return; } upSub(k, x, y, nx.cost); };
+  const go = $('fx_go'); if (go) go.onclick = () => { { const lk = R && R.locked(S.k); if (lk) { tip(lk); return; } } if (S.money < nx.cost) { bubble(700, 260, '돈이 조금 모자라요!'); return; } upSub(k, x, y, nx.cost); };
 }
 function quickInfo(k, x, y) {
   const inf = P().info[k], nm = inf.name[Math.min(st().lv, inf.name.length) - 1];
@@ -757,6 +757,7 @@ function upSub(k, x, y, cost) {
 
 function openBp() {
   const p = P(); if (S.building) return;
+  { const lk = R && R.locked(S.k); if (lk) { tip(lk); bubble(640, 300, '아직 잠겨 있어요'); return; } }
   if (RM()) { if (subL() < 3) openFac(S.room, 640, 120); return; }
   if (p.isCamp) return openCamp();
   const lv = st().lv, nx = p.levels[lv]; if (!nx) return; const now = L();
@@ -885,6 +886,12 @@ $('paint').addEventListener('click', (e) => {
   const h = (RM() || P()).tap, r = h && h(el.dataset.tap, pctx()); play('mitt', 0.35);
   if (!r) return; const b = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
   tip(r[0]); bubble(...S2W((b.left + b.width / 2 - sr.left) / S.k2, (b.top - sr.top) / S.k2 - 10), r[1]);
+});
+// 선임(감독·코치·스카우트 팀장)은 이어 하는 게임에서만: 그림 방 안 면접 온 사람 이름표 → 아래 판에서 계약
+if (R) (await import('./hire.js')).install(PLACES, R, {
+  fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; },
+  tapAt: (c, x, y, html, cls, key) => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px">${html}</div>`; },
+  refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { paint(); pins(); scene(); },
 });
 setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload();
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도

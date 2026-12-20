@@ -5,8 +5,14 @@ import { compressToUTF16, decompressFromUTF16 } from '../../js/core/lz.js';
 import { createNewGame, standings } from '../../js/engine/league.js';
 import {
   simDay, prepareUserLiveGame, userGameToday, currentPostGame, userTeam, runOffseasonStart, proceedToDraft,
-  advanceDraftToUser, draftPick, aiDraftChoice, finishDraft, runCampAndStartSeason, weeksInSeason,
+  advanceDraftToUser, draftPick, aiDraftChoice, finishDraft, runCampAndStartSeason, weeksInSeason, weeklyCycle, CAMP_WEEKS,
 } from '../../js/engine/season.js';
+import { createGame, simToEnd, boxSummary } from '../../js/engine/match.js';
+import { STAFF_ROLES } from '../../js/data/club.js';
+import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
+import { managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
+import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
+import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer } from '../../js/engine/contracts.js';
 import { calcOvr } from '../../js/engine/player.js';
 import { ensureLineupValid } from '../../js/engine/roster.js';
@@ -50,8 +56,10 @@ export function importText(text) {
 // ── 새 게임 ──
 const PROTO_PLACES = ['office', 'money', 'train', 'front', 'draft', 'fa', 'camp'];
 export function newGame(o) {
-  S = createNewGame({ city: o.city, name: o.name, emblem: 'flame', philosophy: 'balanced', difficulty: 'normal', seasonLength: 72, colorIdx: 0 });
-  S.rn = { v: 1, emblem: o.emblem || 'maehwa', sec: o.sec === 'm' ? 'm' : 'f', fac: Object.fromEntries(PROTO_PLACES.map((k) => [k, 1])), psubs: {}, bc: { tier: 1, yrs: 1, left: 1 }, goods: { made: [], price: 1 }, last: null, weekNo: 0 };
+  const diff = ['easy', 'normal', 'hard'].includes(o.diff) ? o.diff : 'normal';
+  S = createNewGame({ city: o.city, name: o.name, emblem: 'flame', philosophy: 'balanced', difficulty: diff, seasonLength: 144, colorIdx: 0 });   // KBO 정규시즌 144경기
+  S.mgrMarket = managerCandidates(S);
+  S.rn = { v: 1, diff, pre: 'hire', firstSeason: S.season, goals: FIRST_GOALS.map((g) => ({ id: g.id, done: false })), rescued: false, emblem: o.emblem || 'maehwa', sec: o.sec === 'm' ? 'm' : 'f', fac: Object.fromEntries(PROTO_PLACES.map((k) => [k, 1])), psubs: {}, bc: { tier: 1, yrs: 1, left: 1 }, goods: { made: [], price: 1 }, last: null, weekNo: 0 };
   try { for (const k of ['proto-fac', 'proto-bc', 'proto-goods']) localStorage.removeItem(k); } catch {}
   save(); return S;
 }
@@ -63,6 +71,7 @@ export function setFac(k, lv) {
   const t = me(); if (k === 'camp') return;
   if (ENGINE_BLD.includes(k)) { t.buildings = t.buildings || {}; t.buildings[k] = { ...(t.buildings[k] || {}), lv }; if (k === 'stadium') t.capacity = [12000, 17000, 23000, 30000, 38000][lv - 1] || t.capacity; }
   else S.rn.fac[k] = lv;
+  goalCheck();
 }
 export function subsOf(k) { return S.rn.psubs[k] || null; }
 export function setSubs(k, subs) {
@@ -96,7 +105,9 @@ export const weeks = () => weeksInSeason(S);
 export function rank() { const st = standings(S); return st.findIndex((x) => x.team.id === S.userTeamId) + 1; }
 export function standingsRows() { return standings(S).map((x, i) => ({ rank: i + 1, ...teamOf(x.team.id), w: x.team.w, l: x.team.l, t: x.team.t || 0 })); }
 export function dateLabel() {
-  if (S.phase === 'regular') { const w = week(); return [`${S.season}년 ${4 + Math.floor(w / 2)}월 ${w % 2 ? '셋째' : '첫째'} 주`, S.day === 0 ? '개막전' : '정규시즌']; }
+  const pr = S.rn?.pre;
+  if (pr) { const y = S.phase === 'regular' ? S.season : S.season + 1; return pr === 'hire' ? [`${y}년 1월`, '감독·코치진 선임'] : pr === 'camp' ? [`${y}년 2월`, '스프링캠프 준비'] : pr === 'exhib' ? [`${y}년 3월`, '시범경기'] : [`${y}년 3월 말`, '개막 준비 끝']; }
+  if (S.phase === 'regular') { const w = week(); return [`${S.season}년 ${4 + Math.floor(w / 4)}월 ${['첫째', '둘째', '셋째', '넷째'][w % 4]} 주`, S.day === 0 ? '개막전' : '정규시즌']; }
   if (S.phase === 'post') { const r = S.post?.rounds[S.post.cur]; return [`${S.season}년 10월`, S.post?.champion ? '가을야구 끝' : (r?.name || '포스트시즌')]; }
   return [`${S.season}년 겨울`, '시즌 끝'];
 }
@@ -168,9 +179,12 @@ export function playWeek(live = null) {
     if (v > best) { best = v; pow = p.type === 'P' && pit >= bat ? { name: p.name, pos: '투수', line: `${Math.floor((x.outs - y.outs) / 3)}이닝 삼진 ${x.so - y.so}개 ${x.er - y.er}실점` } : { name: p.name, pos: POS_KO[p.pos] || '타자', line: `안타 ${x.h - y.h}개 · 홈런 ${x.hr - y.hr}개 · ${x.rbi - y.rbi}타점` }; }
   }
   const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
-  const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3);
+  const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;
   S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
+  // 첫 시즌엔 돈이 바닥나도 게임이 끝나지 않게 스폰서가 한 번 도와줘요
+  if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
+  S.rn.last.goals = goalCheck();
   save(); return S.rn.last;
 }
 export const seasonOver = () => S.phase === 'offseason' || (S.phase === 'post' && !!S.post?.champion);
@@ -201,7 +215,8 @@ export function runOffseason() {
     }
     if (S.draft) finishDraft(S);
   }
-  if (S.phase === 'camp') runCampAndStartSeason(S);
+  // 캠프는 바로 돌리지 않아요: KBO처럼 선임(계약 끝난 감독·코치 채우기) → 스프링캠프 → 시범경기 → 개막 순서로 사무실에서 하나씩
+  if (S.phase === 'camp') { S.rn.pre = 'hire'; S.mgrMarket = managerCandidates(S); genStaffMarket(S); }
   for (const id of before) if (!me().roster.includes(id)) out.left.push(names[id]);
   out.left = out.left.filter(Boolean).slice(0, 8);
   S.rn.last = null; S.rn.weekNo = 0; S.rn.off = out; save(); return out;
@@ -231,6 +246,132 @@ export function closerCand(g) {
 export const live = { stepPA: (g) => stepPA(S, g), pinchHit: (g, pid) => pinchHit(S, g, currentSlot(g), pid), pitchChange: (g, pid) => manualPitchChange(S, g, pid), setOrder, batter: (g) => currentBatter(S, g), pitcher: (g) => currentPitcher(S, g) };
 
 // 시험 화면에 박힌 예전 이름(한강 매화·바닷갈매기 등)을 지금 구단·상대 이름으로 바꿔 보여요. pairs = [[예전, 새것], ...]
+
+// ── 개막 전 루틴 (KBO): 감독·코치진 선임 → 스프링캠프 → 시범경기 → 개막 ──
+// 감독·타격코치·투수코치는 꼭 있어야 개막해요. 나머지 코치는 비어 있으면 그 분야 성장·회복이 느려요.
+export const NEED_ROLES = ['manager', 'hitCoach', 'pitchCoach'];
+export const ROLE_ORDER = ['manager', 'hitCoach', 'pitchCoach', 'fieldCoach', 'trainer', 'futuresMgr', 'headScout'];
+export const roleKo = (r) => STAFF_ROLES[r]?.ko || r;
+export const pre = () => S?.rn?.pre || null;
+export function staffNeed() { const st = me().staff || {}; return NEED_ROLES.filter((r) => !st[r]); }
+export function staffOf(role) { return (me().staff || {})[role] || null; }
+const statsOf = (role, s) => Object.entries(STAFF_ROLES[role].stats).map(([k, ko]) => ({ k, ko, v: Math.round(s.stats?.[k] ?? 40), spec: s.spec === k }));
+export function staffBoard() {
+  return ROLE_ORDER.filter((r) => STAFF_ROLES[r]).map((role) => { const s = staffOf(role); return { role, ko: roleKo(role), need: NEED_ROLES.includes(role), s, grade: s?.grade || null, ovr: s ? staffOvr(s) : null, weekly: s ? staffWeeklyOf(s) : 0, stats: s ? statsOf(role, s) : [] }; });
+}
+export function staffCands(role) {
+  if (role === 'manager') {
+    if (!S.mgrMarket || !S.mgrMarket.length) S.mgrMarket = managerCandidates(S);
+    return S.mgrMarket.map((m) => { const w = willingness(S, m), pk = hirePackage(S, m); return { ...m, role, ovr: staffOvr(m), will: w, willKo: willLabel(w)[0], willTone: willLabel(w)[1], sign: pk.total, yearly: annualPay(m), stats: statsOf(role, m), voiceKo: VOICES[m.voice]?.ko, voiceDesc: VOICES[m.voice]?.desc, condsKo: (m.conds || []).map((c) => CONDS[c]?.ko).filter(Boolean), refused: !!m.refused }; });
+  }
+  let list = (S.staffMarket || []).filter((c) => c.role === role);
+  if (!list.length) { genStaffMarket(S); list = (S.staffMarket || []).filter((c) => c.role === role); }
+  const prev = staffOf(role);
+  return list.map((c) => ({ ...c, ovr: staffOvr(c), sign: staffSignOf(c) + staffBuyout(prev), pen: staffBuyout(prev), weekly: staffWeeklyOf(c), stats: statsOf(role, c) }));
+}
+export function hire(role, id, opts = {}) {
+  const r = role === 'manager' ? offerManager(S, id, opts) : hireStaff(S, me(), id);
+  if (r.ok) { r.msg = clean(r.msg); goalCheck(); save(); }
+  return r;
+}
+export function fire(role) {
+  const s = staffOf(role); if (!s) return 0;
+  let pen;
+  if (role === 'manager') pen = fireManager(S) || 0;
+  else { pen = staffBuyout(s); const t = me(); t.cash -= pen; t.ledger.expense = (t.ledger.expense || 0) + pen; fireStaff(t, role); }
+  save(); return pen;
+}
+// 코치 덕분에 큰 선수: 투수는 투수코치, 타자는 타격코치(수비 능력이 오른 선수는 수비코치)가 키운 걸로 보여 줘요
+export function coachCredit(pid) {
+  const p = S.players[pid]; if (!p) return null;
+  const role = p.type === 'P' ? 'pitchCoach' : 'hitCoach', s = staffOf(role), m = staffOf('manager');
+  return s ? { ko: roleKo(role), name: s.name, grade: s.grade } : m ? { ko: '감독', name: m.name, grade: m.grade } : null;
+}
+function camp1(before) {   // 창단 첫해: 오프시즌이 없으니 캠프만 따로 돌려요
+  campPlan(S); const paid = payCamp(S);
+  for (let w = 0; w < CAMP_WEEKS; w++) weeklyCycle(S, { camp: true });
+  const cr = finishCampPlan(S, before);
+  for (const id of me().roster) { const p = S.players[id]; if (p) p.cond = 100; }
+  return { paid, mvp: cr.mvp ? cr.mvp.p.name : null, star: cr.star ? cr.star.p.name : null, loc: cr.loc?.ko, theme: cr.theme?.ko };
+}
+export function startCamp() {
+  if (pre() !== 'hire' && pre() !== 'camp') return { ok: false };
+  const need = staffNeed(); if (need.length) return { ok: false, need: need.map(roleKo) };
+  const t = me(), before = Object.fromEntries(t.roster.map((id) => [id, calcOvr(S.players[id])]));
+  let info;
+  if (S.phase === 'camp') { runCampAndStartSeason(S); const c = S.campResult || {}; info = { paid: c.paid || 0, mvp: null, star: null, loc: null, theme: null }; }
+  else info = camp1(before);
+  const ups = me().roster.map((id) => ({ id, d: calcOvr(S.players[id]) - (before[id] ?? calcOvr(S.players[id])) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
+  const avg = ups.length ? Math.round((ups.reduce((a, x) => a + x.d, 0) / me().roster.length) * 10) / 10 : 0;
+  info.avg = avg;
+  info.top = ups.slice(0, 3).map((x) => ({ name: S.players[x.id].name, d: Math.round(x.d * 10) / 10, by: coachCredit(x.id) }));
+  S.rn.pre = 'exhib'; S.rn.camp = info; S.rn.weekNo = 0; save(); return { ok: true, ...info };
+}
+// 시범경기 10경기: 순위·기록엔 안 들어가요 (복사본에서 치러요). 잘 친·잘 던진 선수는 기분이 오르고, 감독이 개막 엔트리를 정해요
+export function runExhibition() {
+  if (pre() !== 'exhib') return null;
+  const C = structuredClone(S), ut = C.teams[C.userTeamId], opps = C.teamOrder.filter((id) => id !== C.userTeamId), games = [], agg = {};
+  for (let i = 0; i < 10; i++) {
+    const opp = C.teams[opps[i % opps.length]], home = i % 2 ? ut : opp, away = i % 2 ? opp : ut;
+    ensureLineupValid(C, home); ensureLineupValid(C, away);
+    const g = createGame(C, home, away); simToEnd(C, g);
+    const b = boxSummary(C, g), us = home === ut ? b.home : b.away, them = home === ut ? b.away : b.home;
+    games.push({ opp: teamOf(opp.id), us: us.runs, them: them.runs });
+    for (const x of us.bat) { const a = (agg[x.pid] ||= { ab: 0, h: 0, hr: 0, rbi: 0, outs: 0, er: 0, so: 0 }); a.ab += x.ab || 0; a.h += x.h || 0; a.hr += x.hr || 0; a.rbi += x.rbi || 0; }
+    for (const x of us.pit) { const a = (agg[x.pid] ||= { ab: 0, h: 0, hr: 0, rbi: 0, outs: 0, er: 0, so: 0 }); a.outs += x.outs || 0; a.er += x.er || 0; a.so += x.so || 0; }
+  }
+  const nm = (id) => S.players[id]?.name, rows = Object.entries(agg);
+  const hot = rows.filter(([, a]) => a.ab >= 12).map(([id, a]) => ({ id, avg: a.h / a.ab, a })).sort((x, y) => y.avg - x.avg);
+  const pit = rows.filter(([, a]) => a.outs >= 12).map(([id, a]) => ({ id, era: (a.er * 27) / a.outs, a })).sort((x, y) => x.era - y.era);
+  const tag = (v) => v.toFixed(3).replace(/^0/, '');
+  const notes = { hot: hot.slice(0, 2).map((x) => ({ name: nm(x.id), line: `타율 ${tag(x.avg)} · 홈런 ${x.a.hr}` })), cold: hot.slice(-1).map((x) => ({ name: nm(x.id), line: `타율 ${tag(x.avg)}` })), ace: pit.slice(0, 1).map((x) => ({ name: nm(x.id), line: `${Math.floor(x.a.outs / 3)}이닝 평균자책 ${x.era.toFixed(2)}` })) };
+  for (const x of hot.slice(0, 3)) { const p = S.players[x.id]; if (p) p.morale = Math.min(100, (p.morale ?? 70) + 4); }
+  for (const x of pit.slice(0, 2)) { const p = S.players[x.id]; if (p) p.morale = Math.min(100, (p.morale ?? 70) + 3); }
+  ensureLineupValid(S, me());
+  const w = games.filter((g) => g.us > g.them).length, l = games.filter((g) => g.us < g.them).length;
+  S.rn.exhib = { games, w, l, d: games.length - w - l, notes, mgr: staffOf('manager')?.name || null };
+  S.rn.pre = 'open'; save(); return S.rn.exhib;
+}
+export function openSeason() { if (pre() !== 'open') return false; S.rn.pre = null; S.rn.weekNo = 0; save(); return true; }
+
+// 스카우트 지역 파견 (프런트 스카우트팀 레벨 = 보낼 수 있는 사람 수). 보낸 지역 선수일수록 잠재력이 정확하게 보여요
+export function scoutInfo() {
+  ensureFront(S); const n = frontLv(me(), 'scouting');
+  return { slots: n, assign: S.scout.assign.slice(0, n), pts: S.scout.pts || {}, regions: Object.entries(REGIONS).map(([k, r]) => ({ k, ko: r.ko, desc: r.desc })) };
+}
+export function setRegion(slot, k) { assignScout(S, slot, k); save(); }
+// ── 첫 시즌 작은 목표 (난이도 상관없이) + 보상 ──
+export const FIRST_GOALS = [
+  { id: 'staff', ko: '감독·코치진 꾸리기', reward: 3000 },
+  { id: 'win1', ko: '정규시즌 첫 승', reward: 2000 },
+  { id: 'fac', ko: '시설 하나 올리기', reward: 3000 },
+  { id: 'half', ko: '12경기 넘게 치르고 5할 승률', reward: 5000 },
+];
+export function goals() { const g = S.rn.goals || []; return FIRST_GOALS.map((x) => ({ ...x, done: !!g.find((y) => y.id === x.id && y.done) })).filter(() => S.rn.firstSeason === S.season || S.rn.pre); }
+function goalCheck() {
+  if (!S?.rn?.goals || S.season !== S.rn.firstSeason) return [];
+  const t = me(), got = [];
+  const ok = { staff: () => !staffNeed().length, win1: () => S.phase === 'regular' && t.w >= 1, fac: () => Object.entries(S.rn.fac || {}).some(([k, v]) => k !== 'camp' && v > 1) || ['stadium', 'clubhouse', 'futures'].some((k) => (t.buildings?.[k]?.lv || 1) > 1), half: () => t.w + t.l >= 12 && t.w >= t.l };
+  for (const g of S.rn.goals) {
+    if (g.done || !ok[g.id]?.()) continue;
+    const G = FIRST_GOALS.find((x) => x.id === g.id); g.done = true; t.cash += G.reward; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + G.reward; got.push(G);
+  }
+  if (got.length) S.rn.goalNew = (S.rn.goalNew || []).concat(got.map((g) => ({ ko: g.ko, reward: g.reward })));
+  return got;
+}
+export function takeGoalNews() { const n = S.rn.goalNew || []; S.rn.goalNew = []; if (n.length) save(); return n; }
+
+// ── 기능은 하나씩 열려요 (첫 시즌만): 개막 전엔 선임·캠프 → 초반엔 경기·훈련 → 4주차부터 시설·경영 → 시즌 끝에 드래프트·FA ──
+export function locked(k) {
+  if (!S?.rn || S.season !== S.rn.firstSeason) return null;
+  const w = week(), pr = pre();
+  const build = ['stadium', 'futures', 'camp', 'money'], late = ['draft', 'fa'];
+  if (pr && !['office', 'front', 'clubhouse', 'train', 'squad'].includes(k)) return '개막 전에는 감독·코치 선임과 스프링캠프부터 해요';
+  if (late.includes(k) && !seasonOver()) return '드래프트·FA는 시즌이 끝나면 열려요';
+  if (build.includes(k) && w < 3) return `시설 공사·경영은 ${3 - w}주 뒤에 열려요. 처음엔 경기와 훈련에 집중해요`;
+  return null;
+}
+
 export function swapText(root, pairs) {
   pairs = pairs.filter(([a, b]) => a && b && a !== b && !b.includes(a));
   if (!pairs.length || !root) return () => {};
@@ -243,4 +384,4 @@ export function swapText(root, pairs) {
 }
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
