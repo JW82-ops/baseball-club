@@ -4,6 +4,7 @@
 // spec = { diamond: { home, first, second, third } | null, floor: [y0, k0, y1, k1] | null, cast: [...], lines: {...} }
 //   diamond: 그림 % 좌표의 네 베이스 자리 → 땅 위 자리를 다이아몬드 좌표(u: 1루 방향, v: 3루 방향, 홈=0,0 · 1루=1,0 · 2루=1,1 · 3루=0,1)로 찍어요.
 //   floor: 실내처럼 베이스가 없는 그림은 바닥 높이(y %)에 따라 캐릭터 크기 k 를 정해요.
+//   size: 실내 방은 가구에 맞춘 키 [기준 y%, 키 %, 눈높이 y%] — 있으면 floor 대신 써요.
 //   cast: 캐릭터 한 명({ act, at | path, field, k, look, prop, say }) 또는 묶음 연습({ drill: 'catch'|'bp'|'fungo'|'line', ... })
 // 좌표: 판(844×390)에 그림이 가로로 꽉 차고 위아래는 40% 지점 기준으로 잘려요.
 import * as THREE from '../../lib/three/three.module.min.js';
@@ -299,7 +300,13 @@ export function createLife(host, opts = {}) {
   const CS = opts.scale || 1, CF = opts.fieldScale || CS;   // 캐릭터 크기 배율 (stadium.html은 크게, 사람 수는 maxCast로 줄임)
   const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5 * CF; return [x, y, Math.max(opts.minF || 0, s)]; };
   const floorK = (py) => { const f = spec.floor; if (!f) return 1; const t = Math.max(-0.4, Math.min(1.4, (py - f[0]) / (f[2] - f[0]))); return f[1] + (f[3] - f[1]) * t; };
-  const I = (px, py, k) => { const [x, y] = toStage(px, py); const v = 22 * CS * (k ?? floorK(py)); return [x, y, Math.min(spec.maxS || opts.maxS || 1e9, k == null ? Math.max(opts.minS || 0, v) : v)]; };
+  // 실내 방: size = [기준 y%, 그 자리에 선 캐릭터 키(그림 높이 %), 눈높이 y%] — 책상 높이의 약 1.6배·문 높이의 절반에 맞춰 정하고, 앞으로 올수록 원근대로 커져요(최대 34%).
+  const CH = 0.3054;   // 캐릭터 크기 1 = 그림 높이의 0.3054% (머리 꼭대기까지 약 1.45)
+  const I = (px, py, k) => {
+    const [x, y] = toStage(px, py), z = spec.size;
+    if (z) { const h = Math.max(10, Math.min(z[3] || 34, z[1] * (py - z[2]) / (z[0] - z[2]))); return [x, y, h / CH * (k ? k / 2 : 1)]; }
+    const v = 22 * CS * (k ?? floorK(py)); return [x, y, Math.min(spec.maxS || opts.maxS || 1e9, k == null ? Math.max(opts.minS || 0, v) : v)];
+  };
   const pt = (a, q) => (a.field ? P(q[0], q[1]) : I(q[0], q[1], a.k));
   function put(a, p) { a.sx = p[0]; a.sy = p[1]; a.s = p[2]; a.t.position.set(p[0], -p[1], p[1]); a.t.scale.setScalar(p[2] * (1 + (a.pop > 0 ? a.pop : 0))); }
   function face(a, dx, dy) { if (Math.abs(dx) + Math.abs(dy) < 1e-3) return; a.yaw = Math.atan2(dx, dy); }

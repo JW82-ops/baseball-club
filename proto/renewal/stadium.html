@@ -442,6 +442,7 @@ const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => 
 const MG0 = () => (RM() && RM().mgr) || P().mgr;
 const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, who: `${m.who} ${sec().name}` } : m; };   // 비서는 고른 사람(여성·남성)   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
+const ROOM_SIZE = [62, 21, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
 function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k2 = k; }
@@ -496,7 +497,7 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, maxS: 62, avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, maxS: 62, avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
   life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, maxS: ind ? 62 : 0, avoid: ind ? avoidList() : [] });

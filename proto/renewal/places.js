@@ -122,7 +122,7 @@ const clubhouse = {
   ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'ch/cond', who: '컨디셔닝 코치' },
   levels: BUILDINGS.clubhouse.levels,
   img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
-  geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45] }),
+  geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45], size: lv === 1 ? [62, 18, 40] : lv === 2 ? [62, 16, 40] : [58, 13, 40] }),   // 키: 문 높이 절반·라커 높이 기준
   cast: (lv) => ({
     1: [
       { act: 'lift', at: [53, 73], look: GYM, prop: 'bar' },
@@ -218,7 +218,7 @@ const office = {
   ko: '구단 사무실', icon: '🗂️', dir: 'office/', mgr: { img: 'sec', who: '비서' },
   levels: OFFICE_LV, buildWord: ['사무실 옮기기', '이사'],
   img: (lv) => `office${lv}`, night: (lv) => `onight${lv}`, build: (lv) => `obld${lv}`,
-  geo: () => ({ floor: [72, 2.3, 88, 2.7] }),
+  geo: (lv) => ({ floor: [72, 2.3, 88, 2.7], size: lv >= 4 ? [80, 26, 46] : [78, 28, 46] }),   // 키: 의자 등받이·책상 기준
   cast: (lv) => {
     const c = [{ act: 'carry', path: [[26, 74], [50, 75]], speed: 2.5, look: SEC, prop: 'papers', say: 'sec' }];
     if (lv === 1) c.push({ act: 'cat', path: [[58, 76], [80, 76]], k: 1.1, speed: 1.2, look: CAT });
@@ -555,7 +555,7 @@ const money = {
   ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'ch/clerk', who: '경리 담당' },
   levels: MONEY_LV, buildWord: ['경영실 옮기기', '이사'],
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: () => ({ floor: [64, 1.45, 92, 2.15] }),
+  geo: (lv) => ({ floor: [64, 1.45, 92, 2.15], size: lv <= 2 ? [57, 20, 38] : lv === 3 ? [64, 25, 40] : [62, 21, 40] }),   // 키: 책상 높이의 약 1.6배
   cast: (lv) => {
     const dx = [0, 2, 0, 4, 12][lv - 1];
     const c = [
@@ -784,7 +784,7 @@ const front = {
   ko: '프런트', icon: '👔', dir: 'tabs/', mgr: { img: 'sec', who: '비서' },
   levels: FRONT_LV, buildWord: ['사무실 넓히기', '이사'],
   img: (lv) => `front${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
+  geo: (lv) => ({ floor: [64, 1.3, 92, 1.9], size: lv === 1 ? [60, 24, 40] : [63, 27, 42] }),   // 키: 앞쪽 책상 높이의 약 1.6배
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [23, 88], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
@@ -833,7 +833,7 @@ const draft = {
   ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'ch/scout', who: '스카우트 팀장' },
   levels: DRAFT_LV, buildWord: ['회의실 넓히기', '공사'],
   img: (lv) => `draft${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: () => ({ floor: [64, 1.25, 92, 1.8] }),
+  geo: () => ({ floor: [64, 1.25, 92, 1.8], size: [62, 17.5, 42] }),   // 키: 문 높이의 절반
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [19, 80], look: { ...COACH, cap: C.green }, prop: 'clip', yaw: 0.5, say: 'sc' },
@@ -895,7 +895,7 @@ const fa = {
   ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'ch/agent', who: '에이전트' },
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: () => ({ floor: [60, 1.6, 92, 2.3] }),
+  geo: () => ({ floor: [60, 1.6, 92, 2.3], size: [62, 22, 42] }),   // 키: 책장·소파 기준
   cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'sit' : 'talk'; return [
     { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
     { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
