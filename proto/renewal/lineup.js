@@ -3,7 +3,7 @@
 // 여기서 정한 기용은 본 게임 엔진이 경기마다 그대로 써요(다치거나 2군으로 간 선수 자리만 자동으로 메워요).
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
 const IMG = '../../assets/ui/club/board.webp';
-const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen', '불펜']];
+const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen', '불펜'], ['ent', '1군 · 2군']];
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;
 
@@ -66,7 +66,7 @@ const CSS = `
 `;
 
 export function install(PLACES, R, X) {
-  const st = { tab: 'xi', mode: 'order', sel: null };
+  const st = { tab: 'xi', mode: 'order', sel: null, side: 'P' };
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const ov = document.createElement('div'); ov.className = 'chalk'; ov.id = 'chalk'; X.$('stage').appendChild(ov);
   let lastSay = '';
@@ -83,9 +83,16 @@ export function install(PLACES, R, X) {
     xi: () => '두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 타순 선수를 누르면 <b>교체</b>돼요.',
     rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
     pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
+    ent: () => '1군 선수를 누르고 2군 선수를 누르면 <b>자리를 바꿔요</b>. 2군으로 내리면 <b>열흘</b> 뒤에 다시 올릴 수 있어요.',
   };
 
   function rows(v) {
+    if (st.tab === 'ent') {
+      const e = R.entryView(), f = e.first.filter((p) => p.type === st.side), d = e.fut.filter((p) => p.type === st.side);
+      const pl = (p, k) => `<div class="pl${p.hurt || p.wait ? ' hurt' : ''}" data-s="${k}:${p.pid}"><b>${p.name}</b><span>${p.pos} ${p.age}세${p.hurt ? ' · 부상' : p.wait ? ` · ${p.wait}일 뒤` : p.role ? ` · ${p.role}` : ` · 최대 ${p.pot}`}</span>${gr(p.grade)}</div>`;
+      return `<div class="col" style="left:19.8%;width:30.4%"><div class="hd ck">1군 ${e.first.length}/${e.max} (투수 ${e.nP} · 야수 ${e.nB})</div><div class="grid">${f.map((p) => pl(p, 'F')).join('')}</div></div>
+        <div class="col cr"><div class="hd ck">2군 · 눌러서 바꾸기</div><div class="grid">${d.map((p) => pl(p, 'U')).join('')}</div></div>`;
+    }
     if (st.tab === 'xi') {
       const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i><b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
       const B = v.bench.map((p) => `<div class="pl${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}"><b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
@@ -106,8 +113,8 @@ export function install(PLACES, R, X) {
       <div class="tabs ck">${TABS.map(([k, t]) => `<span data-t="${k}" class="${st.tab === k ? 'on' : ''}">${t}</span>`).join('')}</div>
       ${rows(v)}
       <div class="msg ck"></div>
-      <div class="ft ck">${st.tab === 'xi' ? `<div class="sw"><span data-m="order" class="${st.mode === 'order' ? 'on' : ''}">타순 바꾸기</span><span data-m="pos" class="${st.mode === 'pos' ? 'on' : ''}">수비 자리 바꾸기</span></div>` : ''}
-        <span class="st">${v.mine ? '구단주님이 정한 기용' : `${v.mgr ? '감독' : '자동'} 추천 그대로`}</span><span class="rec" data-a="rec">감독 추천대로</span></div>
+      <div class="ft ck">${st.tab === 'ent' ? `<div class="sw"><span data-side="P" class="${st.side === 'P' ? 'on' : ''}">투수</span><span data-side="B" class="${st.side === 'B' ? 'on' : ''}">야수</span></div>` : ''}${st.tab === 'xi' ? `<div class="sw"><span data-m="order" class="${st.mode === 'order' ? 'on' : ''}">타순 바꾸기</span><span data-m="pos" class="${st.mode === 'pos' ? 'on' : ''}">수비 자리 바꾸기</span></div>` : ''}
+        <span class="st">${v.mine ? '구단주님이 정한 기용' : `${v.mgr ? '감독' : '자동'} 추천 그대로`}</span><span class="rec" data-a="${st.tab === 'ent' ? 'recE' : 'rec'}">감독 추천대로</span></div>
     </div><div class="x" data-a="x">✕</div><div class="who"></div>`;
     paintSay();
     if (st.sel) ov.querySelector(`[data-s="${st.sel}"]`)?.classList.add('sel');
@@ -122,6 +129,13 @@ export function install(PLACES, R, X) {
   function act(a, b) {
     const v = R.lineupView(), A = find(v, a), Bp = find(v, b), [ka, ia] = a.split(':'), [kb, ib] = b.split(':');
     let msg = null;
+    if (st.tab === 'ent') {
+      const [, pa] = a.split(':'), [, pb] = b.split(':');
+      if (ka === kb) return 'swap';
+      const dn = ka === 'F' ? pa : pb, upP = ka === 'U' ? pa : pb, r = R.entrySwap(dn, upP);
+      if (!r.ok) { say(r.msg || '바꿀 수 없어요.'); return false; }
+      say(`<b>${r.up}</b>${jo(r.up, '이', '가')} 1군으로 올라오고 <b>${r.down}</b>${jo(r.down, '은', '는')} 2군으로 내려가요.`); X.play('mitt', 0.35); return true;
+    }
     if (st.tab === 'xi') {
       if (ka === 'L' && kb === 'L') {
         if (st.mode === 'pos') { R.swapPos(+ia, +ib); const w = R.lineupView().lineup; msg = `<b>${A.name}</b> ${w[+ia].posKo}, <b>${Bp.name}</b> ${w[+ib].posKo}. ${w[+ia].off || w[+ib].off ? '익숙한 자리가 아니라 수비가 불안할 수 있어요.' : '둘 다 해 본 자리예요.'}`; }
@@ -156,6 +170,8 @@ export function install(PLACES, R, X) {
     e.stopPropagation();
     const t = e.target.closest('[data-t]'), m = e.target.closest('[data-m]'), a = e.target.closest('[data-a]'), s = e.target.closest('[data-s]');
     if (a && a.dataset.a === 'x') { close(); return; }
+    if (a && a.dataset.a === 'recE') { R.entryAuto(); st.sel = null; draw(); say('능력과 몸 상태대로 1군 28명을 다시 짰어요. 타순·로테이션도 새로 짰어요.'); X.play('mitt', 0.35); return; }
+    const sd = e.target.closest('[data-side]'); if (sd) { st.side = sd.dataset.side; st.sel = null; draw(); return; }
     if (a && a.dataset.a === 'rec') { R.autoXI(); st.sel = null; draw(); say(R.staffOf('manager') ? '알겠습니다. 제가 짠 대로 다시 적어 둘게요.' : '감독이 없어서 지금 능력대로 자동으로 짰어요.'); X.play('mitt', 0.35); return; }
     if (t) { st.tab = t.dataset.t; st.sel = null; draw(); say(TIP[st.tab]()); return; }
     if (m) { st.mode = m.dataset.m; st.sel = null; draw(); say(st.mode === 'pos' ? '수비 자리 바꾸기예요. 타순은 그대로 두고 <b>두 사람의 수비 자리</b>만 바꿔요.' : '타순 바꾸기예요. 두 사람을 누르면 <b>치는 순서</b>가 바뀌어요.'); return; }
@@ -168,9 +184,11 @@ export function install(PLACES, R, X) {
     if (r === 'swap') { st.sel = k; draw(); return; }
     const was = st.sel; st.sel = null; draw(r ? [was, k] : null);
   });
-  function open() {
+  function open(tab) {
+    if (typeof tab === 'string' && TABS.some((x) => x[0] === tab)) st.tab = tab;
     st.sel = null; lastSay = ''; draw(); ov.classList.add('on'); X.play('mitt', 0.3);
     const m = R.staffOf('manager');
+    if (st.tab !== 'xi') { say(TIP[st.tab]()); return; }
     say(m ? (m.conds?.includes('power') ? '선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만, 구단주님 뜻이라면 따를게요.' : `${TIP.xi()} 정한 대로 경기에 나가요.`) : `감독이 없어서 능력대로 자동으로 짜 뒀어요. ${TIP.xi()}`);
   }
   function close() { ov.classList.remove('on'); X.repaint(); }
@@ -178,5 +196,9 @@ export function install(PLACES, R, X) {
   // 클럽하우스 '라커룸' 깃발 → 작전판 (깃발을 더 늘리지 않고, 선수단이 있는 라커룸에서 바로 칠판으로)
   const CH = PLACES.clubhouse;
   CH.info = { ...(CH.info || {}), roster: { ico: '📋', name: ['라커룸 · 작전판'], open } };
+  // 2군 구장: 1군·2군 엔트리 깃발 → 같은 작전판의 '1군 · 2군' 칸
+  const FU = PLACES.futures, at = { 1: [40, 30], 2: [46, 26], 3: [60, 24], 4: [46, 26], 5: [58, 22] }, fip = FU.infoPins || {};
+  FU.info = { ...(FU.info || {}), entry: { ico: '📋', name: ['1군 · 2군 엔트리'], open: () => open('ent') } };
+  FU.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(fip[lv] || fip.all || {}), entry: at[lv] }]));
   return { open, close };
 }

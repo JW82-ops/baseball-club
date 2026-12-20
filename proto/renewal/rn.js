@@ -17,7 +17,7 @@ import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPr
 import { draftOnClock, DRAFT_ROUNDS } from '../../js/engine/season.js';
 import { potentialEstimate, potOvr } from '../../js/engine/player.js';
 import { releasePlayer } from '../../js/engine/season.js';
-import { regCount } from '../../js/engine/roster.js';
+import { regCount, canPromote, canDemote, autoAssignLevels } from '../../js/engine/roster.js';
 import { scoutLevelOf } from '../../js/engine/club.js';
 import { assignNumber } from '../../js/engine/hof.js';
 import { tradeOpen, aiTradeOffer, evaluateTrade, executeTrade, playerValue } from '../../js/engine/trade.js';
@@ -392,6 +392,33 @@ export function pitchIn(where, pid) {
 }
 export function autoXI() { const t = me(); autoLineup(S, t); autoPitching(S, t); S.rn.myXI = false; save(); }
 
+
+// ── 1군·2군 엔트리 (KBO: 1군 28명, 투수 11·야수 13명 이상, 2군으로 내리면 열흘 뒤에 다시 올릴 수 있어요) ──
+const DOWN_DAYS = 10;
+const downLeft = (p) => { const d = (S.rn.down || {})[p.id]; return d == null || S.phase !== 'regular' ? 0 : Math.max(0, DOWN_DAYS - (S.day - d)); };
+export function entryView() {
+  const t = me(), role = (p) => ((t.lineup || []).some((s) => s.pid === p.id) ? '선발 출전' : (t.rotation || []).includes(p.id) ? '선발 로테' : t.closer === p.id ? '마무리' : (t.setup || []).includes(p.id) ? '셋업' : '');
+  const card = (p) => ({ ...pcard(p), pot: G5(potOvr(p)).replace('E', 'D'), cond: Math.round(p.cond ?? 100), hurt: !!p.injury, wait: downLeft(p), role: role(p), dev: !!p.devContract });
+  const all = t.roster.map((id) => S.players[id]).filter(Boolean);
+  const first = all.filter((p) => p.level === 1).map(card).sort((a, b) => b.ovr - a.ovr), fut = all.filter((p) => p.level !== 1 && !p.devContract).map(card).sort((a, b) => b.ovr - a.ovr);
+  return { first, fut, max: ROSTER.FIRST_MAX, minP: ROSTER.FIRST_MIN_P, minB: ROSTER.FIRST_MIN_B, nP: first.filter((p) => p.type === 'P').length, nB: first.filter((p) => p.type === 'B').length };
+}
+function down(p) { const t = me(); if (!canDemote(S, t, p)) return `1군에 ${p.type === 'P' ? `투수 ${ROSTER.FIRST_MIN_P}` : `야수 ${ROSTER.FIRST_MIN_B}`}명은 있어야 해요`; p.level = 2; (S.rn.down ||= {})[p.id] = S.day; return null; }
+function up(p) { const t = me(); if (p.injury) return `${p.name}은(는) 다쳐서 못 올라가요`; const w = downLeft(p); if (w) return `${p.name}은(는) 내려간 지 열흘이 안 돼서 ${w}일 뒤에 올릴 수 있어요`; if (!canPromote(S, t)) return `1군은 ${ROSTER.FIRST_MAX}명까지예요`; p.level = 1; return null; }
+export function entryMove(pid) {
+  const p = S.players[pid]; if (!p || p.team !== S.userTeamId) return { ok: false };
+  const err = p.level === 1 ? down(p) : up(p); if (err) return { ok: false, msg: clean(err) };
+  ensureLineupValid(S, me()); save(); return { ok: true, up: p.level === 1, name: p.name };
+}
+export function entrySwap(downPid, upPid) {
+  const a = S.players[downPid], b = S.players[upPid]; if (!a || !b || a.level !== 1 || b.level === 1) return { ok: false };
+  const t = me(); if (b.injury) return { ok: false, msg: clean(`${b.name}은(는) 다쳐서 못 올라가요`) };
+  const w = downLeft(b); if (w) return { ok: false, msg: clean(`${b.name}은(는) 내려간 지 열흘이 안 돼서 ${w}일 뒤에 올릴 수 있어요`) };
+  if (a.type !== b.type && !canDemote(S, t, a)) return { ok: false, msg: `1군에 ${a.type === 'P' ? `투수 ${ROSTER.FIRST_MIN_P}` : `야수 ${ROSTER.FIRST_MIN_B}`}명은 있어야 해요` };
+  a.level = 2; (S.rn.down ||= {})[a.id] = S.day; b.level = 1;
+  ensureLineupValid(S, t); save(); return { ok: true, down: a.name, up: b.name };
+}
+export function entryAuto() { autoAssignLevels(S, me()); S.rn.myXI = false; save(); }
 // ── 오프시즌 (직접 하기): 재계약 → 드래프트 → FA 시장 → (감독·코치 선임 → 캠프 → 시범경기 → 개막) ──
 // 엔진 흐름 그대로: runOffseasonStart(계약 단계) → proceedToDraft(FA 시장 개장·드래프트) → finishDraft(캠프 단계) → 캠프 때 남은 FA는 다른 구단으로.
 const posKo = (p) => POS_KO[p.pos] || p.pos;
@@ -545,4 +572,4 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

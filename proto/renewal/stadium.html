@@ -908,7 +908,7 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
 setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon();
-if (BOARD && Q.has('board') && S.k === 'clubhouse') setTimeout(BOARD.open, 400);   // 사무실 선수단 화면 '작전판에서 바꾸기' → 바로 칠판
+if (BOARD && Q.has('board') && ['clubhouse', 'futures'].includes(S.k)) setTimeout(() => BOARD.open(Q.get('board')), 400);   // 사무실 선수단 화면 '작전판에서 바꾸기' → 바로 칠판
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
 </script>
