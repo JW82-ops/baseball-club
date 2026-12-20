@@ -852,16 +852,19 @@ function paintMap(host, { teams, games, onTap }) {
   const raw = (t) => { const c = (t.city && geoXY(t.city)) || CITY16[t.id] || [50, 50]; return [ox + c[0] / 100 * mw, c[1] / 100 * H]; };
   // 핀 이름표끼리 겹치지 않게 살짝 비켜 세워요 (위 상태줄 밑으로도 안 들어가게)
   const P = teams.map((t) => { const [x, y] = raw(t); return { t, x0: x, y0: y, x, y }; });
-  for (let it = 0; it < 40; it++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-    const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, ox2 = 66 - Math.abs(dx), oy2 = 34 - Math.abs(dy);
-    if (ox2 > 0 && oy2 > 0) { if (ox2 / 66 < oy2 / 34) { const m = ox2 / 2 * (dx < 0 ? -1 : 1); a.x -= m; b.x += m; } else { const m = oy2 / 2 * (dy < 0 ? -1 : 1); a.y -= m; b.y += m; } }
-  }
-  for (const q of P) { q.y = Math.max(q.y, 82); q.x = Math.max(40, Math.min(W - 40, q.x)); }
+  const clampP = (q) => { q.y = Math.max(q.y, 84); q.x = Math.max(40, Math.min(W - 40, q.x)); };
+  P.forEach(clampP);
+  for (let it = 0; it < 60; it++) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, ox2 = 70 - Math.abs(dx), oy2 = 36 - Math.abs(dy);
+    if (ox2 > 0 && oy2 > 0) { if (ox2 / 70 < oy2 / 36) { const m = ox2 / 2 * (dx < 0 ? -1 : 1); a.x -= m; b.x += m; } else { const m = oy2 / 2 * (dy < 0 ? -1 : 1) || oy2 / 2; a.y -= m; b.y += m; } }
+  } P.forEach(clampP); }
   const at = (id) => { const q = P.find((z) => z.t.id === id); return q ? [q.x, q.y] : [W / 2, H / 2]; };
   let h = '';
   for (const g of games || []) {
     const [sx, sy] = at(g.away), [dx, dy] = at(g.home);
-    h += `<svg class="route" width="${W}" height="${H}"><path d="M${sx},${sy + 6} Q${(sx + dx) / 2 + 34},${(sy + dy) / 2 - 6} ${dx},${dy + 4}"/></svg><div class="bus" style="left:${(sx + dx) / 2 + 16}px;top:${(sy + dy) / 2 - 18}px">${g.txt || '버스 4시간'}</div>`;
+    let bx = (sx + dx) / 2 + 16, by = (sy + dy) / 2 - 18;   // 버스 표가 핀에 가리지 않게 비어 있는 쪽으로
+    for (let k = 0; k < 8 && P.some((q) => Math.abs(q.x - bx - 40) < 75 && by > q.y - 40 && by < q.y + 8); k++) { bx += k % 2 ? -40 : 30; by += 22; }
+    h += `<svg class="route" width="${W}" height="${H}"><path d="M${sx},${sy + 6} Q${(sx + dx) / 2 + 34},${(sy + dy) / 2 - 6} ${dx},${dy + 4}"/></svg><div class="bus" style="left:${bx}px;top:${by}px;z-index:4">${g.txt || '버스 4시간'}</div>`;
   }
   h += P.map(({ t, x, y }) => `<div class="pm${t.me ? ' me' : ''}" data-pm="${t.id}" style="left:${x}px;top:${y}px"><div class="bd">${emb16(t.me ? 'me' : t.emb || t.id, t.me ? 30 : 24)}${t.me ? '우리' : t.rank + '위'}</div><div class="pl"></div><div class="sh"></div></div>`).join('');
   host.innerHTML = h;
@@ -892,7 +895,7 @@ function drawMapRN(KBO) {
   mapView.focus(mapSel); drawMapTeam();
   const fans = me.fans || 12000, pop = fans >= 60000 ? 'A' : fans >= 35000 ? 'B' : fans >= 18000 ? 'C' : 'D';
   $('mapHome').innerHTML = sym(`<h4>${emb16('me', 22)} 우리 동네 · ${me.city}</h4><div style="padding:5px 10px 7px;font-size:12px;line-height:1.5">
-    ${stat('인기도', pop)}<div style="display:flex;justify-content:space-between"><span>팬</span><span>${Math.round(fans / 1000)}천 명</span></div>
+    <div class="stat"><span style="width:44px;flex:none">인기도</span><div class="b2"><i style="width:${{ A: 85, B: 66, C: 45, D: 25 }[pop]}%"></i></div><span class="g g${pop}">${pop}</span></div><div style="display:flex;justify-content:space-between"><span>팬</span><span>${Math.round(fans / 1000)}천 명</span></div>
     <div style="display:flex;justify-content:space-between"><span>지금 순위</span><span style="color:var(--brick)">${rankNow()}위 · ${me.w}승 ${me.l}패</span></div></div>`);
   const oc = n && mapTeams.find((x) => x.id === n.opp.id)?.city;
   $('mapTrip').innerHTML = n ? (n.home ? `이번 주 첫 경기 · <span style="color:#ffd36b">홈</span><br>${n.opp.short}가 ${oc}에서 우리 ${me.city}로 와요 (${tripTxt(oc, me.city)})` : `이번 주 첫 경기 · <span style="color:#ffd36b">원정</span><br>${me.city}에서 ${oc}로 ${tripTxt(me.city, oc)}`) : '지금은 경기가 없는 기간이에요';

@@ -34,7 +34,7 @@ const effNum = (role, s) => {
   if (role === 'headScout') return `잠재력 정확도 ${v >= 70 ? '높음' : v >= 55 ? '보통' : '낮음'}`;
   const g = grow(v); return `성장 속도 ${g >= 0 ? '+' : ''}${g}%`;
 };
-export const faceOf = (name, role) => headShot(name, role === 'manager' ? { cap: C.navy, shirt: C.navy } : role === 'headScout' ? { hat: 'hair', shirt: 0x3a3f55 } : role === 'trainer' ? { hat: 'hair', shirt: 0xe9e4d6 } : { cap: C.navy, shirt: C.navy });
+export const faceOf = (name, role) => headShot(name, role === 'manager' ? { cap: C.navy, shirt: C.navy } : { hat: 'hair', shirt: role === 'headScout' ? 0x3a3f55 : role === 'trainer' ? 0xe9e4d6 : C.navy });   // 감독은 모자, 코치·직원은 머리 모양이 보이게
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 

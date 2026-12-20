@@ -274,7 +274,7 @@ export function gapNag(i = 0) {
   const where = pick.role === 'manager' ? '구단 사무실' : pick.role === 'headScout' ? '스카우트 면담실' : '프런트 사무실';
   const WHY = { hitCoach: '타자들 방망이가 크는 게 느려요', pitchCoach: '투수들 공이 좋아지는 게 느려요', fieldCoach: '수비·주루가 늘지를 않아요', trainer: '다치는 선수가 많아지고 늦게 돌아와요', futuresMgr: '2군 유망주들이 크질 않아요', headScout: '드래프트·FA 후보 잠재력이 흐리게만 보여요', manager: '경기 운영을 맡을 사람이 없어요' };
   return { sec: `구단주님, 아직 <b>${names}</b> 자리가 비어 있어요. ${WHY[pick.role]}. <b>${where}</b>에서 면접을 볼 수 있어요.`,
-    mgr: m && pick.role !== 'manager' ? `${m.name} 감독: "${pick.ko}가 없어서 ${WHY[pick.role].replace(/요$/, '요')} 빨리 좀 뽑아 주십시오."` : null, role: pick.role, where };
+    mgr: m && pick.role !== 'manager' ? `${m.name} 감독도 "${pick.ko}가 없으니 ${WHY[pick.role].replace(/요$/, '요.')} 빨리 좀 뽑아 주십시오" 하고 부탁하네요.` : null, role: pick.role, where };
 }
 // 시즌이 끝나면 계약이 끝나는 우리 선수 (FA 자격이 생기는 선수 먼저) — 시즌 중 FA 협상실에서 미리 보여 줘요
 export function faSoon(n = 4) {
