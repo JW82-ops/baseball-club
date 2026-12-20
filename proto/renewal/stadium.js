@@ -168,7 +168,7 @@ export function chibi(o = {}) {
     if (st === 'part' || st === 'pony' || st === 'long' || st === 'bob' || st === 'bun') {
       const t = dome('t', 0.42); t.scale.set(1.04, 0.96, 1.02); t.rotation.x = -0.18; fringe(); back();
       if (st === 'pony') { lump(R * 0.2, Math.PI, 0.05, R * 0.12); lump(R * 0.07, Math.PI, 0.22, R * 0.08, 0xd84a5a); }
-      if (st === 'bun') { lump(R * 0.26, Math.PI * 0.92, 0.75, R * 0.08); lump(R * 0.08, Math.PI * 0.92, 0.5, R * 0.1, 0xd84a5a); }
+      if (st === 'bun') { lump(R * 0.28, Math.PI * 0.85, 1.12, R * 0.12); lump(R * 0.08, Math.PI * 0.85, 0.86, R * 0.1, 0xd84a5a); }
       if (st === 'long' || st === 'bob') {   // 긴 머리·단발: 뒤로 내려오는 머리 + 양옆 머리
         const lb = add(head, new THREE.Mesh(CG['lng' + st] ||= new THREE.SphereGeometry(R * 1.08, 28, 14, Math.PI * 0.74, Math.PI * 1.52, Math.PI * 0.3, Math.PI * (st === 'long' ? 0.62 : 0.42)), cmat(hc)));
         lb.scale.set(1.06, st === 'long' ? 1.18 : 1.02, 1.04); lb.position.y = st === 'long' ? -R * 0.12 : -R * 0.02;
@@ -178,7 +178,7 @@ export function chibi(o = {}) {
     } else if (st === 'buzz') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); t.rotation.x = -0.12; }
     else if (st === 'messy') { const t = dome('t', 0.42); t.scale.set(1.04, 0.96, 1.02); t.rotation.x = -0.18; back(); for (const [y, p] of [[0, 0.95], [0.9, 0.85], [-0.9, 0.85], [2.2, 0.75], [-2.2, 0.75], [0.4, 0.55], [-0.5, 0.6]]) lump(R * 0.19, y, p, R * 0.02); }
     else if (st === 'bowl') { const t = dome('bw', 0.47); t.scale.set(1.09, 1.0, 1.07); }
-    else if (st === 'curly') { for (let i = 0; i < 14; i++) { const y = (i / 7) * Math.PI * (i < 7 ? 1 : 1) + (i < 7 ? 0 : 0.45), p = i < 7 ? 0.42 : 0.9; lump(R * (i < 7 ? 0.24 : 0.22), y, p, R * 0.02); } lump(R * 0.26, 0, 1.45, 0); }
+    else if (st === 'curly') { for (let i = 0; i < 14; i++) { const y = ((i % 7) / 7) * Math.PI * 2 + (i < 7 ? 0 : 0.45), p = i < 7 ? 0.42 : 0.9; lump(R * (i < 7 ? 0.24 : 0.22), y, p, R * 0.02); } lump(R * 0.26, 0, 1.45, 0); }
     else if (st === 'bald') { for (const s of [-1, 1]) lump(R * 0.15, s * 1.45, 0.25, 0); place(disc(R * 0.12, 0xfff4e8, 1.3, 0.8, 0.2), -0.35, 0.95, R * 0.005); }   // 옆머리만 + 반짝
     else if (st === 'slick') { const t = dome('t', 0.42); t.scale.set(1.04, 0.9, 1.04); t.rotation.x = -0.4; back(); lump(R * 0.22, 0, 0.75, R * 0.06); }   // 올백
     else if (st === 'spike') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); for (const [y, p] of [[0, 1.3], [0.7, 0.9], [-0.7, 0.9], [2.4, 0.9], [-2.4, 0.9], [Math.PI, 0.7]]) { const sp = new THREE.Mesh(CG.spk ||= new THREE.ConeGeometry(R * 0.17, R * 0.5, 8), cmat(hc)); const q = on(y, p, R * 0.05); sp.position.copy(q.p); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.n); head.add(sp); } }
