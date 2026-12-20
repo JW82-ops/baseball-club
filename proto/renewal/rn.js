@@ -13,7 +13,14 @@ import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout
 import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
-import { annualOffer, multiOffer } from '../../js/engine/contracts.js';
+import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview } from '../../js/engine/contracts.js';
+import { draftOnClock, DRAFT_ROUNDS } from '../../js/engine/season.js';
+import { potentialEstimate, potOvr } from '../../js/engine/player.js';
+import { releasePlayer } from '../../js/engine/season.js';
+import { regCount } from '../../js/engine/roster.js';
+import { scoutLevelOf } from '../../js/engine/club.js';
+import { assignNumber } from '../../js/engine/hof.js';
+import { tradeOpen, aiTradeOffer, evaluateTrade, executeTrade, playerValue } from '../../js/engine/trade.js';
 import { calcOvr } from '../../js/engine/player.js';
 import { ensureLineupValid, autoLineup, autoPitching, firstTeam, available, fieldAt } from '../../js/engine/roster.js';
 import { stepPA, pinchHit, manualPitchChange, setOrder, currentSlot, currentBatter, currentPitcher } from '../../js/engine/match.js';
@@ -384,6 +391,113 @@ export function pitchIn(where, pid) {
   touched(); return true;
 }
 export function autoXI() { const t = me(); autoLineup(S, t); autoPitching(S, t); S.rn.myXI = false; save(); }
+
+// ── 오프시즌 (직접 하기): 재계약 → 드래프트 → FA 시장 → (감독·코치 선임 → 캠프 → 시범경기 → 개막) ──
+// 엔진 흐름 그대로: runOffseasonStart(계약 단계) → proceedToDraft(FA 시장 개장·드래프트) → finishDraft(캠프 단계) → 캠프 때 남은 FA는 다른 구단으로.
+const posKo = (p) => POS_KO[p.pos] || p.pos;
+const pcard = (p) => ({ pid: p.id, name: p.name, pos: posKo(p), type: p.type, age: p.age, ovr: calcOvr(p), grade: G5(calcOvr(p)).replace('E', 'D'), salary: p.salary || 0 });
+export function offStart() {
+  let g = 0; while (S.phase === 'post' && g++ < 80) simDay(S);
+  const t = me(); S.rn.offRoster = t.roster.map((id) => [id, S.players[id]?.name]);
+  if (S.phase === 'offseason') runOffseasonStart(S);
+  S.rn.pre = 'resign'; S.rn.offShown = 0; S.rn.off = { season: S.season, resigned: 0, left: [], drafted: [], signed: [], traded: [] }; S.rn.last = null; S.rn.weekNo = 0;
+  save(); return true;
+}
+export function negoList() {
+  if (S.phase !== 'contracts' || !S.nego) return [];
+  return S.nego.items.filter((it) => it.status === 'pending' && S.players[it.pid]).map((it) => {
+    const p = S.players[it.pid], fair = fairSalary(S, p);
+    return { ...pcard(p), kind: it.kind, kindKo: { annual: '연봉 협상', stay: 'FA 자격 · 남고 싶어 해요', fa: 'FA 선언 · 시장에 나가려 해요', foreign: '외국인 재계약' }[it.kind], demand: it.demand, years: it.years || 1, fair, tries: it.tries || 0, morale: Math.round(p.morale ?? 60) };
+  });
+}
+// 연봉(비FA)은 요구 수용·구단 기준·삭감 셋 중 하나, FA·외국인은 연봉·기간을 제안
+export function negoAnnual(pid, mode) { const msg = annualOffer(S, pid, mode); if (msg) S.rn.off.resigned++; save(); return { ok: !!msg, msg: clean(msg) }; }
+export function negoPeek(pid, salary, years) { try { const v = negoPreview(S, pid, 'nego', salary, years); return { score: v.score, need: v.need, counter: v.counter }; } catch { return null; } }
+export function negoMulti(pid, salary, years) {
+  const r = multiOffer(S, pid, salary, years); if (r.ok) S.rn.off.resigned++; if (r.left) S.rn.off.left.push(S.players[pid]?.name);
+  save(); return { ...r, msg: clean(r.msg) };
+}
+export function negoRelease(pid) { releaseNego(S, pid); S.rn.off.left.push(S.players[pid]?.name); save(); }
+export function toDraft() {
+  if (S.phase !== 'contracts') return false;
+  proceedToDraft(S); advanceDraftToUser(S); S.rn.pre = 'draft'; save(); return true;
+}
+function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; }
+export function draftView() {
+  const d = S.draft; if (!d) return null;
+  const uid = S.userTeamId, onUs = draftOnClock(S) === uid;
+  const cand = d.pool.map((id) => S.players[id]).filter(Boolean).map((p) => {
+    const e = potentialEstimate(p, scoutLevelOf(S, p)), mid = (e.lo + e.hi) / 2;
+    return { ...pcard(p), gem: !!p.scoutPick, origin: p.origin || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, mid, fog: e.acc < 0.42, arch: p.archKo || '' };
+  }).sort((a, b) => b.mid - a.mid);
+  const picks = d.picks.filter((x) => x.team !== uid).slice(-4).map((x) => ({ ...x, team: teamOf(x.team), pos: x.pid && S.players[x.pid] ? posKo(S.players[x.pid]) : '' }));
+  const pr = d.priority > 0;
+  return { round: pr ? 0 : d.round, rounds: DRAFT_ROUNDS, pick: pr ? 1 : d.pickIdx + 1, onUs, order: d.order.map((id) => teamOf(id)), idx: d.pickIdx, cand, picks, mine: d.picks.filter((x) => x.team === uid).map((x) => x.name) };
+}
+export function draftMine(pid) {
+  if (!S.draft || draftOnClock(S) !== S.userTeamId) return null;
+  const p = S.players[pid]; draftPick(S, pid); if (p) S.rn.off.drafted.push(p.name);
+  const st = advanceDraftToUser(S); if (st === 'done' || !S.draft) endDraft();
+  save(); return { name: p?.name, done: S.rn.pre !== 'draft' };
+}
+export function draftAuto() {
+  let g = 0;
+  while (S.draft && g++ < 60) { const st = advanceDraftToUser(S); if (st !== 'user') break; const pid = aiDraftChoice(S, S.userTeamId), p = pid ? S.players[pid] : null; draftPick(S, pid); if (p) S.rn.off.drafted.push(p.name); }
+  endDraft(); save(); return S.rn.off.drafted.slice();
+}
+export function faList() {
+  return (S.faPool || []).map((id) => S.players[id]).filter((p) => p && !p.team && p.market === 'fa').map((p) => ({ ...pcard(p), ask: p.askSalary || fairSalary(S, p), years: p.askYears || 1, prev: p.prevTeam && S.teams[p.prevTeam] ? teamOf(p.prevTeam) : null, mine: p.prevTeam === S.userTeamId, tries: p.faTries || 0, fg: p.faGrade || '' })).sort((a, b) => b.ovr - a.ovr);
+}
+export function faPeek(pid, salary, years) { try { const v = negoPreview(S, pid, 'fa', salary, years); return { score: v.score, need: v.need, counter: v.counter, left: v.left }; } catch { return null; } }
+export function faSign(pid, salary, years) {
+  const p = S.players[pid], t = me(), r = faMarketOffer(S, pid, salary, years);
+  if (r.ok) { S.faPool = S.faPool.filter((x) => x !== pid); p.team = t.id; p.market = null; p.level = 2; t.roster.push(pid); assignNumber(S, t, p); S.rn.off.signed.push(p.name); }
+  else if (r.gone) {
+    const ai = S.teamOrder.filter((id) => id !== S.userTeamId), tid = ai[Math.floor(Math.random() * ai.length)];
+    S.faPool = S.faPool.filter((x) => x !== pid); p.team = tid; p.market = null; p.salary = p.askSalary || p.salary; p.contract = { years: p.askYears || 1, type: 'fa' };
+    S.teams[tid].roster.push(pid); assignNumber(S, S.teams[tid], p); r.msg += ` ${S.teams[tid].short || S.teams[tid].name}로 갔어요.`;
+  }
+  save(); return { ...r, msg: clean(r.msg) };
+}
+export function faDone() {
+  if (S.draft) endDraft();
+  S.rn.pre = 'hire'; S.rn.myXI = false; S.mgrMarket = managerCandidates(S); genStaffMarket(S);
+  for (const [id, n] of S.rn.offRoster || []) if (!me().roster.includes(id) && n && !S.rn.off.left.includes(n) && !S.rn.off.traded.includes(n)) S.rn.off.left.push(n);
+  S.rn.off.left = [...new Set(S.rn.off.left.filter(Boolean))].slice(0, 10);
+  save(); return S.rn.off;
+}
+// 트레이드: 다른 구단 단장 전화 (시즌 앞쪽 70%와 오프시즌에만)
+const tcard = (id, team) => { const p = S.players[id]; return p ? { ...pcard(p), val: Math.round(playerValue(p, team)) } : null; };
+export function tradeCall(opts = {}) {
+  if (!tradeOpen(S)) return { closed: true };
+  for (let i = 0; i < 6; i++) {
+    const o = aiTradeOffer(S, opts); if (!o) continue;
+    const other = S.teams[o.otherId], ev = evaluateTrade(S, o.otherId, o.give, o.get, o.cash || 0);
+    if (ev && ev.ok === false) continue;
+    S.rn.trade = o; save();
+    return { team: teamOf(o.otherId), give: o.give.map((id) => tcard(id, me())), get: o.get.map((id) => tcard(id, other)), cash: o.cash || 0 };
+  }
+  return null;
+}
+export function tradeAccept() {
+  const o = S.rn.trade; if (!o) return null;
+  const names = o.give.map((id) => S.players[id]?.name), got = o.get.map((id) => S.players[id]?.name);
+  const r = executeTrade(S, o.otherId, o.give, o.get, o.cash || 0); S.rn.trade = null;
+  if (r && r.ok === false) { save(); return { ok: false, msg: clean(r.msg || '트레이드가 안 됐어요') }; }
+  if (S.rn.off) S.rn.off.traded.push(...names.filter(Boolean));
+  ensureLineupValid(S, me()); save();
+  return { ok: true, gave: names, got };
+}
+export function tradeDecline() { S.rn.trade = null; save(); }
+export const offInfo = () => S.rn.off || null;
+// 구단 정원(등록 65명): 꽉 차면 드래프트·FA를 못 해요 → 정리할 선수(나이 많고 앞으로 클 여지가 적은 순)
+export const roomLeft = () => ROSTER.TOTAL_MAX - regCount(S, me());
+export function releaseList(n = 8) {
+  const keep = (p) => calcOvr(p) * 0.6 + potOvr(p) * 0.4 - Math.max(0, p.age - 30) * 2;
+  const lineup = new Set([...(me().lineup || []).map((s) => s.pid), ...(me().rotation || []), me().closer, ...(me().setup || [])]);
+  return me().roster.map((id) => S.players[id]).filter((p) => p && !p.devContract && !lineup.has(p.id)).sort((a, b) => keep(a) - keep(b)).slice(0, n).map((p) => ({ ...pcard(p), lvl: p.level === 1 ? '1군' : '2군', pot: G5(potOvr(p)).replace('E', 'D') }));
+}
+export function releaseOne(pid) { const p = S.players[pid]; if (!p || p.team !== S.userTeamId) return null; const n = p.name; releasePlayer(S, p); if (S.rn.off) S.rn.off.left.push(n); save(); return n; }
 // ── 첫 시즌 작은 목표 (난이도 상관없이) + 보상 ──
 export const FIRST_GOALS = [
   { id: 'staff', ko: '감독·코치진 꾸리기', reward: 3000 },
@@ -410,6 +524,7 @@ export function locked(k) {
   if (!S?.rn || S.season !== S.rn.firstSeason) return null;
   const w = week(), pr = pre();
   const build = ['stadium', 'futures', 'camp', 'money'], late = ['draft', 'fa'];
+  if (['resign', 'draft', 'fa'].includes(pr)) return ['stadium', 'futures', 'camp'].includes(k) ? '오프시즌엔 재계약·드래프트·FA부터 해요' : null;
   if (pr && !['office', 'front', 'clubhouse', 'train', 'squad'].includes(k)) return '개막 전에는 감독·코치 선임과 스프링캠프부터 해요';
   if (late.includes(k) && !seasonOver()) return '드래프트·FA는 시즌이 끝나면 열려요';
   if (build.includes(k) && w < 3) return `시설 공사·경영은 ${3 - w}주 뒤에 열려요. 처음엔 경기와 훈련에 집중해요`;
@@ -428,4 +543,4 @@ export function swapText(root, pairs) {
 }
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

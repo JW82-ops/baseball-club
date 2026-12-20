@@ -684,8 +684,8 @@ const SUIT = { hat: 'hair', shirt: 0x3a3f55, hand: C.skin, shoe: C.black };
 const HS = { cap: C.green, shirt: C.white };
 const FOG = { cap: 0x55505a, shirt: 0x6a6570, hand: 0x8a8590, skin: 0x8a8590, shoe: 0x44404a };
 const AGENT = STAFF_LOOKS.agent;   // 방 안내 초상(ch/agent)과 같은 사람
-const at2 = (c, x, y, html, cls = '', st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
-const tapAt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
+export const at2 = (c, x, y, html, cls = '', st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
+export const tapAt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
 
 // 1. 훈련장
 const TRAIN_LV = [
@@ -826,7 +826,7 @@ const DRAFT_LV = [
   { title: '드래프트 회의실', cost: 45000, weeks: 3, eye: 'B+' },
   { title: '대형 드래프트 룸', cost: 120000, weeks: 4, eye: 'A' },
 ];
-const DR_SCR = [
+export const DR_SCR = [
   { x: 37, y: 39.5, s: 0.78 }, { x: 37.5, y: 39, s: 0.8 }, { x: 37, y: 34, s: 0.9 }, { x: 38, y: 39.5, s: 0.78, tv: 1 }, { x: 37.5, y: 33.5, s: 0.95 },
 ];
 const draft = {
@@ -884,7 +884,7 @@ const FA_LV = [
   { title: '구단 회의실', cost: 55000, weeks: 3, heart: 15 },
   { title: '고층 협상실', cost: 140000, weeks: 4, heart: 20 },
 ];
-const FA_SET = [
+export const FA_SET = [
   { ag: [31, 73], pl: [69, 73], sit: 1, ct: [50, 65, 0.62], env: [[13, 52], [86, 56], 0.95], seal: [58, 81, 0.8], rival: [13, 48] },
   { ag: [41, 61], pl: [59, 61], ct: [50, 63, 0.72], env: [[28, 62], [72, 62], 0.95], seal: [64, 75, 0.9], rival: [28, 58] },
   { ag: [35, 66], pl: [65, 66], ct: [50, 63, 0.62], env: [[14, 52], [86, 52], 0.95], seal: [57, 77, 0.85], rival: [14, 48] },

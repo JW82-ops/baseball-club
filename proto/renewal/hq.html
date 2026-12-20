@@ -525,7 +525,7 @@ document.addEventListener('click', (e) => {
   if (R && (go.startsWith('place:') || go === 'money')) { const lk = R.locked(go === 'money' ? 'money' : go.slice(6)); if (lk) { toast(lk); return; } }
   if (go === 'next' && R && R.pre()) { preStep(); return; }
   if (go === 'next') { if (R && R.seasonOver()) { show('settle'); return; } if (R && !R.nextGame()) { R.playWeek(); goNews(); return; } show(ST.wk > LAST ? 'settle' : 'vs'); return; }
-  if (go === 'season') { if (!R) return; $('nextSeason').disabled = true; talk('settle', ['다음 시즌 준비 중이에요. <b>재계약·드래프트·스프링캠프</b>를 진행하고 있어요…']); setTimeout(() => { R.runOffseason(); location.href = './news.html?rn=1&off=1'; }, 80); return; }
+  if (go === 'season') { if (!R) return; $('nextSeason').disabled = true; talk('settle', ['시즌을 정리하고 있어요…']); setTimeout(() => { R.offStart(); $('nextSeason').disabled = false; show('home'); }, 80); return; }   // 오프시즌: 재계약 → 드래프트 → FA → 선임 → 캠프 → 시범경기 → 개막 (하나씩 직접)
   if (go === 'play') { location.href = R ? `./match.html?from=hq&rn=1&type=${gameType()}` : `./match.html?from=hq&type=${gameType(ST.wk)}&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return; }
   if (go === 'quick' && R) { R.playWeek(); goNews(); return; }
   if (go === 'quick') { const h = 2 + Math.floor(Math.random() * 6), a = 1 + Math.floor(Math.random() * 6); finishGame(h > a ? 'win' : h < a ? 'lose' : 'draw', `${h}-${a}`); return; }
@@ -541,9 +541,11 @@ function finishGame(r, sc) {
 
 // 이어 하는 게임: 사무실 홈 (이번 주 일정·지난주 결과는 진짜 상태에서)
 // 개막 전 (KBO 루틴): 감독·코치 선임 → 스프링캠프 → 시범경기 → 개막. 감독·타격코치·투수코치가 없으면 캠프로 못 가요
-const PRE_BTN = { hire: '스프링캠프 출발 ▶', exhib: '시범경기 ▶', open: '개막! ▶' };
+const PRE_BTN = { resign: '재계약하러 가기 ▶', draft: '드래프트 방으로 ▶', fa: 'FA 협상실로 ▶', hire: '스프링캠프 출발 ▶', exhib: '시범경기 ▶', open: '개막! ▶' };
+const OFF_GO = { resign: ['fa', '재계약은 <b>FA 협상실</b>에서 해요. 지금 가 볼게요.'], draft: ['draft', '신인 드래프트 날이에요! <b>드래프트 방</b>으로 가요.'], fa: ['fa', 'FA 시장이 열렸어요. <b>FA 협상실</b>로 가요.'] };
 function preStep() {
   const pr = R.pre();
+  if (OFF_GO[pr]) { const [k, s] = OFF_GO[pr]; talk('home', [s]); setTimeout(() => { location.href = `./stadium.html?k=${k}`; }, 1400); return; }
   if (pr === 'hire') {
     const need = R.staffNeed();
     if (need.length) { const m = need.includes('manager'); talk('home', [`개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독 없이 시즌을 시작할 순 없어요!`, m ? '감독은 <b>구단 사무실</b>에서 면접을 봐요. 지금 모셔 올게요.' : '코치는 <b>프런트 사무실</b>에서 면접을 봐요. 지금 가 볼게요.']); setTimeout(() => { location.href = `./stadium.html?k=${m ? 'office' : 'front'}`; }, 2600); return; }
@@ -571,8 +573,10 @@ function preStep() {
 function confettiHQ() { try { const s = $('stage'); for (let i = 0; i < 60; i++) { const d = document.createElement('i'); d.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:-10px;width:7px;height:10px;background:${['#ffcf3d', '#e2577e', '#4caf3f', '#3d7fd1', '#fff'][i % 5]};z-index:40;transition:transform 1.6s ease-in, opacity 1.6s;pointer-events:none`; s.appendChild(d); requestAnimationFrame(() => { d.style.transform = `translate(${(Math.random() - 0.5) * 120}px, ${380 + Math.random() * 60}px) rotate(${Math.random() * 720}deg)`; d.style.opacity = '0'; }); setTimeout(() => d.remove(), 1800); } } catch (e) {} }
 function drawPreRN() {
   const pr = R.pre(), me = R.me(), b = R.staffBoard().filter((x) => x.need), ok = (v) => (v ? '<span style="color:#2f7d3a">✔</span>' : '<span style="color:#a8343a">✘</span>');
-  const steps = [['감독·코치 선임', pr !== 'hire'], ['스프링캠프', pr === 'exhib' || pr === 'open'], ['시범경기', pr === 'open'], ['개막', false]];
-  $('week').innerHTML = sym(`<h4><span class="i calendar"></span>개막 준비</h4><div style="padding:5px 9px 7px;font-size:12.5px;line-height:1.55;white-space:normal">
+  const OFF = ['resign', 'draft', 'fa'], off = R.offInfo(), inOff = OFF.includes(pr);
+  const steps = inOff ? [['재계약', pr !== 'resign'], ['신인 드래프트', pr === 'fa'], ['FA 시장', false], ['감독·코치 선임', false], ['스프링캠프 · 시범경기', false]]
+    : [['감독·코치 선임', pr !== 'hire'], ['스프링캠프', pr === 'exhib' || pr === 'open'], ['시범경기', pr === 'open'], ['개막', false]];
+  $('week').innerHTML = sym(`<h4><span class="i calendar"></span>${inOff ? '오프시즌' : '개막 준비'}</h4><div style="padding:5px 9px 7px;font-size:12.5px;line-height:1.55;white-space:normal">
     ${steps.map(([s, d], i) => `<div>${d ? ok(1) : i === steps.findIndex((x) => !x[1]) ? '<b style="color:var(--brick)">▶</b>' : '·'} ${s}</div>`).join('')}
     ${pr === 'hire' ? `<div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px">${b.map((x) => `${ok(x.s)} ${x.ko}${x.s ? ` ${x.s.name}` : ''}`).join('<br>')}</div>` : ''}
     <div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}</div></div>`);
@@ -580,6 +584,10 @@ function drawPreRN() {
   const L = [], need = R.staffNeed();
   if (QS.get('new')) L.push(`창단 축하드려요, 구단주님! 오늘부터 <b>${me.name}</b>예요. KBO는 <b>감독·코치 선임 → 스프링캠프 → 시범경기 → 개막</b> 순서로 시즌을 준비해요.`);
   for (const g of R.takeGoalNews()) L.push(`첫 시즌 목표 달성! <b>${g.ko}</b> — 보상 <b>${won(g.reward / 10000)}</b>이 들어왔어요.`);
+  if (pr === 'resign') L.push('시즌이 끝났어요. 수고 많으셨어요! 이제 오프시즌이에요. <b>재계약 → 신인 드래프트 → FA 시장</b> 순서로 직접 해요. 트레이드 전화는 <b>구단 사무실 전화</b>로 와요.');
+  else if (pr === 'draft') L.push(`재계약 끝! ${off ? `${off.resigned}명이 남았어요. ` : ''}이제 <b>신인 드래프트</b>예요. 하위 팀부터 지명해요.`);
+  else if (pr === 'fa') L.push(`드래프트 끝! ${off?.drafted?.length ? `신인 <b>${off.drafted.join(', ')}</b>${off.drafted.length > 3 ? '' : ''}. ` : ''}이제 <b>FA 시장</b>이에요. 다른 구단에서 나온 선수를 데려올 수 있어요.`);
+  if (pr === 'hire' && off && !R.S.rn.offShown) { R.S.rn.offShown = 1; R.save(); L.push(`오프시즌 정리: 재계약 <b>${off.resigned}명</b>, 신인 <b>${off.drafted.length}명</b>, FA 영입 <b>${off.signed.length}명</b>${off.traded.length ? `, 트레이드로 보낸 선수 ${off.traded.join('·')}` : ''}${off.left.length ? `. 떠난 선수: ${off.left.slice(0, 5).join(', ')}` : ''}.`); }
   if (pr === 'hire') L.push(need.length ? `개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독은 <b>구단 사무실</b>, 코치는 <b>프런트 사무실</b>에서 면접을 봐요.` : '감독과 코치진이 다 모였어요! <b>스프링캠프 출발</b>을 눌러 주세요.');
   else if (pr === 'exhib') L.push('캠프가 끝났어요. 개막 전에 <b>시범경기</b>로 주전을 점검해요.');
   else if (pr === 'open') L.push('시범경기까지 끝! <b>개막!</b>을 누르면 정규시즌이 시작돼요.');

@@ -1,0 +1,169 @@
+// 오프시즌 직접 하기 — 이어 하는 게임(rn.js)에서만 켜져요. 그림 방(2.5D) 안에서 엔진 그대로:
+//   FA 협상실: 재계약(우리 선수) → FA 시장(다른 구단에서 나온 선수). 탁자 위 계약서의 연봉·기간을 바꾸고 도장을 찍어 제안해요.
+//   드래프트 방: 앞에 선 세 후보 이름표 → 아래 판에서 지명. 화이트보드에 지명 순서·다른 구단 지명.
+//   구단 사무실 전화: 다른 구단 단장 트레이드 제안(받기·거절·다른 제안).
+//   정원(65명)이 꽉 차면 드래프트·FA를 못 해서, 협상실·드래프트 방에서 바로 정리(방출)할 수 있어요.
+// 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
+import { at2, tapAt, DR_SCR, FA_SET } from './places.js';
+
+const gr = (g) => `<span class="gr g${g}">${g}</span>`;
+const jo = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
+const r100 = (v) => Math.round(v / 100) * 100;
+
+export function install(PLACES, R, X) {
+  const fmt = X.fmt, M16 = '../../assets/ui/m16/';
+  const st = { ni: 0, fi: 0, ci: 0, offer: {} };
+  const mode = () => (R.pre() === 'resign' ? 'nego' : R.pre() === 'fa' ? 'fa' : null);
+  const back = () => X.go('./hq.html');
+
+  // ── 정원 정리 (방출) ──
+  function releaseSheet(x, y, then) {
+    const L = R.releaseList(8);
+    X.sheet('hire', x, y, `구단 정원은 <b>65명</b>이에요. 지금 <b>${R.roomLeft()}자리</b> 남았어요. 나이가 많고 더 클 여지가 적은 선수부터 보여 드려요. <b>방출</b>을 두 번 누르면 팀을 떠나요.`,
+      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px;line-height:1.3;margin-top:2px">${L.map((p) => `<div style="display:flex;align-items:center;gap:4px;white-space:nowrap">${gr(p.grade)}<b style="font-weight:normal;overflow:hidden;text-overflow:ellipsis">${p.name}</b><small style="color:#7a6a4a">${p.pos} ${p.age}세 ${p.lvl}</small><button class="cb or" data-rel="${p.pid}" style="height:24px;font-size:11.5px;padding:0 8px;margin-left:auto">방출</button></div>`).join('')}</div>`);
+    X.$('sheet').querySelector('.fcard').style.height = '150px';
+    X.$('sheet').querySelectorAll('[data-rel]').forEach((b) => (b.onclick = () => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '정말?'; return; }
+      const n = R.releaseOne(b.dataset.rel); X.close(); X.repaint(); X.tip(`${n}${jo(n, '과', '와')} 작별했어요. 이제 정원이 <b>${R.roomLeft()}자리</b> 남았어요.`); if (then) then();
+    }));
+  }
+
+  // ── FA 협상실: 재계약 · FA 시장 ──
+  const FA = PLACES.fa;
+  const order = { fa: 0, stay: 1, foreign: 2, annual: 3 };
+  const negoNow = () => { const L = R.negoList().sort((a, b) => order[a.kind] - order[b.kind] || b.ovr - a.ovr); return { L, p: L.length ? L[st.ni % L.length] : null }; };
+  const faNow = () => { const L = R.faList(); return { L, p: L.length ? L[st.fi % L.length] : null }; };
+  const offerOf = (p, m) => (st.offer[p.pid] ||= m === 'fa' ? { sal: r100(p.ask * 0.95), yrs: p.years } : p.kind === 'annual' ? { mode: 'fair' } : { sal: r100(p.demand * 0.95), yrs: p.years });
+  const ANN = [['accept', '요구 수용'], ['fair', '구단 기준'], ['cut', '삭감']];
+  const annSal = (p, md) => (md === 'accept' ? p.demand : md === 'fair' ? Math.min(p.demand, p.fair) : r100(Math.min(p.demand, p.fair) * 0.85));
+  const peek = (p, m, o) => (m === 'fa' ? R.faPeek(p.pid, o.sal, o.yrs) : p.kind === 'annual' ? null : R.negoPeek(p.pid, o.sal, o.yrs));
+  const heartOf = (p, m, o) => {
+    if (m === 'nego' && p.kind === 'annual') return { accept: 92, fair: 70, cut: 28 }[o.mode];
+    const v = peek(p, m, o); if (!v) return 50; return Math.max(5, Math.min(100, Math.round(60 + (v.score - v.need) * 400)));
+  };
+  const fCast = FA.cast;
+  FA.cast = (lv) => (mode() ? fCast(lv) : fCast(lv).filter((x) => x.say === 'ag'));   // 시장이 닫혀 있으면 에이전트만 커피 마셔요
+  FA.lines = { ...FA.lines, ag: ['좋은 조건이면 바로 사인해요', '다른 구단도 전화가 와요~', '여기 커피는 맛있네요'], fa: ['오래 뛰고 싶어요', '대우만 맞으면 남을게요', '선발로 뛰고 싶어요'] };
+  FA.info = {}; FA.infoPins = {};
+  FA.tips = new Proxy({}, { get: () => {
+    const m = mode();
+    if (m === 'nego') { const { L } = negoNow(); return [L.length ? `재계약할 선수가 <b>${L.length}명</b> 남았어요. 계약서의 <b>연봉·기간</b>을 고르고 <b>도장</b>을 눌러 제안해요. 마음 막대가 차면 사인해요.` : '재계약은 다 끝났어요! 위 <b>드래프트로</b>를 눌러 주세요.']; }
+    if (m === 'fa') return ['FA 시장이 열렸어요! 다른 구단에서 나온 선수예요. 마음에 들면 <b>도장</b>으로 제안하고, 다 되면 위 <b>선임으로</b>를 눌러요.'];
+    return ['재계약과 FA는 <b>시즌이 끝나면</b> 이 방에서 해요. 지금은 에이전트가 커피만 마시고 있어요.'];
+  } });
+  FA.paint = (c) => {
+    const m = mode(); if (!m) return '';
+    const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
+    let s = tapAt(c, 50, 25, m === 'nego' ? `${L.length ? `재계약 ${L.length}명 남음 · ` : ''}<b>드래프트로 ▶</b>` : '<b>FA 마치고 감독·코치 선임으로 ▶</b>', 'tag2 hot', 'next');
+    s += tapAt(c, ...F.rival, `정원 <b>${65 - R.roomLeft()}/65</b><br><small>눌러서 정리</small>`, 'env2', 'room', `--r:-6deg;--s:${F.env[2]}`);
+    if (!p) return s;
+    const o = offerOf(p, m), h = heartOf(p, m, o), H = X.heads('fa')[0], A = X.heads('ag')[0];
+    if (H) s += X.tapPx(H[0], H[1], `${gr(p.grade)}${p.name} · ${p.pos} ${p.age}세<br><small>${m === 'nego' ? p.kindKo : `${p.prev ? `전 ${p.prev.short}` : 'FA'}${p.fg ? ` · ${p.fg}등급` : ''}`}</small><div style="display:flex;align-items:center;gap:4px;justify-content:center;font-size:10.5px">마음<span style="display:inline-block;width:54px;height:7px;border-radius:4px;background:#eadbb8;overflow:hidden"><i style="display:block;height:100%;width:${h}%;background:linear-gradient(90deg,#f0a0a8,#e8574e)"></i></span></div>`, 'tag2', 'who');
+    if (A && L.length > 1) s += X.tapPx(A[0], A[1], `다음 선수 ▸<br><small>${(m === 'nego' ? st.ni : st.fi) % L.length + 1} / ${L.length}</small>`, 'tag2', 'nx');
+    const ask = m === 'fa' ? p.ask : p.demand;
+    s += at2(c, ...F.env[0], `요구<br><b>${fmt(ask)} · ${p.years}년</b>`, 'env2', `--r:7deg;--s:${F.env[2]}`);
+    const ann = m === 'nego' && p.kind === 'annual', salTxt = ann ? fmt(annSal(p, o.mode)) : fmt(o.sal);
+    const line2 = ann
+      ? `<div class="ln yr">조건 ${ANN.map(([k, t]) => `<span class="tap${o.mode === k ? ' on' : ''}" data-tap="am:${k}">${t}</span>`).join('')}</div>`
+      : `<div class="ln yr">기간 ${[1, 2, 3, 4].map((y) => `<span class="tap${o.yrs === y ? ' on' : ''}" data-tap="yr:${y}">${y}년</span>`).join('')}</div>`;
+    const btn = 'padding:0 8px;border:2px solid #d8c29a;border-radius:7px;background:#fff';
+    const line1 = ann ? `<div class="ln">연봉 <b style="font-weight:normal;margin-left:auto">${salTxt}</b></div>`
+      : `<div class="ln">연봉 <span class="tap" data-tap="sal:-" style="${btn}">−</span><div class="bar"><i style="width:${Math.min(100, Math.round((o.sal / ask) * 80))}%"></i></div><span class="tap" data-tap="sal:+" style="${btn}">+</span> ${salTxt}</div>`;
+    s += at2(c, F.ct[0], F.ct[1], `<div class="h">계약서 · ${p.name} <small>${p.pos} · ${p.age}살 · ${p.grade}</small></div>${line1}${line2}`, 'paper2', `--s:${F.ct[2]}`);
+    s += tapAt(c, F.seal[0], F.seal[1], '도장', 'seal', 'seal', `--s:${F.seal[2]}`);
+    if (m === 'nego') s += tapAt(c, F.env[1][0], F.env[1][1], ann ? '나머지 연봉 협상<br><b>기준액으로 한 번에</b>' : '이 선수<br><b>내보내기</b>', 'env2', ann ? 'bulk' : 'rel', `--r:-7deg;--s:${F.env[2]}`);
+    return s;
+  };
+  FA.tap = (k, c) => {
+    const m = mode(); if (!m) return null;
+    if (k === 'next') {
+      if (m === 'nego') { const n = R.negoList().length; if (!R.toDraft()) return null; X.tip(n ? `남은 ${n}명은 엔진 규칙대로 정리됐어요. 이제 <b>드래프트</b> 날이에요!` : '재계약 끝! 이제 <b>드래프트</b> 날이에요!'); setTimeout(() => X.go('./stadium.html?k=draft'), 1300); return ['드래프트 방으로 가요', '드래프트로!']; }
+      const o = R.faDone(); X.tip(`오프시즌 정리 끝! 재계약 ${o.resigned}명 · 신인 ${o.drafted.length}명 · FA ${o.signed.length}명. 이제 감독·코치 선임으로 가요.`); setTimeout(back, 1500); return ['사무실로 돌아가요', '선임으로!'];
+    }
+    if (k === 'room') { const [x, y] = c.at(50, 60); releaseSheet(x, y, () => X.repaint()); return null; }
+    const { p } = m === 'nego' ? negoNow() : faNow(); if (!p) return null;
+    const o = offerOf(p, m);
+    if (k === 'nx') { if (m === 'nego') st.ni++; else st.fi++; X.repaint(); return null; }
+    if (k === 'who') return [m === 'nego' ? `<b>${p.name}</b>(${p.pos}, ${p.age}세) ${p.kindKo}. 지금 연봉 ${fmt(p.salary)}, 요구 ${fmt(p.demand)}이고 구단 기준은 ${fmt(p.fair)}예요.` : `<b>${p.name}</b>(${p.pos}, ${p.age}세)${p.prev ? `, 전 ${p.prev.name}` : ''}. 요구 ${fmt(p.ask)} · ${p.years}년이에요.${p.fg && p.fg !== 'C' ? ` ${p.fg}등급 FA라 전 구단에 보상이 나가요.` : ''}`, p.name];
+    if (k.startsWith('sal:')) { o.sal = Math.max(3000, r100(o.sal * (k.endsWith('+') ? 1.05 : 0.95))); X.repaint(); return null; }
+    if (k.startsWith('yr:')) { o.yrs = +k.slice(3); X.repaint(); return null; }
+    if (k.startsWith('am:')) { o.mode = k.slice(3); X.repaint(); return null; }
+    if (k === 'bulk') { let n = 0; for (const x of R.negoList()) if (x.kind === 'annual') { R.negoAnnual(x.pid, 'fair'); n++; } X.repaint(); return [`연봉 협상 <b>${n}명</b>을 구단 기준액으로 마쳤어요. FA 자격 선수만 남았어요.`, `${n}명 계약`]; }
+    if (k === 'rel') { R.negoRelease(p.pid); X.repaint(); return [`<b>${p.name}</b>${jo(p.name, '은', '는')} 재계약하지 않기로 했어요. FA 시장에 나가요.`, '안녕히…']; }
+    if (k === 'seal') {
+      const H = X.heads('fa')[0] || c.at(60, 50);
+      if (m === 'nego' && p.kind === 'annual') { const r = R.negoAnnual(p.pid, o.mode); X.play('mitt', 0.5); X.confetti(); X.refresh(); X.repaint(); X.bubble(H[0], H[1] - 10, o.mode === 'cut' ? '…알겠습니다' : '계약!'); return [r.msg + (o.mode === 'cut' ? '. 기분이 많이 상했어요.' : '.'), null]; }
+      if (m === 'fa' && R.roomLeft() <= 0) { const [x, y] = c.at(50, 60); releaseSheet(x, y, () => X.repaint()); return ['정원이 꽉 차서 먼저 한 명을 정리해야 해요.', null]; }
+      const r = m === 'fa' ? R.faSign(p.pid, o.sal, o.yrs) : R.negoMulti(p.pid, o.sal, o.yrs);
+      X.refresh();
+      if (r.ok) { X.play('applause', 0.5); X.confetti(); delete st.offer[p.pid]; X.repaint(); X.bubble(H[0], H[1] - 10, '사인!'); return [r.msg, null]; }
+      const v = peek(p, m, o); X.repaint();
+      if (r.left || r.gone) { X.bubble(H[0], H[1] - 10, '안녕히…'); return [r.msg, null]; }
+      return [`${r.msg}${v && v.counter ? ` 에이전트는 <b>${fmt(Math.max(v.counter, o.sal + 100))}</b>면 사인할 것 같대요.` : ''}`, '음…'];
+    }
+    return null;
+  };
+
+  // ── 드래프트 방 ──
+  const D = PLACES.draft, dCast = D.cast;
+  D.cast = (lv) => dCast(lv).map((x, i) => (x.fixed && i >= 1 && i <= 3 ? { ...x, say: 'hs' } : x));   // 앞에 선 세 사람 = 지금 보는 후보 셋
+  D.lines = { ...D.lines, hs: ['뽑아 주세요!', '여기서 뛰고 싶어요', '열심히 하겠습니다!'], sc: ['이 친구는 꼭 보세요', '팀장님 리포트 나왔습니다'] };
+  const dOn = () => (R.pre() === 'draft' ? R.draftView() : null);
+  D.info = { order: { ico: '📋', name: ['구단 정원'], open: (x, y) => releaseSheet(x, y, () => X.repaint()) } };
+  D.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { order: (D.infoPins[lv] || {}).order || [26, 58] }]));
+  D.tips = new Proxy({}, { get: () => {
+    const v = dOn(); if (!v) return [R.pre() === 'fa' ? '드래프트는 끝났어요. 이제 <b>FA 협상실</b>로 가요.' : '드래프트는 <b>시즌이 끝나고</b> 재계약을 마친 뒤 이 방에서 해요.'];
+    return [`${v.round ? `${v.round}라운드` : '창단 우선지명'} 우리 차례예요! 앞에 선 후보 이름표를 눌러 지명해요. 회색 이름표는 아직 잘 못 본 선수예요.`];
+  } });
+  D.paint = (c) => {
+    const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
+    if (!v) return R.pre() === 'fa' ? tapAt(c, 50, 25, '<b>FA 협상실로 ▶</b>', 'tag2 hot', 'gofa') : '';
+    const ord = v.round ? v.order.slice(Math.max(0, v.idx - 1), v.idx + 3) : v.order.slice(0, 3);
+    let s = at2(c, S2.x, S2.y, `<div class="t">${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'}</div><div class="b">우리 차례예요!</div><div class="ord">${ord.map((t) => `<div class="${t.id === R.S.userTeamId ? 'on' : ''}"><img src="${M16}e_${t.emblem}.webp" alt="">${t.short}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`);
+    v.picks.slice(-2).forEach((pk, i) => { s += at2(c, (c.lv === 1 ? 59.5 : 57) + i * (c.lv === 1 ? 6 : 8), c.lv === 1 ? 40 : 38, `<b>${pk.name}</b>${pk.pos}<br><span class="x">${pk.team.short} 지명</span>`, 'mini', `--r:${i ? 3 : -3}deg;--s:${cs}`); });
+    const H = X.heads('hs'), page = v.cand.slice(st.ci * 3, st.ci * 3 + 3);
+    page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
+    s += tapAt(c, 50, 25, `다른 후보 보기 ▸ <small>${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}</small>`, 'tag2', 'more');
+    s += tapAt(c, 80, 25, '나머지는 <b>스카우트 팀장에게</b>', 'tag2', 'auto');
+    return s;
+  };
+  function candSheet(p, x, y) {
+    const v = R.draftView();
+    X.sheet('hire', x, y, p.fog ? `<b>${p.origin}</b> ${p.pos}예요. 스카우트가 아직 잘 못 봐서 가능성이 <b>${p.lo}~${p.hi}</b> 사이로 넓어요. 스카우트 팀장이 좋을수록, 그 지역에 스카우트를 보낼수록 잘 보여요.` : `<b>${p.name}</b>(${p.age}세, ${p.origin}) ${p.pos}${p.arch ? ` · ${p.arch}` : ''}. 지금은 ${p.grade}, 크면 <b>${p.lo}~${p.hi}</b>까지 보여요.${p.gem ? ' 우리 스카우트만 아는 <b>숨은 보석</b>이에요!' : ''}`,
+      `<div class="pic" style="background-image:url(../../assets/ui/ch/pl${(p.age + p.name.length) % 6 + 1}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${v.round ? `${v.round}라운드` : '우선지명'}</span></div>
+      <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px;color:#7a6a4a">${p.pos} · ${p.age}세</span></h3>
+      <div class="row"><span class="chip">가능성 ${gr(p.lo)}~${gr(p.hi)}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span>${p.gem ? '<span class="chip" style="border-color:#c99a2a">★ 숨은 보석</span>' : ''}</div>
+      <div class="row b"><button class="cb" id="dr_ok">지명하기</button><span class="chip">정원 ${65 - R.roomLeft()}/65</span></div>`);
+    X.$('sheet').querySelector('.fcard').style.height = '150px';
+    X.$('dr_ok').onclick = () => {
+      if (R.roomLeft() <= 0) { X.close(); releaseSheet(x, y, () => X.repaint()); X.tip('정원이 꽉 차서 지명할 수 없어요. 먼저 한 명을 정리해요.'); return; }
+      const r = R.draftMine(p.pid); X.close(); st.ci = 0; X.play('applause', 0.5); X.confetti(); X.repaint(); X.bubble(x, y - 40, '지명!');
+      const nv = R.draftView();
+      X.tip(r.done ? `<b>${r.name}</b> 지명! 드래프트가 끝났어요. 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.` : `<b>${r.name}</b> 지명! 다른 구단이 지명하고 다시 우리 차례예요${nv?.picks?.length ? ` (방금 ${nv.picks.slice(-2).map((k) => `${k.team.short} ${k.name}`).join(', ')})` : ''}.`);
+    };
+  }
+  D.tap = (k, c) => {
+    if (k === 'gofa') { X.go('./stadium.html?k=fa'); return null; }
+    const v = dOn(); if (!v) return null;
+    if (k === 'more') { st.ci = (st.ci + 1) % Math.ceil(Math.min(v.cand.length, 15) / 3); X.repaint(); return ['다음 후보들을 불렀어요.', null]; }
+    if (k === 'auto') { const L = R.draftAuto(); X.repaint(); X.confetti(); return [`스카우트 팀장이 나머지를 뽑았어요. 이번 신인: <b>${L.join(', ') || '없음'}</b>. 이제 <b>FA 협상실</b>로 가요.`, '맡겨 주세요!']; }
+    if (k[0] === 'c') { const i = +k.slice(1), p = v.cand[st.ci * 3 + i], h = X.heads('hs')[i] || c.at(50, 60); if (p) candSheet(p, h[0], h[1] + 20); return null; }
+    return null;
+  };
+
+  // ── 구단 사무실 전화: 트레이드 ──
+  const O = PLACES.office, phone = O.info?.phone;
+  if (phone) O.info.phone = { ...phone, quick: false, open: (x, y) => tradeSheet(x, y) };
+  function tradeSheet(x, y) {
+    const o = R.tradeCall();
+    if (!o || o.closed) { X.tip(o?.closed ? '지금은 트레이드 기간이 아니에요. 시즌 앞쪽(70%)과 오프시즌에만 전화가 와요.' : '지금은 트레이드 제안이 없어요. 조금 뒤에 다시 받아 봐요.'); X.bubble(x, y - 40, '조용하네요'); return; }
+    const row = (L) => L.map((p) => `<div style="white-space:nowrap">${gr(p.grade)}${p.name} <small style="color:#7a6a4a">${p.pos} ${p.age}세 · ${fmt(p.salary)}</small></div>`).join('');
+    X.sheet('hire', x, y, `<b>${o.team.name}</b> 단장 전화예요. 우리 <b>${o.give.map((p) => p.name).join('·')}</b>${jo(o.give.at(-1).name, '을', '를')} 원하고, 대신 <b>${o.get.map((p) => p.name).join('·')}</b>${jo(o.get.at(-1).name, '을', '를')} 주겠대요.`,
+      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;line-height:1.5"><div><div style="color:#a8343a;font-size:11.5px">보내는 선수</div>${row(o.give)}</div><div><div style="color:#2f7d3a;font-size:11.5px">받는 선수 <img src="${M16}e_${o.team.emblem}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px"></div>${row(o.get)}</div></div>
+      <div class="row b"><button class="cb" id="tr_ok">받아들이기</button><button class="cb or" id="tr_no">거절</button><button class="cb or" id="tr_more">다른 제안</button></div>`);
+    X.$('sheet').querySelector('.fcard').style.height = '150px';
+    X.$('tr_ok').onclick = () => { const r = R.tradeAccept(); X.close(); X.repaint(); if (!r) return; if (!r.ok) { X.tip(r.msg); return; } X.refresh(); X.confetti(); X.play('applause', 0.5); X.tip(`트레이드 성사! <b>${r.gave.join('·')}</b>${jo(r.gave.at(-1), '을', '를')} 보내고 <b>${r.got.join('·')}</b>${jo(r.got.at(-1), '을', '를')} 데려왔어요. 작전판에서 기용을 다시 볼 수 있어요.`); };
+    X.$('tr_no').onclick = () => { R.tradeDecline(); X.close(); X.tip('정중히 거절했어요.'); };
+    X.$('tr_more').onclick = () => { R.tradeDecline(); X.close(); setTimeout(() => tradeSheet(x, y), 250); };
+  }
+}
