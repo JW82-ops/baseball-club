@@ -222,7 +222,7 @@ export function install(PLACES, R, X) {
   Object.defineProperty(O.lines, 'mgr', { get: () => { if (R.mgrWaiting()) return ['구단주님, 잠깐 시간 좀 내 주십시오', '드릴 말씀이 있습니다']; const rl = R.mgrInfo()?.rel ?? 55; if (rl < 45) return ['요즘 구단주님과 생각이 좀 다릅니다', '현장 일은 저한테 맡겨 주십시오', '…선수들 앞에서 체면이 안 섭니다']; const g = R.staffGaps().filter((x) => x.role !== 'manager'); return g.length ? [`${g[0].ko} 좀 뽑아 주십시오!`, `${g[0].ko}가 없어서 애들이 안 큽니다`, '이번 주 선발은 제가 정했습니다'] : ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다']; }, enumerable: true });
   O.paint = (c) => {
     const m = R.staffOf('manager');
-    if (m) { const h = X.heads('mgr')[0], i = R.mgrInfo(), w = R.mgrWaiting(); return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${i.rel} · ${i.lab}</small>${w ? '<span class="go">면담 요청</span>' : ''}`, 'tag2' + (w ? ' hot' : ''), 'now') : ''; }
+    if (m) { const h = X.heads('mgr')[0], i = R.mgrInfo(), w = R.mgrWaiting(); return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${i.rel} · ${i.lab}</small>${w ? `<span class="go">${i.mails.some((x) => x.kind === 'mgrQuit') ? '사퇴 의사' : '면담 요청'}</span>` : ''}`, 'tag2' + (w ? ' hot' : ''), 'now') : ''; }
     const L = R.staffCands('manager').filter((x) => !x.refused); if (!L.length) return '';
     const a = L[st.mi % L.length], b = L[(st.mi + 1) % L.length];
     const H = X.heads('cand'), tg = (h, p, k) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} ${p.age}세<br><small>${p.willKo} · ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k) : '');

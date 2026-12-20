@@ -625,7 +625,7 @@ function drawHomeRN() {
   else if (n) L.push(`이번 주 첫 경기는 <b>${n.opp.short}</b>전이에요. 준비되면 <b>다음 주로</b>를 눌러 주세요.`);
   else if (R.S.phase === 'post') L.push('우리는 가을야구에 못 나갔어요. 다른 팀 경기 결과만 보고 넘어가요.');
   { const g = R.gapNag(R.S.day || 0); if (g) { L.splice(Math.min(1, L.length), 0, g.sec); if (g.mgr) L.push(g.mgr); } }
-  if (R.mgrWaiting?.()) L.splice(0, 0, `구단주님, <b>${R.staffOf('manager').name} 감독님</b>이 면담을 요청했어요. <b>구단 사무실</b>에서 기다리고 계세요. 오래 미루면 더 서운해하세요.`);   // 감독 면담 요청은 맨 먼저   // 빈 자리는 비서·감독이 매주 계속 말해요
+  if (R.mgrWaiting?.()) L.splice(0, 0, R.mgrInfo().mails.some((x) => x.kind === 'mgrQuit') ? `구단주님, 큰일이에요. <b>${R.staffOf('manager').name} 감독님</b>이 <b>사퇴하겠다고</b> 구단 사무실에 와 계세요. 2주 안에 답하지 않으면 그대로 떠나세요.` : `구단주님, <b>${R.staffOf('manager').name} 감독님</b>이 면담을 요청했어요. <b>구단 사무실</b>에서 기다리고 계세요. 오래 미루면 더 서운해하세요.`);   // 감독 면담 요청은 맨 먼저   // 빈 자리는 비서·감독이 매주 계속 말해요
   talk('home', L);
 }
 // ── 사무실 홈 ──
