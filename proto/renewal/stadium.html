@@ -891,7 +891,9 @@ $('paint').addEventListener('click', (e) => {
 if (R) (await import('./hire.js')).install(PLACES, R, {
   fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; },
   tapAt: (c, x, y, html, cls, key) => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px">${html}</div>`; },
-  refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { paint(); pins(); scene(); },
+  refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); },
+  heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]),   // 그 사람 머리 위 (판 좌표)
+  tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>`,
 });
 setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload();
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도

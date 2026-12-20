@@ -562,7 +562,7 @@ export function createLife(host, opts = {}) {
     setScene(s) { spec = s || { cast: [] }; spawn(); },
     setNight(b) { night = !!b; applyLight(); },
     get count() { return actors.length; },
-    dbg() { return actors.map((a) => ({ x: a.sx, y: a.sy, s: a.s, act: a.act })); },   // 시험용: 사람 자리·크기
+    dbg() { return actors.map((a) => ({ x: a.sx, y: a.sy, s: a.s, act: a.act, say: a.say })); },   // 자리·크기 (이름표를 머리 위에 붙일 때도 써요)   // 시험용: 사람 자리·크기
     dispose() { alive = false; cancelAnimationFrame(raf); renderer.dispose(); renderer.domElement.remove(); },
   };
 }

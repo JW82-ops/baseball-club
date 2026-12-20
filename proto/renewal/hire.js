@@ -101,15 +101,15 @@ export function install(PLACES, R, X) {
   F.paint = (c) => {
     const role = (st.role ||= firstNeed()), L = R.staffCands(role); if (!L.length) return fPaint(c);
     const a = L[st.i % L.length], b = L[(st.i + 1) % L.length];
-    const tg = (x, p, k, hot) => X.tapAt(c, x, 80, `${gr(p.grade)}${p.name} · ${fmt(p.sign)}<br><small>${effNum(role, p)}</small><span class="go">${R.roleKo(role)} 면접</span>`, 'tag2' + (hot ? ' hot' : ''), k);
-    return tg(48, a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(76, b, 'b') : '')
+    const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} · ${fmt(p.sign)}<br><small>${effNum(role, p)}</small><span class="go">${R.roleKo(role)} 면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
+    return tg(H[0], a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(H[1], b, 'b') : '')
       + X.tapAt(c, 50, 30, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>눌러서 다른 분야</small>`, 'tag2', 'role');
   };
   F.tap = (k, c) => {
     const role = st.role || firstNeed(), L = R.staffCands(role);
     if (k === 'role') { const i = COACHES.indexOf(role); st.role = COACHES[(i + 1) % COACHES.length]; st.i = 0; X.repaint(); return [`이번엔 <b>${R.roleKo(st.role)}</b> 후보를 불렀어요. ${EFFECT[st.role]}.`, R.roleKo(st.role)]; }
     const p = L[(st.i + (k === 'b' ? 1 : 0)) % L.length]; if (!p) return null;
-    const [x, y] = c.at(k === 'b' ? 76 : 48, 70);
+    const h = X.heads('cd')[k === 'b' ? 1 : 0] || c.at(50, 60), x = h[0], y = h[1] + 20;
     candSheet(role, p, x, y, () => { st.i = (st.i + 2) % Math.max(1, L.length); X.repaint(); X.tip('다른 후보를 불렀어요.'); });
     return null;
   };
@@ -128,16 +128,16 @@ export function install(PLACES, R, X) {
   O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'], mgr: ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다'] };
   O.paint = (c) => {
     const m = R.staffOf('manager');
-    if (m) return X.tapAt(c, 63, 54, `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${Math.round(m.rel ?? 55)}</small>`, 'tag2', 'now');
+    if (m) { const h = X.heads('mgr')[0]; return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${Math.round(m.rel ?? 55)}</small>`, 'tag2', 'now') : ''; }
     const L = R.staffCands('manager').filter((x) => !x.refused); if (!L.length) return '';
     const a = L[st.mi % L.length], b = L[(st.mi + 1) % L.length];
-    const tg = (x, p, k) => X.tapAt(c, x, 54, `${gr(p.grade)}${p.name} · ${p.age}세<br><small>${p.willKo} · 계약금 ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k);
-    return tg(MGR_AT[0][0], a, 'a') + (b && b !== a ? tg(MGR_AT[1][0], b, 'b') : '');
+    const H = X.heads('cand'), tg = (h, p, k) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} · ${p.age}세<br><small>${p.willKo} · 계약금 ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k) : '');
+    return tg(H[0], a, 'a') + (b && b !== a ? tg(H[1], b, 'b') : '');
   };
   O.tap = (k, c) => {
-    if (k === 'now') { const [x, y] = c.at(63, 60); nowSheet('manager', x, y); return null; }
+    if (k === 'now') { const h = X.heads('mgr')[0] || c.at(63, 60); nowSheet('manager', h[0], h[1] + 20); return null; }
     const L = R.staffCands('manager').filter((x) => !x.refused), p = L[(st.mi + (k === 'b' ? 1 : 0)) % L.length]; if (!p) return null;
-    const [x, y] = c.at(MGR_AT[k === 'b' ? 1 : 0][0], 62);
+    const h = X.heads('cand')[k === 'b' ? 1 : 0] || c.at(50, 60), x = h[0], y = h[1] + 20;
     candSheet('manager', p, x, y, () => { st.mi = (st.mi + 2) % Math.max(1, L.length); X.repaint(); X.tip('다른 감독 후보를 모셨어요.'); });
     return null;
   };
