@@ -513,7 +513,7 @@ document.addEventListener('click', (e) => {
   if (go === 'secpick') { secPick(false); return; }   // 톱니 = 설정: 비서 바꾸기
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
   if (go.startsWith('place:')) { location.href = `./stadium.html?k=${go.slice(6)}`; return; }   // 훈련장·프런트·드래프트·FA = 단계별 2.5D 방
-  if (go === 'squad') { location.href = './stadium.html?k=clubhouse&lv=3'; return; }
+  if (go === 'squad') { location.href = './stadium.html?k=clubhouse'; return; }
   if (go === 'card') { window.openCardBack(cardOf(pick), $('stage'), true); return; }   // 지금 고른 선수 카드를 크게, 뒤집어서
   if (go === 'interview') { location.href = './stadium.html?k=office&room=scout'; return; }   // 스카우트 면담실 (사무실 안 방)
   if (go === 'goods') { location.href = './stadium.html?k=stadium&room=teamstore'; return; }   // 굿즈샵 (홈 구장 3단계부터 있어요)   // 선수단 = 클럽하우스로 들어가기 (명단은 라커룸 깃발에서)

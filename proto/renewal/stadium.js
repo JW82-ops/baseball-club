@@ -338,28 +338,33 @@ export function createLife(host, opts = {}) {
       zones.push(px > 70 ? [px - 14, py - 10, px + 1.5, py + 1] : [px - 1.5, py - 10, px + 14, py + 1]);   // 깃발 천
       zones.push([px - 6, py, px + 6, py + 9]);   // 깃발이 꽂힌 물건
     }
-    const box = (x, y, k) => { const sz = I(x, y, k)[2], h = 1.45 * sz / STAGE.imgH * 100, w = 0.34 * sz / STAGE.w * 100; return [x - w, y - h, x + w, y]; };
+    const box = (x, y, k) => { const sz = I(x, y, k)[2], h = 1.5 * sz / STAGE.imgH * 100, w = 0.5 * sz / STAGE.w * 100; return [x - w, y - h, x + w, y]; };
+    const TOP = 19, out = (b) => b[0] < 2 || b[2] > 98 || b[1] < TOP;   // 화면 밖(왼쪽·오른쪽·위 상태줄 밑)으로 머리·손이 잘리지 않게
     const hit = (b) => zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]) || boxes.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
     const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
-    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b)) { boxes.push(b); return [x, y]; } } boxes.push(box(q[0], q[1], k)); return q; };
-    const Y = 86, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
+    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
+    const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
     return list.map((c) => {
       if (c.field || c.fixed) { if (c.at) boxes.push(box(c.at[0], c.at[1], c.k)); return c; }
-      if (c.drill === 'catch') return { ...c, a: fit(c.a, c.k), b: fit(c.b, c.k) };
-      if (c.at) return { ...c, at: fit(c.at, c.k) };
-      if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건을 가리면 길을 앞쪽(아래)으로 내려요
+      if (c.at) { const at = fit(c.at, c.k); return at ? { ...c, at } : null; }
+      if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건·다른 사람을 가리면 길을 앞쪽(아래)으로 내리고, 안 되면 빼요
         const pts = []; c.path.forEach((q, i) => { pts.push(q); const n = c.path[i + 1]; if (n) pts.push([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); });
-        for (const dy of [0, 4, 8, 12, 16]) { if (pts.every(([x, y]) => y + dy <= Y) && !pts.some(([x, y]) => { const b = box(x, y + dy, c.k); return zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]); })) return dy ? { ...c, path: c.path.map(([x, y]) => [x, y + dy]) } : c; }
+        for (const dy of [0, 4, 8, 12, 16]) { const bs = pts.map(([x, y]) => box(x, y + dy, c.k)); if (pts.every(([x, y]) => y + dy <= Y) && !bs.some((b) => hit(b) || out(b))) { boxes.push(...bs); return dy ? { ...c, path: c.path.map(([x, y]) => [x, y + dy]) } : c; } }
+        return null;
       }
       return c;
-    });
+    }).filter(Boolean);
   }
   function spawn() {
     actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
     H = spec.diamond ? homography([[0, 0], [1, 0], [1, 1], [0, 1]], [spec.diamond.home, spec.diamond.first, spec.diamond.second, spec.diamond.third].map(([x, y]) => toStage(x, y))) : null;
-    for (const c of arrange((spec.cast || []).slice(0, spec.maxCast || opts.maxCast || 99))) {
+    // 실내(방·사무실·클럽하우스)는 한 화면에 3~4명까지, 공을 주고받는 연습은 공 없이 마주 보고 얘기하는 두 사람으로 (공이 허공에 떠 보이지 않게)
+    let cast = spec.cast || [];
+    if (spec.indoor) cast = cast.flatMap((c) => c.drill === 'catch' ? [{ act: 'talk', at: c.a, look: c.look, k: c.k, yaw: 0.6, say: c.say }, { act: 'talk', at: c.b, look: c.look, k: c.k, yaw: -0.6, say: c.say }] : c.drill === 'line' ? [{ act: 'walk', path: c.path, look: c.look, k: c.k, speed: 2, say: c.say }] : c.drill ? [] : [c]);
+    cast = cast.slice(0, spec.indoor ? (spec.room ? 3 : 4) : (spec.maxCast || opts.maxCast || 99));
+    for (const c of arrange(cast)) {
       if (!c.drill) { make(c); continue; }
       const f = !!c.field, base = { field: f, k: c.k };
       if (c.drill === 'catch') {

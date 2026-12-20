@@ -13,6 +13,8 @@
     '✈': 'u_plane', '📍': 'u_map', '💪': 'i_weight', '🏋': 'i_weight', '🏟': 'i_scoreboard', '🗂': 'i_office', '🏢': 'i_office', '📚': 'i_trophy', '🏆': 'i_trophy', '🪟': 'i_video',
     '⚾': 'i_bullpen', '🎯': 'i_bullpen', '🏃': 'i_agility', '🏨': 'i_dorm', '👕': 'i_teamstore', '📺': 'i_tv', '🩹': 'u_bandage', '🎂': 'u_cake', '🍗': 'i_foodcourt', '🎈': 'i_kidszone',
     '🪙': 'u_coin', '💰': 'u_money', '📅': 'u_cal', '🗓': 'u_cal', '🏅': 'u_medal', '⚙': 'u_gear', '🗺': 'u_map', '🎟': 'u_ticket', '👑': 'u_crown',
+    '🎁': 'u_gift', '🎉': 'u_party', '🎊': 'u_party', '🎤': 'u_mic', '🎙': 'u_mic', '🏥': 'u_hospital', '📈': 'u_chart', '📊': 'u_chart', '📌': 'u_pin', '📒': 'u_ledger', '📓': 'u_ledger', '🐸': 'e_toad', '🐬': 'e_dolphin', '🦝': 'e_tanuki',
+    '🚪': 'u_sign', '💼': 'u_bag', '🛏': 'i_dorm', '☕': 'i_lounge', '🛋': 'i_lounge', '🥂': 'u_party', '👟': 'i_agility', '♨': 'i_recovery', '🎞': 'i_video', '🧘': 'i_rehab', '🏏': 'i_cage', '🎠': 'i_kidszone', '🌂': 'c_rain', '🍱': 'i_dining', '📣': 'i_cheer',
     '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us',
   };
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

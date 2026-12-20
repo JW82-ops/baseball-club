@@ -433,7 +433,7 @@ const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, build
 const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } })();
 const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} if (R && k !== 'scout') rnSave(); };
 // 이어 하는 게임(rn.js) 저장이 있으면 진짜 돈·시설 단계로 (주소에 ?lv= 나 ?demo 가 있으면 예전 시험 화면처럼)
-const R = !Q.has('lv') && !Q.has('demo') && (await import('./rn.js')).load() ? window.RN : null;
+const R = !Q.has('demo') && (await import('./rn.js')).load() ? window.RN : null;   // 저장이 있으면 늘 진짜 게임 (주소의 lv는 시험용, 저장 없을 때만)
 if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); document.querySelector('#emb .med').innerHTML = `<img src="../../assets/ui/m16/e_${R.S.rn.emblem}.webp" alt="" style="width:100%;height:100%">`; }
 const rnSave = () => { if (!R) return; for (const k of ORDER) { if (k !== 'camp') R.setFac(k, k === S.k && S.building ? S.building : S.places[k].lv); if (Object.keys(S.places[k].subs || {}).length) R.setSubs(k, S.places[k].subs); } R.save(); };
 for (const k of ORDER) { const P = PLACES[k]; if (R) { const lv = Math.min(P.levels.length, Math.max(1, R.facLv(k))); S.places[k] = { lv, subs: R.subsOf(k) || (P.start ? P.start(lv) : {}), night: false }; continue; } const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
@@ -446,7 +446,7 @@ const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => 
 const MG0 = () => (RM() && RM().mgr) || P().mgr;
 const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, who: `${m.who} ${sec().name}` } : m; };   // 비서는 고른 사람(여성·남성)   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
-const ROOM_SIZE = [62, 21, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
+const ROOM_SIZE = [62, 18, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
 function fit() { const W = innerWidth, H = innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k2 = k; }
@@ -458,7 +458,7 @@ const M16 = '../../assets/ui/m16/';
 const ICO16 = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore: 'i_teamstore', cheer: 'i_cheer', bullpen: 'i_bullpen', kidszone: 'i_kidszone', skybox: 'i_skybox', roof: 'i_roof',
   weight: 'i_weight', cage: 'i_cage', medical: 'i_medical', dining: 'i_dining', pitchlab: 'i_pitchlab', video: 'i_video', recovery: 'i_recovery', data: 'i_video', lounge: 'i_lounge', mental: 'i_lounge', agility: 'i_agility',
   scout: 'i_scout', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights',
-  ledger: 'u_money', board: 'u_camera', cabinet: 'i_trophy', safe: 'u_coin',
+  ledger: 'u_ledger', board: 'u_pin', cabinet: 'i_trophy', safe: 'u_coin',
   gm: 'i_office', coach: 'u_check', trainer: 'i_medical', scoutc: 'u_scout', order: 'u_check', picked: 'u_camera', rival: 'u_letter', frontdoor: 'i_office',
   desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'u_letter', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore' };
 const icoH = (k, fb) => ICO16[k] ? `<img class="mi" src="${M16}${ICO16[k]}.webp" alt="">` : (fb ?? ICON(k));
@@ -469,10 +469,10 @@ const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_offic
 // 그림 문자(이모티콘)는 화면에 안 나오게: 보이는 글자 속 이모티콘을 같은 뜻의 Higgsfield 그림 아이콘으로 바꿔요.
 const EMO16 = { '💺': 'i_skybox', '💪': 'i_weight', '👔': 'i_office', '🌱': 'i_academy', '🌴': 'u_plane', '🤝': 'u_hand', '🏟': 'i_scoreboard', '🗂': 'u_letter', '📝': 'u_check',
   '📚': 'i_video', '🪟': 'i_video', '☎': 'i_phone', '⚾': 'i_cage', '🎯': 'i_pitchlab', '🏃': 'i_agility', '🏨': 'i_dorm', '🧸': 'u_bear', '👕': 'i_teamstore', '💰': 'u_money',
-  '📒': 'u_money', '📌': 'u_camera', '🏆': 'i_trophy', '🪙': 'u_coin', '🔍': 'u_scout', '🩹': 'u_bandage', '📋': 'u_check', '✉': 'u_letter', '🏋': 'i_weight', '🔒': 'i_lock',
+  '📒': 'u_ledger', '📌': 'u_pin', '🏆': 'i_trophy', '🪙': 'u_coin', '🔍': 'u_scout', '🩹': 'u_bandage', '📋': 'u_check', '✉': 'u_letter', '🏋': 'i_weight', '🔒': 'i_lock',
   '✈': 'u_plane', '💡': 'u_bulb', '⭐': 'u_sparkle', '✨': 'u_sparkle', '🌙': 'u_moon', '☀': 'c_sun', '🏗': 'u_crane', '📸': 'u_camera', '🧣': 'u_scarf', '🎒': 'u_bag', '🧢': 'i_teamstore',
   '🛍': 'i_teamstore', '📍': 'u_map', '🔊': 'u_snd_on', '🔈': 'u_snd_off', '✍': 'u_check', '✅': 'u_check', '📱': 'i_phone', '🏷': 'u_sign', '❔': 'u_bulb', '🙇': 'u_hand', '👀': 'u_scout',
-  '🌸': 'u_sparkle', '🧩': 'u_gear', '🎉': 'u_sparkle', '🔥': 'u_sparkle', '📈': 'u_next', '🎁': 'u_cake', '🍗': 'i_foodcourt', '📺': 'i_tv', '🎤': 'i_tv', '🏥': 'i_medical', '🎓': 'i_academy' };
+  '🌸': 'u_sparkle', '🧩': 'u_gear', '🎉': 'u_party', '🔥': 'u_sparkle', '📈': 'u_chart', '🎁': 'u_gift', '🍗': 'i_foodcourt', '📺': 'i_tv', '🎤': 'u_mic', '🏥': 'u_hospital', '🎓': 'i_academy' };
 const EMO_RE = /(\p{Extended_Pictographic})\uFE0F?/gu;
 const emoImg = (ch) => { const n = EMO16[ch]; return n ? `<img class="mi" src="${M16}${n}.webp" alt="">` : ''; };
 const emoH = (v) => String(v ?? '').replace(EMO_RE, (_, ch) => emoImg(ch));
@@ -501,10 +501,10 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, maxS: 62, avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, maxS: ind ? 62 : 0, avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, maxS: ind ? 54 : 0, avoid: ind ? avoidList() : [] });
 }
 
 let showA = true;
@@ -817,7 +817,7 @@ function zoom(x, y, cb, out) {
   const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
   setTimeout(() => { cb(); w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
 }
-function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}&lv=${st().lv}${S.room ? '&room=' + S.room : ''}`); }
+function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`); }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
 function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2]; }
