@@ -205,6 +205,15 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .pro.on { border-color: #d18a1a; box-shadow: 0 5px 0 #8a5a12, 0 0 0 3px #ffd36b, 0 8px 12px rgba(0,0,0,.35); }
 .gq { background: #b7a98c; }
 /* 3D 대한민국 지도 (게임의 koreamap.js) — 이름표를 이 화면 색으로 */
+#s-vs .vsc { top: 84px; width: 318px; bottom: 64px; overflow: hidden; display: flex; flex-direction: column; }
+#s-vs .vh { color: #fff; padding: 5px 10px 3px; display: flex; align-items: center; gap: 7px; font-size: 16px; white-space: nowrap; }
+#s-vs .ve { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; } #s-vs .vr { margin-left: auto; font-size: 11px; opacity: .9; }
+#s-vs .vf { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a) center / 120% no-repeat; background-position: 50% 30%; border: 2px solid #c9a46a; }
+#s-vs .vsp { display: flex; align-items: center; gap: 8px; padding: 5px 10px 3px; line-height: 1.25; } #s-vs .vsp .vf { width: 44px; height: 44px; } #s-vs .vsp b { display: block; font-weight: normal; font-size: 15px; color: var(--navy); } #s-vs .vsp small { display: block; font-size: 10.5px; color: #7a6a4a; }
+#s-vs .vord { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 1px 10px; padding: 2px 12px; font-size: 12px; line-height: 1.45; }
+#s-vs .vord div { white-space: nowrap; overflow: hidden; } #s-vs .vord em { font-style: normal; display: inline-block; width: 15px; color: var(--brick); } #s-vs .vord span { color: #7a6a4a; font-size: 10.5px; margin-left: 4px; }
+#s-vs .vtop { padding: 0 10px; font-size: 12px; } #s-vs .vtop small { color: #7a6a4a; font-size: 10.5px; } #s-vs .vtop div { display: flex; align-items: center; gap: 6px; line-height: 1.2; margin-top: 3px; } #s-vs .vtop .vf { width: 28px; height: 28px; } #s-vs .vtop b { font-weight: normal; } #s-vs .vtop span { margin-left: auto; color: #7a6a4a; font-size: 11px; }
+#s-vs .vft { margin-top: auto; display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; } #s-vs .vtg { font-size: 11px; color: #6b5a3a; white-space: nowrap; } #s-vs .vtg .g { width: 17px; height: 17px; font-size: 10px; } #s-vs .vbd { margin-left: auto; height: 28px; font-size: 12px; padding: 0 8px; }
 #mapHost { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #3d9aa8 url(../../assets/ui/m16/map.webp) center / auto 100% no-repeat; overflow: hidden; }
 /* 손그림 전국 지도: 엠블럼 핀 + 이번 주 원정 길 */
 #mapHost .pm { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 2; }
@@ -516,6 +525,7 @@ document.addEventListener('click', (e) => {
   if (go === 'secpick') { secPick(false); return; }   // 톱니 = 설정: 비서 바꾸기
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
   if (go.startsWith('place:')) { location.href = `./stadium.html?k=${go.slice(6)}`; return; }   // 훈련장·프런트·드래프트·FA = 단계별 2.5D 방
+  if (go === 'board') { location.href = './stadium.html?k=clubhouse&board=1&back=vs'; return; }   // VS 화면 → 작전판 → 닫으면 다시 VS
   if (go === 'squad') { location.href = `./stadium.html?k=clubhouse${R ? '&board=1' : ''}`; return; }   // 선수단 = 클럽하우스 벽 작전판(타순·로테이션·불펜)부터
   if (go === 'card') { window.openCardBack(cardOf(pick), $('stage'), true); return; }   // 지금 고른 선수 카드를 크게, 뒤집어서
   if (go === 'interview') { location.href = './stadium.html?k=office&room=scout'; return; }   // 스카우트 면담실 (사무실 안 방)
@@ -661,19 +671,22 @@ $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[d
 // ── VS 카드 ──
 function drawVSRN() {
   const n = R.nextGame(), t = gameType(); if (!n) return;
-  const G = (o) => (o >= 80 ? 'S' : o >= 70 ? 'A' : o >= 60 ? 'B' : o >= 50 ? 'C' : 'D');
-  const gu = R.teamGrades(R.S.userTeamId), gt = R.teamGrades(n.opp.id), me = R.me(), ot = R.S.teams[n.opp.id];
+  const v = R.vsInfo(), gu = R.teamGrades(R.S.userTeamId), gt = R.teamGrades(n.opp.id), me = R.me(), ot = R.S.teams[n.opp.id];
   $('vsTitle').textContent = `${TYPE_NAME[t] || '경기'} · ${n.home ? me.short + ' 홈' : n.opp.short + ' 원정'}`;
   $('mini').innerHTML = `<i class="mem">${embH(MYEMB(), 14)}</i><i class="mpl">${me.name} 응원 중계석</i><i class="msb">${TYPE_NAME[t] || '경기'}, ${me.name} 대 ${n.opp.name}! 오늘도 무조건 ${me.short} 편</i>`;   // 그림 속 예전 구단 이름 덮기
-  const us = ['left', embH(MYEMB(), 24), me.name, `${me.w}승 ${me.l}패 · ${rankNow()}위`, 'var(--brick)', 'ch/pl1', n.ourSP?.name || '-', G(n.ourSP?.ovr || 50), gu, '우리 선발 투수가 오늘 마운드에 올라요'];
-  const them = ['right', embH(n.opp.emblem, 24), n.opp.name, `${ot.w}승 ${ot.l}패`, n.opp.color || 'var(--navy)', 'ch/pl5', n.oppSP?.name || '-', G(n.oppSP?.ovr || 50), gt, '상대 선발도 만만치 않아요'];
-  $('vsCards').innerHTML = [us, them].map(([side, e, nm, rec, c, img, pit, pg, tm, foot]) => `
-   <div class="card" style="${side}:22px;top:90px;width:300px;height:212px;border-color:${c};overflow:hidden">
-    <div style="background:${c};color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:18px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center">${e}</span>${nm}<span style="margin-left:auto;font-size:11px;opacity:.85">${rec}</span></div>
-    <div style="display:flex;padding:8px 10px;gap:10px">
-     <div class="port" style="width:112px;height:122px;border-radius:10px;flex:none;background:radial-gradient(circle at 50% 75%,#fff3cf,#d9b47a)"><img src="../../assets/ui/${img}.webp" style="height:118px"></div>
-     <div style="flex:1;font-size:13px"><div style="color:#7a6a4a;font-size:11px">선발 투수</div><div style="font-size:15px;color:var(--navy);margin-bottom:2px">${pit} ${g(pg)}</div>${stat('공격', tm[0])}${stat('수비', tm[1])}${stat('투수', tm[2])}</div></div>
-    <div style="padding:0 10px;font-size:11px;color:#6b5a3a">${foot}</div></div>`).join('');
+  // 우리: 선발 + 오늘 타순 9명(작전판에서 정한 그대로) / 상대: 선발 + 경계할 타자 셋
+  const face = (nm, side) => `<i class="vf" data-face="${nm}" data-side="${side}"></i>`;
+  const spRow = (sp, side) => sp ? `<div class="vsp">${face(sp.name, side)}<div><small>선발 투수 · ${sp.hand}</small><b>${sp.name} ${g(sp.grade)}</b><small>${sp.era ? `평균자책 ${sp.era}` : '올해 첫 등판'} · 구위 ${sp.velo} 제구 ${sp.ctl}</small></div></div>` : '<div class="vsp">선발 미정</div>';
+  const tg = (tm) => `<div class="vtg">공격 ${g(tm[0])} 수비 ${g(tm[1])} 투수 ${g(tm[2])}</div>`;
+  const us = `<div class="card vsc" style="left:14px;border-color:var(--brick)"><div class="vh" style="background:var(--brick)"><span class="ve">${embH(MYEMB(), 24)}</span>${me.name}<span class="vr">${me.w}승 ${me.l}패 · ${rankNow()}위</span></div>
+    ${spRow(v.us.sp, 'u')}<div class="vord">${v.us.order.map((b) => `<div><em>${b.no}</em>${b.name}<span>${b.pos}</span></div>`).join('')}</div>
+    <div class="vft">${tg(gu)}<button class="btn sm vbd" data-go="board">작전판에서 바꾸기 ▶</button></div></div>`;
+  const them = `<div class="card vsc" style="right:14px;border-color:${n.opp.color || 'var(--navy)'}"><div class="vh" style="background:${n.opp.color || 'var(--navy)'}"><span class="ve">${embH(n.opp.emblem, 24)}</span>${n.opp.name}<span class="vr">${ot.w}승 ${ot.l}패</span></div>
+    ${spRow(v.them.sp, 't')}<div class="vtop"><small>경계할 타자</small>${v.them.top.map((b) => `<div>${face(b.name, 't')}<b>${b.no}번 ${b.name}</b><span>${b.pos} ${g(b.grade)}${b.avg ? ` · ${b.avg}` : ''}</span></div>`).join('')}</div>
+    <div class="vft">${tg(gt)}</div></div>`;
+  $('vsCards').innerHTML = sym(us + them);
+  // 얼굴은 방 캐릭터와 같은 얼굴 (3D 그림판은 이 화면에서만 늦게 불러와요)
+  import('./stadium.js').then(({ headShot, C }) => $$('#vsCards [data-face]').forEach((el) => { const u = headShot(el.dataset.face, { cap: el.dataset.side === 'u' ? C.brick : C.navy }); if (u) el.style.backgroundImage = `url(${u})`; })).catch(() => {});
   const sc = (a) => a.reduce((s, x) => s + ({ S: 5, A: 4, B: 3, C: 2, D: 1, E: 0 }[x] || 0), 0);
   const p = Math.max(25, Math.min(75, 50 + (sc(gu) - sc(gt)) * 4 + (n.home ? 3 : -3))); $('odds').textContent = `${p} : ${100 - p}`;
 }
@@ -985,7 +998,7 @@ addEventListener('resize', fit); window.visualViewport?.addEventListener('resize
 fit();
 function boot(rn) {
   if (rn) { R = rn; R.pull(); ST.wk = R.seasonOver() ? LAST + 1 : R.week(); ST.w = R.me().w; ST.l = R.me().l; ST.r = null; SQUAD.splice(0, SQUAD.length, ...R.squad()); pick = Math.min(pick, SQUAD.length - 1); applySec(); placePen(); }
-  show(QS.get('go') === 'squad' ? 'squad' : ST.wk > LAST && !R ? 'settle' : 'home');
+  show(QS.get('go') === 'squad' ? 'squad' : QS.get('go') === 'vs' && R && R.nextGame() ? 'vs' : ST.wk > LAST && !R ? 'settle' : 'home');
   if (!R && !localStorage.getItem('proto-sec')) setTimeout(() => secPick(true), 400);   // 예전 시험 화면: 처음 = 비서부터
   if (!R && !QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);
   window.HQ_BOOT = 1;
