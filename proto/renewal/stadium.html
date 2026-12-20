@@ -24,6 +24,13 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 /* ───────── 세상 (그림 + 살아 있는 것들) ───────── */
 #world { position: absolute; inset: 0; }
 .bg { position: absolute; left: 0; width: 844px; height: 474.75px; top: -33.9px; background: center / cover no-repeat; transition: opacity 1.1s ease; }
+/* 그림 속에 그려진 예전 구단 표시(매화 깃발·벽 엠블럼·바닥 무늬) 위에 지금 내 구단 엠블럼·이름을 덮어요 */
+.dc { position: absolute; transform: translate(-50%, -50%); }
+.dc.emb { border-radius: 50%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.dc.floor { opacity: .9; transform: translate(-50%, -50%) scaleY(.42); filter: drop-shadow(0 6px 4px rgba(0,0,0,.25)); }
+.dc.pen { transform: none; background: #ead6ab; clip-path: polygon(0 0, 0 100%, 100% var(--tip, 50%)); filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); transform-origin: 0 50%; }
+.dc.pen i { position: absolute; inset: 6% 3% 6% 2.6%; background: linear-gradient(#26305a, #1b2242); clip-path: polygon(0 0, 0 100%, 100% var(--tip, 50%)); display: flex; align-items: center; gap: 5%; padding-left: 7%; }
+.dc.pen img { height: 64%; } .dc.pen b { font-weight: normal; color: #f2dcb2; white-space: nowrap; }
 #bgB { opacity: 0; }
 #sky { position: absolute; left: 0; right: 0; top: 0; height: 150px; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .cloud { position: absolute; left: 0; width: 150px; height: 46px; border-radius: 50px; background: rgba(255,250,240,.5); filter: blur(6px); animation: drift linear infinite; }
@@ -380,6 +387,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 <div id="stage">
   <div id="world">
     <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+    <div id="decal" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="sky"></div>
     <div id="lights"></div><div id="deco" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="flashes" style="position:absolute;inset:0;pointer-events:none"></div>
@@ -509,7 +517,26 @@ function scene() {
 
 let showA = true;
 function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM().pre}${subL()}`); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, s.night && p.night ? p.night(s.lv) : p.img(s.lv)); }
+// 그림마다 예전 구단 표시가 있는 자리 (그림 가로·세로 %): emb = 벽·포스터 엠블럼, pen = 삼각 깃발, floor = 바닥 무늬
+const DECALS = {
+  'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
+  'office/office3': [{ t: 'pen', x: 34.2, y: 21, w: 32.2, h: 18.4, tip: '50%' }], 'office/office5': [{ t: 'pen', x: 35, y: 6.4, w: 28.8, h: 25.6, tip: '62%', name: 1 }],
+  'club/club3': [{ t: 'emb', x: 50, y: 20.8, w: 8.4 }], 'club/club4': [{ t: 'emb', x: 50, y: 22, w: 11.2 }, { t: 'floor', x: 49.4, y: 78, w: 25 }], 'club/club5': [{ t: 'floor', x: 49, y: 79.2, w: 32 }],
+};
+for (let i = 1; i <= 5; i++) if (DECALS['office/office' + i]) DECALS['office/onight' + i] = DECALS['office/office' + i];
+function decals() {
+  const box = $('decal'); box.innerHTML = '';
+  if (!R || S.room || S.building) return;
+  const p = P(), s = st(), name = s.night && p.night ? p.night(s.lv) : p.img(s.lv), list = DECALS[p.dir + name]; if (!list) return;
+  const emb = `../../assets/ui/m16/e_${R.S.rn.emblem}.webp`, nm = R.me().name.split(' ').pop();
+  box.innerHTML = list.map((d) => {
+    const [x, y] = toStage(d.x, d.y), w = d.w * 8.44;
+    if (d.t === 'pen') { const h = d.h * 4.7475; return `<div class="dc pen" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--tip:${d.tip}"><i><img src="${emb}" alt="">${d.name ? `<b style="font-size:${(h * 0.3).toFixed(0)}px">${nm}</b>` : ''}</i></div>`; }
+    return `<img class="dc ${d.t}" src="${emb}" alt="" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px">`;
+  }).join('');
+}
 function setBg(instant) {
+  decals();
   const u = `url(${bgUrl()})`, a = $('bgA'), b = $('bgB');
   $('blur').style.backgroundImage = u;
   if (instant) { a.style.backgroundImage = u; a.style.opacity = 1; b.style.opacity = 0; showA = true; return; }
