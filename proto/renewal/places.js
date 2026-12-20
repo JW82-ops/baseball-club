@@ -3,7 +3,7 @@
 // 좌표는 전부 그림(16:9) 위의 % 자리. 땅 위 연습은 다이아몬드 좌표(field: true)로 적어요 — stadium.js 맨 위 설명 참고.
 // 비용·효과는 js/data/club.js 의 BUILDINGS·SUBS 를 그대로 읽어요 (사무실·캠프는 본 게임 데이터에 없어서 여기 시험값).
 import { BUILDINGS } from '../../js/data/club.js';
-import { C } from './stadium.js';
+import { C, sec, STAFF_LOOKS } from './stadium.js';
 
 const NEAR = { home: [50, 73.1], first: [76.4, 53.2], second: [50, 45.4], third: [23.5, 53.2] };
 const BIG = { home: [50, 79.8], first: [72.3, 61.7], second: [50, 53.5], third: [27.7, 61.7] };
@@ -18,8 +18,8 @@ const GYM2 = { hat: 'hair', hairC: 0x1a1a1a, shirt: C.brick, hand: C.skin, shoe:
 const TRAINER = { cap: C.teal, shirt: C.teal, hand: C.skin };
 const COACH = { cap: C.navy, shirt: C.navy, hand: C.skin };
 const WORK = { hat: 'hard', shirt: C.orange, hand: C.white, shoe: 0x5a4636 };
-const SEC = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.navy, hand: C.skin, shoe: C.black };
-const STAFF = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.white, hand: C.skin, shoe: C.black };
+const SEC = sec().look;   // 비서: 새 게임 때 고른 여성·남성 (stadium.js SECS)
+const STAFF = { hat: 'hair', shirt: C.white, hand: C.skin, shoe: C.black };
 const CAT = { skin: 0xf2a35e, hat: 'none', shirt: 0xf2a35e, hand: 0xf2a35e, shoe: 0xf2a35e, ears: true };
 const KID = { cap: C.orange, shirt: C.sky };
 const FUT = { cap: C.green, shirt: 0xe9e4d6 };
@@ -68,7 +68,7 @@ STANDS_FANS[5] = STANDS_FANS[4];
 const FAN_SHIRTS = [C.brick, C.pink, C.white, C.navy, C.gold];
 
 const stadium = {
-  ko: '홈 구장', icon: '🏟️', dir: 'stadium/', mgr: { img: 'pa', who: '구장 관리인' },
+  ko: '홈 구장', icon: '🏟️', dir: 'stadium/', mgr: { img: 'ch/keeper', who: '구장 관리인' },
   levels: BUILDINGS.stadium.levels,
   img: (lv) => `stad${lv}`, night: (lv) => `night${lv}`, build: (lv) => `build${lv}`,
   geo: (lv) => ({ diamond: lv >= 4 ? BIG : NEAR }),
@@ -119,7 +119,7 @@ stadium.pins[5] = { ...stadium.pins[4], roof: [50, 8] };
 
 // ───────────────────────── 클럽하우스 ─────────────────────────
 const clubhouse = {
-  ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'p4', who: '컨디셔닝 코치' },
+  ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'ch/cond', who: '컨디셔닝 코치' },
   levels: BUILDINGS.clubhouse.levels,
   img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
   geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45] }),
@@ -266,7 +266,7 @@ const office = {
 
 // ───────────────────────── 2군 퓨처스 파크 ─────────────────────────
 const futures = {
-  ko: '2군 구장', icon: '🌱', dir: 'futures/', mgr: { img: 'p9', who: '2군 감독' },
+  ko: '2군 구장', icon: '🌱', dir: 'futures/', mgr: { img: 'ch/fut', who: '2군 감독' },
   levels: BUILDINGS.futures.levels,
   img: (lv) => `fut${lv}`, night: (lv) => `fnight${lv}`, build: (lv) => `fbld${lv}`,
   geo: (lv) => (lv <= 2 ? { diamond: NEAR } : lv === 3 ? { diamond: FUT3 } : {}),
@@ -334,7 +334,7 @@ export const CAMPS = [
   { id: 'arizona', title: '미국 애리조나', flag: '🇺🇸', cost: 9500, eff: '성장 +16%', desc: '최고 시설. 멀어서 개막 컨디션 조금 떨어져요' },
 ];
 const camp = {
-  ko: '스프링캠프', icon: '🌴', dir: 'camp/', mgr: { img: 'p9', who: '수석 코치' }, isCamp: true,
+  ko: '스프링캠프', icon: '🌴', dir: 'camp/', mgr: { img: 'ch/camp', who: '수석 코치' }, isCamp: true,
   levels: CAMPS,
   img: (lv) => CAMPS[lv - 1].id, night: null, build: null,
   geo: () => ({ diamond: CAMPD }),
@@ -361,9 +361,9 @@ const camp = {
 
 // ───────────────────────── 시설 안 방 (깃발을 누르면 들어가는 곳) ─────────────────────────
 // 그림: assets/ui/<장소>/room/<pre><단계 1~3>.webp — 사람 없는 방 그림 위에 캐릭터가 움직여요.
-const FAN = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy };
+const FAN = { hat: 'hair', shirt: C.pink, hand: C.skin, shoe: C.navy };
 const FAN2 = { cap: C.navy, shirt: C.brick, hand: C.skin };
-const CHEF = { hat: 'hair', hairC: 0x1a1a1a, shirt: C.white, hand: C.skin, shoe: C.black };
+const CHEF = { hat: 'hair', shirt: C.white, hand: C.skin, shoe: C.black };
 const UP = Math.PI;   // 뒤돌아 앉기 (화면·칠판을 보는 자세)
 const R = (pre, cast, tip, lines) => ({ pre, cast, tip, lines });
 const ROOM_LINES = {
@@ -524,9 +524,9 @@ stadium.rooms = {
   skybox: room('sky', 'VIP 손님들이 경기를 봐요. 홈 경기마다 수입이 생겨요.'),
 };
 office.rooms = { scout: room('scout', '스카우트가 데려온 선수를 직접 만나는 방이에요. <b>면담</b> 깃발을 눌러 보세요!') };
-office.rooms.scout.mgr = { img: 'scout', who: '스카우트 팀장' };
+office.rooms.scout.mgr = { img: 'ch/scout', who: '스카우트 팀장' };
 office.rooms.scout.act = { ico: '🤝', name: '오늘 면담', kind: 'interview', at: { 1: [50, 50], 2: [46, 46], 3: [52, 52] } };
-stadium.rooms.teamstore.mgr = { img: 'sec', who: '굿즈샵 점장' };
+stadium.rooms.teamstore.mgr = { img: 'ch/shop', who: '굿즈샵 점장' };
 stadium.rooms.teamstore.act = { ico: '🧸', name: '새 굿즈 만들기', kind: 'goods', at: { 1: [58, 48], 2: [50, 46], 3: [50, 50] } };
 for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
 // 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
@@ -543,7 +543,7 @@ const MONEY_LV = [
   { title: '재무 본부', cost: 70000, weeks: 3, spon: 5 },
   { title: '사옥 재무실', cost: 180000, weeks: 4, spon: 6 },
 ];
-const ACC = { hat: 'hair', hairC: 0x2a1a10, shirt: 0xe9e4d6, hand: C.skin, shoe: C.black };
+const ACC = { hat: 'hair', shirt: 0xe9e4d6, hand: C.skin, shoe: C.black };
 const MONEY_EV = [
   ['ev1', '불꽃놀이 나이트', 3000, '관중 +15%'], ['ev2', '치맥 페스티벌', 1200, '굿즈 +45%'],
   ['ev3', '가족의 날', 1500, '팬 +10%'], ['ev4', '유니폼 증정', 5000, '관중 +20%'],
@@ -552,7 +552,7 @@ const MONEY_SP = [['s_hanbit', '한빛음료', '600만', '2년'], ['s_daehan', '
 const MONEY_FAC = [['stadium', '홈 구장'], ['clubhouse', '클럽하우스'], ['futures', '2군 구장'], ['camp', '스프링캠프'], ['office', '구단 사무실']];
 const evSt = () => { try { return JSON.parse(localStorage.getItem('proto-ev')) || {}; } catch { return {}; } };
 const money = {
-  ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'sec', who: '경리 담당' },
+  ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'ch/clerk', who: '경리 담당' },
   levels: MONEY_LV, buildWord: ['경영실 옮기기', '이사'],
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.45, 92, 2.15] }),
@@ -560,7 +560,7 @@ const money = {
     const dx = [0, 2, 0, 4, 12][lv - 1];
     const c = [
       { act: 'type', at: [33 + dx, 73], yaw: -0.5, look: ACC, say: 'acc' },
-      { act: 'carry', path: [[40, 84], [lv === 1 ? 46 : 52, 74]], speed: 2.2, look: SEC, prop: 'papers', say: 'sec' },
+      { act: 'carry', path: [[40, 84], [lv === 1 ? 46 : 52, 74]], speed: 2.2, look: STAFF_LOOKS.clerk, prop: 'papers', say: 'sec' },
     ];
     if (lv === 1) c.push({ act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT });
     if (lv >= 2) c.push({ act: 'phone', at: [lv === 5 ? 76 : 66, 78], yaw: -0.4, look: STAFF, prop: 'phone', say: 'staff' });
@@ -680,10 +680,10 @@ for (const r of Object.values(money.rooms)) r.dir = money.dir;
 // ───────────── 빈 탭 4곳: 훈련장 · 프런트 사무실 · 드래프트 회의실 · FA 협상실 (12/20) ─────────────
 // 다른 장소처럼 단계마다 방 그림이 바뀌고(허름 → 발전), 깃발은 물건에, 글자는 칠판·화이트보드·코르크판·이름표·계약서 위에만 써요.
 // 그림: assets/ui/tabs/{train,front,draft,fa}{1..5}.webp (Higgsfield). 좌표는 그림 % 자리.
-const SUIT = { hat: 'hair', hairC: 0x2a1a10, shirt: 0x3a3f55, hand: C.skin, shoe: C.black };
+const SUIT = { hat: 'hair', shirt: 0x3a3f55, hand: C.skin, shoe: C.black };
 const HS = { cap: C.green, shirt: C.white };
 const FOG = { cap: 0x55505a, shirt: 0x6a6570, hand: 0x8a8590, skin: 0x8a8590, shoe: 0x44404a };
-const AGENT = { hat: 'hair', hairC: 0x111111, shirt: 0x1c1c28, hand: C.skin, shoe: C.black };
+const AGENT = STAFF_LOOKS.agent;   // 방 안내 초상(ch/agent)과 같은 사람
 const at2 = (c, x, y, html, cls = '', st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
 const tapAt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
 
@@ -703,7 +703,7 @@ const TR_BOARD = [
   { x: 41.5, y: [27.5, 32, 35.6, 39.2, 42.4] },
 ];
 const train = {
-  ko: '훈련장', icon: '🏋️', dir: 'tabs/', mgr: { img: 'scout', who: '투수 코치' },
+  ko: '훈련장', icon: '🏋️', dir: 'tabs/', mgr: { img: 'ch/pcoach', who: '투수 코치' },
   levels: TRAIN_LV, buildWord: ['훈련장 짓기', '공사'],
   img: (lv) => `train${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
@@ -788,7 +788,7 @@ const front = {
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [23, 88], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
-      { act: 'talk', at: [38, 87], fixed: 1, look: { ...SEC, shirt: C.sky }, yaw: 0.3, say: 'cd' },
+      { act: 'talk', at: [38, 87], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
       { act: 'talk', at: [60, 87], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
     ];
     return c;   // 사람은 단장 + 면접 온 두 사람만 (직원은 책상 깃발로)
@@ -830,7 +830,7 @@ const DR_SCR = [
   { x: 37, y: 39.5, s: 0.78 }, { x: 37.5, y: 39, s: 0.8 }, { x: 37, y: 34, s: 0.9 }, { x: 38, y: 39.5, s: 0.78, tv: 1 }, { x: 37.5, y: 33.5, s: 0.95 },
 ];
 const draft = {
-  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'scout', who: '스카우트 팀장' },
+  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'ch/scout', who: '스카우트 팀장' },
   levels: DRAFT_LV, buildWord: ['회의실 넓히기', '공사'],
   img: (lv) => `draft${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.25, 92, 1.8] }),
@@ -841,7 +841,7 @@ const draft = {
       { act: 'talk', at: [52, 88], fixed: 1, look: FOG, yaw: 0 },
       { act: 'talk', at: [68, 86], fixed: 1, look: { cap: C.sky, shirt: C.white }, yaw: -0.3, say: 'hs' },
     ];
-    if (lv >= 3) c.push({ act: 'phone', at: [84, 76], look: SEC, prop: 'phone', yaw: -0.4, say: 'as' });
+    if (lv >= 3) c.push({ act: 'phone', at: [84, 76], look: STAFF, prop: 'phone', yaw: -0.4, say: 'as' });
     return c;
   },
   buildCast: () => office.buildCast(),
@@ -892,7 +892,7 @@ const FA_SET = [
   { ag: [44, 63], pl: [56, 63], ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
 ];
 const fa = {
-  ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'scout', who: '에이전트' },
+  ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'ch/agent', who: '에이전트' },
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3] }),

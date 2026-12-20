@@ -399,7 +399,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
   </div>
   <div class="hud bld" id="bld"><div class="in"><span class="hat">🏗️</span><div><span id="bldT">증축하기</span><small id="bldS"></small></div></div></div>
 
-  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/pa.webp" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span></div></div>
+  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/ch/keeper.webp" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span></div></div>
   <div class="hud rbtns" id="rbtns">
     <div class="rb" id="bMap"><span class="i map"></span>장소</div>
     <div class="rb" id="bRoad"><span class="e">⭐</span>성장 길</div>
@@ -420,7 +420,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 <div id="rot">📱 휴대폰을 가로로 돌려 주세요</div>
 
 <script type="module">
-import { createLife, toStage } from './stadium.js';
+import { createLife, toStage, sec } from './stadium.js';
 import { PLACES, ORDER, CAMPS, EXTRA_SUBS } from './places.js';
 import { SUBS as SUBS0 } from '../../js/data/club.js';
 const SUBS = { ...SUBS0, ...EXTRA_SUBS };   // 시험 화면 전용 시설(스카우트 면담실)만 더해요
@@ -439,7 +439,8 @@ saveFac(S.k, S.places[S.k].lv);
 if (S.places.office) { if (FACS.scout >= 1 && FACS.scout <= 3) S.places.office.subs.scout = FACS.scout; else if (S.k === 'office') saveFac('scout', S.places.office.subs.scout); }
 // 방 안 (시설 깃발을 누르면 들어가는 곳)
 const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => Math.max(1, st().subs[S.room] || 0);
-const MG = () => (RM() && RM().mgr) || P().mgr;   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
+const MG0 = () => (RM() && RM().mgr) || P().mgr;
+const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, who: `${m.who} ${sec().name}` } : m; };   // 비서는 고른 사람(여성·남성)   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
@@ -635,7 +636,7 @@ function openInterview(x, y) {
   if (!prospect) newProspect();
   const p = prospect, l = subL(), sure = l === 3 || p.looked;
   const talk = p.looked ? `한 번 더 봤습니다. <b>${GR(p.a)}~${GR(p.b)}</b> 정도예요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ''}` : `구단주님, ${p.from}에서 <b>${jo(p.name, '을', '를')}</b> 데려왔어요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ' 아직 우리만 알아요.'}`;
-  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/${pIdx % 2 ? 'p4' : 'p9'}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
+  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/ch/pl${pIdx % 6 + 1}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
       <h3 class="ol">${p.name} <span style="font-size:12px;color:#7a6a4a">${p.km ? '최고 ' + p.km + 'km' : p.from}</span></h3>
       <div class="row">${p.st3.map(([n, g]) => `<span class="chip"><span class="ico">${g === '?' ? '❔' : '⚾'}</span>${n} ${g}</span>`).join('')}</div>
       <div class="row"><span class="chip" style="border-color:#a8343a;color:#a8343a"><span class="ico">✨</span>잠재력 ${GR(p.a)}~${GR(p.b)}${sure ? '' : '?'} · 계약금 ${fmtMoney(p.pay)}</span></div>

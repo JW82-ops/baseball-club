@@ -109,6 +109,22 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #rotate small { font-size: 14px; opacity: .7; }
 @keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
 @media (orientation: portrait) { #rotate { display: flex; } }
+/* 비서 고르기 (새 게임 · 톱니 설정) */
+#secPick { position: absolute; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(20,12,6,.62); }
+#secPick.on { display: flex; }
+#secPick .plank { position: relative; padding: 6px 30px 5px; margin-bottom: 10px; background: linear-gradient(#b8814a, #8a5a32); border: 3px solid #4a2e16; border-radius: 10px; color: #fff6dc; font-size: 21px; box-shadow: 0 5px 0 #4a2e16, 0 8px 14px rgba(0,0,0,.45); text-shadow: 0 2px 0 #4a2e16; text-align: center; }
+#secPick .plank small { display: block; font-size: 12px; color: #ffe7b0; }
+#secPick .row { display: flex; gap: 22px; }
+#secPick .sp { width: 236px; cursor: pointer; text-align: center; transition: transform .15s; }
+#secPick .sp:hover, #secPick .sp.on { transform: translateY(-4px) scale(1.03); }
+#secPick .fr { position: relative; height: 172px; border: 8px solid #8a5a32; border-radius: 12px; background: radial-gradient(circle at 50% 78%, #fff3cf, #e7b96b 62%, #b8763c); box-shadow: inset 0 0 0 2px #5a3a1e, 0 0 0 2px #5a3a1e, 0 6px 0 #4a2e16, 0 9px 14px rgba(0,0,0,.45); overflow: hidden; }
+#secPick .fr img { position: absolute; left: 50%; bottom: 0; height: 160px; transform: translateX(-50%); animation: spBreathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+#secPick .sp.on .fr { border-color: #e0a52a; box-shadow: inset 0 0 0 2px #7a5212, 0 0 0 2px #7a5212, 0 6px 0 #6a4410, 0 0 22px #ffd35a; }
+#secPick .nm { display: inline-block; margin-top: -14px; position: relative; padding: 2px 16px 1px; background: #fffdf5; border: 2.5px solid #3a2208; border-radius: 14px; font-size: 17px; color: var(--navy); box-shadow: 0 3px 0 rgba(58,34,8,.4); }
+#secPick .say { margin: 7px 4px 8px; padding: 6px 10px 5px; background: #fffdf5; border: 2px solid #3a2208; border-radius: 12px; font-size: 12.5px; line-height: 1.35; color: #3a2a18; min-height: 34px; }
+#secPick .btn { margin: 0 auto; height: 36px; }
+@keyframes spBreathe { 0%, 100% { transform: translateX(-50%) scaleY(1); } 50% { transform: translateX(-50%) scaleY(1.025); } }
+
 
 /* ── 경영 · 스카우트 · 전국 지도 · 시설 (12/19) ── */
 .dots { letter-spacing: 1px; color: var(--brick); } .dots i { font-style: normal; color: #d8c39a; }
@@ -249,7 +265,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <!-- 사무실 홈 -->
   <div id="s-home" class="scr">
     <div class="bgimg" style="background-image:url('../../assets/office2c/plate.webp')"></div>
-    <img id="sec" src="../../assets/ui/sec.webp" alt="비서">
+    <img id="sec" src="../../assets/ui/ch/sec_f.webp" alt="비서">
     <div class="bar" data-bar></div>
     <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
       <button class="btn pri glow" style="height:44px;font-size:18px" data-go="next"><span class="i next" style="width:46px;height:46px"></span>다음 주로 ▶</button>
@@ -260,7 +276,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
       <button class="btn" style="height:38px" data-go="settle"><span class="i trophy"></span>기록</button>
     </div>
     <div class="card" id="week" style="right:12px;top:52px;width:228px;white-space:nowrap"></div>
-    <div class="talk" style="left:186px;right:14px;bottom:10px"><div class="face" style="background-image:url('../../assets/ui/sec.webp')"></div><div class="say"></div></div>
+    <div class="talk" style="left:186px;right:14px;bottom:10px"><div class="face" data-secface style="background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say"></div></div>
   </div>
 
   <!-- 선수단 -->
@@ -300,11 +316,11 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     <div class="card" style="left:12px;top:84px;width:250px;height:244px"><h4><span class="i trophy"></span>순위</h4><table class="tbl" id="rank" style="font-size:12px"></table><div class="stamp" id="rankStamp" style="right:10px;bottom:10px;font-size:14px"></div></div>
     <div class="card" style="left:274px;top:84px;width:272px;height:244px;background:repeating-linear-gradient(#fffaf0 0 21px,#efe3c8 21px 22px)"><h4><span class="i money"></span>돈 결산</h4><div id="money" style="padding:6px 14px;font-size:14px;line-height:22px"></div><div class="stamp" id="moneyStamp" style="right:16px;bottom:12px;color:var(--green);border-color:var(--green)">흑자</div></div>
     <div class="card" style="left:558px;top:84px;right:12px;height:244px;overflow:hidden"><h4><span class="i medal"></span>올해의 선수 · 구단주 평가</h4>
-      <div class="port" style="height:112px;background:radial-gradient(circle at 50% 75%,#fff6cf,#f1c463 55%,#c8862f)"><img src="../../assets/ui/p4.webp" style="height:108px"><span class="chip" style="position:absolute;left:6px;top:6px">MVP</span></div>
+      <div class="port" style="height:112px;background:radial-gradient(circle at 50% 75%,#fff6cf,#f1c463 55%,#c8862f)"><img src="../../assets/ui/ch/pl2.webp" style="height:108px"><span class="chip" style="position:absolute;left:6px;top:6px">MVP</span></div>
       <div style="padding:5px 10px;font-size:13px"><div style="font-size:15px;color:var(--navy)">오태양 <span style="font-size:11px;color:#7a6a4a" id="mvpLine"></span></div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="g" id="ownerG" style="width:46px;height:46px;font-size:30px;border-radius:12px"></span><div style="font-size:12px;line-height:1.5">구단주 평가<br><span id="fans"></span></div></div></div>
     </div>
-    <div class="talk" style="left:12px;right:200px;bottom:8px"><div class="face" style="width:50px;height:50px;background-image:url('../../assets/ui/sec.webp')"></div><div class="say" style="font-size:15px;min-height:44px;padding:7px 26px 6px 18px"></div></div>
+    <div class="talk" style="left:12px;right:200px;bottom:8px"><div class="face" data-secface style="width:50px;height:50px;background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say" style="font-size:15px;min-height:44px;padding:7px 26px 6px 18px"></div></div>
     <button class="btn pri" style="position:absolute;right:12px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="home"><span class="i back" style="width:36px;height:36px"></span>사무실로</button>
   </div>
 
@@ -328,7 +344,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
       <div id="mnyEv" class="evs16"></div>
       <div class="spon16"><img src="../../assets/ui/m16/s_hanbit.webp" alt="한빛음료"><span>600만<br>2년</span><img src="../../assets/ui/m16/s_daehan.webp" alt="대한자동차"><span>900만<br>1년</span><span class="empty">빈 간판</span></div>
     </div>
-    <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" style="width:52px;height:52px;background-image:url('../../assets/ui/sec.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
+    <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" data-secface style="width:52px;height:52px;background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
   </div>
 
   <!-- 스카우트 -->
@@ -340,7 +356,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
       <button class="btn sm" style="margin:4px 8px 0;justify-content:center;height:26px;font-size:12px;width:calc(100% - 16px)" data-soon><img src="../../assets/ui/m16/u_road.webp" alt="" style="height:18px">직접 순회 떠나기</button></div>
     <div id="pros" style="position:absolute;left:232px;top:80px;width:330px;height:232px;z-index:3"></div>
     <div class="card" id="proCard" style="left:572px;top:52px;right:10px;height:258px;overflow:hidden"></div>
-    <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" style="width:52px;height:52px;background-image:url('../../assets/ui/pa.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
+    <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" style="width:52px;height:52px;background-image:url('../../assets/ui/ch/scout.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
   </div>
 
   <!-- 전국 지도 (게임의 3D 대한민국 지도) -->
@@ -355,12 +371,16 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
       <div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm" style="height:26px;font-size:11px;padding:0 6px" data-soon><img src="../../assets/ui/m16/r_hs.webp" alt="" style="height:18px">일일 코치</button><button class="btn sm" style="height:26px;font-size:11px;padding:0 6px" data-soon><img src="../../assets/ui/m16/i_foodcourt.webp" alt="" style="height:18px">시장 데이</button></div></div></div>
     <div style="position:absolute;left:10px;top:250px;width:200px;z-index:4;background:rgba(31,44,74,.88);color:var(--cream);border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6">이번 주 원정 · 금~일<br><span style="color:#ffd36b">서울에서 대구로</span> 버스 4시간 · 피로 조금</div>
     <div class="card" id="mapTeam" style="right:10px;top:52px;width:250px;height:222px;overflow:hidden"></div>
-    <div class="talk" style="right:10px;width:330px;bottom:8px"><div class="face" style="width:46px;height:46px;background-image:url('../../assets/ui/sec.webp')"></div><div class="say" style="font-size:14px;min-height:42px;padding:6px 24px 5px 16px"></div></div>
+    <div class="talk" style="right:10px;width:330px;bottom:8px"><div class="face" data-secface style="width:46px;height:46px;background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say" style="font-size:14px;min-height:42px;padding:6px 24px 5px 16px"></div></div>
   </div>
 
   <!-- 시설 안 3D 공간 -->
   <!-- 시설 그림 카드 -->
   <div id="fcard"><div class="box"><div class="x" data-fc="close">✕</div><div class="pic"><img id="fcImg" alt=""><span class="chip" id="fcLv"></span></div><div class="note" id="fcNote"></div><div class="side" id="fcSide"></div></div></div>
+  <div id="secPick"><div class="plank" id="spT">비서를 골라 주세요<small>사무실·말풍선·방 안내에 이 사람이 나와요</small></div><div class="row">
+  <div class="sp" data-sec="f"><div class="fr"><img src="../../assets/ui/ch/sec_f.webp" alt=""></div><div class="nm">한별</div><div class="say">구단주님, 일정은 제가 다 챙길게요!</div><button class="btn pri">이 비서로</button></div>
+  <div class="sp" data-sec="m"><div class="fr"><img src="../../assets/ui/ch/sec_m.webp" alt=""></div><div class="nm">민재</div><div class="say">구단주님, 서류는 저한테 맡기세요!</div><button class="btn pri">이 비서로</button></div>
+</div></div>
   <div id="toast"></div>
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>구단 사무실은 가로 화면으로 만들었어요</small></div>
@@ -406,13 +426,13 @@ $('stage').innerHTML = sym($('stage').innerHTML);   // 카페24 써라운드에 
 // ── 위 상태줄 ──
 function drawBars() {
   const [d, sub] = when(ST.wk);
-  const html = `<div class="badge"><em><img src="${M16}e_maehwa.webp" alt=""></em>한강 매화</div><span class="sp"></span><span class="tag">${sub}</span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">${d}</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">${rankNow()}위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">${won(money())}</div><div class="gearbox" data-go="soon:gear"><span class="i gear" style="width:28px;height:28px"></span></div>`;
+  const html = `<div class="badge"><em><img src="${M16}e_maehwa.webp" alt=""></em>한강 매화</div><span class="sp"></span><span class="tag">${sub}</span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">${d}</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">${rankNow()}위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">${won(money())}</div><div class="gearbox" data-go="secpick"><span class="i gear" style="width:28px;height:28px"></span></div>`;
   $$('[data-bar]').forEach((b) => { b.innerHTML = html; });
 }
 
 // ── 비서 말풍선: 한 글자씩, 누르면 다음 줄 ──
 let lines = [], typeT = null, talkEl = null, talkWho = '비서';
-function talk(scr, list, who = '<span class="who">비서</span>') {
+function talk(scr, list, who = `<span class="who">비서 ${SECN[secG()].name}</span>`) {
   if (typeT) { clearInterval(typeT); typeT = null; }
   talkEl = $(`s-${scr}`).querySelector('.talk'); lines = [...list]; talkWho = who; nextLine();
 }
@@ -434,6 +454,24 @@ function nextLine() {
   }, 32);
   if (talkEl.closest('#s-home')) { $('sec').classList.remove('hop'); void $('sec').offsetWidth; $('sec').classList.add('hop'); }
 }
+
+// ── 비서: 새 게임 때(이 화면 처음 열 때) 여성·남성 중 고르고, 톱니(설정)에서 언제든 바꿔요. 저장 'proto-sec' = 'f' | 'm' (stadium.js SECS 와 같은 사람) ──
+const SECN = { f: { name: '한별', img: 'ch/sec_f' }, m: { name: '민재', img: 'ch/sec_m' } };
+const secG = () => { try { return localStorage.getItem('proto-sec') === 'm' ? 'm' : 'f'; } catch { return 'f'; } };
+const jong = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+function applySec() { const s = SECN[secG()], u = `../../assets/ui/${s.img}.webp`; $('sec').src = u; $$('[data-secface]').forEach((f) => { f.style.backgroundImage = `url('${u}')`; }); }
+function secPick(first) {
+  const o = $('secPick'); $('spT').firstChild.textContent = first ? '비서를 골라 주세요' : '설정 · 비서 바꾸기';
+  $$('.sp', o).forEach((x) => x.classList.toggle('on', !first && x.dataset.sec === secG())); o.classList.add('on');
+  o.onclick = (e) => {
+    e.stopPropagation();
+    const sp = e.target.closest('.sp'); if (!sp) { if (!first) o.classList.remove('on'); return; }
+    localStorage.setItem('proto-sec', sp.dataset.sec); applySec(); o.classList.remove('on');
+    const n = SECN[sp.dataset.sec].name; if (cur !== 'home') show('home');
+    talk('home', [first ? `반가워요, 구단주님! 비서 <b>${n}</b>${jong(n) ? '이에요' : '예요'}. 잘 부탁드려요!` : `오늘부터 <b>${n}</b>${jong(n) ? '이' : '가'} 사무실을 맡을게요!`]);
+  };
+}
+applySec();
 
 // ── 화면 바꾸기 ──
 let cur = null;
@@ -458,6 +496,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go],[data-soon]'); if (!b) return;
   if (b.hasAttribute('data-soon')) { toast('이건 아직 준비 중이에요'); return; }
   const go = b.dataset.go;
+  if (go === 'secpick') { secPick(false); return; }   // 톱니 = 설정: 비서 바꾸기
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
   if (go.startsWith('place:')) { location.href = `./stadium.html?k=${go.slice(6)}`; return; }   // 훈련장·프런트·드래프트·FA = 단계별 2.5D 방
   if (go === 'squad') { location.href = './stadium.html?k=clubhouse&lv=3'; return; }
@@ -500,7 +539,7 @@ let pick = 3;
 function drawSquad() {
   $('lineup').innerHTML = `<tr><th>타순</th><th>위치</th><th class="l">선수</th><th>타격</th><th>파워</th><th>주루</th><th>수비</th><th>컨디션</th></tr>` + SQUAD.map((r, i) => `<tr data-i="${i}" class="${i === pick ? 'us' : ''}"><td>${r[0]}</td><td><span class="chip" style="margin:0">${r[1]}</span></td><td class="l">${r[2]}</td><td>${g(r[3])}</td><td>${g(r[4])}</td><td>${g(r[5])}</td><td>${g(r[6])}</td><td>${cw(r[7])}</td></tr>`).join('');
   const r = SQUAD[pick], best = ['S', 'A', 'B', 'C', 'D', 'E'].find((x) => r.slice(3, 7).includes(x));
-  const img = pick % 3 === 0 ? 'p4' : pick % 3 === 1 ? 'pa' : 'p9';
+  const img = `ch/pl${pick % 6 + 1}`;
   $('pcard').innerHTML = `<div class="port" style="height:134px;border-radius:9px 9px 0 0"><img src="../../assets/ui/${img}.webp" style="height:128px"><div style="position:absolute;left:8px;top:8px">${g(best, 'width:40px;height:40px;font-size:26px;border-radius:9px')}</div><div style="position:absolute;right:8px;top:8px" class="chip">#${11 + pick * 4}</div></div>
    <div style="padding:6px 12px"><div style="font-size:17px;color:var(--navy)">${r[2]} <span style="font-size:11px;color:#7a6a4a">${r[0]}번 · ${r[1]} · ${r[8]}세 · ${r[9]}</span></div>
    ${stat('타격', r[3])}${stat('파워', r[4])}${stat('주루', r[5])}${stat('수비', r[6])}
@@ -512,7 +551,7 @@ function drawSquad() {
 function cardOf(i) {
   const r = SQUAD[i], best = ['S', 'A', 'B', 'C', 'D', 'E'].find((x) => r.slice(3, 7).includes(x));
   const cond = { '😆': ['😆 컨디션 최고', '#e08a1e'], '🙂': ['🙂 컨디션 보통', '#3b5a9a'], '😐': ['😐 그저 그래요', '#7a6a4a'], '😣': ['😣 컨디션 난조', '#a8343a'] }[r[7]] || ['🙂 보통', '#3b5a9a'];
-  return { no: 11 + i * 4, img: i % 3 === 0 ? 'p4' : i % 3 === 1 ? 'pa' : 'p9', name: r[2], info: `${r[0]}번 · ${r[1]} · ${r[8]}세 · ${r[9]}`, grade: best, chips: [cond, ...(r[8] <= 24 ? [['🌱 성장기', '#2f7d3a']] : r[8] >= 30 ? [['🔒 베테랑', '#7a6a4a']] : [])], age: r[8], stats: [['타격', r[3]], ['파워', r[4]], ['주루', r[5]], ['수비', r[6]]], traits: r[10] };
+  return { no: 11 + i * 4, img: `ch/pl${i % 6 + 1}`, name: r[2], info: `${r[0]}번 · ${r[1]} · ${r[8]}세 · ${r[9]}`, grade: best, chips: [cond, ...(r[8] <= 24 ? [['🌱 성장기', '#2f7d3a']] : r[8] >= 30 ? [['🔒 베테랑', '#7a6a4a']] : [])], age: r[8], stats: [['타격', r[3]], ['파워', r[4]], ['주루', r[5]], ['수비', r[6]]], traits: r[10] };
 }
 $('pcard').addEventListener('click', (e) => { if (e.target.closest('button')) return; window.openCardBack(cardOf(pick), $('stage'), true); });
 $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; pick = +tr.dataset.i; drawSquad(); });
@@ -521,8 +560,8 @@ $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[d
 function drawVS() {
   const [em, nm, col] = opp(ST.wk), t = gameType(ST.wk);
   $('vsTitle').textContent = t === 'reg' ? '오늘의 경기 · 한강 매화 구장' : `${TYPE_NAME[t]} · 한강 매화 구장`;
-  const us = ['left', '🌸', '한강 매화', `${ST.w}승 ${ST.l}패 · ${rankNow()}위`, 'var(--brick)', 'p9', '한서진', 'B', ['A', 'B', 'B'], '4번 오태양 컨디션 최고 😆'];
-  const them = ['right', em, nm, '상대 전적 1승 2패', col, 'pa', PITCH[ST.wk % PITCH.length], ['A', 'B', 'A'][ST.wk % 3], [['B', 'A', 'A'], ['A', 'B', 'B'], ['B', 'B', 'A']][ST.wk % 3], '선발 투수 직구가 무서워요'];
+  const us = ['left', '🌸', '한강 매화', `${ST.w}승 ${ST.l}패 · ${rankNow()}위`, 'var(--brick)', 'ch/pl1', '한서진', 'B', ['A', 'B', 'B'], '4번 오태양 컨디션 최고 😆'];
+  const them = ['right', em, nm, '상대 전적 1승 2패', col, 'ch/pl5', PITCH[ST.wk % PITCH.length], ['A', 'B', 'A'][ST.wk % 3], [['B', 'A', 'A'], ['A', 'B', 'B'], ['B', 'B', 'A']][ST.wk % 3], '선발 투수 직구가 무서워요'];
   $('vsCards').innerHTML = [us, them].map(([side, e, n, rec, c, img, pit, pg, tm, foot]) => `
    <div class="card" style="${side}:22px;top:90px;width:300px;height:212px;border-color:${c};overflow:hidden">
     <div style="background:${c};color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:19px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px">${e}</span>${n}<span style="margin-left:auto;font-size:11px;opacity:.85">${rec}</span></div>
@@ -636,9 +675,9 @@ function drawFacPanel() {
 const REGS = [['🏫', '수도권 고교', '리포트 2장'], ['🏞️', '지방 고교', ''], ['🎓', '대학 리그', ''], ['🧢', '독립리그', ''], ['🌴', '중남미', '3주째'], ['🌏', '미국·호주', ''], ['🗾', '일본·대만', '']];
 const REG16 = ['r_hs', 'r_country', 'r_univ', 'r_indie', 'r_latin', 'r_usaus', 'r_japan'];   // 지역 그림
 let regOn = [0, 4], proPick = 0;
-const PROS = [['서도윤', '18세 · 투수 · 수도권 고교', 'A', ['B', '?', 'C'], '4,000만', 3, 'p9', '우투우타 · 최고 146km', [['구속', 'B'], ['제구', 'C'], ['변화', '?']], '한 번 더 보면 변화구가 보여요', '숨은 보석?'],
-  ['루이스 R.', '21세 · 유격수 · 도미니카', 'B', ['C', 'B', '?'], '6,500만', 2, 'pa', '우투우타 · 발이 빨라요', [['타격', 'C'], ['수비', 'B'], ['어깨', '?']], '어깨가 강하다는 소문이 있어요', '수비형'],
-  ['한결', '19세 · 포수 · 수도권 고교', 'C', ['?', 'C', 'D'], '1,800만', 1, 'p4', '우투우타 · 투수 리드가 좋아요', [['타격', '?'], ['수비', 'C'], ['파워', 'D']], '아직 잘 모르겠어요', '성장 기대']];
+const PROS = [['서도윤', '18세 · 투수 · 수도권 고교', 'A', ['B', '?', 'C'], '4,000만', 3, 'ch/pl4', '우투우타 · 최고 146km', [['구속', 'B'], ['제구', 'C'], ['변화', '?']], '한 번 더 보면 변화구가 보여요', '숨은 보석?'],
+  ['루이스 R.', '21세 · 유격수 · 도미니카', 'B', ['C', 'B', '?'], '6,500만', 2, 'ch/pl6', '우투우타 · 발이 빨라요', [['타격', 'C'], ['수비', 'B'], ['어깨', '?']], '어깨가 강하다는 소문이 있어요', '수비형'],
+  ['한결', '19세 · 포수 · 수도권 고교', 'C', ['?', 'C', 'D'], '1,800만', 1, 'ch/pl3', '우투우타 · 투수 리드가 좋아요', [['타격', '?'], ['수비', 'C'], ['파워', 'D']], '아직 잘 모르겠어요', '성장 기대']];
 const gq = (x, st = '') => x === '?' ? `<span class="g gq" style="${st}">?</span>` : g(x, st);
 function drawScout() {
   $('regN').textContent = `${regOn.length}명 / 2명`;
@@ -749,6 +788,7 @@ function fit() {
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
 fit();
 show(QS.get('go') === 'squad' ? 'squad' : ST.wk > LAST ? 'settle' : 'home');
+if (!localStorage.getItem('proto-sec')) setTimeout(() => secPick(true), 400);   // 처음 = 새 게임: 비서부터 골라요
 if (!QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);
 document.fonts.load("16px 'Cafe24Ssurround'", '가').then(() => document.fonts.ready).then(() => { fit(); window.HQ_READY = 1; });
 </script>

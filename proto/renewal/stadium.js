@@ -66,6 +66,24 @@ export const SECS = {
   f: { name: '한별', img: 'ch/sec_f', look: { hat: 'hair', hairS: 'long', clip: 0xd84a5a, hairC: 0x5a3a1a, shirt: C.navy, pants: C.navy, skirt: true, shoe: C.black, face: mkFace({ eye: 'eyeDots', brow: 'browThin', nose: 'noseUp', mouth: 'mouthBuck', freck: true, skin: 0xffe3cc, hairC: 0x5a3a1a }) } },
   m: { name: '민재', img: 'ch/sec_m', look: { hat: 'hair', hairS: 'slick', hairC: 0x1a1414, shirt: C.navy, pants: 0x2a3048, shoe: C.black, face: mkFace({ eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthGap', head: 'tall', hairC: 0x1a1414 }) } },
 };
+// 이름 있는 직원·선수 초상(assets/ui/ch/이름.webp, portraits.html 로 다시 그려요)과 같은 사람의 3D 모습
+export const STAFF_LOOKS = {
+  keeper: { cap: 0x3f6a4a, shirt: 0x5a7a4a, face: mkFace({ type: 'ugly', eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthFlat', stache: true, head: 'wide', side: true, hairC: 0x8d8a86, skin: 0xf6c9a0 }) },
+  cond: { cap: C.teal, shirt: C.teal, face: mkFace({ type: 'cute', eye: 'eyeBig', mouth: 'mouthGrin', freck: true, tuft: true, hairC: 0x7a5030 }) },
+  fut: { cap: C.green, shirt: 0xe9e4d6, face: mkFace({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFrown', beard: 'stubble', band: true, head: 'wide', side: true, skin: 0xe9b48a }) },
+  camp: { cap: C.navy, shirt: C.navy, face: mkFace({ eye: 'eyeHalf', brow: 'browAngry', nose: 'noseLong', mouth: 'mouthFlat', stache: true, side: true, hairC: 0x8d8a86 }) },
+  pcoach: { cap: C.navy, shirt: C.navy, face: mkFace({ eye: 'eyeWink', brow: 'browUni', nose: 'nosePotato', mouth: 'mouthTongue', tuft: true, head: 'wide', skin: 0xf6c9a0 }) },
+  scout: { hat: 'hair', hairS: 'bald', hairC: 0x8d8a86, shirt: 0x3a3f55, face: mkFace({ type: 'ugly', eye: 'eyeGoggle', brow: 'browWorried', nose: 'noseLong', mouth: 'mouthO', stache: true, bigEar: true }) },
+  agent: { hat: 'hair', hairS: 'slick', hairC: 0x111111, shirt: 0x1c1c28, face: mkFace({ eye: 'eyeHalf', brow: 'browThin', nose: 'noseUp', mouth: 'mouthGrin', beard: 'chin', head: 'tall', hairC: 0x111111 }) },
+  clerk: { hat: 'hair', hairS: 'bun', hairC: 0x2a1a10, shirt: 0xe9e4d6, skirt: true, pants: 0x4a4f62, face: mkFace({ eye: 'eyeGoggle', nose: 'nosePotato', mouth: 'mouthPout', odd: false, hairC: 0x2a1a10, skin: 0xffe3cc }) },
+  shop: { hat: 'hair', hairS: 'curly', hairC: 0xa8723a, shirt: C.pink, face: mkFace({ eye: 'eyeSurprise', brow: 'browWorried', nose: 'noseUp', mouth: 'mouthBuck', bigEar: true, freck: true }) },
+  pl1: { cap: C.brick, face: mkFace({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFlat', beard: 'stubble', side: true, head: 'wide', skin: 0xe9b48a }) },
+  pl2: { cap: C.brick, face: mkFace({ eye: 'eyeSleepy', brow: 'browThin', nose: 'noseLong', mouth: 'mouthGrin', tuft: true, hairC: 0x1a1414 }) },
+  pl3: { cap: C.brick, face: mkFace({ type: 'cute', eye: 'eyeBig', nose: 'noseButton', mouth: 'mouthO', freck: true }) },
+  pl4: { cap: C.brick, face: mkFace({ type: 'ugly', eye: 'eyeTiny', brow: 'browUni', nose: 'nosePotato', mouth: 'mouthBuck', bigEar: true, odd: true, head: 'tall' }) },
+  pl5: { cap: C.brick, face: mkFace({ eye: 'eyeWink', brow: 'browAngry', nose: 'noseUp', mouth: 'mouthTongue', side: true, skin: 0xd69d70, hairC: 0x1a1414 }) },
+  pl6: { cap: C.brick, face: mkFace({ eye: 'eyeSurprise', brow: 'browWorried', nose: 'noseButton', mouth: 'mouthPout', stache: true, tuft: true, hairC: 0x5a3a1a }) },
+};
 export const secG = () => { try { return localStorage.getItem('proto-sec') === 'm' ? 'm' : 'f'; } catch (e) { return 'f'; } };
 export const sec = () => SECS[secG()];
 export const hashStr = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return x >>> 0; };
