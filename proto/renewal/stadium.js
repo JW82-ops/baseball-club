@@ -401,10 +401,32 @@ export function createLife(host, opts = {}) {
         const fb = make({ ...base, act: 'field', at: [1.0, 0.1], look, prop: 'mitt' });
         drills.push({ kind: 'fungo', coach, fs, fb, t: Math.random() * 3, i: 0, balls: [newBall()] });
       } else if (c.drill === 'line') {
-        const n = Math.min(c.n || 4, opts.lineMax || 99); const L = c.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - c.path[i][0], q[1] - c.path[i][1]), 0);
+        const n = c.loop === false ? 1 : Math.min(c.n || 4, opts.lineMax || 99);   // 왕복하는 줄은 돌아설 때 서로 부딪쳐 겹치니 한 명만 const L = c.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - c.path[i][0], q[1] - c.path[i][1]), 0);
         const d0 = Math.random() * L;
-        for (let i = 0; i < n; i++) { const a = make({ ...base, act: 'run', path: c.path, loop: c.loop !== false, speed: c.speed || (f ? 0.2 : 3), look: c.look }); a.d = d0 - i * (c.gap || (f ? 0.12 : 2.2)); }
+        for (let i = 0; i < n; i++) { const a = make({ ...base, act: 'run', path: c.path, loop: c.loop !== false, speed: c.speed || (f ? 0.2 : 3), look: c.look }); a.d = d0 - i * Math.max(c.gap || 0, f ? 0.26 : 4.5); }   // 줄지어 뛰는 사람끼리 몸이 겹치지 않게 간격
       }
+    }
+    tidy();
+  }
+  // 바깥 장소(구장·2군 구장 등)도 두 사람이 한 덩어리로 겹쳐 보이지 않게: 서 있는 사람끼리 겹치면 뒤에 넣은 사람을 빼고,
+  // 지나다니는 사람이 서 있는 사람을 뚫고 지나가는 길이면 그 사람을 빼요 (같이 연습하는 짝은 남겨요)
+  function tidy() {
+    const MOV = new Set(['run', 'walk', 'carry', 'rake', 'vendor', 'cat', 'wander']);
+    const inDrill = new Set(); drills.forEach((d) => Object.values(d).forEach((v) => { if (v && v.t) inDrill.add(v); if (Array.isArray(v)) v.forEach((w) => w && w.t && inDrill.add(w)); }));
+    const bx = (x, y, s) => [x - 0.46 * s, y - 1.5 * s, x + 0.46 * s, y];
+    const ovl = (p, q) => { const ix = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), iy = Math.min(p[3], q[3]) - Math.max(p[1], q[1]); return ix > 0.18 * Math.min(p[2] - p[0], q[2] - q[0]) && iy > 0.3 * Math.min(p[3] - p[1], q[3] - q[1]); };
+    const drop = (a) => { scene.remove(a.t); const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); };
+    const still = () => actors.filter((a) => !MOV.has(a.act) && !a.pts);
+    for (let pass = 0; pass < 3; pass++) {
+      const S = still(); let hit = null;
+      for (let i = 0; i < S.length && !hit; i++) for (let j = i + 1; j < S.length && !hit; j++) if (ovl(bx(S[i].sx, S[i].sy, S[i].s), bx(S[j].sx, S[j].sy, S[j].s))) hit = !inDrill.has(S[j]) ? S[j] : !inDrill.has(S[i]) ? S[i] : null;
+      if (hit) drop(hit); else break;
+    }
+    const SB = still().map((a) => bx(a.sx, a.sy, a.s));
+    for (const a of actors.slice()) {
+      if (!a.pts && !(a.act === 'wander' && a.area)) continue;
+      const qs = a.pts ? Array.from({ length: 25 }, (_, i) => along({ ...a, loop: false }, (a.len || 0) * i / 24)) : [[a.area[0], a.area[1]], [a.area[2], a.area[1]], [a.area[0], a.area[3]], [a.area[2], a.area[3]]];
+      if (qs.some((q) => { const p = pt(a, q); const b = bx(p[0], p[1], p[2]); return SB.some((z) => ovl(b, z)); })) drop(a);
     }
   }
 
