@@ -122,7 +122,7 @@ const clubhouse = {
   ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'ch/cond', who: '컨디셔닝 코치' },
   levels: BUILDINGS.clubhouse.levels,
   img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
-  geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45], size: lv === 1 ? [62, 18, 40] : lv === 2 ? [62, 16, 40] : [58, 13, 40] }),   // 키: 문 높이 절반·라커 높이 기준
+  geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45], size: lv === 1 ? [62, 18, 40] : lv === 2 ? [62, 17, 40] : [58, 15.5, 40] }),   // 키: 문 높이 절반·라커 높이 기준
   // 사람은 그림 속 물건을 써요 (use: 그 물건 바로 앞이 자리): 벤치·소파에 앉아 쉬기, 기구 앞에서 운동, 라커 앞에서 옷 갈아입기, 작전판 보기
   cast: (lv) => ({
     1: [
@@ -582,11 +582,11 @@ const money = {
     safe: { ico: '🪙', name: ['돈 상자', '작은 금고', '철제 금고', '대형 금고', '은행 금고'], quick: true, say: '이번 시즌 쓸 돈이 여기 들어 있어요. 이기고 관중이 늘수록 두둑해져요!' },
   },
   infoPins: {
-    1: { ledger: [16, 60], safe: [24, 54], board: [43, 35], cabinet: [83, 52], frontdoor: [12, 28] },
-    2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [12, 28] },
-    3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44], frontdoor: [12, 28] },
-    4: { ledger: [22, 58], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [12, 28] },
-    5: { ledger: [30, 62], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [12, 28] },
+    1: { ledger: [16, 60], safe: [24, 54], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
+    2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [13, 35] },
+    3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44], frontdoor: [13, 35] },
+    4: { ledger: [22, 58], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
+    5: { ledger: [30, 62], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
   },
   tips: {
     1: ['컨테이너 한쪽이 경영실이에요. <b>장부</b> 깃발을 누르면 남은 돈을 볼 수 있어요.', '<b>게시판</b>에는 시설 사진과 홈 이벤트가, <b>선반</b>에는 스폰서 간판이 있어요.'],
