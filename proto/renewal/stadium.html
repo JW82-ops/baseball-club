@@ -571,7 +571,7 @@ function spend(n) {
 }
 let tipI = 0;
 let quietT = 0;
-function tip(html) { const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), RM() && RM().paint ? 3500 : 6500); }
+function tip(html) { const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint : P().paint) ? 3500 : 6500); }
 
 function pins(fresh = []) {
   const box = $('pins'); box.innerHTML = ''; box.classList.remove('many'); if (S.building) return;

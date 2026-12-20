@@ -708,8 +708,8 @@ const train = {
   img: (lv) => `train${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
   cast: (lv) => [
-    { act: 'swing', at: [lv === 2 ? 14 : 16, lv <= 2 ? 66 : 68], look: TEAM, prop: 'bat', yaw: 0.4, say: 'tr' },
-    { drill: 'catch', a: [30, 70], b: [40, 85], look: TEAM },
+    { act: 'swing', at: [11, lv <= 2 ? 66 : 68], look: TEAM, prop: 'bat', yaw: 0.4, say: 'tr' },
+    { drill: 'catch', a: [26, 76], b: [42, 86], look: TEAM },
     { act: 'squat', at: [62, lv === 1 ? 70 : 73], look: { cap: C.navy }, say: 'tr' },
     { act: 'run', path: lv === 1 ? [[70, 78], [92, 86]] : lv === 2 ? [[72, 76], [94, 84]] : [[70, 75], [94, 85]], speed: 3, look: TEAM, say: 'tr' },
     { act: 'coach', at: [52, 85], look: COACH, prop: 'clip', yaw: 0.3, say: 'co' },
@@ -723,18 +723,18 @@ const train = {
   stat: (lv, L) => ({ ico: '💪', txt: `성장 ×${L.growth.toFixed(2)}`, label: '훈련 효율' }),
   subs: [], start: () => ({}), pins: {}, names: {},
   info: {
-    cage: { ico: '⚾', name: ['나무 기둥 그물망 · 타격', '지붕 있는 케이지 · 타격', '타격 케이지 · 타격', '타격 케이지 · 타격', '타격 터널 · 타격'], quick: true, say: '배팅 케이지예요. 여기 선수들은 컨택·파워가 자라요.' },
-    pitchlab: { ico: '🎯', name: ['흙 마운드 · 투구', '마운드 · 투구', '투구 연습장 · 투구', '투구 연습장 · 투구', '투구 연구소 · 투구'], quick: true, say: '투수들이 그물에 던져요. 구속·제구가 자라요.' },
-    agility: { ico: '🏃', name: ['헌 타이어 · 수비', '인조 잔디 · 수비', '사다리 훈련 · 수비', '수비 훈련장 · 수비', '수비 훈련장 · 수비'], quick: true, say: '콘 사이에서 공을 받아요. 수비가 자라요.' },
-    track: { ico: '🏃', name: ['분필 주로 · 주루', '자갈 주로 · 주루', '고무 트랙 · 주루', '실내 트랙 · 주루', '실내 트랙 · 주루'], quick: true, say: '짧게 끊어 달려요. 주력이 자라요.' },
-    recovery: { ico: '🩹', name: ['천막 그늘 · 휴식', '얼음 창고 · 휴식', '마사지 침대 · 휴식', '회복실 · 휴식', '회복실 · 휴식'], quick: true, say: '쉬면 컨디션이 돌아오고 부상 위험이 줄어요.' },
+    cage: { ico: '⚾', name: ['타격 · 4명'], quick: true, say: '배팅 케이지예요. 여기 선수들은 컨택·파워가 자라요.' },
+    pitchlab: { ico: '🎯', name: ['투구 · 3명'], quick: true, say: '투수들이 그물에 던져요. 구속·제구가 자라요.' },
+    agility: { ico: '🏃', name: ['수비 · 5명'], quick: true, say: '콘 사이에서 공을 받아요. 수비가 자라요.' },
+    track: { ico: '🏃', name: ['주루 · 2명'], quick: true, say: '짧게 끊어 달려요. 주력이 자라요.' },
+    recovery: { ico: '🩹', name: ['휴식 · 2명'], quick: true, say: '쉬면 컨디션이 돌아오고 부상 위험이 줄어요.' },
   },
   infoPins: {
-    1: { cage: [12, 45], pitchlab: [33, 59], agility: [63, 58], track: [80, 68], recovery: [90, 50] },
-    2: { cage: [14, 46], pitchlab: [36, 55], agility: [63, 56], track: [88, 68], recovery: [86, 42] },
-    3: { cage: [14, 49], pitchlab: [33, 52], agility: [61, 56], track: [80, 66], recovery: [90, 53] },
-    4: { cage: [14, 49], pitchlab: [33, 52], agility: [61, 56], track: [80, 66], recovery: [86, 50] },
-    5: { cage: [13, 49], pitchlab: [31, 52], agility: [62, 56], track: [80, 66], recovery: [86, 50] },
+    1: { cage: [10, 30], pitchlab: [40, 61], agility: [63, 57], track: [80, 68], recovery: [90, 49] },
+    2: { cage: [10, 30], pitchlab: [40, 58], agility: [63, 56], track: [88, 68], recovery: [86, 42] },
+    3: { cage: [10, 33], pitchlab: [40, 57], agility: [61, 56], track: [80, 66], recovery: [90, 52] },
+    4: { cage: [10, 33], pitchlab: [40, 57], agility: [61, 56], track: [80, 66], recovery: [86, 50] },
+    5: { cage: [10, 33], pitchlab: [40, 57], agility: [62, 56], track: [80, 66], recovery: [86, 50] },
   },
   tips: {
     1: ['아직은 동네 공터예요. 그래도 선수를 누르면 머리 위에 <b>무엇을 · 얼마나 세게</b> 할지 나와요.', '세게 시킬수록 빨리 크지만 부상도 늘어요.'],
@@ -750,7 +750,7 @@ const train = {
       : [['이번 주 훈련표', 'chalk t'], ['오태양 · 투구 · <span class="r">세게</span>', 'chalk'], ['윤시우 · 타격 · <span class="y">보통</span>', 'chalk'], ['한결 · 주루 · <span class="g">가볍게</span>', 'chalk'], ['타격4 · 투구3 · 수비5 · 주루2 · 휴식2', 'chalk']];
     const ICS = [['i_cage', '타격'], ['i_pitchlab', '투구', 1], ['i_agility', '수비'], ['u_road', '주루'], ['i_recovery', '휴식']];
     return rows.map(([h, cls], i) => at2(c, B.x, B.y[i], h, cls, st)).join('')
-      + at2(c, 30, 54.5, `<div class="nm">오태양 #23 · 투수</div>
+      + at2(c, 26, 60, `<div class="nm">오태양 #23 · 투수</div>
           <div class="ics">${ICS.map(([i, n, on]) => `<span class="tap${on ? ' on' : ''}" data-tap="d">` + `<img src="${c.M16}${i}.webp" alt="">${n}</span>`).join('')}</div>
           <div class="pw">가볍게<i class="on"></i><i class="on"></i><i class="on"></i>세게</div>
           <div class="rk"><em>성장 ${c.L.growth >= 1.25 ? '아주 빠름' : '빠름'}</em> · 부상 <b>${[14, 13, 12, 10, 8][c.lv - 1]}%</b></div>`, 'say2');
@@ -791,9 +791,7 @@ const front = {
       { act: 'talk', at: [38, 87], look: { ...SEC, shirt: C.sky }, yaw: Math.PI, say: 'cd' },
       { act: 'talk', at: [60, 87], look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: Math.PI, say: 'cd' },
     ];
-    if (lv >= 2) c.push({ act: 'coach', at: [46, 70], look: COACH, prop: 'clip', yaw: 0.2, say: 'co' });
-    if (lv >= 3) c.push({ act: 'talk', at: [71, 70], look: TRAINER, yaw: -0.2, say: 'tn' });
-    return c;
+    return c;   // 사람은 단장 + 면접 온 두 사람만 (직원은 책상 깃발로)
   },
   buildCast: () => office.buildCast(),
   lines: { gm: ['예산은 제가 지킵니다', '자리가 하나 비었어요'], co: ['훈련표 짜 놨습니다'], tn: ['저 아직 배우는 중이에요…'], cd: ['면접 보러 왔습니다!', '잘 부탁드립니다!'], mover: ['책상 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
@@ -851,12 +849,12 @@ const draft = {
   stat: (lv, L) => ({ ico: '🔍', txt: `보는 눈 ${L.eye}`, label: '드래프트' }),
   subs: [], start: () => ({}), pins: {}, names: {},
   info: {
-    order: { ico: '📋', name: ['화이트보드 · 지명 순서', '화이트보드 · 지명 순서', '스크린 · 지명 순서', 'TV · 지명 순서', '대형 스크린 · 지명 순서'], quick: true, say: '1라운드 3번째, 지금 우리 차례예요. 시계가 다 돌면 자동으로 넘어가요.' },
-    picked: { ico: '📌', name: ['코르크판 · 다른 구단 지명'], quick: true, say: '다른 구단이 먼저 데려간 선수 카드가 여기 붙어요.' },
+    order: { ico: '📋', name: ['지명 순서'], quick: true, say: '1라운드 3번째, 지금 우리 차례예요. 시계가 다 돌면 자동으로 넘어가요.' },
+    picked: { ico: '📌', name: ['다른 구단 지명'], quick: true, say: '다른 구단이 먼저 데려간 선수 카드가 여기 붙어요.' },
   },
   infoPins: {
-    1: { order: [37, 56], picked: [63, 52] }, 2: { order: [37, 56], picked: [62, 53] }, 3: { order: [37, 54], picked: [62, 53] },
-    4: { order: [38, 52], picked: [62, 54] }, 5: { order: [37, 54], picked: [62, 54] },
+    1: { order: [26, 58], picked: [72, 55] }, 2: { order: [26, 58], picked: [72, 56] }, 3: { order: [26, 57], picked: [72, 56] },
+    4: { order: [26, 56], picked: [72, 57] }, 5: { order: [26, 57], picked: [72, 57] },
   },
   tips: {
     1: ['접이식 탁자뿐인 방이지만 드래프트는 해요! 앞에 선 선수 이름표를 눌러 지명해요.', '회색 선수는 <b>스카우트가 아직 못 본</b> 선수예요. 방이 좋아질수록 잘 보여요.'],
@@ -868,7 +866,7 @@ const draft = {
   paint: (c) => {
     const S2 = DR_SCR[c.lv - 1], tg = (x, h, cls, k) => tapAt(c, x, 70, h, 'tag2 ' + cls, k), cs = c.lv === 1 ? 0.8 : 1;
     return at2(c, S2.x, S2.y, `<div class="t">1라운드</div><div class="b">우리 차례예요!</div><div class="ord">${[['e_fox', '1 끝'], ['e_owl', '2 끝'], ['e_maehwa', '3 지금', 1], ['e_gull', '4']].map(([e, t, on]) => `<div class="${on ? 'on' : ''}"><img src="${c.M16}${e}.webp" alt="">${t}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`)
-      + at2(c, 50, 44.5, '0:42', 'timer')
+      + at2(c, 50, 42.4, '0:42', 'timer')
       + at2(c, c.lv === 1 ? 59.5 : 57, c.lv === 1 ? 40 : 38, '<b>김태오</b>투수<br><span class="x">여우 지명</span>', 'mini', `--r:-3deg;--s:${cs}`)
       + at2(c, c.lv === 1 ? 65.5 : 65, c.lv === 1 ? 40.5 : 39, '<b>이준서</b>포수<br><span class="x">부엉이 지명</span>', 'mini', `--r:3deg;--s:${cs}`)
       + tg(36, '윤시우 · 유격수<br><span class="gr gB">B</span>~<span class="gr gS">S</span><span class="go">지명하기</span>', 'hot', 'p')
@@ -887,17 +885,17 @@ const FA_LV = [
   { title: '고층 협상실', cost: 140000, weeks: 4, heart: 20 },
 ];
 const FA_SET = [
-  { ag: [31, 73], pl: [69, 73], sit: 1, ct: [50, 66, 0.42], env: [[12, 57], [88, 59], 0.7], seal: [57, 80, 0.7], rival: [12, 51] },
-  { ag: [41, 61], pl: [59, 61], ct: [50, 63, 0.7], env: [[30, 63], [70, 63], 0.75], seal: [64, 74, 0.85], rival: [30, 58] },
-  { ag: [35, 66], pl: [65, 66], ct: [50, 63, 0.55], env: [[14, 56], [86, 56], 0.7], seal: [57, 76, 0.75], rival: [14, 51] },
-  { ag: [42, 62], pl: [58, 62], ct: [50, 64.5, 0.75], env: [[34, 66], [66, 66], 0.75], seal: [63, 76, 0.85], rival: [34, 61] },
-  { ag: [44, 63], pl: [56, 63], ct: [50, 64, 0.95], env: [[23, 66], [77, 66], 0.95], seal: [68, 79, 1], rival: [23, 60] },
+  { ag: [31, 73], pl: [69, 73], sit: 1, ct: [50, 65, 0.62], env: [[13, 52], [86, 56], 0.95], seal: [58, 81, 0.8], rival: [13, 48] },
+  { ag: [41, 61], pl: [59, 61], ct: [50, 63, 0.72], env: [[28, 62], [72, 62], 0.95], seal: [64, 75, 0.9], rival: [28, 58] },
+  { ag: [35, 66], pl: [65, 66], ct: [50, 63, 0.62], env: [[14, 52], [86, 52], 0.95], seal: [57, 77, 0.85], rival: [14, 48] },
+  { ag: [42, 62], pl: [58, 62], ct: [50, 64.5, 0.78], env: [[32, 65], [68, 65], 0.95], seal: [63, 77, 0.9], rival: [32, 61] },
+  { ag: [44, 63], pl: [56, 63], ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
 ];
 const fa = {
   ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'scout', who: '에이전트' },
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: () => ({ floor: [60, 1.25, 92, 1.85] }),
+  geo: () => ({ floor: [60, 1.6, 92, 2.3] }),
   cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'sit' : 'talk'; return [
     { act, at: F.ag, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
     { act, at: F.pl, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
