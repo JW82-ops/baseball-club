@@ -533,9 +533,151 @@ for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.va
 clubhouse.info = { roster: { ico: '👕', name: ['라커룸 · 선수단'], say: '우리 선수들 라커예요. 선수 명단과 라인업은 여기서 봐요.', link: { txt: '선수 명단 보기', href: 'hq.html?go=squad' } } };
 clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [40, 46] }, 3: { roster: [46, 54] }, 4: { roster: [88, 46] }, 5: { roster: [88, 46] } };
 
+// ───────────────────────── 경영실 (돈·시설·이벤트·스폰서) ─────────────────────────
+// 방 그림 위를 경리·비서·직원이 돌아다니고, 물건 깃발(장부·게시판·진열장)을 누르면 확대되며 그 물건 앞으로 들어가요.
+// 들어간 방의 숫자·사진·간판은 그림 속 장부 종이·코르크판·선반 위에 직접 올려요 (paint). 떠 있는 판은 없어요.
+const MONEY_LV = [
+  { title: '컨테이너 경리 책상', cost: 0, weeks: 0, spon: 2 },
+  { title: '경리 사무실', cost: 8000, weeks: 1, spon: 3 },
+  { title: '재무실', cost: 25000, weeks: 2, spon: 4 },
+  { title: '재무 본부', cost: 70000, weeks: 3, spon: 5 },
+  { title: '사옥 재무실', cost: 180000, weeks: 4, spon: 6 },
+];
+const ACC = { hat: 'hair', hairC: 0x2a1a10, shirt: 0xe9e4d6, hand: C.skin, shoe: C.black };
+const MONEY_EV = [
+  ['ev1', '불꽃놀이 나이트', 3000, '관중 +15%'], ['ev2', '치맥 페스티벌', 1200, '굿즈 +45%'],
+  ['ev3', '가족의 날', 1500, '팬 늘고 입장료 할인'], ['ev4', '유니폼 증정', 5000, '관중 +20%'],
+];
+const MONEY_SP = [['s_hanbit', '한빛음료', '600만', '2년'], ['s_daehan', '대한자동차', '900만', '1년']];
+const MONEY_FAC = [['stadium', '홈 구장'], ['clubhouse', '클럽하우스'], ['futures', '2군 구장'], ['camp', '스프링캠프'], ['office', '구단 사무실']];
+const evSt = () => { try { return JSON.parse(localStorage.getItem('proto-ev')) || {}; } catch { return {}; } };
+const money = {
+  ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'sec', who: '경리 담당' },
+  levels: MONEY_LV, buildWord: ['경영실 옮기기', '이사'],
+  img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
+  geo: () => ({ floor: [64, 2.0, 92, 2.9] }),
+  cast: (lv) => {
+    const dx = [0, 2, 0, 4, 12][lv - 1];
+    const c = [
+      { act: 'type', at: [33 + dx, 73], yaw: -0.5, look: ACC, say: 'acc' },
+      { act: 'carry', path: [[40, 84], [lv === 1 ? 46 : 52, 74]], speed: 2.2, look: SEC, prop: 'papers', say: 'sec' },
+    ];
+    if (lv === 1) c.push({ act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT });
+    if (lv >= 2) c.push({ act: 'phone', at: [lv === 5 ? 76 : 66, 78], yaw: -0.4, look: STAFF, prop: 'phone', say: 'staff' });
+    if (lv >= 4) c.push({ act: 'type', at: [26 + dx, 80], yaw: 0.4, look: { ...ACC, shirt: C.sky }, say: 'acc' });
+    if (lv >= 5) c.push({ act: 'talk', at: [62, 84], yaw: 0.5, look: COACH, prop: 'clip', say: 'spon' });
+    return c;
+  },
+  buildCast: () => office.buildCast(),
+  lines: {
+    acc: ['이번 주 관중 수입 정리 중이에요', '계산기가 또 틀렸네…', '연봉 날짜 잊지 마세요!'],
+    sec: ['게시판에 사진 붙이러 가요', '이벤트 신청서 왔어요!', '스폰서 미팅은 목요일이에요'],
+    staff: ['네, 매화 구단 경영실입니다!', '광고 문의요? 잠시만요', '단체 관람 예약 받았어요'],
+    spon: ['우리 회사 간판, 더 크게 걸어 주세요!', '내년에도 함께해요'],
+    mover: ['이삿짐 들어갑니다~', '금고는 조심조심!'], worker: ['조금만 기다려 주세요!'],
+  },
+  stat: (lv, L) => ({ ico: '🤝', txt: `스폰서 ${L.spon}칸`, label: '경영실' }),
+  subs: [], start: () => ({}), pins: {}, names: {},
+  info: {
+    ledger: { ico: '📒', name: ['낡은 장부', '경리 장부', '재무 장부', '재무 장부', '금박 장부'], room: 'ledger', say: '남은 돈과 달마다 들어온 돈·나간 돈을 적어 둬요.' },
+    board: { ico: '📌', name: ['작은 코르크판', '게시판', '구단 게시판', '구단 게시판', '황금 게시판'], room: 'board', say: '우리 시설 사진과 이번 주 홈 이벤트가 붙어 있어요.' },
+    cabinet: { ico: '🏆', name: ['상자 선반', '철제 선반', '스폰서 진열장', '스폰서 진열장', '스폰서 전시벽'], room: 'sponsor', say: '스폰서 간판이 놓이는 곳이에요.' },
+    safe: { ico: '🪙', name: ['돈 상자', '작은 금고', '철제 금고', '대형 금고', '은행 금고'], quick: true, say: '이번 시즌 쓸 돈이 여기 들어 있어요. 이기고 관중이 늘수록 두둑해져요!' },
+  },
+  infoPins: {
+    1: { ledger: [16, 60], safe: [24, 54], board: [43, 35], cabinet: [83, 52] },
+    2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44] },
+    3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44] },
+    4: { ledger: [22, 58], safe: [6, 52], board: [50, 40], cabinet: [69, 46] },
+    5: { ledger: [30, 62], safe: [10, 50], board: [50, 40], cabinet: [86, 44] },
+  },
+  tips: {
+    1: ['컨테이너 한쪽이 경영실이에요. <b>장부</b> 깃발을 누르면 남은 돈을 볼 수 있어요.', '<b>게시판</b>에는 시설 사진과 홈 이벤트가, <b>선반</b>에는 스폰서 간판이 있어요.'],
+    2: ['경리 사무실로 옮겼어요! 금고도 생겼어요.', '깃발을 눌러 장부·게시판·선반 앞으로 가 보세요.'],
+    3: ['재무실이 제법 그럴듯해졌죠? 진열장에 스폰서 간판이 늘어요.'],
+    4: ['재무 본부! 경리가 두 명이 됐어요.'],
+    5: ['사옥 재무실 완성! 은행 금고에 스폰서 전시벽까지 있어요.'],
+  },
+  say: {
+    ledger: ['구단주님, 이번 주 장부예요. 지난주보다 <b>3,100만</b> 늘었어요!'],
+    board: ['사진을 누르면 그 시설로 가요. 이벤트 사진을 누르면 <b>이번 주 홈 이벤트</b>로 정해요.'],
+    sponsor: ['간판을 누르면 계약 내용을, <b>빈 자리</b>를 누르면 스폰서 얘기를 해 드려요.'],
+  },
+};
+// 경영실 안 방 세 곳: 그림 속 물건 위에 직접 그려요. ctx = { at, money, fmt, M16, url, lv, L, facLv, facImg, go, spend, confetti, repaint }
+const ink = (x, y, html, cls = '') => `<div class="pt ${cls}" style="left:${x}px;top:${y}px">${html}</div>`;
+money.rooms = {
+  ledger: {
+    pre: 'ledger', ko: '이번 주 장부', cast: () => [], tip: '숫자 옆 도장을 누르면 무슨 뜻인지 알려 드려요.',
+    cap: (c) => c.fmt(c.money),
+    paint: (c) => {
+      const A = (px, py) => c.at(px, py);
+      const rows = [['관중 수입', '+4,200만', 'g'], ['굿즈 매출', '+1,300만', 'g'], ['스폰서', '+1,500만', 'g'], ['선수 연봉', '−3,900만', 'r']];
+      const bars = [[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]];
+      const [bx0, by0] = A(54, 80), [bx1] = A(77, 80), bw = (bx1 - bx0) / bars.length, k = 1.35;
+      return ink(...A(24, 32), '이번 시즌 남은 돈', 'pg sm')
+        + ink(...A(24, 37.5), `<img src="${c.M16}u_coin.webp" alt="">${c.fmt(c.money)}`, 'pg big')
+        + ink(...A(24.5, 47), '지난주보다 +3,100만', 'pg up')
+        + rows.map(([n, v, t], i) => ink(...A(24.5, 53 + i * 5.6), `${n}<span class="v ${t}">${v}</span>`, 'pg row')).join('')
+        + ink(...A(24.5, 77), '관중 8,400명', 'pg row') + ink(...A(41, 74.5), 'B', 'stamp tap" data-tap="crowd')
+        + ink(...A(24.5, 83), '팬 4만 2천', 'pg row') + ink(...A(41, 81), 'C', 'stamp g tap" data-tap="fans')
+        + ink(...A(53, 32), '달마다 들어온 돈 · 나간 돈', 'pg sm')
+        + bars.map(([m, a, b], i) => `<div class="pt bars" style="left:${bx0 + i * bw}px;top:${by0 - 110}px;width:${bw}px;height:110px">${a ? `<i class="a" style="height:${a * k}px"></i><i class="b" style="height:${b * k}px"></i>` : '<i class="e"></i>'}<span>${m}월</span></div>`).join('')
+        + ink(...A(53, 85), '<i class="lg a"></i>들어온 돈 <i class="lg b"></i>나간 돈', 'pg sm');
+    },
+    tap: (k) => (k === 'crowd' ? ['관중 도장 <b>B</b>: 홈 경기마다 평균 8,400명이 와요. 불꽃놀이 같은 이벤트로 올릴 수 있어요.', 'B 도장!'] : ['팬 도장 <b>C</b>: 이기면 팬이 늘어요. 가족의 날 이벤트도 팬을 늘려요.', 'C 도장!']),
+  },
+  board: {
+    pre: 'board', ko: '구단 게시판', cast: () => [], tip: '시설 사진을 누르면 그곳으로 바로 가요.',
+    cap: () => '사진 6장',
+    paint: (c) => {
+      const RT = [-4, 3, -2, 3, -3, 2], ev = evSt();
+      const pol = MONEY_FAC.map(([k, n], i) => {
+        const [x, y] = c.at(19 + (i % 3) * 11, 22 + Math.floor(i / 3) * 29);
+        return `<div class="pt pol tap" data-tap="fac:${k}" style="left:${x}px;top:${y}px;--r:${RT[i]}deg"><div class="ph" style="background-image:url(${c.url(k, c.facImg(k))})"></div><b>${n}</b><small>${k === 'camp' ? '캠프지' : '●'.repeat(c.facLv(k)) + '○'.repeat(5 - c.facLv(k))}</small></div>`;
+      }).join('') + (() => { const [x, y] = c.at(41, 51); return `<div class="pt pol soon tap" data-tap="new" style="left:${x}px;top:${y}px;--r:2deg"><div class="ph"><img src="${c.M16}u_crane.webp" alt=""></div><b>새 시설</b><small>준비 중</small></div>`; })();
+      const evs = MONEY_EV.map(([img, n, cost, eff], i) => {
+        const [x, y] = c.at(55 + (i % 2) * 14, 28 + Math.floor(i / 2) * 26);
+        return `<div class="pt evp tap${ev.pick === i ? ' on' : ''}" data-tap="ev:${i}" style="left:${x}px;top:${y}px;--r:${[-2, 2, 1.5, -1.5][i]}deg"><i class="tape"></i><div class="ph" style="background-image:url(${c.M16}${img}.webp)"></div><b>${n}</b><small>${c.fmt(cost)} · ${eff}</small>${ev.pick === i ? '<span class="stamp sm">이번 주!</span>' : ''}</div>`;
+      }).join('');
+      return ink(...c.at(19, 19.5), '우리 시설', 'note') + pol + ink(...c.at(64, 19.5), '이번 주 홈 이벤트', 'note n2') + evs;
+    },
+    tap: (k, c) => {
+      if (k === 'new') return ['새 시설은 준비 중이에요. 곧 지을 수 있어요!', '준비 중'];
+      if (k.startsWith('fac:')) { c.go(`stadium.html?k=${k.slice(4)}`); return null; }
+      const i = +k.slice(3), [, n, cost] = MONEY_EV[i], ev = evSt();
+      if (ev.pick === i) return [`<b>${n}</b>는 이미 이번 주 이벤트예요.`, '이미 골랐어요'];
+      if (c.money < cost) return ['돈이 조금 모자라요!', '돈 부족'];
+      c.spend(cost); try { localStorage.setItem('proto-ev', JSON.stringify({ pick: i })); } catch {}
+      c.confetti(); c.repaint();
+      return [`이번 주 홈 이벤트는 <b>${n}</b>! 비서가 포스터를 붙였어요.`, `${n} 결정!`];
+    },
+  },
+  sponsor: {
+    pre: 'sponsor', ko: '스폰서 진열장', cast: () => [], tip: '간판을 누르면 계약 내용을 알려 드려요.',
+    cap: (c) => `스폰서 ${MONEY_SP.length} / ${c.L.spon}`,
+    paint: (c) => {
+      const n = c.L.spon, slots = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 66.5], [50, 66.5], [70, 66.5]].slice(0, n);
+      const tro = Math.min(5, c.lv);
+      return Array.from({ length: tro }, (_, i) => ink(...c.at(30 + i * 10, 30.5), `<img src="${c.M16}i_trophy.webp" alt="">`, 'tro')).join('')
+        + slots.map(([px, py], i) => {
+          const [x, y] = c.at(px, py), sp = MONEY_SP[i];
+          return sp ? `<div class="pt plq tap" data-tap="sp:${i}" style="left:${x}px;top:${y}px"><img src="${c.M16}${sp[0]}.webp" alt=""><span class="brass">${sp[1]} · 연 ${sp[2]}</span></div>`
+            : `<div class="pt plq empty tap" data-tap="empty" style="left:${x}px;top:${y}px"><span>빈 자리</span></div>`;
+        }).join('');
+    },
+    tap: (k) => {
+      if (k === 'empty') return ['빈 자리예요. 성적이 오르고 팬이 늘면 스폰서 제안이 와요. 경영실을 키우면 자리도 늘어요.', '빈 자리'];
+      const [, n, p, y] = MONEY_SP[+k.slice(3)];
+      return [`<b>${n}</b>: 해마다 ${p}을 받아요. 계약은 ${y} 남았어요.`, `${n} 연 ${p}`];
+    },
+  },
+};
+for (const r of Object.values(money.rooms)) r.dir = money.dir;
+
 // 시험 화면 전용 시설 (본 게임 js/data/club.js 는 건드리지 않아요)
 export const EXTRA_SUBS = {
   scout: { b: 'office', minLv: 1, ko: '스카우트 면담실', icon: '🔍', desc: '선수 가능성을 더 정확하게', levels: [{ cost: 3000, weeks: 1, val: 1 }, { cost: 8000, weeks: 2, val: 2 }, { cost: 20000, weeks: 3, val: 3 }], fmt: (v) => `스카우트 눈썰미 ${'CBA'[v - 1]}` },
 };
-export const PLACES = { stadium, clubhouse, office, futures, camp };
-export const ORDER = ['office', 'stadium', 'clubhouse', 'futures', 'camp'];
+export const PLACES = { stadium, clubhouse, office, futures, camp, money };
+export const ORDER = ['office', 'money', 'stadium', 'clubhouse', 'futures', 'camp'];

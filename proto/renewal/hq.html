@@ -439,6 +439,7 @@ function nextLine() {
 let cur = null;
 function show(s) {
   if (s === 'fac') { location.href = './stadium.html?k=stadium&map=1'; return; }
+  if (s === 'money') { location.href = './stadium.html?k=money'; return; }   // 경영 = 2.5D 경영실 (장부·게시판·진열장 깃발)
   if (s !== 'map' && mapView) { mapView.dispose(); mapView = null; }
   if (s !== 'fac' && facView) { facView.dispose(); facView = null; }
   $$('.scr').forEach((x) => x.classList.toggle('on', x.id === `s-${s}`)); cur = s; drawBars();

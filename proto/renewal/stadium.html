@@ -297,6 +297,43 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 
 #rot { position: fixed; inset: 0; z-index: 99; display: none; place-items: center; text-align: center; color: #fff3d8; font-size: 18px; background: rgba(20,11,5,.92); }
 @media (orientation: portrait) and (max-width: 600px) { #rot { display: grid; } }
+/* 경영실 방: 그림 속 장부 종이·코르크판·선반 위에 직접 올리는 것들 (떠 있는 판 없이) */
+#paint { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+#paint .pt { position: absolute; pointer-events: none; }
+#paint .tap { pointer-events: auto; cursor: pointer; }
+.pt.pg { color: #24356a; font-size: 13px; white-space: nowrap; transform: rotate(-.6deg); }
+.pt.pg.sm { font-size: 11.5px; color: #6a5338; }
+.pt.pg.big { font-size: 25px; color: #1b2a52; display: flex; align-items: center; gap: 5px; } .pt.pg.big img { width: 30px; height: 30px; }
+.pt.pg.up { color: #2f7d3a; font-size: 12.5px; }
+.pt.pg.row { width: 176px; display: flex; } .pt.pg.row .v { margin-left: auto; } .v.g { color: #2f7d3a; } .v.r { color: #c0392b; }
+.pt.stamp { width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 3px solid #c0392b; color: #c0392b; display: grid; place-items: center; font-size: 18px; transform: rotate(-12deg); background: rgba(255,255,255,.25); }
+.pt.stamp.g { border-color: #2f7d3a; color: #2f7d3a; transform: rotate(9deg); }
+.pt.bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1.5px solid #6a5338; }
+.pt.bars i { display: block; width: 8px; border-radius: 2px 2px 0 0; }
+.pt.bars i.a { background: repeating-linear-gradient(-45deg, #3f8e4f 0 3px, #62b072 3px 5px); }
+.pt.bars i.b { background: repeating-linear-gradient(-45deg, #b0413b 0 3px, #d8665e 3px 5px); }
+.pt.bars i.e { width: 16px; height: 5px; border: 1.5px dashed #b09a72; border-radius: 2px; background: none; }
+.pt.bars span { position: absolute; left: 0; right: 0; bottom: -16px; text-align: center; font-size: 10px; color: #6a5338; }
+.pt .lg { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 2px 0 6px; vertical-align: -1px; } .pt .lg.a { background: #3f8e4f; } .pt .lg.b { background: #b0413b; }
+.pt.note { font-size: 13px; color: #3e2414; background: #fff6d8; padding: 3px 11px 1px 20px; box-shadow: 0 2px 3px rgba(0,0,0,.35); transform: rotate(-1.5deg); }
+.pt.note::before { content: ''; position: absolute; left: 6px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff9a8a, #c0392b); }
+.pt.note.n2 { transform: rotate(1.5deg); }
+.pt.pol { width: 88px; background: #fffdf6; padding: 4px 4px 2px; box-shadow: 0 3px 6px rgba(0,0,0,.45); transform: rotate(var(--r)); text-align: center; transition: transform .15s; }
+.pt.pol:active, .pt.evp:active { transform: rotate(0) scale(.94); }
+.pt.pol::before { content: ''; position: absolute; left: 50%; top: -5px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9fd0ff, #2c6aa0); box-shadow: 0 1px 1px rgba(0,0,0,.5); }
+.pt.pol .ph { height: 58px; background: #e9dcc0 center / cover; display: grid; place-items: center; } .pt.pol .ph img { height: 40px; }
+.pt.pol b, .pt.evp b { display: block; font-weight: normal; font-size: 12px; color: #3e2414; margin-top: 2px; white-space: nowrap; }
+.pt.pol small, .pt.evp small { display: block; font-size: 9.5px; color: #7a5a3a; white-space: nowrap; letter-spacing: -.3px; }
+.pt.pol.soon { opacity: .8; }
+.pt.evp { width: 112px; background: #fffdf6; padding: 4px 4px 3px; box-shadow: 0 3px 6px rgba(0,0,0,.45); transform: rotate(var(--r)); text-align: center; }
+.pt.evp .tape { position: absolute; left: 50%; top: -7px; width: 40px; height: 13px; margin-left: -20px; background: rgba(255,240,190,.85); transform: rotate(-3deg); box-shadow: 0 1px 1px rgba(0,0,0,.2); }
+.pt.evp .ph { height: 58px; background: center / cover; }
+.pt.evp.on { box-shadow: 0 0 0 3px #ffcf3d, 0 3px 6px rgba(0,0,0,.45); }
+.pt .stamp.sm { position: absolute; right: -6px; top: 26px; width: auto; height: auto; margin: 0; padding: 3px 7px 1px; border-radius: 6px; font-size: 12px; background: rgba(255,255,255,.85); }
+.pt.tro { transform: translate(-50%, -100%); } .pt.tro img { width: 40px; height: 40px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.pt.plq { transform: translate(-50%, -100%); text-align: center; } .pt.plq img { width: 96px; height: 70px; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
+.pt.plq .brass { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; color: #3e2a10; background: linear-gradient(#f3d98a, #c9a24a); border: 1px solid #8a6a2a; border-radius: 3px; padding: 1px 6px 0; }
+.pt.plq.empty { width: 92px; height: 62px; border: 2px dashed rgba(255,240,200,.75); border-radius: 8px; display: grid; place-items: center; color: #fff3dc; font-size: 12px; text-shadow: 0 1px 2px #000; background: rgba(0,0,0,.12); }
 </style>
 </head>
 <body>
@@ -308,6 +345,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
     <div id="lights"></div><div id="deco" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="flashes" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="life"></div>
+    <div id="paint"></div>
     <div id="pins"></div>
     <div id="fx"></div>
   </div>
@@ -375,12 +413,13 @@ const M16 = '../../assets/ui/m16/';
 const ICO16 = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore: 'i_teamstore', cheer: 'i_cheer', bullpen: 'i_bullpen', kidszone: 'i_kidszone', skybox: 'i_skybox', roof: 'i_roof',
   weight: 'i_weight', cage: 'i_cage', medical: 'i_medical', dining: 'i_dining', pitchlab: 'i_pitchlab', video: 'i_video', recovery: 'i_recovery', data: 'i_video', lounge: 'i_lounge', mental: 'i_lounge', agility: 'i_agility',
   scout: 'i_scout', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights',
+  ledger: 'u_money', board: 'u_camera', cabinet: 'i_trophy', safe: 'u_coin',
   desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'u_letter', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore' };
 const icoH = (k, fb) => ICO16[k] ? `<img class="mi" src="${M16}${ICO16[k]}.webp" alt="">` : (fb ?? ICON(k));
 const FLAG16 = { '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us' };
 const flagH = (f) => FLAG16[f] ? `<img class="fl16" src="${M16}${FLAG16[f]}.webp" alt="">` : f;
 const PIC16 = { scoreboard: 'p_scoreboard', cheer: 'p_cheer', roof: 'p_roof', lights: 'p_lights' };
-const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_office', futures: 'i_academy' };
+const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_office', futures: 'i_academy', money: 'u_money' };
 const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
 
 const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt', 'bat'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
@@ -432,6 +471,12 @@ let shownMoney = S.money;
 function hud() {
   const p = P(), s = st(), Lv = L(), nx = p.levels[s.lv];
   $('mgrImg').src = `../../assets/ui/${MG().img}.webp`; $('mgrNm').textContent = MG().who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
+  if (RM() && !SUBS[S.room]) {
+    $('sname').textContent = RM().ko; $('balls').style.display = 'none';
+    $('statIco').innerHTML = icoH(S.room === 'ledger' ? 'ledger' : S.room === 'board' ? 'board' : 'cabinet'); $('seat').textContent = RM().cap ? RM().cap(pctx()) : '';
+    $('bld').style.display = 'none'; ['bNight', 'bRoad', 'bMap'].forEach((id) => ($(id).style.display = 'none'));
+    $('rib').textContent = `‹ ${p.ko}`; $('emb').classList.add('crumb'); document.body.classList.remove('night'); return;
+  }
   if (RM()) {
     const k = S.room, l = subL(), sub = SUBS[k], rx = sub.levels[l];
     $('sname').textContent = p.names[k][l - 1]; $('balls').style.display = '';
@@ -491,7 +536,7 @@ function pins(fresh = []) {
   const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null;
   if (ip) for (const [k, q] of Object.entries(ip)) {
     const inf = p.info[k], [x, y] = toStage(...q);
-    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => openInfo(k, x, y), k);
+    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
   }
   box.classList.toggle('many', box.querySelectorAll('.pn').length >= 7);   // 깃발이 붐비면 동그란 배지로
 }
@@ -585,6 +630,10 @@ function openFac(k, x, y) {
       <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="fx_go"><span class="i coin"></span>${l ? '올리기' : '짓기'} · ${fmtMoney(nx.cost)}</button></div>` : '<div class="maxed ol">최고 단계</div>'}`);
   const go = $('fx_go'); if (go) go.onclick = () => { if (S.money < nx.cost) { bubble(700, 260, '돈이 조금 모자라요!'); return; } upSub(k, x, y, nx.cost); };
 }
+function quickInfo(k, x, y) {
+  const inf = P().info[k], nm = inf.name[Math.min(st().lv, inf.name.length) - 1];
+  play('mitt', 0.4); tip(inf.say); bubble(x, y - 52, `${nm} · ${fmtMoney(S.money)}`); spark(x, y - 20);
+}
 function openInfo(k, x, y) {
   const p = P(), inf = p.info[k], lv = st().lv, nm = inf.name[Math.min(lv, inf.name.length) - 1], sv = p.stat(lv, L());
   sheet(k, x, y, inf.say, `<div class="pic"><span class="big">${icoH(k, inf.ico)}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
@@ -670,7 +719,7 @@ function openRoad() {
 }
 
 function openMap() {
-  const SPOT = { office: [140, 92], stadium: [422, 80], clubhouse: [704, 92], futures: [270, 226], camp: [574, 226] };
+  const SPOT = { office: [140, 92], stadium: [422, 80], clubhouse: [704, 92], futures: [270, 226], camp: [574, 226], money: [422, 236] };
   const road = 'M 140 134 Q 280 84 422 122 T 704 134 M 300 268 Q 422 208 544 268';
   $('mapov').innerHTML = `<h2 class="ol">구단 지도 · 가고 싶은 곳을 눌러요</h2><div class="x" id="mp_x">✕</div>
     <svg width="844" height="390"><path d="${road}" fill="none" stroke="#c9a86a" stroke-width="18" stroke-linecap="round" opacity=".45"/><path d="${road}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
@@ -695,9 +744,9 @@ function zoom(x, y, cb, out) {
   const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
   setTimeout(() => { cb(); w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
 }
-function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}&lv=${st().lv}${S.room ? '&room=' + S.room : ''}`); }
+function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}&lv=${st().lv}${S.room ? '&room=' + S.room : ''}`); }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
-function exitRoom() { const k = S.room, at = (P().pins[st().lv] || {})[k], [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
+function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2]; }
 $('world').addEventListener('click', (e) => {
   const [x, y] = stageXY(e); const h = life.hitAt(x, y);
@@ -716,8 +765,20 @@ $('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.htm
 $('emb').onclick = () => { if (S.room) exitRoom(); };
 
 function preload() { const p = P(); p.levels.forEach((_, i) => { new Image().src = url(S.k, p.img(i + 1)); if (p.night) new Image().src = url(S.k, p.night(i + 1)); if (p.build && i) new Image().src = url(S.k, p.build(i + 1)); }); }
-{ const r = Q.get('room'); if (r && P().rooms && P().rooms[r] && st().subs[r]) S.room = r; }
-setBg(true); scene(); deco(); pins(); hud(); tip(); preload();
+{ const r = Q.get('room'); if (r && P().rooms && P().rooms[r] && (st().subs[r] || !SUBS[r])) S.room = r; }
+// 방 안 그림 위에 직접 올리는 층: 방(또는 장소)의 paint(ctx) 가 HTML 을 돌려주고, .tap 을 누르면 tap(key, ctx) → [말, 말풍선]
+function pctx() {
+  const facLv = (k) => Math.max(1, Math.min(PLACES[k].levels.length, +FACS[k] || (k === S.k ? st().lv : 1)));
+  return { at: toStage, money: S.money, fmt: fmtMoney, M16, url, lv: st().lv, L: L(), facLv, facImg: (k) => PLACES[k].img(facLv(k)), go: (h) => { location.href = h; }, spend, confetti, repaint: () => setTimeout(paint, 750) };
+}
+function paint() { const f = RM() ? RM().paint : P().paint; $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; }
+$('paint').addEventListener('click', (e) => {
+  const el = e.target.closest('.tap'); if (!el) return; e.stopPropagation();
+  const h = (RM() || P()).tap, r = h && h(el.dataset.tap, pctx()); play('mitt', 0.35);
+  if (!r) return; const b = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  tip(r[0]); bubble((b.left + b.width / 2 - sr.left) / S.k2, (b.top - sr.top) / S.k2 - 10, r[1]);
+});
+setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload();
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
 </script>
