@@ -26,7 +26,7 @@ const W = 874, Hh = 347;
   await st('k=stadium&lv=3', () => { M16.stIcons(); M16.sides('#bgA'); }, 'a10');
   await st('k=camp&lv=1', () => { M16.stIcons(); M16.sides('#bgA'); }, 'a10b');
   await st('k=clubhouse&lv=4', () => { M16.stIcons(); M16.stDeclutter('weight'); M16.sides('#bgA'); }, 'a11');
-  await st('k=stadium&lv=2', () => { window.__st.openMap(); M16.sides('#bgA'); }, 'a9', 1600);
+  await st('k=stadium&lv=2', () => { window.__st.openMap(); M16.sides('#bgA'); setTimeout(() => { M16.placeIcons(); M16.stIcons(); }, 600); }, 'a9', 1600);
   pg = await open('stadium.html?k=stadium&lv=3'); await ev(pg, () => { M16.stIcons(); M16.sides('#bgA'); document.querySelector('#pins [data-k="scoreboard"]').click(); }); await pg.waitForTimeout(1100); await ev(pg, () => M16.stSheetPic('scoreboard')); await shot(pg, 'a12'); await pg.close();
   // 방송 계약실
   pg = await open('news.html?view=contract', 3000); await ev(pg, () => { M16.newsLock(); M16.sides('#bg'); }); await shot(pg, 'a16'); await pg.close();

@@ -50,7 +50,7 @@
       .m16more span{background:#1f2c4a;color:#f6ecd4;font-size:11px;border-radius:9px;padding:3px 10px 1px}`);
     $('#mnyEv').innerHTML = EV.map(([f, n, d, c], i) => `<div class="m16e${i === pick ? ' on' : ''}" style="background-image:url(${A}${f}.jpg)"><i>${c}</i><b>${n}<br><span style="font-size:10px;color:#ffd36b">${d}</span></b></div>`).join('');
     const sp = $('#mnyEv').nextElementSibling;
-    if (sp) sp.innerHTML = `<div style="color:#7a6a4a;font-size:11px;margin-bottom:3px">스폰서 2/3칸 · 구장에 걸리는 간판</div><div style="display:flex;gap:6px;align-items:flex-end"><div style="text-align:center;font-size:10px;line-height:1.3">${img('s_hanbit', 34)}<br>주 600만 · 2년</div><div style="text-align:center;font-size:10px;line-height:1.3">${img('s_daehan', 34)}<br>주 900만 · 1년</div><div style="flex:1;text-align:center;font-size:10px;color:#7a6a4a;border:2px dashed #cdb588;border-radius:8px;padding:7px 2px">빈 간판<br>자리</div></div>`;
+    if (sp) sp.innerHTML = `<div style="display:flex;gap:6px;align-items:center;font-size:10px;line-height:1.2"><span style="color:#7a6a4a">스폰서<br>간판</span>${img('s_hanbit', 26, 'vertical-align:0')}<span>600만<br>2년</span>${img('s_daehan', 26, 'vertical-align:0')}<span>900만<br>1년</span><span style="flex:1;text-align:center;color:#7a6a4a;border:2px dashed #cdb588;border-radius:8px;padding:3px 2px">빈 자리</span></div>`;
     const fc = $('#mnyFac').parentElement; if (!fc.querySelector('.m16more')) fc.insertAdjacentHTML('beforeend', '<div class="m16more"><span>▼ 밀어서 더 보기 · 중계 방송사</span></div>');
   };
   M.hqEventOpen = (i = 0) => {
@@ -83,7 +83,9 @@
   M.cardFit = () => css('m16cf', `#cbk .wrap{transform:scale(.84)}`);
 
   // ── 시설 화면 ──
-  const IC = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore: 'i_teamstore', cheer: 'i_cheer', bullpen: 'i_bullpen', kidszone: 'i_kidszone', skybox: 'i_skybox', roof: 'i_roof', weight: 'i_weight', cage: 'i_cage', pitchlab: 'i_pitchlab', medical: 'i_medical', agility: 'i_agility', recovery: 'i_recovery', dining: 'i_dining', lounge: 'i_lounge', video: 'i_video', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights', scout: 'i_scout', act: 'i_scout' };
+  const IC = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore: 'i_teamstore', cheer: 'i_cheer', bullpen: 'i_bullpen', kidszone: 'i_kidszone', skybox: 'i_skybox', roof: 'i_roof', weight: 'i_weight', cage: 'i_cage', pitchlab: 'i_pitchlab', medical: 'i_medical', agility: 'i_agility', recovery: 'i_recovery', dining: 'i_dining', lounge: 'i_lounge', video: 'i_video', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights', scout: 'i_scout', act: 'i_scout', data: 'i_video', mental: 'i_lounge', desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'i_phone', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility' };
+  const PL = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_phone', futures: 'i_academy', camp: 'f_kr' };
+  M.placeIcons = () => $$('.plc').forEach((e) => { const m = e.querySelector('em'); if (m && PL[e.dataset.k]) m.innerHTML = img(PL[e.dataset.k], 26, 'vertical-align:0'); });
   const FLAG = { '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us' };
   // ⑩ 깃발 아이콘·캠프 국기 → 그림
   M.stIcons = () => {
@@ -107,18 +109,19 @@
   M.stSheetPic = (k) => { const p = $('#sheet .fcard .pic'); if (!p || !PIC[k]) return; p.style.backgroundImage = `url(${A}${PIC[k]}.jpg)`; p.style.backgroundSize = 'cover'; p.querySelector('.big')?.remove(); $$('#sheet .chip').forEach((c) => (c.innerHTML = c.innerHTML.replace('📺', img('i_scoreboard', 16)))); };
   // ⑬ 화면 양옆 검은 띠 → 지금 화면 그림을 흐리게 늘려 채우기
   M.sides = (bgSel) => {
+    if ($('#blur')) { css('m16sd', `#blur{filter:blur(14px) brightness(.85) saturate(1.15)!important}`); return; }
     const e = bgSel && $(bgSel), src = e ? getComputedStyle(e).backgroundImage : `url(../../assets/office2c/plate.webp)`;
     css('m16sd', `body::before{display:none!important}#stage{z-index:1}`);
     let b = $('#m16side'); if (!b) { b = document.createElement('div'); b.id = 'm16side'; document.body.prepend(b); }
-    b.style.cssText = `position:fixed;inset:-40px;z-index:0;background:${src} center/cover;filter:blur(18px) brightness(.72) saturate(1.15)`;
+    b.style.cssText = `position:fixed;inset:-40px;z-index:0;background:${src} center/cover;filter:blur(14px) brightness(.85) saturate(1.15)`;
   };
 
   // ⑮ 경기 시작 → 아래쪽 티켓 카드(점수판은 보이게) · 빈 자막 칸 숨기기
   M.matchStart = () => {
     const st = $('#start'); if (!st) return; st.style.display = 'flex'; st.style.alignItems = 'flex-end'; st.style.paddingBottom = '3cqh'; st.style.background = 'linear-gradient(transparent 30%,rgba(12,18,14,.6))';
     const T = [['t_reg', '정규시즌', '승부처 1~2번'], ['t_open', '개막전', '승부처 3번'], ['t_po', '플레이오프', '밤 경기 · 3번'], ['t_ks', '한국시리즈', '우승을 걸고']];
-    st.innerHTML = `<div style="text-align:center"><div style="display:inline-block;font-size:4.6cqh;color:#1f2c4a;background:#f4e7c9;border:.6cqh solid #a8343a;border-radius:1.6cqh;padding:1.2cqh 4cqh .9cqh;box-shadow:0 .8cqh 0 #6b2a24">어떤 경기 표를 뽑을까요?</div>
-      <div style="display:flex;gap:2cqw;justify-content:center;margin-top:3cqh">${T.map(([f, n, d], i) => `<div style="position:relative;width:18cqw;transform:rotate(${[-4, 2, -2, 4][i]}deg)"><img src="${A}${f}.png" style="width:100%;display:block;filter:drop-shadow(0 1cqh 1cqh rgba(0,0,0,.5))"><div style="position:absolute;left:8%;right:8%;bottom:-1cqh;text-align:center;color:#fff;font-size:3.4cqh;line-height:1.15;text-shadow:0 1px 2px #000,0 0 6px #000">${n}<br><span style="font-size:2.3cqh;color:#ffd36b">${d}</span></div></div>`).join('')}</div></div>`;
+    st.innerHTML = `<div style="text-align:center"><div style="display:inline-block;font-size:4cqh;color:#1f2c4a;background:#f4e7c9;border:.6cqh solid #a8343a;border-radius:1.6cqh;padding:1.2cqh 4cqh .9cqh;box-shadow:0 .8cqh 0 #6b2a24">어떤 경기 표를 뽑을까요?</div>
+      <div style="display:flex;gap:2cqw;justify-content:center;margin-top:3cqh">${T.map(([f, n, d], i) => `<div style="position:relative;width:15cqw;transform:rotate(${[-4, 2, -2, 4][i]}deg)"><img src="${A}${f}.png" style="width:100%;display:block;filter:drop-shadow(0 1cqh 1cqh rgba(0,0,0,.5))"><div style="position:absolute;left:8%;right:8%;bottom:-1cqh;text-align:center;color:#fff;font-size:3.4cqh;line-height:1.15;text-shadow:0 1px 2px #000,0 0 6px #000">${n}<br><span style="font-size:2.3cqh;color:#ffd36b">${d}</span></div></div>`).join('')}</div></div>`;
     const sub = $('#sub'); if (sub && !$('#say')?.textContent.trim()) sub.style.display = 'none';
   };
   // ⑯ 계약실 잠긴 카드 → 자물쇠 명판
