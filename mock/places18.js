@@ -145,9 +145,9 @@ const mdraft = mk({
     const [sx, sy] = c.at(37.5, 33.5), tag = (px, py, html, cls = '') => { const [x, y] = c.at(px, py); return `<div class="pt tag2 ${cls}" style="left:${x}px;top:${y}px">${html}</div>`; };
     return CSS
       + `<div class="pt scr" style="left:${sx}px;top:${sy}px"><div class="t">1라운드</div><div class="b">우리 차례예요!</div><div class="ord">${[['e_fox', '1 끝'], ['e_owl', '2 끝'], ['e_maehwa', '3 지금', 1], ['e_gull', '4']].map(([e, t, on]) => `<div class="${on ? 'on' : ''}"><img src="${c.M16}${e}.webp" alt="">${t}</div>`).join('')}</div></div>`
-      + ink(...c.at(46.3, 46), '0:42', 'chalk" style="color:#a8343a;font-size:13px;text-shadow:none')
-      + ink(...c.at(56, 38), '<b>김태오</b>투수<br><span class="x">여우 지명</span>', 'mini" style="--r:-3deg')
-      + ink(...c.at(64, 39), '<b>이준서</b>포수<br><span class="x">부엉이 지명</span>', 'mini" style="--r:3deg')
+      + ((x, y) => `<div class="pt chalk" style="left:${x}px;top:${y}px;color:#a8343a;font-size:13px;text-shadow:none">0:42</div>`)(...c.at(46.3, 46))
+      + ((x, y) => `<div class="pt mini" style="left:${x}px;top:${y}px;--r:-3deg"><b>김태오</b>투수<br><span class="x">여우 지명</span></div>`)(...c.at(56, 37.5))
+      + ((x, y) => `<div class="pt mini" style="left:${x}px;top:${y}px;--r:3deg"><b>이준서</b>포수<br><span class="x">부엉이 지명</span></div>`)(...c.at(64.5, 38.5))
       + tag(30, 76, '윤시우 · 유격수<br><span class="gr gB">B</span>~<span class="gr gS">S</span><span class="go">지명하기</span>', 'hot tap" data-tap="p')
       + tag(44, 79.5, '김도현 · 투수<br><span class="gr gC">C</span>~<span class="gr gA">A</span>', 'tap" data-tap="k')
       + tag(58, 77.5, '??? · 투수<br><small>못 봤어요</small>', 'fog tap" data-tap="f')
