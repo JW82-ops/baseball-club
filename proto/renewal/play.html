@@ -286,7 +286,7 @@ $('lg2').innerHTML = `<b>${wrap('만들자')}</b><span class="shine">만들자</
   }, 900);
 }
 // 선수들: 경기 화면과 같은 큰 머리·작은 몸통·못생긴데 귀여운 얼굴. 넷만, 가운데는 비워서 글자가 잘 보이게
-const life = createLife($('life'), { scale: 2 });
+const life = window.__life = createLife($('life'), { scale: 2 });
 life.setScene({ indoor: true, maxS: 118, cast: [
   { act: 'swing', at: [8, 88], k: 2.15, look: STAFF_LOOKS.pl1, prop: 'bat', yaw: -0.4, fixed: true },
   { act: 'fan', at: [21, 90], k: 1.95, look: STAFF_LOOKS.pl3, fixed: true },
