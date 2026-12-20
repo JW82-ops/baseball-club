@@ -341,7 +341,7 @@ export function createLife(host, opts = {}) {
     const box = (x, y, k) => { const sz = I(x, y, k)[2], h = 1.5 * sz / STAGE.imgH * 100, w = 0.5 * sz / STAGE.w * 100; return [x - w, y - h, x + w, y]; };
     const TOP = 19, out = (b) => b[0] < 2 || b[2] > 98 || b[1] < TOP;   // 화면 밖(왼쪽·오른쪽·위 상태줄 밑)으로 머리·손이 잘리지 않게
     const hit = (b) => zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]) || boxes.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
-    const C = []; for (const dy of [0, 4, -4, 8, 12, -8, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
+    const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
     const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)

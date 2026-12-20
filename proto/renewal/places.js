@@ -864,7 +864,7 @@ const draft = {
     5: ['대형 드래프트 룸! 선수 가능성이 가장 정확하게 보여요.'],
   },
   paint: (c) => {
-    const S2 = DR_SCR[c.lv - 1], tg = (x, h, cls, k) => tapAt(c, x, 82, h, 'tag2 ' + cls, k), cs = c.lv === 1 ? 0.8 : 1;
+    const S2 = DR_SCR[c.lv - 1], tg = (x, h, cls, k) => tapAt(c, x, 67, h, 'tag2 ' + cls, k), cs = c.lv === 1 ? 0.8 : 1;
     return at2(c, S2.x, S2.y, `<div class="t">1라운드</div><div class="b">우리 차례예요!</div><div class="ord">${[['e_fox', '1 끝'], ['e_owl', '2 끝'], ['e_maehwa', '3 지금', 1], ['e_gull', '4']].map(([e, t, on]) => `<div class="${on ? 'on' : ''}"><img src="${c.M16}${e}.webp" alt="">${t}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`)
       + at2(c, 50, 42.4, '0:42', 'timer')
       + at2(c, c.lv === 1 ? 59.5 : 57, c.lv === 1 ? 40 : 38, '<b>김태오</b>투수<br><span class="x">여우 지명</span>', 'mini', `--r:-3deg;--s:${cs}`)
