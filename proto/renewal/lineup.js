@@ -2,7 +2,10 @@
 // 두 사람을 차례로 누르면 자리가 바뀌어요. '감독 추천대로'를 누르면 감독(엔진 자동 배치)이 다시 짜요.
 // 여기서 정한 기용은 본 게임 엔진이 경기마다 그대로 써요(다치거나 2군으로 간 선수 자리만 자동으로 메워요).
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
+import { headShot, C } from './stadium.js';
 const IMG = '../../assets/ui/club/board.webp';
+const face = (n) => headShot(n, { cap: C.brick });   // 방 안 캐릭터와 같은 얼굴(이름마다 고정)
+const fc = (n) => { const u = face(n); return `<i class="fc"${u ? ` style="background-image:url(${u})"` : ''}></i>`; };
 const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen', '불펜'], ['ent', '1군 · 2군']];
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;
@@ -10,7 +13,12 @@ const gr = (g) => `<em class="gr g${g}">${g}</em>`;
 const CSS = `
 .chalk { position: absolute; left: calc(-1 * var(--ox)); right: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); bottom: calc(-1 * var(--oy)); z-index: 27; display: none; overflow: hidden; background: #e9dcc2; }
 .chalk.on { display: block; animation: fade .25s; }
-.chalk .bd { position: absolute; left: 50%; top: 50%; width: 100%; aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background: url(${IMG}) center / cover no-repeat; }
+/* 칠판은 화면 높이에 꼭 맞춰요(위 탭·아래 버튼이 어떤 브라우저 높이에서도 안 잘리게). 가로는 화면이 넓으면 조금만 늘려요 */
+.chalk::before { content: ''; position: absolute; inset: -30px; background: url(${IMG}) center / cover; filter: blur(12px) brightness(.7); }
+.chalk .bd { position: absolute; left: 50%; top: 0; bottom: 0; width: min(100%, calc((390px + 2 * var(--oy)) * 2.05)); transform: translateX(-50%); background: url(${IMG}) center / 100% 100% no-repeat; }
+.chalk .fc { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a) center / 120% no-repeat; background-position: 50% 30%; border: 1.5px solid rgba(255,250,225,.8); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.chalk .pl .fc { position: absolute; left: 4px; top: 50%; margin-top: -13px; width: 26px; height: 26px; border-color: #c9a46a; }
+.chalk .pl.f { padding-left: 34px; }
 .chalk .bd * { box-sizing: border-box; }
 .chalk .ck { color: #f6f3e8; text-shadow: 0 0 1px rgba(255,255,255,.7), 1px 1px 0 rgba(0,0,0,.18); }
 .chalk .tabs { position: absolute; left: 19%; right: 22%; top: 12.6%; display: flex; justify-content: center; gap: 4%; font-size: 17px; }
@@ -74,7 +82,8 @@ export function install(PLACES, R, X) {
   // 감독(없으면 비서)은 칠판 왼쪽 아래 벽에 붙은 사진, 한마디는 칠판 아래쪽에 분필로 (선수 줄을 가리지 않게)
   const paintSay = (fresh) => {
     const w = who(), el = ov.querySelector('.who'), m = ov.querySelector('.msg'); if (!el || !m) return;
-    el.innerHTML = `<img src="../../assets/ui/ch/${w.img}.webp" alt="">`;
+    const m0 = R.staffOf('manager'), u = m0 ? headShot(m0.name, { cap: C.navy, shirt: C.navy }) : '';
+    el.innerHTML = `<img src="${u || `../../assets/ui/ch/${w.img}.webp`}" alt="">`;
     m.innerHTML = lastSay ? `<span class="by">${w.nm}:</span><span class="tx">${lastSay}</span>` : '';
     m.classList.toggle('new', !!fresh); if (fresh) { void m.offsetWidth; }
   };
@@ -89,17 +98,17 @@ export function install(PLACES, R, X) {
   function rows(v) {
     if (st.tab === 'ent') {
       const e = R.entryView(), f = e.first.filter((p) => p.type === st.side), d = e.fut.filter((p) => p.type === st.side);
-      const pl = (p, k) => `<div class="pl${p.hurt || p.wait ? ' hurt' : ''}" data-s="${k}:${p.pid}"><b>${p.name}</b><span>${p.pos} ${p.age}세${p.hurt ? ' · 부상' : p.wait ? ` · ${p.wait}일 뒤` : p.role ? ` · ${p.role}` : ` · 최대 ${p.pot}`}</span>${gr(p.grade)}</div>`;
+      const pl = (p, k) => `<div class="pl f${p.hurt || p.wait ? ' hurt' : ''}" data-s="${k}:${p.pid}">${fc(p.name)}<b>${p.name}</b><span>${p.pos} ${p.age}세${p.hurt ? ' · 부상' : p.wait ? ` · ${p.wait}일 뒤` : p.role ? ` · ${p.role}` : ` · 최대 ${p.pot}`}</span>${gr(p.grade)}</div>`;
       return `<div class="col" style="left:19.8%;width:30.4%"><div class="hd ck">1군 ${e.first.length}/${e.max} (투수 ${e.nP} · 야수 ${e.nB})</div><div class="grid">${f.map((p) => pl(p, 'F')).join('')}</div></div>
         <div class="col cr"><div class="hd ck">2군 · 눌러서 바꾸기</div><div class="grid">${d.map((p) => pl(p, 'U')).join('')}</div></div>`;
     }
     if (st.tab === 'xi') {
-      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i><b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
-      const B = v.bench.map((p) => `<div class="pl${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}"><b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
+      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i>${fc(p.name)}<b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
+      const B = v.bench.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}">${fc(p.name)}<b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
       return `<div class="col cl">${L}</div><div class="col cr"><div class="hd ck">벤치 · 눌러서 타순에 넣기</div><div class="grid">${B || '<div class="ck" style="font-size:12px;opacity:.7">1군 벤치에 타자가 없어요</div>'}</div></div>`;
     }
-    const plates = (list, tag) => list.map((p) => `<div class="pl${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}"><b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
-    const line = (p, lb) => `<span class="lb">${lb}</span><b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
+    const plates = (list, tag) => list.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}">${fc(p.name)}<b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
+    const line = (p, lb) => `<span class="lb">${lb}</span>${p ? fc(p.name) : ''}<b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
     if (st.tab === 'rot') {
       const L = v.rotation.map((p, i) => `<div class="rw ck" data-s="R:${i}">${i === v.next ? '<span class="nx">다음▶</span>' : ''}<i class="mg">${i + 1}</i>${line(p, '선발')}</div>`).join('');
       return `<div class="col cl rot">${L}</div><div class="col cr"><div class="hd ck">불펜 투수 · 눌러서 선발로</div><div class="grid">${plates(v.pen)}${v.closer ? plates([v.closer], '마무리') : ''}${plates(v.setup, '셋업')}</div></div>`;

@@ -13,7 +13,7 @@ import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout
 import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
-import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview } from '../../js/engine/contracts.js';
+import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
 import { draftOnClock, DRAFT_ROUNDS } from '../../js/engine/season.js';
 import { potentialEstimate, potOvr } from '../../js/engine/player.js';
 import { releasePlayer } from '../../js/engine/season.js';
@@ -265,6 +265,22 @@ export function staffOf(role) { return (me().staff || {})[role] || null; }
 const statsOf = (role, s) => Object.entries(STAFF_ROLES[role].stats).map(([k, ko]) => ({ k, ko, v: Math.round(s.stats?.[k] ?? 40), spec: s.spec === k }));
 export function staffBoard() {
   return ROLE_ORDER.filter((r) => STAFF_ROLES[r]).map((role) => { const s = staffOf(role); return { role, ko: roleKo(role), need: NEED_ROLES.includes(role), s, grade: s?.grade || null, ovr: s ? staffOvr(s) : null, weekly: s ? staffWeeklyOf(s) : 0, stats: s ? statsOf(role, s) : [] }; });
+}
+// 비어 있는 자리 (감독·코치·트레이너·2군 감독·스카우트 팀장) — 비서·감독이 계속 말해요
+export function staffGaps() { return staffBoard().filter((b) => !b.s).map((b) => ({ role: b.role, ko: b.ko, need: b.need })); }
+export function gapNag(i = 0) {
+  const g = staffGaps(); if (!g.length) return null;
+  const pick = g[(i >>> 0) % g.length], m = staffOf('manager'), names = g.map((x) => x.ko).join('·');
+  const where = pick.role === 'manager' ? '구단 사무실' : pick.role === 'headScout' ? '스카우트 면담실' : '프런트 사무실';
+  const WHY = { hitCoach: '타자들 방망이가 크는 게 느려요', pitchCoach: '투수들 공이 좋아지는 게 느려요', fieldCoach: '수비·주루가 늘지를 않아요', trainer: '다치는 선수가 많아지고 늦게 돌아와요', futuresMgr: '2군 유망주들이 크질 않아요', headScout: '드래프트·FA 후보 잠재력이 흐리게만 보여요', manager: '경기 운영을 맡을 사람이 없어요' };
+  return { sec: `구단주님, 아직 <b>${names}</b> 자리가 비어 있어요. ${WHY[pick.role]}. <b>${where}</b>에서 면접을 볼 수 있어요.`,
+    mgr: m && pick.role !== 'manager' ? `${m.name} 감독: "${pick.ko}가 없어서 ${WHY[pick.role].replace(/요$/, '요')} 빨리 좀 뽑아 주십시오."` : null, role: pick.role, where };
+}
+// 시즌이 끝나면 계약이 끝나는 우리 선수 (FA 자격이 생기는 선수 먼저) — 시즌 중 FA 협상실에서 미리 보여 줘요
+export function faSoon(n = 4) {
+  return me().roster.map((id) => S.players[id]).filter((p) => p && (p.contract?.years ?? 1) <= 1)
+    .map((p) => ({ name: p.name, grade: gradeOf(calcOvr(p)), age: p.age, fa: (p.service || 0) + 1 >= FA_SERVICE && !p.foreign, foreign: !!p.foreign, ovr: calcOvr(p) }))
+    .sort((a, b) => b.fa - a.fa || b.ovr - a.ovr).slice(0, n);
 }
 export function staffCands(role) {
   if (role === 'manager') {
@@ -572,4 +588,4 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

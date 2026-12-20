@@ -566,3 +566,20 @@ export function createLife(host, opts = {}) {
     dispose() { alive = false; cancelAnimationFrame(raf); renderer.dispose(); renderer.domElement.remove(); },
   };
 }
+
+// 작은 얼굴 사진: 방 안 캐릭터와 같은 chibi 머리를 한 번 그려 dataURL 로 (이름마다 얼굴 고정, 한 번 그린 건 기억).
+// 작전판 이름 옆·우리 코치진·스카우트 보고서 같은 판에 써요. WebGL 이 안 되면 '' (빈 동그라미로 보여요).
+let PR = null; const PRC = {};
+export function headShot(name, look = {}) {
+  const key = name + '|' + (look.cap ?? '') + (look.hat ?? ''); if (PRC[key] !== undefined) return PRC[key];
+  try {
+    if (!PR) {
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(112, 112); r.setPixelRatio(1); r.setClearColor(0x000000, 0);
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff3e0, 0x6b5a48, 1.35)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-0.6, 0.9, 1); sc.add(d);
+      PR = { r, sc, cam: new THREE.OrthographicCamera(-0.6, 0.6, 1.62, 0.42, -20, 20) }; PR.cam.position.set(0, 0, 10);
+    }
+    const t = chibi({ faceN: hashStr(name), ...look }); t.children[1] && (t.children[1].visible = false); t.rotation.y = 0.28; PR.sc.add(t);
+    PR.r.render(PR.sc, PR.cam); const u = PR.r.domElement.toDataURL('image/png'); PR.sc.remove(t);
+    return (PRC[key] = u);
+  } catch (e) { return (PRC[key] = ''); }
+}

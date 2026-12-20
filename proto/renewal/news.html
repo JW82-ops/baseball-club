@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>주간 매화 브리핑 — 시험 화면</title>
+<title>주간 브리핑 — 시험 화면</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
 /* 메인 방송사 주간 브리핑 + 방송 계약실 (시험 화면).
@@ -278,7 +278,7 @@ function studio() {
   if (t === 1) cast.push({ act: 'walk', path: [[7, 74], [15, 74]], k: 3.8, speed: 0.6, look: { hat: 'hair', hairC: 0x111111, shirt: 0x5a6a4a, hand: C.skin } });   // 카메라맨 겸 PD 겸 작가
   if (t >= 4) cast.push({ act: 'walk', path: [[84, 72], [92, 72]], k: 3.4, speed: 0.5, look: { hat: 'hair', hairC: 0x222222, shirt: 0x333333, hand: C.skin }, prop: 'clip' });   // 플로어 디렉터
   life.setScene({ floor: null, cast });
-  $('deskTx').textContent = t === 1 ? '주간 매화 소식' : `${CH().name} · 주간 매화 브리핑`;
+  { const sh = R ? R.me().short : '매화'; $('deskTx').textContent = t === 1 ? `주간 ${sh} 소식` : `${CH().name} · 주간 ${sh} 브리핑`; const em = $('desk').querySelector('.mk em'); if (R && em) em.innerHTML = embI(R.S.rn.emblem, 26); }   // 데스크 띠에도 내 구단 엠블럼·이름
   $('bug').innerHTML = t === 1 ? `${CH().mark} 동네방네 케이블` : `<span class="lg">${CH().mark}</span>${CH().name}${t === 5 ? ' · WORLD' : ''}`;
 }
 const clockT = () => { const d = new Date(); $('clock').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -426,6 +426,9 @@ function end() {
   const up = CHS.filter((c) => c.id > BC.tier && eligible(c)).pop();
   $('endT').textContent = `${CH().name} 주간 브리핑 끝!`;
   $('endO').innerHTML = up ? (BC.left >= 2 ? `📨 <b>${up.name}</b>에서 연락이 왔지만, 지금 2년 계약 중이라 내년까지 못 바꿔요.` : `📨 속보! <b>${up.name}</b>(${up.scope})이 중계 계약을 제안했어요!`) : `지금 중계: ${CH().name} · ${BC.yrs}년 계약`;
+  const canDeal = up && BC.left < 2;   // 계약 중이거나 새 제안이 없으면 '방송 계약' 버튼은 숨기고 사무실로만
+  $('toCt').style.display = canDeal ? '' : 'none';
+  if (!canDeal && !up) $('endO').innerHTML = `지금 중계: <b>${CH().name}</b> · 계약 ${BC.left || BC.yrs}년 남음`;
   $('endbox').classList.add('on');
 }
 function start() {

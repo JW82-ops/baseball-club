@@ -196,6 +196,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .fcard .row.b { align-items: center; gap: 12px; margin-top: 10px; }
 .fcard .row.b .cb { height: 40px; font-size: 16px; }
 .fcard .x { right: -10px; top: -12px; }
+.fcard { height: auto !important; min-height: 140px; transform-origin: 100% 100%; }   /* 내용이 많으면 위로 늘어나고, 그래도 화면보다 크면 판째로 줄여요(fitCard) — 어떤 높이에서도 버튼까지 보이게 */
 .fcard .maxed { position: absolute; right: 16px; bottom: 18px; font-size: 16px; transform: rotate(-6deg); border: 3px solid #ffe07a; border-radius: 8px; padding: 3px 10px 1px; }
 
 /* ───────── 증축 설계도 ───────── */
@@ -726,7 +727,14 @@ function sheet(k, x, y, talk, card) {
   document.querySelectorAll('#pins > *').forEach((p) => p.classList.toggle('hot', p.dataset.k === k));
   $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${MG().img}.webp" alt=""><div class="talk"><span class="nm">${MG().who}</span>${talk}</div><div class="fcard"><div class="x" id="fx_x">✕</div>${card}</div>`;
   $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns').style.display = 'none';
-  $('fx_x').onclick = closeFac;
+  $('fx_x').onclick = closeFac; fitCard();
+}
+// 판이 화면 위 상태줄(60px)까지 올라오면 판째로 줄여요. 판 내용이 바뀐 뒤에도 다시 맞춰요.
+function fitCard() {
+  const f = $('sheet').querySelector('.fcard'); if (!f) return;
+  const go = () => { f.style.transform = ''; const room = 390 + (S.oy || 0) - 58, h = f.offsetHeight; if (h > room) f.style.transform = `scale(${(room / h).toFixed(3)})`; };
+  go(); requestAnimationFrame(go); setTimeout(go, 120);
+  if (!f._mo && window.MutationObserver) { f._mo = new MutationObserver(() => requestAnimationFrame(go)); f._mo.observe(f, { childList: true, subtree: true }); }
 }
 function openFac(k, x, y) {
   const p = P(), sub = SUBS[k], l = st().subs[k] || 0, nx = sub.levels[l];

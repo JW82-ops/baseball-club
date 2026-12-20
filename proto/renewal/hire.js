@@ -5,7 +5,7 @@
 // 효과는 본 게임 엔진 그대로: 코치 능력 → 그 분야 성장 속도, 감독 육성 → 1군 성장, 전술 → 작전, 리더십 → 선수 기분,
 // 트레이너 → 부상·회복, 스카우트 팀장 → 잠재력이 보이는 정확도.
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
-import { STAFF_LOOKS, C } from './stadium.js';
+import { STAFF_LOOKS, C, headShot } from './stadium.js';
 
 const COACHES = ['hitCoach', 'pitchCoach', 'fieldCoach', 'trainer', 'futuresMgr'];
 const EFFECT = {
@@ -21,22 +21,32 @@ const MAIN = { manager: 'develop', hitCoach: 'contact', pitchCoach: 'control', f
 // 엔진 계산과 같은 식: 성장 배율 1 + (능력-50)/220, 코치가 없으면 능력 40으로 쳐요 / 부상 1 - (능력-50)/250
 const grow = (v) => Math.round(((1 + (v - 50) / 220) / (1 + (40 - 50) / 220) - 1) * 100);
 const injCut = (v) => Math.round((1 - (1 - (v - 50) / 250) / (1 - (40 - 50) / 250)) * 100);
+// 능력값: 엔진 계산처럼 그 분야 대표 능력 (후보 목록은 stats 가 [{k,v}] 배열, 지금 코치는 {k:v})
+const AVG = ['hitCoach', 'pitchCoach', 'fieldCoach'];   // 분야 코치는 맡은 능력마다 따로 들어가서, 평균으로 보여 줘요
+const mainV = (role, s) => {
+  const st = s.stats, arr = Array.isArray(st) ? st : Object.entries(st || {}).map(([k, v]) => ({ k, v }));
+  if (AVG.includes(role)) return arr.length ? arr.reduce((t, x) => t + x.v, 0) / arr.length : 40;
+  const a = arr.find((x) => x.k === MAIN[role]); return a ? a.v : 50;
+};
 const effNum = (role, s) => {
-  const v = s.stats?.[MAIN[role]] ?? 50;
+  const v = mainV(role, s);
   if (role === 'trainer') return `부상 ${injCut(v)}% 줄어요`;
   if (role === 'headScout') return `잠재력 정확도 ${v >= 70 ? '높음' : v >= 55 ? '보통' : '낮음'}`;
   const g = grow(v); return `성장 속도 ${g >= 0 ? '+' : ''}${g}%`;
 };
+export const faceOf = (name, role) => headShot(name, role === 'manager' ? { cap: C.navy, shirt: C.navy } : role === 'headScout' ? { hat: 'hair', shirt: 0x3a3f55 } : role === 'trainer' ? { hat: 'hair', shirt: 0xe9e4d6 } : { cap: C.navy, shirt: C.navy });
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 
 export function install(PLACES, R, X) {
   const fmt = X.fmt;
   const st = { role: null, i: 0, mi: 0, si: 0 };
-  const firstNeed = () => R.staffNeed().find((r) => r !== 'manager') || COACHES.find((r) => !R.staffOf(r)) || 'hitCoach';
+  { const q = new URLSearchParams(location.search).get('role'); if (q && COACHES.includes(q)) st.role = q; }   // 비서·감독이 '○○ 코치 뽑으러 가요'로 보낼 때
+  const firstNeed = () => R.staffNeed().find((r) => r !== 'manager') || COACHES.find((r) => !R.staffOf(r)) || 'hitCoach';   // 비어 있는 분야부터 면접
   const chips = (stats) => stats.map((x) => `<span class="chip"${x.spec ? ' style="border-color:#c99a2a"' : ''}>${x.spec ? '★' : ''}${x.ko} ${x.v}</span>`).join('');
   const needLine = () => { const n = R.staffNeed(); return n.length ? `개막 전까지 <b>${n.map(R.roleKo).join('·')}</b>${jo(R.roleKo(n.at(-1)), '을', '를')} 더 뽑아야 해요.` : '이제 개막에 필요한 사람은 다 모였어요. 사무실 홈에서 <b>스프링캠프</b>로 출발해요!'; };
   const done = (r, x, y) => { st.role = null; st.i = 0; X.refresh(); X.confetti(); X.play('applause', 0.5); X.close(); X.bubble(x, y - 52, '계약!'); X.tip(`${r.msg} ${needLine()}`); };
+  const picCss = (name, role) => { const f = faceOf(name, role); return f ? `background-image:url(${f});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/ch/${pic(role)}.webp);background-size:150%;background-position:50% 18%`; };
   const pic = (role) => (role === 'manager' ? 'cond' : role === 'trainer' ? 'clerk' : role === 'headScout' ? 'scout' : 'pcoach');
 
   // 후보 한 사람 판
@@ -46,7 +56,7 @@ export function install(PLACES, R, X) {
       ? `<b>${c.name}</b> 후보예요(${c.age}세). ${c.voiceKo || ''} 성격이에요. ${c.condsKo?.length ? `조건은 <b>${c.condsKo.join(', ')}</b>. ` : ''}우리 구단에 오고 싶은 마음은 <b>${c.willKo}</b>이에요.`
       : `<b>${c.name}</b> ${R.roleKo(role)} 후보예요(${c.age}세). ${c.bg ? c.bg + '. ' : ''}${EFFECT[role]}.`;
     const cost = mgr ? `계약금 ${fmt(c.sign)} · 연봉 ${fmt(c.yearly)}` : `계약금 ${fmt(c.sign)} · 주급 ${fmt(c.weekly)}${c.pen ? ` (위약금 ${fmt(c.pen)} 포함)` : ''}`;
-    X.sheet('hire', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/ch/${pic(role)}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${R.roleKo(role)}</span></div>
+    X.sheet('hire', x, y, talk, `<div class="pic" style="${picCss(c.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(c.grade)}${c.name} <span style="font-size:12px;color:#7a6a4a">${c.age}세${c.nat && c.nat !== 'KR' ? ' · 외국인' : ''}</span></h3>
       <div class="row">${chips(c.stats)}</div>
       <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, c)}</span><span class="chip"><span class="i coin"></span>${cost}</span>${mgr ? `<span class="chip" style="color:${c.willTone === 'good' ? '#2f7d3a' : c.willTone === 'bad' ? '#a8343a' : '#b07a10'}">${c.willKo}</span>` : ''}</div>
@@ -66,7 +76,7 @@ export function install(PLACES, R, X) {
   function nowSheet(role, x, y) {
     const b = R.staffBoard().find((z) => z.role === role), s = b && b.s; if (!s) return;
     X.sheet('hire', x, y, role === 'manager' ? `우리 감독 <b>${s.name}</b>이에요. 구단과의 관계 <b>${Math.round(s.rel ?? 55)}</b>, 계약 ${s.years}년 남았어요. ${EFFECT.manager}.` : `우리 ${R.roleKo(role)} <b>${s.name}</b>이에요. 계약 ${s.years}년 남았어요. ${EFFECT[role]}.`,
-      `<div class="pic" style="background-image:url(../../assets/ui/ch/${pic(role)}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${R.roleKo(role)}</span></div>
+      `<div class="pic" style="${picCss(s.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(s.grade)}${s.name} <span style="font-size:12px;color:#7a6a4a">${s.age}세</span></h3>
       <div class="row">${chips(b.stats)}</div>
       <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, s)}</span><span class="chip"><span class="i coin"></span>주급 ${fmt(b.weekly)}</span></div>
@@ -78,19 +88,27 @@ export function install(PLACES, R, X) {
       const p = R.fire(role); X.refresh(); X.close(); X.repaint(); X.tip(`${s.name}${jo(s.name, '과', '와')} 헤어졌어요${p ? `. 위약금 ${fmt(p)}이 나갔어요` : ''}. ${R.NEED_ROLES.includes(role) ? '개막 전까지 새로 뽑아야 해요!' : ''}`);
     };
   }
-  // 우리 코치진 한눈에
+  // 우리 코치진 한눈에: 사람마다 작은 얼굴, 빈 자리는 점선 칸('선임 필요', 개막 필수 자리는 빨갛게) — 누르면 그 분야 면접으로
   function boardSheet(x, y) {
-    const rows = R.staffBoard();
-    X.sheet('hire', x, y, `우리 코치진이에요. <b>감독·타격코치·투수코치</b>는 꼭 있어야 개막해요. 빈 자리가 있으면 그 분야 선수가 느리게 커요. 이름을 누르면 자세히 봐요.`,
-      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;line-height:1.35;margin-top:2px">${rows.map((b) => `<div data-r="${b.role}" style="cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.s ? gr(b.grade) : '<span class="gr" style="background:#bbb">-</span>'}<b>${b.ko}</b> ${b.s ? b.s.name : `<span style="color:${b.need ? '#a8343a' : '#8a7a5a'}">${b.need ? '꼭 뽑아야 해요' : '비어 있어요'}</span>`}</div>`).join('')}</div>
-      <div class="row b" style="margin-top:6px"><span class="chip"><span class="i coin"></span>코치진 주급 ${fmt(rows.reduce((a, b) => a + b.weekly, 0))}</span></div>`);
-    X.$('sheet').querySelector('.fcard').style.height = '150px';
+    const rows = R.staffBoard(), empty = rows.filter((b) => !b.s), must = empty.filter((b) => b.need);
+    const talk = must.length ? `<b>${must.map((b) => b.ko).join('·')}</b> 자리가 비어 있어요. 이 자리는 꼭 있어야 개막해요. 빈 칸을 누르면 바로 면접을 볼게요.`
+      : empty.length ? `우리 코치진이에요. <b>${empty.map((b) => b.ko).join('·')}</b> 자리가 비어 있어서 그 분야 선수들이 느리게 커요. 빈 칸을 누르면 면접을 볼게요.`
+      : '우리 코치진이 다 모였어요! 얼굴을 누르면 능력·계약을 자세히 봐요.';
+    const cell = (b) => b.s
+      ? `<div class="stf" data-r="${b.role}"><i style="background-image:url(${faceOf(b.s.name, b.role)})"></i><span>${gr(b.grade)}<em>${b.ko}</em><br>${b.s.name}</span></div>`
+      : `<div class="stf no${b.need ? ' must' : ''}" data-r="${b.role}"><i></i><span><em>${b.ko}</em><br><b>${b.need ? '선임 필요 · 개막 필수' : '비어 있어요 · 선임하기'}</b></span></div>`;
+    X.sheet('hire', x, y, talk,
+      `<style>.stfs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 6px;margin:-2px 0 0 -104px}.stf{display:flex;align-items:center;gap:5px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 5px;font-size:11.5px;line-height:1.25;color:#3e2414;min-width:0}
+      .stf i{flex:none;width:34px;height:34px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.stf span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stf em{font-style:normal;color:#7a5a3a;font-size:10.5px}
+      .stf.no{background:rgba(255,246,220,.55);border:2px dashed #8a6a4a}.stf.no i{background:rgba(0,0,0,.12);border:2px dashed #8a6a4a}.stf.no b{font-weight:normal;color:#2c6aa0}.stf.must{border-color:#c0392b;background:#ffe3d6}.stf.must i{border-color:#c0392b}.stf.must b{color:#c0392b}</style>
+      <div class="stfs">${rows.map(cell).join('')}</div>
+      <div class="row" style="margin:6px 0 0 -104px"><span class="chip"><span class="i coin"></span>코치진 주급 ${fmt(rows.reduce((a, b) => a + b.weekly, 0))}</span>${empty.length ? `<span class="chip" style="color:#a8343a">빈 자리 ${empty.length}</span>` : ''}</div>`);
     X.$('sheet').querySelectorAll('[data-r]').forEach((el) => (el.onclick = () => {
       const r = el.dataset.r;
       if (R.staffOf(r)) { nowSheet(r, x, y); return; }
       if (r === 'manager') { X.go('./stadium.html?k=office'); return; }
       if (r === 'headScout') { X.go('./stadium.html?k=office&room=scout'); return; }
-      st.role = r; st.i = 0; X.close(); X.repaint(); X.tip(`${R.roleKo(r)} 후보 두 사람을 불렀어요. 이름표를 눌러 보세요.`);
+      st.role = r; st.i = 0; X.close(); X.repaint(); X.tip(`<b>${R.roleKo(r)}</b> 후보 두 사람을 불렀어요. 이름표를 눌러 면접을 봐요.`);
     }));
   }
 
@@ -102,9 +120,9 @@ export function install(PLACES, R, X) {
   F.paint = (c) => {
     const role = (st.role ||= firstNeed()), L = R.staffCands(role); if (!L.length) return fPaint(c);
     const a = L[st.i % L.length], b = L[(st.i + 1) % L.length];
-    const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} · ${fmt(p.sign)}<br><small>${effNum(role, p)}</small><span class="go">${R.roleKo(role)} 면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
+    const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum(role, p).replace('성장 속도', '성장')}</small><span class="go">면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(H[1], b, 'b') : '')
-      + X.tapAt(c, 50, 30, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>눌러서 다른 분야</small>`, 'tag2', 'role');
+      + X.tapAt(c, 31, 40, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>눌러서 다른 분야</small>`, 'tag2', 'role');
   };
   F.tap = (k, c) => {
     const role = st.role || firstNeed(), L = R.staffCands(role);
@@ -114,7 +132,7 @@ export function install(PLACES, R, X) {
     candSheet(role, p, x, y, () => { st.i = (st.i + 2) % Math.max(1, L.length); X.repaint(); X.tip('다른 후보를 불렀어요.'); });
     return null;
   };
-  const fTips = () => { const n = R.staffNeed().filter((r) => r !== 'manager'); return n.length ? `개막 전까지 <b>${n.map(R.roleKo).join('·')}</b>는 꼭 뽑아야 해요. 면접 온 사람 이름표를 눌러 보세요.` : '코치가 좋을수록 그 분야 선수가 빨리 커요. 위 <b>면접 분야</b>를 눌러 다른 코치도 뽑을 수 있어요.'; };
+  const fTips = () => { const n = R.staffNeed().filter((r) => r !== 'manager'), g = R.staffGaps().filter((x) => !['manager', 'headScout'].includes(x.role)); return n.length ? `개막 전까지 <b>${n.map(R.roleKo).join('·')}</b>는 꼭 뽑아야 해요. 면접 온 사람 이름표를 눌러 보세요.` : g.length ? `아직 <b>${g.map((x) => x.ko).join('·')}</b> 자리가 비어 있어요. 그 분야 선수들이 느리게 커요. <b>면접 분야</b>를 눌러 바꿔 보세요.` : '코치가 좋을수록 그 분야 선수가 빨리 커요. <b>면접 분야</b>를 눌러 다른 코치도 볼 수 있어요.'; };
   F.tips = new Proxy({}, { get: () => [fTips()] });
 
   // ── 구단 사무실: 감독 면접 ──
@@ -126,13 +144,14 @@ export function install(PLACES, R, X) {
     if (m) return [...base, { act: 'boss', at: [67, 77], fixed: 1, look: { ...STAFF_LOOKS.pl1, cap: C.navy, shirt: C.navy }, yaw: -0.3, say: 'mgr' }];
     return [...base, { act: 'talk', at: MGR_AT[0], fixed: 1, look: { hat: 'hair', shirt: C.navy, shoe: C.black, hand: C.skin }, yaw: 0.4, say: 'cand' }, { act: 'talk', at: MGR_AT[1], fixed: 1, look: { hat: 'hair', hairC: 0x6a6a6a, shirt: 0x3a3a3a, shoe: C.black }, yaw: -0.4, say: 'cand' }];
   };
-  O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'], mgr: ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다'] };
+  O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'] };
+  Object.defineProperty(O.lines, 'mgr', { get: () => { const g = R.staffGaps().filter((x) => x.role !== 'manager'); return g.length ? [`${g[0].ko} 좀 뽑아 주십시오!`, `${g[0].ko}가 없어서 애들이 안 큽니다`, '이번 주 선발은 제가 정했습니다'] : ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다']; }, enumerable: true });
   O.paint = (c) => {
     const m = R.staffOf('manager');
     if (m) { const h = X.heads('mgr')[0]; return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${Math.round(m.rel ?? 55)}</small>`, 'tag2', 'now') : ''; }
     const L = R.staffCands('manager').filter((x) => !x.refused); if (!L.length) return '';
     const a = L[st.mi % L.length], b = L[(st.mi + 1) % L.length];
-    const H = X.heads('cand'), tg = (h, p, k) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} · ${p.age}세<br><small>${p.willKo} · 계약금 ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k) : '');
+    const H = X.heads('cand'), tg = (h, p, k) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} ${p.age}세<br><small>${p.willKo} · ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a') + (b && b !== a ? tg(H[1], b, 'b') : '');
   };
   O.tap = (k, c) => {
@@ -143,7 +162,7 @@ export function install(PLACES, R, X) {
     return null;
   };
   const oTips = O.tips;
-  O.tips = new Proxy(oTips, { get: (t, k) => (R.staffOf('manager') ? t[k] : ['구단주님, <b>감독</b>을 먼저 모셔야 해요. 감독 없이는 개막을 못 해요. 면접 온 두 분 이름표를 눌러 보세요.']) });
+  O.tips = new Proxy(oTips, { get: (t, k) => { if (!R.staffOf('manager')) return ['구단주님, <b>감독</b>을 먼저 모셔야 해요. 감독 없이는 개막을 못 해요. 면접 온 두 분 이름표를 눌러 보세요.']; const g = R.gapNag((Date.now() / 6e4) | 0); return g ? [g.sec + (g.mgr ? ` ${g.mgr}` : ''), ...(t[k] || [])] : t[k]; } });
 
   // ── 스카우트 면담실: 스카우트 팀장 + 지역 파견 ──
   const SR = O.rooms?.scout;
@@ -153,7 +172,7 @@ export function install(PLACES, R, X) {
       const h = R.staffOf('headScout'), si = R.scoutInfo(), reg = si.regions.find((r) => r.k === si.assign[0]) || si.regions[0];
       let s = sPaint ? sPaint(c) : '';
       if (h) s += X.tapAt(c, 24, 40, `${gr(h.grade)}스카우트 팀장 ${h.name}`, 'tag2', 'now');
-      else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, 24, 40, `${gr(p.grade)}${p.name} · ${fmt(p.sign)}<br><small>${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
+      else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, 24, 40, `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
       s += X.tapAt(c, 78, 42, `파견 지역 <b>${reg.ko}</b> ▸<br><small>${si.slots}명 파견 · 리포트 ${Math.round(si.pts[reg.k] || 0)}</small>`, 'tag2', 'reg');
       return s;
     };

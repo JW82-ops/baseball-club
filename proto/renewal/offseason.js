@@ -5,6 +5,8 @@
 //   정원(65명)이 꽉 차면 드래프트·FA를 못 해서, 협상실·드래프트 방에서 바로 정리(방출)할 수 있어요.
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
 import { at2, tapAt, DR_SCR, FA_SET } from './places.js';
+import { headShot, C } from './stadium.js';
+const pface = (n) => headShot(n, { cap: C.brick });
 
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
@@ -52,7 +54,12 @@ export function install(PLACES, R, X) {
     return ['재계약과 FA는 <b>시즌이 끝나면</b> 이 방에서 해요. 지금은 에이전트가 커피만 마시고 있어요.'];
   } });
   FA.paint = (c) => {
-    const m = mode(); if (!m) return '';
+    const m = mode();
+    if (!m) {   // 시즌 중: 에이전트 혼자. 시즌이 끝나면 계약이 끝나는 우리 선수를 미리 알려 줘요
+      const L = R.faSoon(4), A = X.heads('ag')[0];
+      if (!A || !L.length) return '';
+      return X.tapPx(A[0], A[1], `시즌 끝나고 계약 끝나는 우리 선수<br><small>${L.map((p) => `${gr(p.grade)}${p.name}${p.fa ? '(FA)' : p.foreign ? '(외국인)' : ''}`).join(' · ')}</small>`, 'tag2', 'soon');
+    }
     const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
     let s = tapAt(c, 50, 25, m === 'nego' ? `${L.length ? `재계약 ${L.length}명 남음 · ` : ''}<b>드래프트로 ▶</b>` : '<b>FA 마치고 감독·코치 선임으로 ▶</b>', 'tag2 hot', 'next');
     s += tapAt(c, 17, 25, `정원 <b>${65 - R.roomLeft()}/65</b> · 정리`, 'tag2', 'room');
@@ -78,7 +85,7 @@ export function install(PLACES, R, X) {
       : `<div class="row" style="align-items:center;gap:5px"><button class="cb or" data-sal="-" style="${sm};width:30px;padding:0">−</button><span class="chip" style="min-width:118px;justify-content:center">연봉 ${fmt(o.sal)}</span><button class="cb or" data-sal="+" style="${sm};width:30px;padding:0">+</button></div>
          <div class="row" style="align-items:center;gap:4px">${[1, 2, 3, 4].map((v) => `<button class="cb${o.yrs === v ? '' : ' or'}" data-yr="${v}" style="${sm}">${v}년</button>`).join('')}<button class="cb" id="ct_ok" style="height:30px;font-size:13.5px;padding:0 10px;margin-left:4px">도장 쾅</button></div>
          <div class="row" style="gap:10px;font-size:11.5px;margin-top:5px"><span id="ct_nx" style="cursor:pointer;text-decoration:underline">다른 선수</span>${m === 'nego' ? '<span id="ct_rel" style="cursor:pointer;text-decoration:underline;color:#a8343a">내보내기</span>' : ''}</div>`;
-    X.sheet('hire', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/ch/pl${(p.age + p.name.length) % 6 + 1}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${m === 'fa' ? 'FA' : p.kind === 'annual' ? '연봉' : '재계약'}</span></div>
+    X.sheet('hire', x, y, talk, `<div class="pic" style="${pface(p.name) ? `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/ch/pl${(p.age + p.name.length) % 6 + 1}.webp);background-size:150%;background-position:50% 18%`}"><span class="lvtag">${m === 'fa' ? 'FA' : p.kind === 'annual' ? '연봉' : '재계약'}</span></div>
       <h3 class="ol" style="font-size:16px">${gr(p.grade)}${p.name} <span style="font-size:11px;color:#7a6a4a">${p.pos} ${p.age}세</span><span style="font-size:11px;color:#7a6a4a;margin-left:auto">마음${heart}</span></h3>${body}`);
     X.$('sheet').querySelector('.fcard').style.height = '154px';
     const again = (n) => contractSheet(p, m, x, y, n);
@@ -97,7 +104,8 @@ export function install(PLACES, R, X) {
     };
   }
   FA.tap = (k, c) => {
-    const m = mode(); if (!m) return null;
+    const m = mode();
+    if (!m) return k === 'soon' ? ['이 선수들은 시즌이 끝나면 계약이 끝나요. <b>(FA)</b> 표시는 다른 구단으로 갈 수도 있는 선수예요. 기분과 대우를 미리 챙겨 두면 남을 확률이 올라가요.', '미리 챙겨요'] : null;
     if (k === 'next') {
       if (m === 'nego') { const n = R.negoList().length; if (!R.toDraft()) return null; X.tip(n ? `남은 ${n}명은 엔진 규칙대로 정리됐어요. 이제 <b>드래프트</b> 날이에요!` : '재계약 끝! 이제 <b>드래프트</b> 날이에요!'); setTimeout(() => X.go('./stadium.html?k=draft'), 1300); return ['드래프트 방으로 가요', '드래프트로!']; }
       const o = R.faDone(); X.tip(`오프시즌 정리 끝! 재계약 ${o.resigned}명 · 신인 ${o.drafted.length}명 · FA ${o.signed.length}명. 이제 감독·코치 선임으로 가요.`); setTimeout(back, 1500); return ['사무실로 돌아가요', '선임으로!'];
