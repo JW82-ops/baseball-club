@@ -915,7 +915,8 @@ const fa = {
   },
   paint: (c) => {
     const F = FA_SET[c.lv - 1], h = 58 + c.L.heart, [hx, hy] = F.pl;
-    return at2(c, hx, hy - (F.sit ? 15 : 14), `선수 마음<div class="m"><i style="width:${h}%"></i></div>`, 'heart')
+    const ch = Math.min(30, 22 * (hy - 42) / 20) * (F.sit ? 0.78 : 1);   // 선수 키(실내 키 맞춤과 같은 식) 위에 띄워요
+    return at2(c, hx, hy - ch - 3, `선수 마음<div class="m"><i style="width:${h}%"></i></div>`, 'heart')
       + at2(c, ...F.env[0], `<img src="${c.M16}e_fox.webp" alt="">산골여우<br><b>8억 · 3년</b>`, 'env2', `--r:-8deg;--s:${F.env[2]}`)
       + at2(c, ...F.env[1], `<img src="${c.M16}e_owl.webp" alt="">부엉이<br><b>7억 5천 · 2년</b>`, 'env2', `--r:7deg;--s:${F.env[2]}`)
       + at2(c, F.ct[0], F.ct[1], `<div class="h">계약서 · 강민혁 <small>선발 투수 · 29살 · A</small></div>
