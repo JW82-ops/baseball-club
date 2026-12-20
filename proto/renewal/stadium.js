@@ -341,15 +341,26 @@ export function createLife(host, opts = {}) {
     }
     const box = (x, y, k) => { const sz = I(x, y, k)[2], h = 1.5 * sz / STAGE.imgH * 100, w = 0.5 * sz / STAGE.w * 100; return [x - w, y - h, x + w, y]; };
     const TOP = 19, out = (b) => b[0] < 2 || b[2] > 98 || b[1] < TOP;   // 화면 밖(왼쪽·오른쪽·위 상태줄 밑)으로 머리·손이 잘리지 않게
-    const hit = (b) => zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]) || boxes.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
+    const ov = (b, z, g = 0) => b[0] < z[2] + g && b[2] > z[0] - g && b[1] < z[3] && b[3] > z[1];
+    const GAP = 2.2;   // 사람과 사람 사이 최소 간격(화면 가로 %) — 몸이 겹쳐 한 덩어리로 보이지 않게
+    const hit = (b) => zones.some((z) => ov(b, z)) || boxes.some((z) => ov(b, z, GAP));
     const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
     const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
-    return list.map((c) => {
-      if (c.fixed && c.at && !c.field) { const b = box(c.at[0], c.at[1], c.k); if (out(b) || (spec.ui || []).some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1])) { const at = fit(c.at, c.k); if (at) return { ...c, at }; } }
-      if (c.field || c.fixed) { if (c.at) boxes.push(box(c.at[0], c.at[1], c.k)); return c; }
+    const one = (c) => {
+      if (c.field) return c;
+      if (c.fixed && c.at) {   // 정해진 자리 사람도 버튼·화면 끝·다른 사람과 겹치면 가까운 빈자리로, 없으면 빼요
+        const b = box(c.at[0], c.at[1], c.k), uiz = (spec.ui || []).some((z) => ov(b, z)); if (!uiz && !boxes.some((z) => ov(b, z, GAP)) && !out(b)) { boxes.push(b); return c; }   // 책상 앞 사람은 깃발 물건 옆이어도 제자리 (버튼·사람·화면 끝만 피함)
+        const at = fit(c.at, c.k); return at ? { ...c, at } : null;
+      }
+      if (c.act === 'wander' && c.area) {   // 돌아다니는 사람: 다니는 구역 전체를 비워 두고, 안 되면 한자리에 서 있게
+        const A = c.area, bs = [[A[0], A[1]], [A[2], A[1]], [A[0], A[3]], [A[2], A[3]]].map(([x, y]) => box(x, Math.min(Y, y), c.k));
+        const u = [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))];
+        if (!hit(u) && !out(u)) { boxes.push(u); return c; }
+        const at = fit(c.at, c.k); if (!at) return null; const { area, ...rest } = c; return { ...rest, at, act: 'talk' };
+      }
       if (c.at) { const at = fit(c.at, c.k); return at ? { ...c, at } : null; }
       if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건·다른 사람을 가리면 길을 앞쪽(아래)으로 내리고, 안 되면 빼요
         const pts = []; c.path.forEach((q, i) => { pts.push(q); const n = c.path[i + 1]; if (n) pts.push([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); });
@@ -358,7 +369,10 @@ export function createLife(host, opts = {}) {
         const { path, ...rest } = c; return { ...rest, at, act: c.act === 'cat' ? 'boss' : c.act === 'run' ? 'stretch' : 'talk' };
       }
       return c;
-    }).filter(Boolean);
+    };
+    // 정해진 자리 사람 먼저 자리 잡고, 나머지는 남은 빈자리에
+    const out2 = new Map(); list.forEach((c, i) => { if (c.field || (c.fixed && c.at)) out2.set(i, one(c)); }); list.forEach((c, i) => { if (!out2.has(i)) out2.set(i, one(c)); });
+    return list.map((_, i) => out2.get(i)).filter(Boolean);
   }
   function spawn() {
     actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));

@@ -17,13 +17,17 @@
 html, body { height: 100%; background: #070b18; overflow: hidden; }
 body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--navy); }
 #blur { position: fixed; inset: -40px; background: center / cover; filter: blur(18px) brightness(.55); }
-#stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; }
-.scr { position: absolute; inset: 0; display: none; overflow: hidden; }
+#stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: visible; --ox: 0px; --oy: 0px; --s: 1; }
+/* 폰 화면이 판보다 넓으면 그림(.world)을 가운데 기준으로 키워 빈 여백 없이 꽉 채우고, 버튼은 화면 끝에 붙여요 */
+.world { position: absolute; inset: 0; transform: scale(var(--s)); transform-origin: 422px 195px; }
+.scr { position: absolute; inset: 0; display: none; overflow: visible; }
 .scr.on { display: block; animation: fadeIn .45s; }
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 .bgimg { position: absolute; left: 0; width: 844px; height: 475px; top: -42px; object-fit: cover; }
 
 /* ───── 타이틀 ───── */
+#s-title .gb { height: 72px; font-size: 27px; padding: 0 28px 0 14px; } #s-title .gb img { height: 54px; } #s-title .gb small { font-size: 13px; }
+#s-title .round { width: 58px; height: 58px; } #s-title .round img { width: 42px; height: 42px; }
 #s-title .bgimg { animation: slowzoom 24s ease-in-out infinite alternate; transform-origin: 50% 40%; }
 @keyframes slowzoom { to { transform: scale(1.05); } }
 .beam { position: absolute; width: 90px; height: 520px; margin-left: -45px; transform-origin: 50% 0; background: linear-gradient(rgba(255,244,200,.55), rgba(255,244,200,.08) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); mix-blend-mode: screen; filter: blur(2px); animation: sweep 7s ease-in-out infinite alternate; pointer-events: none; }
@@ -38,29 +42,29 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 @keyframes fw { 0% { transform: scale(.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 #life { position: absolute; inset: 0; pointer-events: none; }
 /* 로고: 크림색 입체 글자 + 벽돌색 테두리 + 빛 지나가기 */
-.logo { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); text-align: center; white-space: nowrap; animation: drop .9s cubic-bezier(.3, 1.6, .5, 1) both; }
+.logo { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); text-align: center; white-space: nowrap; animation: drop .9s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes drop { from { transform: translate(-50%, -160px) scale(.6); } }
 .lg { position: relative; display: block; line-height: 1; letter-spacing: 1px; }
 .lg span { display: inline-block; animation: bob 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .12s); }
 @keyframes bob { 50% { transform: translateY(-4px); } }
-.lg1 { font-size: 40px; color: #fff3cf; -webkit-text-stroke: 7px var(--navy); paint-order: stroke fill; text-shadow: 0 4px 0 #0e1630, 0 8px 12px rgba(0,0,0,.45); }
-.lg2 { margin-top: 2px; font-size: 76px; color: #ffe08a; -webkit-text-stroke: 10px var(--brick-d); paint-order: stroke fill; text-shadow: 0 3px 0 #8c2a26, 0 6px 0 #6b1f1c, 0 9px 0 #4a1513, 0 14px 18px rgba(0,0,0,.55); }
+.lg1 { font-size: 52px; color: #fff3cf; -webkit-text-stroke: 8px var(--navy); paint-order: stroke fill; text-shadow: 0 4px 0 #0e1630, 0 8px 12px rgba(0,0,0,.45); }
+.lg2 { margin-top: 0; font-size: 104px; color: #ffe08a; -webkit-text-stroke: 12px var(--brick-d); paint-order: stroke fill; text-shadow: 0 3px 0 #8c2a26, 0 6px 0 #6b1f1c, 0 9px 0 #4a1513, 0 14px 18px rgba(0,0,0,.55); }
 .lg2 b { font-weight: normal; }
 .lg .shine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.95) 48%, transparent 58%) no-repeat; background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none; animation: shine 3.6s ease-in-out infinite; }
 @keyframes shine { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
-.ball3d { position: absolute; width: 58px; height: 58px; left: -50px; top: 30px; animation: spin 6s linear infinite; filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
+.ball3d { position: absolute; width: 76px; height: 76px; left: -66px; top: 34px; animation: spin 6s linear infinite; filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
 @keyframes spin { to { transform: rotate(360deg); } }
-.ribbon { position: relative; display: inline-block; margin-top: 8px; padding: 5px 30px 4px; font-size: 14px; color: #fff; background: linear-gradient(#c9504c, var(--brick)); box-shadow: 0 3px 0 var(--brick-d), 0 6px 10px rgba(0,0,0,.4); }
+.ribbon { position: relative; display: inline-block; margin-top: 8px; padding: 6px 34px 5px; font-size: 18px; color: #fff; background: linear-gradient(#c9504c, var(--brick)); box-shadow: 0 3px 0 var(--brick-d), 0 6px 10px rgba(0,0,0,.4); }
 .ribbon::before, .ribbon::after { content: ''; position: absolute; top: 6px; border: 13px solid #8c2a26; z-index: -1; }
 .ribbon::before { left: -18px; border-left-color: transparent; } .ribbon::after { right: -18px; border-right-color: transparent; }
-.pen { position: absolute; top: 40px; width: 64px; height: 92px; pointer-events: none; }
+.pen { position: absolute; top: 34px; width: 64px; height: 92px; transform: scale(1.3); transform-origin: 0 0; pointer-events: none; }
 .pen i { position: absolute; left: 0; top: 0; width: 4px; height: 92px; background: linear-gradient(90deg, #d9c08a, #8a6a2a); border-radius: 2px; }
 .pen i::before { content: ''; position: absolute; left: -3px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #b8861e); }
 .pen svg { position: absolute; left: 3px; top: 2px; width: 60px; height: 38px; transform-origin: 0 50%; animation: wave 1.6s ease-in-out infinite; }
 @keyframes wave { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(6deg) scaleX(.92); } }
-.tap { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); font-size: 22px; color: #fff; -webkit-text-stroke: 5px var(--navy); paint-order: stroke fill; letter-spacing: 2px; animation: pulse 1.4s ease-in-out infinite; white-space: nowrap; }
+.tap { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); font-size: 30px; color: #fff; -webkit-text-stroke: 5px var(--navy); paint-order: stroke fill; letter-spacing: 2px; animation: pulse 1.4s ease-in-out infinite; white-space: nowrap; }
 @keyframes pulse { 50% { opacity: .35; transform: translateX(-50%) scale(.96); } }
-.menu { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: none; gap: 16px; align-items: flex-end; }
+.menu { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; gap: 16px; align-items: flex-end; }
 .menu.on { display: flex; animation: rise .35s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes rise { from { transform: translate(-50%, 50px); opacity: 0; } }
 /* 게임 버튼: 통통한 사탕 버튼 */
@@ -73,7 +77,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .round { position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--navy); background: radial-gradient(circle at 40% 30%, #fff6dc, #f2c14e 70%, #d18d1e); box-shadow: inset 0 -3px 0 rgba(150,90,10,.45), 0 4px 0 var(--navy), 0 7px 10px rgba(0,0,0,.4); display: grid; place-items: center; cursor: pointer; z-index: 8; }
 .round img { width: 36px; height: 36px; }
 .round:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy); }
-#gear { right: 14px; top: 12px; }
+#gear { right: calc(14px - var(--ox)); top: 12px; }
 /* 설정 창: 밤하늘 남색 판 + 금테 */
 #set { position: absolute; inset: 0; z-index: 20; display: none; background: rgba(5,8,20,.55); }
 #set.on { display: block; }
@@ -83,7 +87,8 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 #set .x { right: -16px; top: -16px; width: 40px; height: 40px; } #set .x img { width: 26px; height: 26px; }
 
 /* ───── 새 게임 공통 ───── */
-.sec2 { position: absolute; left: -6px; bottom: -4px; height: 170px; filter: drop-shadow(3px 5px 6px rgba(0,0,0,.5)); animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; z-index: 4; pointer-events: none; }
+#b1, #b2, #b3 { margin-left: calc(-1 * var(--ox)); }
+.sec2 { position: absolute; left: calc(-6px - var(--ox)); bottom: -4px; height: 170px; filter: drop-shadow(3px 5px 6px rgba(0,0,0,.5)); animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; z-index: 4; pointer-events: none; }
 @keyframes breathe { 50% { transform: scaleY(1.02); } }
 .bub { position: absolute; z-index: 5; padding: 9px 15px 8px; max-width: 250px; background: #fffdf5; border: 3px solid #3a2208; border-radius: 18px; font-size: 15px; line-height: 1.45; color: #2b1d10; box-shadow: 0 4px 0 rgba(58,34,8,.35); animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); }
 .bub::after { content: ''; position: absolute; left: 34px; bottom: -14px; border: 8px solid transparent; border-top: 10px solid #3a2208; }
@@ -92,14 +97,14 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .balls { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 6; padding: 5px 12px; border-radius: 16px; background: rgba(20,14,8,.45); }
 .balls i { width: 18px; height: 18px; border-radius: 50%; background: #6b5a44; box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
 .balls i.on { background: radial-gradient(circle at 35% 35%, #fff, #e9e2d0); box-shadow: 0 0 8px #ffd35a; }
-.back { left: 12px; top: 10px; }
-.go { position: absolute; right: 16px; bottom: 16px; z-index: 6; padding: 0 12px 0 22px; }
+.back { left: calc(12px - var(--ox)); top: 10px; }
+.go { position: absolute; right: calc(16px - var(--ox)); bottom: 16px; z-index: 6; padding: 0 12px 0 22px; }
 .sceneT { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); z-index: 5; font-size: 24px; color: #fff; -webkit-text-stroke: 6px #3a2208; paint-order: stroke fill; text-shadow: 0 4px 6px rgba(0,0,0,.4); white-space: nowrap; pointer-events: none; }
 
 /* 1. 지도 */
-#s-city { background: #cfe3e6; }
+#s-city .world { background: #cfe3e6; }
 #s-city .bgimg { width: 830px; height: 467px; left: 7px; top: -38px; }
-#s-city::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px rgba(70,45,20,.55); }
+#s-city .world::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px rgba(70,45,20,.55); }
 .pin { position: absolute; width: 0; height: 0; z-index: 3; cursor: pointer; }
 .pin i { position: absolute; left: -11px; top: -26px; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #3a2208; background: radial-gradient(circle at 35% 32%, #fff, #ece4d0 70%, #c9bfa8); box-shadow: 0 3px 3px rgba(0,0,0,.4); transition: transform .2s; transform-origin: 50% 130%; }
 .pin i::before, .pin i::after { content: ''; position: absolute; top: 2px; width: 7px; height: 13px; border: 1.6px dashed #d23a32; border-radius: 50%; }
@@ -148,7 +153,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 .plate { position: absolute; z-index: 4; transform: translateX(-50%); padding: 4px 14px 3px; font-size: 16px; color: #fff6dc; background: linear-gradient(#3a4a78, var(--navy)); border: 2px solid var(--gold); border-radius: 8px; box-shadow: 0 3px 0 #0e1630; cursor: pointer; white-space: nowrap; }
 .plate.on { background: linear-gradient(#ff8c7a, #b2423f); }
 .hitbox { position: absolute; z-index: 3; width: 150px; height: 190px; transform: translateX(-50%); cursor: pointer; }
-.stamp { position: absolute; right: 18px; bottom: 16px; z-index: 6; }
+.stamp { position: absolute; right: calc(18px - var(--ox)); bottom: 16px; z-index: 6; }
 
 #toast { position: absolute; left: 50%; top: 10px; transform: translate(-50%, -80px); padding: 8px 18px 7px; border-radius: 16px; background: #2b1a0e; color: #fff6dc; font-size: 15px; transition: transform .3s; z-index: 30; white-space: nowrap; border: 2px solid var(--gold); }
 #toast.on { transform: translate(-50%, 0); }
@@ -161,9 +166,9 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 <div id="stage">
   <!-- 타이틀 -->
   <div id="s-title" class="scr on">
-    <img class="bgimg" src="../../assets/ui/title/title.webp" alt="">
+    <div class="world"><img class="bgimg" src="../../assets/ui/title/title.webp" alt="">
     <div id="fx"></div>
-    <div id="life"></div>
+    <div id="life"></div></div>
     <div class="pen" style="left:168px"><i></i><svg viewBox="0 0 60 38"><path d="M0 0 L60 19 L0 38 Z" fill="#b2423f" stroke="#3a1010" stroke-width="2"/><circle cx="18" cy="19" r="7" fill="#fff6dc"/></svg></div>
     <div class="pen" style="left:610px"><i></i><svg viewBox="0 0 60 38"><path d="M0 0 L60 19 L0 38 Z" fill="#24345c" stroke="#0e1630" stroke-width="2"/><circle cx="18" cy="19" r="7" fill="#f2c14e"/></svg></div>
     <div class="logo" id="logo">
@@ -188,8 +193,8 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 1: 연고지 (손그림 지도) -->
   <div id="s-city" class="scr">
-    <img class="bgimg" src="../../assets/ui/title/map.webp" alt="">
-    <div id="pins"></div>
+    <div class="world"><img class="bgimg" src="../../assets/ui/title/map.webp" alt="">
+    <div id="pins"></div></div>
     <div class="ctag" id="ctag"></div>
     <img class="sec2" data-sec alt="">
     <div class="bub" id="b1" style="left:24px;top:84px;max-width:230px"></div>
@@ -200,8 +205,8 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 2: 구장 정문 간판에 구단 이름 -->
   <div id="s-name" class="scr">
-    <img class="bgimg" src="../../assets/ui/title/gate.webp" alt="">
-    <div class="sign" id="sign"><span class="carve" id="carve"></span></div>
+    <div class="world"><img class="bgimg" src="../../assets/ui/title/gate.webp" alt="">
+    <div class="sign" id="sign"><span class="carve" id="carve"></span></div></div>
     <img class="sec2" data-sec alt="">
     <div class="bub" id="b2" style="left:24px;top:116px;max-width:210px"></div>
     <div class="tags" id="tags"></div>
@@ -212,7 +217,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 3: 모자 앞에 자수 엠블럼 -->
   <div id="s-emb" class="scr">
-    <img class="bgimg" src="../../assets/ui/club/club3.webp" alt="">
+    <div class="world"><img class="bgimg" src="../../assets/ui/club/club3.webp" alt=""></div>
     <div class="capbox"><img class="cap" src="../../assets/ui/title/cap.webp" alt=""><img class="patch" id="patch" alt=""><div class="nm" id="capNm"></div></div>
     <div class="tray" id="tray"></div>
     <img class="sec2" data-sec alt="" style="height:150px">
@@ -224,9 +229,9 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 4: 컨테이너 사무실에서 비서 고르고 창단 -->
   <div id="s-sec" class="scr">
-    <img class="bgimg" src="../../assets/ui/office/office1.webp" alt="">
+    <div class="world"><img class="bgimg" src="../../assets/ui/office/office1.webp" alt="">
     <div id="life2"></div>
-    <div id="secUI"></div>
+    <div id="secUI"></div></div>
     <div class="sceneT" id="secT">비서를 골라 주세요</div>
     <div class="round back" data-to="emb"><img src="../../assets/ui/m16/u_back.webp" alt="뒤로"></div>
     <div class="balls"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
@@ -240,7 +245,12 @@ import * as RN from './rn.js';
 import { createLife, STAFF_LOOKS, SECS } from './stadium.js';
 const $ = (id) => document.getElementById(id), $$ = (s) => [...document.querySelectorAll(s)];
 const stage = $('stage'), M16 = '../../assets/ui/m16/';
-function fit() { const vv = window.visualViewport, W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; }
+function fit() {
+  const vv = window.visualViewport, W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight, k = Math.min(W / 844, H / 390);
+  const ox = Math.max(0, (W / k - 844) / 2), oy = Math.max(0, (H / k - 390) / 2), s = Math.max((844 + 2 * ox) / 844, (390 + 2 * oy) / 390) * 1.002;
+  stage.style.setProperty('--ox', ox.toFixed(1) + 'px'); stage.style.setProperty('--oy', oy.toFixed(1) + 'px'); stage.style.setProperty('--s', s.toFixed(4));
+  stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`;
+}
 addEventListener('resize', fit); fit();
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2400); }
 const NEW = { city: '한강', name: '두꺼비', emblem: 'toad', sec: 'f' };
@@ -272,11 +282,11 @@ $('lg2').innerHTML = `<b>${wrap('만들자')}</b><span class="shine">만들자</
 }
 // 선수들: 경기 화면과 같은 큰 머리·작은 몸통·못생긴데 귀여운 얼굴. 넷만, 가운데는 비워서 글자가 잘 보이게
 const life = createLife($('life'), { scale: 2 });
-life.setScene({ indoor: true, maxS: 80, cast: [
-  { act: 'swing', at: [12, 86], k: 1.65, look: STAFF_LOOKS.pl1, prop: 'bat', yaw: -0.4, fixed: true },
-  { act: 'fan', at: [27, 87], k: 1.5, look: STAFF_LOOKS.pl3, fixed: true },
-  { act: 'dance', at: [74, 87], k: 1.55, fixed: true },
-  { act: 'fan', at: [89, 86], k: 1.65, look: STAFF_LOOKS.pl4, prop: 'mitt', fixed: true },
+life.setScene({ indoor: true, maxS: 118, cast: [
+  { act: 'swing', at: [11, 88], k: 2.15, look: STAFF_LOOKS.pl1, prop: 'bat', yaw: -0.4, fixed: true },
+  { act: 'fan', at: [26, 89], k: 1.95, look: STAFF_LOOKS.pl3, fixed: true },
+  { act: 'dance', at: [74, 89], k: 2.0, fixed: true },
+  { act: 'fan', at: [89, 88], k: 2.15, look: STAFF_LOOKS.pl4, prop: 'mitt', fixed: true },
 ] });
 const m = RN.meta();
 if (RN.has() && m) $('saveInfo').textContent = `${m.name} · ${m.season}년 ${m.w}승 ${m.l}패`;
