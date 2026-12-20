@@ -206,6 +206,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .gq { background: #b7a98c; }
 /* 3D 대한민국 지도 (게임의 koreamap.js) — 이름표를 이 화면 색으로 */
 #s-vs .vsc { top: 84px; width: 318px; bottom: 64px; overflow: hidden; display: flex; flex-direction: column; }
+#s-vs .vsc[style*="left"] { bottom: 82px; }   /* 왼쪽 아래 편파 중계 작은 창에 안 가리게 */
 #s-vs .vh { color: #fff; padding: 5px 10px 3px; display: flex; align-items: center; gap: 7px; font-size: 16px; white-space: nowrap; }
 #s-vs .ve { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; } #s-vs .vr { margin-left: auto; font-size: 11px; opacity: .9; }
 #s-vs .vf { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a) center / 120% no-repeat; background-position: 50% 30%; border: 2px solid #c9a46a; }
