@@ -546,7 +546,7 @@ const MONEY_LV = [
 const ACC = { hat: 'hair', hairC: 0x2a1a10, shirt: 0xe9e4d6, hand: C.skin, shoe: C.black };
 const MONEY_EV = [
   ['ev1', '불꽃놀이 나이트', 3000, '관중 +15%'], ['ev2', '치맥 페스티벌', 1200, '굿즈 +45%'],
-  ['ev3', '가족의 날', 1500, '팬 늘고 입장료 할인'], ['ev4', '유니폼 증정', 5000, '관중 +20%'],
+  ['ev3', '가족의 날', 1500, '팬 +10%'], ['ev4', '유니폼 증정', 5000, '관중 +20%'],
 ];
 const MONEY_SP = [['s_hanbit', '한빛음료', '600만', '2년'], ['s_daehan', '대한자동차', '900만', '1년']];
 const MONEY_FAC = [['stadium', '홈 구장'], ['clubhouse', '클럽하우스'], ['futures', '2군 구장'], ['camp', '스프링캠프'], ['office', '구단 사무실']];
@@ -555,7 +555,7 @@ const money = {
   ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'sec', who: '경리 담당' },
   levels: MONEY_LV, buildWord: ['경영실 옮기기', '이사'],
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: () => ({ floor: [64, 2.0, 92, 2.9] }),
+  geo: () => ({ floor: [64, 1.45, 92, 2.15] }),
   cast: (lv) => {
     const dx = [0, 2, 0, 4, 12][lv - 1];
     const c = [
@@ -609,21 +609,21 @@ const ink = (x, y, html, cls = '') => `<div class="pt ${cls}" style="left:${x}px
 money.rooms = {
   ledger: {
     pre: 'ledger', ko: '이번 주 장부', cast: () => [], tip: '숫자 옆 도장을 누르면 무슨 뜻인지 알려 드려요.',
-    cap: (c) => c.fmt(c.money),
+    cap: () => '+3,100만',
     paint: (c) => {
       const A = (px, py) => c.at(px, py);
       const rows = [['관중 수입', '+4,200만', 'g'], ['굿즈 매출', '+1,300만', 'g'], ['스폰서', '+1,500만', 'g'], ['선수 연봉', '−3,900만', 'r']];
       const bars = [[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]];
-      const [bx0, by0] = A(54, 80), [bx1] = A(77, 80), bw = (bx1 - bx0) / bars.length, k = 1.35;
+      const [bx0, by0] = A(54, 66), [bx1] = A(77, 66), bw = (bx1 - bx0) / bars.length, k = 1.35;
       return ink(...A(24, 32), '이번 시즌 남은 돈', 'pg sm')
         + ink(...A(24, 37.5), `<img src="${c.M16}u_coin.webp" alt="">${c.fmt(c.money)}`, 'pg big')
-        + ink(...A(24.5, 47), '지난주보다 +3,100만', 'pg up')
-        + rows.map(([n, v, t], i) => ink(...A(24.5, 53 + i * 5.6), `${n}<span class="v ${t}">${v}</span>`, 'pg row')).join('')
-        + ink(...A(24.5, 77), '관중 8,400명', 'pg row') + ink(...A(41, 74.5), 'B', 'stamp tap" data-tap="crowd')
-        + ink(...A(24.5, 83), '팬 4만 2천', 'pg row') + ink(...A(41, 81), 'C', 'stamp g tap" data-tap="fans')
+        + ink(...A(24.5, 45), '지난주보다 +3,100만', 'pg up')
+        + rows.map(([n, v, t], i) => ink(...A(24.5, 51 + i * 4.6), `${n}<span class="v ${t}">${v}</span>`, 'pg row')).join('')
         + ink(...A(53, 32), '달마다 들어온 돈 · 나간 돈', 'pg sm')
         + bars.map(([m, a, b], i) => `<div class="pt bars" style="left:${bx0 + i * bw}px;top:${by0 - 110}px;width:${bw}px;height:110px">${a ? `<i class="a" style="height:${a * k}px"></i><i class="b" style="height:${b * k}px"></i>` : '<i class="e"></i>'}<span>${m}월</span></div>`).join('')
-        + ink(...A(53, 85), '<i class="lg a"></i>들어온 돈 <i class="lg b"></i>나간 돈', 'pg sm');
+        + ink(...A(53, 70.5), '<i class="lg a"></i>들어온 돈 <i class="lg b"></i>나간 돈', 'pg sm')
+        + ink(...A(53, 76), '관중 8,400명', 'pg row s2') + ink(...A(72, 76.5), 'B', 'stamp tap" data-tap="crowd')
+        + ink(...A(53, 82), '팬 4만 2천', 'pg row s2') + ink(...A(72, 82.5), 'C', 'stamp g tap" data-tap="fans');
     },
     tap: (k) => (k === 'crowd' ? ['관중 도장 <b>B</b>: 홈 경기마다 평균 8,400명이 와요. 불꽃놀이 같은 이벤트로 올릴 수 있어요.', 'B 도장!'] : ['팬 도장 <b>C</b>: 이기면 팬이 늘어요. 가족의 날 이벤트도 팬을 늘려요.', 'C 도장!']),
   },
@@ -633,9 +633,9 @@ money.rooms = {
     paint: (c) => {
       const RT = [-4, 3, -2, 3, -3, 2], ev = evSt();
       const pol = MONEY_FAC.map(([k, n], i) => {
-        const [x, y] = c.at(19 + (i % 3) * 11, 22 + Math.floor(i / 3) * 29);
-        return `<div class="pt pol tap" data-tap="fac:${k}" style="left:${x}px;top:${y}px;--r:${RT[i]}deg"><div class="ph" style="background-image:url(${c.url(k, c.facImg(k))})"></div><b>${n}</b><small>${k === 'camp' ? '캠프지' : '●'.repeat(c.facLv(k)) + '○'.repeat(5 - c.facLv(k))}</small></div>`;
-      }).join('') + (() => { const [x, y] = c.at(41, 51); return `<div class="pt pol soon tap" data-tap="new" style="left:${x}px;top:${y}px;--r:2deg"><div class="ph"><img src="${c.M16}u_crane.webp" alt=""></div><b>새 시설</b><small>준비 중</small></div>`; })();
+        const [x, y] = c.at(19 + (i % 3) * 11, 25 + Math.floor(i / 3) * 27);
+        return `<div class="pt pol tap" data-tap="fac:${k}" style="left:${x}px;top:${y}px;--r:${RT[i]}deg"><div class="ph" style="background-image:url(${c.url(k, c.facImg(k))})"></div><b>${n}</b><small class="dots">${k === 'camp' ? '캠프지' : [1, 2, 3, 4, 5].map((v) => `<i class="${v <= c.facLv(k) ? 'on' : ''}"></i>`).join('')}</small></div>`;
+      }).join('') + (() => { const [x, y] = c.at(41, 52); return `<div class="pt pol soon tap" data-tap="new" style="left:${x}px;top:${y}px;--r:2deg"><div class="ph"><img src="${c.M16}u_crane.webp" alt=""></div><b>새 시설</b><small>준비 중</small></div>`; })();
       const evs = MONEY_EV.map(([img, n, cost, eff], i) => {
         const [x, y] = c.at(55 + (i % 2) * 14, 28 + Math.floor(i / 2) * 26);
         return `<div class="pt evp tap${ev.pick === i ? ' on' : ''}" data-tap="ev:${i}" style="left:${x}px;top:${y}px;--r:${[-2, 2, 1.5, -1.5][i]}deg"><i class="tape"></i><div class="ph" style="background-image:url(${c.M16}${img}.webp)"></div><b>${n}</b><small>${c.fmt(cost)} · ${eff}</small>${ev.pick === i ? '<span class="stamp sm">이번 주!</span>' : ''}</div>`;
@@ -662,8 +662,8 @@ money.rooms = {
       return Array.from({ length: tro }, (_, i) => ink(...c.at(30 + i * 10, 30.5), `<img src="${c.M16}i_trophy.webp" alt="">`, 'tro')).join('')
         + slots.map(([px, py], i) => {
           const [x, y] = c.at(px, py), sp = MONEY_SP[i];
-          return sp ? `<div class="pt plq tap" data-tap="sp:${i}" style="left:${x}px;top:${y}px"><img src="${c.M16}${sp[0]}.webp" alt=""><span class="brass">${sp[1]} · 연 ${sp[2]}</span></div>`
-            : `<div class="pt plq empty tap" data-tap="empty" style="left:${x}px;top:${y}px"><span>빈 자리</span></div>`;
+          return sp ? `<div class="pt spq tap" data-tap="sp:${i}" style="left:${x}px;top:${y}px"><img src="${c.M16}${sp[0]}.webp" alt=""><span class="brass">${sp[1]} · 연 ${sp[2]}</span></div>`
+            : `<div class="pt spq empty tap" data-tap="empty" style="left:${x}px;top:${y}px"><span>빈 자리</span></div>`;
         }).join('');
     },
     tap: (k) => {
