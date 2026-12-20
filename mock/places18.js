@@ -37,7 +37,7 @@ const CSS = `<style>
 .pt.mini { width: 64px; background: #fffdf6; padding: 3px; font-size: 9.5px; color: #3e2414; box-shadow: 0 2px 4px rgba(0,0,0,.4); transform: rotate(var(--r)); text-align: center; line-height: 1.25; }
 .pt.mini::before { content: ''; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff9a8a, #c0392b); }
 .pt.mini b { display: block; font-weight: normal; font-size: 11px; } .pt.mini .x { color: #c0392b; }
-.pt.paper2 { width: 300px; margin-left: -150px; transform: perspective(520px) rotateX(48deg); transform-origin: 50% 100%; background: #fbf6e8; border: 1px solid #c8b48a; padding: 8px 14px 10px; box-shadow: 0 10px 14px rgba(0,0,0,.45); color: #2a2a3a; }
+.pt.paper2 { width: 300px; margin-left: -150px; transform: perspective(620px) rotateX(32deg); transform-origin: 50% 100%; background: #fbf6e8; border: 1px solid #c8b48a; padding: 8px 14px 10px; box-shadow: 0 10px 14px rgba(0,0,0,.45); color: #2a2a3a; }
 .pt.paper2 .h { display: flex; align-items: center; gap: 6px; font-size: 15px; } .pt.paper2 .h small { font-size: 11px; color: #a8343a; }
 .pt.paper2 .ln { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; } .pt.paper2 .ln .bar { flex: 1; height: 8px; border-radius: 4px; background: #e2d3b0; position: relative; } .pt.paper2 .ln .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 72%; border-radius: 4px; background: #3f8e4f; } .pt.paper2 .ln .bar i::after { content: ''; position: absolute; right: -8px; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #2f7d3a; }
 .pt.paper2 .yr span { border: 2px solid #d8c29a; border-radius: 7px; padding: 0 7px; font-size: 12px; } .pt.paper2 .yr span.on { border-color: #a8343a; background: #ffe7a8; }
@@ -58,7 +58,7 @@ const mtrain = mk({
   cast: () => [
     { act: 'swing', at: [15, 70], look: TEAM, prop: 'bat', yaw: 0.4, say: 'tr' },
     { act: 'swing', at: [24, 72], look: { cap: C.navy }, prop: 'bat', yaw: 0.3, say: 'tr' },
-    { drill: 'catch', a: [31, 69], b: [37, 80], look: TEAM },
+    { drill: 'catch', a: [30, 68], b: [37, 82], look: TEAM },
     { act: 'squat', at: [55, 72], look: TEAM, say: 'tr' },
     { act: 'squat', at: [62, 74], look: { cap: C.navy } },
     { act: 'run', path: [[68, 80], [88, 82]], speed: 3, look: TEAM, say: 'tr' },
@@ -77,13 +77,13 @@ const mtrain = mk({
   flags: { cage: [13, 50], pitchlab: [31, 52], agility: [58, 53], track: [76, 58], recovery: [89, 50] },
   tipsList: ['선수를 누르면 머리 위에 <b>무엇을 · 얼마나 세게</b> 할지 나와요.', '세게 시킬수록 빨리 크지만 부상도 늘어요.'],
   paint: (c) => {
-    const [px, py] = c.at(37, 62);
+    const [px, py] = c.at(37, 70.5);
     return CSS
-      + ink(...c.at(41.5, 27.5), '이번 주 훈련표', 'chalk t')
+      + ink(...c.at(41.5, 27), '이번 주 훈련표', 'chalk t')
       + ink(...c.at(41.5, 32), '오태양 · 투구 · <span class="r">세게</span>', 'chalk')
       + ink(...c.at(41.5, 35.6), '윤시우 · 타격 · <span class="y">보통</span>', 'chalk')
       + ink(...c.at(41.5, 39.2), '한결 · 주루 · <span class="g">가볍게</span>', 'chalk')
-      + ink(...c.at(52, 32), '타4 투3 수5', 'chalk') + ink(...c.at(52, 35.6), '주2 휴2', 'chalk')
+      + ink(...c.at(41.5, 42.4), '타격4 · 투구3 · 수비5 · 주루2 · 휴식2', 'chalk')
       + `<div class="pt say2" style="left:${px}px;top:${py}px"><div class="nm">오태양 #23 · 투수</div>
           <div class="ics">${[['i_cage', '타격'], ['i_pitchlab', '투구', 1], ['i_agility', '수비'], ['u_road', '주루'], ['i_recovery', '휴식']].map(([i, n, on]) => `<span class="tap${on ? ' on' : ''}" data-tap="d">` + `<img src="${c.M16}${i}.webp" alt="">${n}</span>`).join('')}</div>
           <div class="pw">가볍게<i class="on"></i><i class="on"></i><i class="on"></i>세게</div>
@@ -100,8 +100,8 @@ const mfront = mk({
     { act: 'coach', at: [45, 66], look: COACH, prop: 'clip', yaw: 0.2, say: 'co' },
     { act: 'talk', at: [58, 66], look: TRAINER, yaw: -0.2, say: 'tn' },
     { act: 'talk', at: [80, 71], look: { ...COACH, cap: C.green }, prop: 'clip', yaw: -0.4, say: 'sc' },
-    { act: 'talk', at: [47, 86], look: { ...SEC, shirt: C.sky }, yaw: Math.PI, say: 'cd' },
-    { act: 'talk', at: [59, 86], look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: Math.PI, say: 'cd' },
+    { act: 'talk', at: [39, 88], look: { ...SEC, shirt: C.sky }, yaw: Math.PI, say: 'cd' },
+    { act: 'talk', at: [72, 88], look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: Math.PI, say: 'cd' },
   ],
   lines: { gm: ['예산은 제가 지킵니다'], co: ['훈련표 짜 놨습니다'], tn: ['저 아직 배우는 중이에요…'], sc: ['고교 대회 다녀왔습니다'], cd: ['면접 보러 왔습니다!', '회복 전문입니다'] },
   stat: () => ({ ico: '👔', txt: '인건비 연 4억 2천', label: '프런트' }),
@@ -111,13 +111,13 @@ const mfront = mk({
     trainer: { ico: '🩹', name: ['트레이너 남궁지수 · C'], quick: true, say: '트레이너가 C라 회복이 느려요. 면접 온 두 사람 중에서 바꿀 수 있어요.' },
     scoutc: { ico: '🔍', name: ['스카우트 팀장 이건우 · B'], quick: true, say: '스카우트 팀장이 좋을수록 선수 가능성이 정확하게 보여요.' },
   },
-  flags: { gm: [27, 56], coach: [45, 50], trainer: [61, 52], scoutc: [84, 54] },
+  flags: { gm: [24, 58], coach: [44, 45], trainer: [58, 55], scoutc: [88, 46] },
   tipsList: ['사람을 누르면 그 자리에 누구를 둘지 정해요. 트레이너 자리에 <b>면접 온 사람</b>이 두 명 있어요!'],
   paint: (c) => {
-    const [gx, gy] = c.at(58, 66), [ax, ay] = c.at(47, 76), [bx, by] = c.at(59, 76);
+    const [gx, gy] = c.at(58, 66), [ax, ay] = c.at(39, 79), [bx, by] = c.at(72, 79);
     return CSS + `<div class="pt glow" style="left:${gx}px;top:${gy}px"></div>`
-      + `<div class="pt tag2 hot tap" data-tap="a" style="left:${ax - 20}px;top:${ay}px"><span class="gr gA">A</span>서하람 · 연 1억 8천<br><small>회복 +20% · 부상 −30%</small><span class="go">트레이너로</span></div>`
-      + `<div class="pt tag2 tap" data-tap="b" style="left:${bx + 34}px;top:${by}px"><span class="gr gB">B</span>정우석 · 연 1억 1천<br><small>회복 +10% · 부상 −15%</small><span class="go">트레이너로</span></div>`;
+      + `<div class="pt tag2 hot tap" data-tap="a" style="left:${ax}px;top:${ay}px"><span class="gr gA">A</span>서하람 · 연 1억 8천<br><small>회복 +20% · 부상 −30%</small><span class="go">트레이너로</span></div>`
+      + `<div class="pt tag2 tap" data-tap="b" style="left:${bx}px;top:${by}px"><span class="gr gB">B</span>정우석 · 연 1억 1천<br><small>회복 +10% · 부상 −15%</small><span class="go">트레이너로</span></div>`;
   },
   tap: (k) => (k === 'a' ? ['서하람을 트레이너로 데려올까요? 연봉은 1억 8천이에요.', '서하람 A'] : ['정우석은 B예요. 연봉 1억 1천, 회복 +10%.', '정우석 B']),
 });
@@ -128,10 +128,10 @@ const mdraft = mk({
   cast: () => [
     { act: 'talk', at: [22, 74], look: { ...COACH, cap: C.green }, prop: 'clip', yaw: 0.5, say: 'sc' },
     { act: 'phone', at: [74, 70], look: SEC, prop: 'phone', yaw: -0.4, say: 'as' },
-    { act: 'talk', at: [36, 86], look: HS, yaw: Math.PI, say: 'hs' },
-    { act: 'talk', at: [47, 87], look: { cap: C.orange, shirt: C.white }, yaw: Math.PI, say: 'hs' },
-    { act: 'talk', at: [58, 87], look: FOG, yaw: Math.PI },
-    { act: 'talk', at: [69, 86], look: { cap: C.sky, shirt: C.white }, yaw: Math.PI, say: 'hs' },
+    { act: 'talk', at: [30, 86], look: HS, yaw: Math.PI, say: 'hs' },
+    { act: 'talk', at: [44, 88], look: { cap: C.orange, shirt: C.white }, yaw: Math.PI, say: 'hs' },
+    { act: 'talk', at: [58, 86], look: FOG, yaw: Math.PI },
+    { act: 'talk', at: [72, 88], look: { cap: C.sky, shirt: C.white }, yaw: Math.PI, say: 'hs' },
   ],
   lines: { sc: ['윤시우, 지금 안 잡으면 늦어요!', '저 친구는 아직 못 봤어요'], as: ['네, 3번 지명 준비 중입니다'], hs: ['뽑아 주세요!', '매화에서 뛰고 싶어요'] },
   stat: () => ({ ico: '🔍', txt: '스카우트 팀장 B', label: '드래프트' }),
@@ -142,16 +142,16 @@ const mdraft = mk({
   flags: { order: [37, 52], picked: [63, 52] },
   tipsList: ['앞에 선 선수 이름표를 눌러 지명해요. 회색 선수는 <b>스카우트가 아직 못 본</b> 선수예요.'],
   paint: (c) => {
-    const [sx, sy] = c.at(37.5, 32.5), tag = (px, py, html, cls = '') => { const [x, y] = c.at(px, py); return `<div class="pt tag2 ${cls}" style="left:${x}px;top:${y}px">${html}</div>`; };
+    const [sx, sy] = c.at(37.5, 33.5), tag = (px, py, html, cls = '') => { const [x, y] = c.at(px, py); return `<div class="pt tag2 ${cls}" style="left:${x}px;top:${y}px">${html}</div>`; };
     return CSS
       + `<div class="pt scr" style="left:${sx}px;top:${sy}px"><div class="t">1라운드</div><div class="b">우리 차례예요!</div><div class="ord">${[['e_fox', '1 끝'], ['e_owl', '2 끝'], ['e_maehwa', '3 지금', 1], ['e_gull', '4']].map(([e, t, on]) => `<div class="${on ? 'on' : ''}"><img src="${c.M16}${e}.webp" alt="">${t}</div>`).join('')}</div></div>`
       + ink(...c.at(46.3, 46), '0:42', 'chalk" style="color:#a8343a;font-size:13px;text-shadow:none')
       + ink(...c.at(56, 38), '<b>김태오</b>투수<br><span class="x">여우 지명</span>', 'mini" style="--r:-3deg')
       + ink(...c.at(64, 39), '<b>이준서</b>포수<br><span class="x">부엉이 지명</span>', 'mini" style="--r:3deg')
-      + tag(35, 76, '<span class="gr gB">B</span>~<span class="gr gS">S</span>윤시우 · 유격수<span class="go">지명하기</span>', 'hot tap" data-tap="p')
-      + tag(47, 77.5, '<span class="gr gC">C</span>~<span class="gr gA">A</span>김도현 · 투수', 'tap" data-tap="k')
-      + tag(58.5, 77.5, '??? · 투수<br><small>스카우트가 못 봤어요</small>', 'fog tap" data-tap="f')
-      + tag(70.5, 76, '<span class="gr gD">D</span>~<span class="gr gA">A</span>한결 · 외야수', 'tap" data-tap="h');
+      + tag(30, 76, '윤시우 · 유격수<br><span class="gr gB">B</span>~<span class="gr gS">S</span><span class="go">지명하기</span>', 'hot tap" data-tap="p')
+      + tag(44, 79.5, '김도현 · 투수<br><span class="gr gC">C</span>~<span class="gr gA">A</span>', 'tap" data-tap="k')
+      + tag(58, 77.5, '??? · 투수<br><small>못 봤어요</small>', 'fog tap" data-tap="f')
+      + tag(72, 79.5, '한결 · 외야수<br><span class="gr gD">D</span>~<span class="gr gA">A</span>', 'tap" data-tap="h');
   },
   tap: (k) => (k === 'f' ? ['이 선수는 아직 못 봤어요. 스카우트 팀장을 A로 바꾸면 이런 선수가 줄어요.', '???'] : ['윤시우를 1라운드 3번으로 지명할까요? 계약금 1억이에요.', '지명!']),
 });
@@ -160,18 +160,18 @@ const mdraft = mk({
 const mfa = mk({
   ko: 'FA 협상', icon: '🤝', title: 'FA 협상실', pic: 'fa1', floor: [60, 1.6, 92, 2.4], mgr: { img: 'scout', who: '에이전트' },
   cast: () => [
-    { act: 'talk', at: [45, 66], look: AGENT, yaw: 0.25, say: 'ag' },
-    { act: 'talk', at: [55, 66], look: { cap: C.navy, shirt: C.white }, yaw: -0.2, say: 'fa' },
+    { act: 'talk', at: [45, 63], look: AGENT, k: 1.25, yaw: 0.25, say: 'ag' },
+    { act: 'talk', at: [55, 63], look: { cap: C.navy, shirt: C.white }, k: 1.25, yaw: -0.2, say: 'fa' },
   ],
   lines: { ag: ['산골여우는 8억 불렀어요~', '조금만 더 쓰시면 사인해요'], fa: ['집에서 가까운 팀이면 좋겠어요', '선발로 뛰고 싶어요'] },
   stat: () => ({ ico: '🪙', txt: '쓸 수 있는 돈 12억', label: 'FA' }),
   info: {
     rival: { ico: '✉️', name: ['다른 구단 봉투'], quick: true, say: '산골여우가 8억·3년, 부엉이가 7억 5천·2년을 냈어요.' },
   },
-  flags: { rival: [20, 72] },
+  flags: { rival: [23, 60] },
   tipsList: ['산골여우는 8억 불렀어요~ 그보다 나은 걸 기대할게요. 계약서 금액을 밀어 보세요.'],
   paint: (c) => {
-    const [px, py] = c.at(50, 70), [hx, hy] = c.at(55, 54), [lx, ly] = c.at(20, 72), [rx, ry] = c.at(80, 72);
+    const [px, py] = c.at(50, 63.5), [hx, hy] = c.at(55, 52), [lx, ly] = c.at(23, 66), [rx, ry] = c.at(77, 66);
     return CSS
       + `<div class="pt heart" style="left:${hx + 40}px;top:${hy}px">선수 마음<div class="m"><i></i></div></div>`
       + `<div class="pt env2" style="left:${lx}px;top:${ly}px;--r:-8deg"><img src="${c.M16}e_fox.webp" alt="">산골여우<br><b>8억 · 3년</b></div>`
@@ -179,7 +179,7 @@ const mfa = mk({
       + `<div class="pt paper2" style="left:${px}px;top:${py}px"><div class="h">계약서 · 강민혁 <small>선발 투수 · 29살 · A</small></div>
           <div class="ln">연봉<div class="bar"><i></i></div>8억 5천</div>
           <div class="ln yr">기간 <span>1년</span><span>2년</span><span class="on">3년</span><span>4년</span></div></div>`
-      + ink(...c.at(66, 85), '도장', 'seal tap" data-tap="s');
+      + ink(...c.at(69, 78), '도장', 'seal tap" data-tap="s');
   },
   tap: () => ['8억 5천 · 3년으로 도장을 찍을까요? 에이전트 표정이 밝아졌어요.', '도장 쾅!'],
 });
