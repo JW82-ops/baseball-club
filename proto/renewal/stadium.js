@@ -215,6 +215,7 @@ export function chibi(o = {}) {
 }
 
 const LINES = {
+  write: ['장부 맞추는 중이에요', '숫자가 하나 안 맞아요…'], read: ['오늘 상대 투수가 누구더라…', '게시판에 새 공지가 붙었네요'], shelf: ['서류는 제자리에!', '작년 장부가 어디 있더라…'], change: ['유니폼 갈아입고 나갈게요!', '오늘 등번호 잘 보이죠?'], rest: ['수건 좀… 땀이 비 오듯 해요', '5분만 쉬고 다시 할게요'],
   catch: ['어깨 좀 풀어볼까!', '나이스 볼~!', '오늘 공 잘 오는데?'],
   run: ['한 바퀴 더!', '헉헉… 주루는 기본이죠', '하나 둘! 하나 둘!'],
   rake: ['흙 고르는 게 제 일이에요', '오늘도 그라운드 반짝반짝!'],
@@ -348,11 +349,17 @@ export function createLife(host, opts = {}) {
     const hit = (b) => zones.some((z) => ov(b, z)) || boxes.some((z) => ov(b, z, GAP));
     const C = []; for (const dy of [0, 4, -4, 8, -8, 12, -12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + Math.abs(p[1]) * (p[1] < 0 ? 1.4 : 1) - (Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * (q[1] < 0 ? 1.4 : 1)));   // 앞(아래)이 막히면 조금 뒤(위)로도 비켜 서요
-    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
+    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] + 2, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
+    const flagOnly = zones.filter((_, i) => i < (spec.ui || []).length || (i - (spec.ui || []).length) % 2 === 0);   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리는 빼요)
+    const hitUse = (b) => flagOnly.some((z) => ov(b, z, -0.8)) || boxes.some((z) => ov(b, z, 0.8));
     const one = (c) => {
       if (c.field) return c;
+      if (c.use && c.at) {   // 의자·벤치·책상·기구를 쓰는 사람: 그 물건 바로 앞이 자리예요
+        for (const [dx, dy] of [[0, 0], [-2.5, 0], [2.5, 0], [-5, 0], [5, 0], [0, 2], [-3, 2], [3, 2], [-7, 0], [7, 0]]) { const x = c.at[0] + dx, y = Math.min(Y + 4, c.at[1] + dy), b = box(x, y, c.k); if (!hitUse(b) && !out(b)) { boxes.push(b); return { ...c, at: [x, y] }; } }
+        return null;
+      }
       if (c.fixed && c.at) {   // 정해진 자리 사람도 버튼·화면 끝·다른 사람과 겹치면 가까운 빈자리로, 없으면 빼요
         const b = box(c.at[0], c.at[1], c.k), uiz = (spec.ui || []).some((z) => ov(b, z)); if (!uiz && !boxes.some((z) => ov(b, z, GAP)) && !out(b)) { boxes.push(b); return c; }   // 책상 앞 사람은 깃발 물건 옆이어도 제자리 (버튼·사람·화면 끝만 피함)
         const at = fit(c.at, c.k); return at ? { ...c, at } : null;
@@ -373,7 +380,7 @@ export function createLife(host, opts = {}) {
       return c;
     };
     // 정해진 자리 사람 먼저 자리 잡고, 나머지는 남은 빈자리에
-    const out2 = new Map(); list.forEach((c, i) => { if (c.field || (c.fixed && c.at)) out2.set(i, one(c)); }); list.forEach((c, i) => { if (!out2.has(i)) out2.set(i, one(c)); });
+    const out2 = new Map(); list.forEach((c, i) => { if (c.field || (c.fixed && c.at) || (c.use && c.at)) out2.set(i, one(c)); }); list.forEach((c, i) => { if (!out2.has(i)) out2.set(i, one(c)); });
     return list.map((_, i) => out2.get(i)).filter(Boolean);
   }
   function spawn() {
@@ -485,6 +492,11 @@ export function createLife(host, opts = {}) {
           a.yaw = cyc < 0.35 ? base + (cyc / 0.35) * 2.4 : cyc < 1.2 ? base + 2.4 - ((cyc - 0.35) / 0.85) * 2.4 : base;
           u.hL.position.set(0.05, 0.7, 0.25); u.hR.position.set(0.25, 0.72, 0.22); idlePose(a, t); break;
         }
+        case 'write': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); u.body.rotation.x = 0.12; u.hL.position.set(-0.28, 0.5, 0.42); u.hR.position.set(0.22 + Math.sin(t * 6) * 0.06, 0.5 + Math.abs(Math.sin(t * 9)) * 0.05, 0.45); break; }
+        case 'read': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); idlePose(a, t); u.head.rotation.x = -0.18; u.hL.position.set(-0.12, 0.95, 0.32); u.hR.position.set(0.42, 0.55 + Math.max(0, Math.sin(t * 0.9)) * 0.45, 0.25); break; }
+        case 'shelf': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); idlePose(a, t); const r = (Math.sin(t * 1.4) + 1) / 2; u.hL.position.set(-0.4, 0.7 + r * 0.75, 0.25); u.hR.position.set(0.4, 1.45 - r * 0.75, 0.25); u.head.rotation.x = -0.25 * r; break; }
+        case 'change': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); const c = (t % 3.2) / 3.2, up = c < 0.5 ? Math.sin(c * 2 * Math.PI) : 0; u.hL.position.set(-0.32, 0.6 + up * 0.95, 0.2); u.hR.position.set(0.32, 0.6 + up * 0.95, 0.2); idlePose(a, t); break; }
+        case 'rest': { put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); u.body.position.y = -0.32 + Math.sin(t * 1.8) * 0.02; u.fL.position.set(-0.18, 0.38, 0.42); u.fR.position.set(0.18, 0.38, 0.42); u.hL.position.set(-0.36, 0.42, 0.34); u.hR.position.set(0.36, 0.42, 0.34); u.head.rotation.x = 0.1 + Math.sin(t * 0.5) * 0.08; break; }
         case 'sit': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); u.head.rotation.y = Math.sin(t * 0.6) * 0.4; break; }
         case 'patient': { put(a, pt(a, a.at)); u.body.position.y = -0.3; u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.6 + Math.sin(t * 1.2) * 0.15, 0.55); break; }
         case 'treat': { put(a, pt(a, a.at)); const s = Math.sin(t * 7); u.hL.position.set(-0.3, 0.45 + s * 0.08, 0.35); u.hR.position.set(0.3, 0.45 - s * 0.08, 0.35); u.body.rotation.x = 0.25; break; }

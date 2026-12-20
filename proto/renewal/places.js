@@ -123,48 +123,37 @@ const clubhouse = {
   levels: BUILDINGS.clubhouse.levels,
   img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
   geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45], size: lv === 1 ? [62, 18, 40] : lv === 2 ? [62, 16, 40] : [58, 13, 40] }),   // 키: 문 높이 절반·라커 높이 기준
+  // 사람은 그림 속 물건을 써요 (use: 그 물건 바로 앞이 자리): 벤치·소파에 앉아 쉬기, 기구 앞에서 운동, 라커 앞에서 옷 갈아입기, 작전판 보기
   cast: (lv) => ({
     1: [
-      { act: 'lift', at: [53, 73], look: GYM, prop: 'bar' },
-      { act: 'stretch', at: [38, 80], look: GYM2 },
-      { act: 'sit', at: [26, 74], look: { ...GYM, shirt: C.navy }, prop: 'towel' },
-      { act: 'swing', at: [62, 88], look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: 0.5 },
+      { act: 'lift', at: [60, 80], use: 1, look: GYM, prop: 'bar' },
+      { act: 'rest', at: [24, 86], use: 1, yaw: 0.6, look: { ...GYM, shirt: C.navy }, prop: 'towel' },
+      { act: 'swing', at: [42, 88], use: 1, look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: 0.5 },
+      { act: 'stretch', at: [80, 88], use: 1, look: GYM2 },
     ],
     2: [
-      { act: 'curl', at: [80, 75], look: GYM, prop: 'dumb', yaw: -0.5 },
-      { act: 'sit', at: [24, 75], look: { ...GYM2, shirt: C.navy }, prop: 'towel' },
-      { act: 'stretch', at: [45, 80], look: GYM2 },
-      { act: 'squat', at: [63, 83], look: GYM },
-      { act: 'walk', path: [[93, 77], [58, 72]], speed: 3, look: { cap: C.brick, shirt: C.white }, prop: 'bat', say: 'walk' },
+      { act: 'curl', at: [67, 84], use: 1, look: GYM, prop: 'dumb', yaw: -0.7 },
+      { act: 'rest', at: [14, 86], use: 1, yaw: 0.6, look: { ...GYM2, shirt: C.navy }, prop: 'towel' },
+      { act: 'sit', at: [43, 77], use: 1, yaw: 0.2, look: GYM },
+      { act: 'read', at: [58, 74], use: 1, yaw: -0.8, look: COACH, prop: 'clip', say: 'coach' },
     ],
     3: [
-      { drill: 'catch', ball: 'med', a: [30, 79], b: [56, 83], look: GYM },
-      { act: 'stretch', at: [86, 86], look: GYM2 },
-      { act: 'swing', at: [74, 74], look: { cap: C.navy, shirt: C.white }, prop: 'bat' },
-      { act: 'walk', path: [[6, 66], [40, 70], [62, 68]], speed: 3.5, look: { cap: C.brick, shirt: C.white }, say: 'walk' },
-      { act: 'patient', at: [18, 68], look: { ...GYM, shirt: C.white } },
-      { act: 'treat', at: [24, 70], yaw: -1.5, look: TRAINER },
-      { act: 'coach', at: [50, 66], look: COACH, prop: 'clip' },
+      { act: 'rest', at: [32, 73], use: 1, yaw: 0.6, look: GYM, prop: 'towel' },
+      { act: 'sit', at: [69, 73], use: 1, yaw: -0.6, look: { ...GYM2, shirt: C.navy } },
+      { act: 'change', at: [87, 84], use: 1, yaw: -1.0, look: { cap: C.brick, shirt: C.white } },
+      { act: 'coach', at: [50, 80], use: 1, look: COACH, prop: 'clip' },
     ],
     4: [
-      { drill: 'catch', ball: 'med', a: [36, 81], b: [62, 83], look: GYM },
-      { act: 'squat', at: [78, 87], look: GYM },
-      { act: 'sit', at: [14, 63], look: GYM2 }, { act: 'sit', at: [21, 63], look: { ...GYM, shirt: C.navy } },
-      { act: 'stretch', at: [62, 90], look: GYM2 },
-      { act: 'walk', path: [[10, 61], [45, 70], [72, 68]], speed: 3.5, look: { cap: C.brick, shirt: C.white }, say: 'walk' },
-      { act: 'patient', at: [88, 72], look: { ...GYM, shirt: C.white } },
-      { act: 'treat', at: [82, 74], yaw: 1.5, look: TRAINER },
-      { act: 'coach', at: [52, 67], look: COACH, prop: 'clip' },
+      { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: GYM2, prop: 'towel' },
+      { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: { ...GYM, shirt: C.navy } },
+      { act: 'stretch', at: [40, 86], use: 1, look: GYM2 },
+      { act: 'coach', at: [58, 81], use: 1, look: COACH, prop: 'clip' },
     ],
     5: [
-      { drill: 'catch', ball: 'med', a: [26, 82], b: [50, 86], look: GYM },
-      { act: 'run', path: [[34, 76], [46, 63]], speed: 4, look: GYM2, say: 'run' },
-      { act: 'lift', at: [66, 76], look: GYM, prop: 'bar' },
-      { act: 'squat', at: [78, 87], look: GYM2 },
-      { act: 'sit', at: [16, 63], look: { ...GYM, shirt: C.navy } },
-      { act: 'patient', at: [89, 72], look: { ...GYM, shirt: C.white } },
-      { act: 'treat', at: [83, 74], yaw: 1.5, look: TRAINER },
-      { act: 'coach', at: [56, 70], look: COACH, prop: 'clip' },
+      { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: { ...GYM, shirt: C.navy }, prop: 'towel' },
+      { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: GYM2 },
+      { act: 'squat', at: [38, 87], use: 1, look: GYM },
+      { act: 'coach', at: [60, 81], use: 1, look: COACH, prop: 'clip' },
     ],
   })[lv],
   buildCast: () => roomWorkers(74),
@@ -556,15 +545,23 @@ const money = {
   levels: MONEY_LV, buildWord: ['경영실 옮기기', '이사'],
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.45, 92, 2.15], size: lv <= 2 ? [57, 20, 38] : lv === 3 ? [64, 25, 40] : [62, 21, 40] }),   // 키: 책상 높이의 약 1.6배
+  // 경리는 책상에서 장부를 쓰고, 비서는 게시판을 보고, 직원은 선반·진열장을 정리하고, 창가에서 전화를 받아요
   cast: (lv) => {
-    const dx = [0, 2, 0, 4, 12][lv - 1];
+    const P = [
+      { acc: [36, 84], y: -1.0, read: [45, 76], shelf: null, phone: null },
+      { acc: [30, 79], y: -1.0, read: [48, 74], shelf: [68, 78], phone: [88, 84], sit: 1 },
+      { acc: [33, 82], y: -1.0, read: [44, 74], shelf: [70, 78], phone: [88, 85] },
+      { acc: [36, 84], y: -1.0, read: [50, 76], shelf: [68, 78], phone: [88, 85] },
+      { acc: [42, 84], y: -1.0, read: [56, 76], shelf: [78, 80], phone: null, spon: [64, 87] },
+    ][lv - 1];
     const c = [
-      { act: 'type', at: [33 + dx, 73], yaw: -0.5, look: ACC, say: 'acc' },
-      { act: 'carry', path: [[40, 84], [lv === 1 ? 46 : 52, 74]], speed: 2.2, look: STAFF_LOOKS.clerk, prop: 'papers', say: 'sec' },
+      { act: P.sit ? 'write' : 'type', at: P.acc, use: 1, yaw: P.y, look: ACC, say: 'acc' },
+      { act: 'read', at: P.read, use: 1, yaw: -0.6, look: STAFF_LOOKS.clerk, prop: 'papers', say: 'sec' },
     ];
     if (lv === 1) c.push({ act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT });
-    if (lv >= 2) c.push({ act: 'phone', at: [lv === 5 ? 76 : 66, 78], yaw: -0.4, look: STAFF, prop: 'phone', say: 'staff' });
-    if (lv >= 5) c.push({ act: 'talk', at: [62, 84], yaw: 0.5, look: COACH, prop: 'clip', say: 'spon' });
+    if (P.shelf) c.push({ act: 'shelf', at: P.shelf, use: 1, yaw: 0.9, look: STAFF, say: 'staff' });
+    if (P.phone) c.push({ act: 'phone', at: P.phone, use: 1, yaw: -0.4, look: { ...STAFF, shirt: C.sky }, prop: 'phone', say: 'staff' });
+    if (P.spon) c.push({ act: 'talk', at: P.spon, use: 1, yaw: -0.5, look: COACH, prop: 'clip', say: 'spon' });
     return c;
   },
   buildCast: () => office.buildCast(),
