@@ -33,10 +33,31 @@ export const C = { brick: 0xb2423f, navy: 0x24345c, white: 0xf7f3ea, skin: 0xffd
 // ───────── 둥근 선수 몸 (경기 화면 atbat.js 와 같은 계열) ─────────
 // 큰 둥근 머리 + 작은 알 몸통(윗도리·바지) + 떠 있는 동그란 손·큰 신발. 얼굴은 못생겼는데 귀여운 조합을 사람마다 고정(faceFor).
 // 크기를 키울 땐 전체를 같은 비율로(scale) — 몸통만 늘리지 않아요. facility.js 도 이 함수를 같이 써요.
-const FEYE = ['eyeSleepy', 'eyeDots', 'eyeGoggle', 'eyeWink'], FBROW = [null, 'browUni', 'browAngry', 'browThin', 'browBushy'], FNOSE = ['noseButton', 'nosePotato', 'noseLong', 'noseUp'], FMOUTH = ['mouthLips', 'mouthBuck', 'mouthGap', 'mouthO'];
+// 얼굴 성격: 대부분은 못생겼는데 귀여운 얼굴(goofy), 일부는 확실히 못생김(ugly)·터프(tough)·귀여움(cute).
+const pk = (a, r) => a[r % a.length];
+const FT = {
+  goofy: { eye: ['eyeSleepy', 'eyeDots', 'eyeWink', 'eyeHalf', 'eyeGoggle', 'eyeSurprise', 'eyeTiny'], brow: [null, 'browThin', 'browWorried', 'browUni', 'browAngry'], nose: ['noseButton', 'nosePotato', 'noseUp', 'noseLong'], mouth: ['mouthGrin', 'mouthBuck', 'mouthO', 'mouthPout', 'mouthGap', 'mouthLips', 'mouthTongue', 'mouthFlat'] },
+  ugly: { eye: ['eyeSleepy', 'eyeDots', 'eyeHalf', 'eyeGoggle', 'eyeTiny'], brow: ['browUni', 'browBushy', 'browWorried', 'browAngry'], nose: ['nosePotato', 'noseLong'], mouth: ['mouthBuck', 'mouthGap', 'mouthLips', 'mouthFrown', 'mouthTongue'] },
+  tough: { eye: ['eyeSquint', 'eyeDots', 'eyeHalf'], brow: ['browThick', 'browAngry'], nose: ['nosePotato', 'noseButton', 'noseLong'], mouth: ['mouthFlat', 'mouthFrown', 'mouthGrin'] },
+  cute: { eye: ['eyeBig', 'eyeBig', 'eyeWink', 'eyeDots'], brow: [null, 'browThin'], nose: ['noseButton', 'noseUp'], mouth: ['mouthSmile', 'mouthO', 'mouthTongue', 'mouthGrin'] },
+};
+export const HAIRS = ['part', 'buzz', 'messy', 'bowl', 'curly', 'bald', 'pony', 'slick', 'spike'];
+const HAIRC = [0x3a2a1a, 0x1a1414, 0x5a3a1a, 0x7a5030, 0x2a2a30, 0x8d8a86, 0xa8723a, 0x3a2a1a];
+const SKINS = [0xffd9b8, 0xffd9b8, 0xf6c9a0, 0xe9b48a, 0xffe3cc, 0xd69d70];
 export function faceFor(n) {
   const h = (k) => { let x = (Math.imul(n + 11, 2654435761) ^ Math.imul(k + 3, 2246822519)) >>> 0; x ^= x >>> 16; x = Math.imul(x, 2146121005) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2221713035) >>> 0; x ^= x >>> 16; return x >>> 0; };
-  return { eye: FEYE[h(1) % 4], brow: FBROW[h(2) % 5], nose: FNOSE[h(3) % 4], mouth: FMOUTH[h(4) % 4], stache: h(5) % 6 === 0, odd: h(6) % 3 === 0 };
+  const r = h(0) % 100, type = r < 52 ? 'goofy' : r < 72 ? 'ugly' : r < 86 ? 'tough' : 'cute', T = FT[type];
+  return {
+    type, eye: pk(T.eye, h(1)), brow: pk(T.brow, h(2)), nose: pk(T.nose, h(3)), mouth: pk(T.mouth, h(4)),
+    stache: type === 'tough' ? h(5) % 2 === 0 : type === 'ugly' ? h(5) % 4 === 0 : type === 'goofy' && h(5) % 9 === 0,
+    beard: type === 'tough' ? pk(['stubble', 'chin', null], h(7)) : type === 'ugly' && h(7) % 4 === 0 ? 'stubble' : null,
+    band: type === 'tough' ? h(8) % 2 === 0 : type === 'goofy' && h(8) % 10 === 0,
+    odd: type === 'ugly' ? h(6) % 2 === 0 : type === 'goofy' && h(6) % 4 === 0,
+    freck: (type === 'cute' || type === 'goofy') && h(9) % 4 === 0,
+    bigEar: (type === 'ugly' && h(10) % 2 === 0) || h(10) % 7 === 0,
+    head: type === 'tough' ? 'wide' : type === 'cute' ? 'round' : pk(['round', 'round', 'wide', 'tall'], h(11)),
+    hair: pk(HAIRS, h(12)), side: h(13) % 3 === 0, tuft: h(14) % 3 === 0, hairC: pk(HAIRC, h(15)), skin: pk(SKINS, h(16)),
+  };
 }
 export const hashStr = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return x >>> 0; };
 const CM = {}, CG = {};
@@ -46,37 +67,52 @@ export function chibi(o = {}) {
   const R = 0.48, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const sh = new THREE.Mesh(CG.sh ||= new THREE.CircleGeometry(0.5, 20), CM.shadow ||= new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
   sh.scale.set(1, 0.36, 1); sh.position.set(0, 0.02, -0.6); root.add(sh);
-  const skinC = o.skin || C.skin, add = (par, m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); par.add(m); return m; };
-  // 몸통: 윗도리 알 + 바지 알 (머리 밑으로 조금만 보여요)
+  const face = o.ears ? null : (o.face || faceFor(o.faceN ?? (Math.random() * 1e6) | 0));
+  const skinC = o.skin || (face ? face.skin : C.skin), handC = !o.hand || o.hand === C.skin ? skinC : o.hand;
+  const add = (par, m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); par.add(m); return m; };
+  // 몸통: 윗도리 알 + 바지(또는 치마) 알 (머리 밑으로 조금만 보여요)
   const pantsC = o.pants ?? (o.hat === 'hair' || o.hat === 'hard' ? (o.shirt === C.white ? 0x3a3f55 : 0x4a4f62) : 0xefe7d4);
-  const pants = add(body, new THREE.Mesh(sph(1, 20, 14), cmat(pantsC)), 0, 0.31, 0); pants.scale.set(0.215, 0.11, 0.185);
+  if (o.skirt) { const sk = add(body, new THREE.Mesh(CG.skirt ||= new THREE.CylinderGeometry(0.19, 0.27, 0.2, 20), cmat(pantsC)), 0, 0.29, 0); sk.scale.set(1, 1, 0.86); }
+  else { const pants = add(body, new THREE.Mesh(sph(1, 20, 14), cmat(pantsC)), 0, 0.31, 0); pants.scale.set(0.215, 0.11, 0.185); }
   const torso = add(body, new THREE.Mesh(sph(1, 20, 14), cmat(o.shirt || C.white)), 0, 0.47, 0); torso.scale.set(0.235, 0.17, 0.2);
   // 손: 동그란 주먹 + 엄지 (몸에 안 붙고 떠 있어요)
-  const fist = (sx) => { const m = add(body, new THREE.Mesh(sph(0.085), cmat(o.hand || skinC)), sx * 0.34, 0.46, 0.05); add(m, new THREE.Mesh(sph(0.035, 10, 8), cmat(o.hand || skinC)), -sx * 0.06, 0.02, 0.03).scale.set(0.9, 1.3, 0.9); return m; };
+  const fist = (sx) => { const m = add(body, new THREE.Mesh(sph(0.085), cmat(handC)), sx * 0.34, 0.46, 0.05); add(m, new THREE.Mesh(sph(0.035, 10, 8), cmat(handC)), -sx * 0.06, 0.02, 0.03).scale.set(0.9, 1.3, 0.9); return m; };
   const hL = fist(-1), hR = fist(1);
   // 발: 큼직한 신발
   const shoe = (sx) => { const m = add(body, new THREE.Mesh(sph(1, 18, 12), cmat(o.shoe || C.navy)), sx * 0.14, 0.09, 0.06); m.scale.set(0.135, 0.09, 0.2); return m; };
   const fL = shoe(-1), fR = shoe(1);
-  // 머리
+  // 머리 (얼굴형: 동글·넓적·길쭉)
   const head = new THREE.Group(); head.position.y = 0.99; body.add(head);
+  if (face && face.head === 'wide') head.scale.set(1.08, 0.95, 1.02); else if (face && face.head === 'tall') head.scale.set(0.95, 1.06, 0.98);
   const skull = add(head, new THREE.Mesh(sph(R, 28, 20), cmat(skinC))); skull.scale.set(1.04, 0.96, 1);
   const on = (yaw, pitch, lift = 0) => { const n = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); return { p: n.clone().multiplyScalar(R + lift).multiply(new THREE.Vector3(1.04, 0.96, 1)), n }; };
   const place = (m, yaw, pitch, lift = 0, roll = 0) => { const { p, n } = on(yaw, pitch, lift); m.position.copy(p); m.lookAt(p.clone().add(n)); m.rotateZ(roll); head.add(m); return m; };
   const disc = (rad, c, sx = 1, sy = 1, depth = 0.35) => { const m = new THREE.Mesh(sph(1, 16, 10), cmat(c)); m.scale.set(rad * sx, rad * sy, rad * depth); return m; };
+  const cap = (k, r, len, c) => new THREE.Mesh(CG['cp' + k] ||= new THREE.CapsuleGeometry(r, len, 4, 8), cmat(c));
+  const arc = (k, r, t, c) => new THREE.Mesh(CG['ar' + k] ||= new THREE.TorusGeometry(r, t, 6, 16, Math.PI), cmat(c));
   const INK = 0x2a1e1a, WHITE = 0xfaf6ee, LIP = 0x7a2a2a;
+  const hc = o.hairC || (face ? face.hairC : 0x3a2a1a);
   if (o.ears) {   // 동물(고양이): 세모 귀 + 점 눈 + 분홍 코
     for (const s of [-1, 1]) add(head, new THREE.Mesh(CG.cone ||= new THREE.ConeGeometry(0.15, 0.26, 10), cmat(skinC)), s * 0.28, R * 0.95, 0);
     for (const s of [-1, 1]) place(disc(R * 0.08, INK, 0.85, 1.1, 0.45), s * 0.32, -0.08);
     place(disc(R * 0.08, 0xf28c8c, 1.2, 0.8, 0.5), 0, -0.3);
   } else {
-    const face = o.face || faceFor(o.faceN ?? (Math.random() * 1e6) | 0), EY = o.hat === 'none' ? -0.05 : -0.17, EX = 0.34;
-    for (const s of [-1, 1]) place(disc(R * 0.24, skinC, 0.75, 1, 0.55), s * 1.55, EY - 0.08, -R * 0.04);   // 귀
-    for (const s of [-1, 1]) place(disc(R * 0.2, 0xf28c8c, 1.25, 0.8, 0.2), s * 0.62, -0.4, -R * 0.01);   // 볼
+    const EY = o.hat === 'none' ? -0.05 : -0.17, EX = 0.34, big0 = face.bigEar ? 1.4 : 1;
+    for (const s of [-1, 1]) place(disc(R * 0.24 * big0, skinC, 0.75, 1, 0.55), s * 1.55, EY - 0.08, -R * 0.04);   // 귀
+    const ck = face.type === 'cute' ? 1.3 : 1;
+    for (const s of [-1, 1]) place(disc(R * 0.2 * ck, 0xf28c8c, 1.25, 0.8, 0.2), s * 0.62, -0.4, -R * 0.01);   // 볼
+    if (face.freck) for (const s of [-1, 1]) for (const [dy, dx] of [[0, 0], [0.07, 0.08], [-0.05, 0.1]]) place(disc(R * 0.025, 0xa0603a, 1, 1, 0.3), s * (0.5 + dx), -0.28 + dy, R * 0.012);
     const glasses = face.eye === 'eyeGoggle';
     for (const s of [-1, 1]) {
       const ey = EY + (face.odd && s > 0 ? -0.06 : 0), big = face.odd && s < 0 ? 1.25 : 1;   // 짝눈
-      if (face.eye === 'eyeSleepy') { place(disc(R * 0.1 * big, WHITE, 1.2, 1, 0.4), s * EX, ey); place(disc(R * 0.075 * big, INK, 1, 1, 0.5), s * EX, ey - 0.02, R * 0.02); place(disc(R * 0.12 * big, skinC, 1.15, 0.55, 0.5), s * EX, ey + 0.06, R * 0.025); }
-      else if (face.eye === 'eyeWink' && s > 0) place(new THREE.Mesh(CG.wink ||= new THREE.TorusGeometry(R * 0.08, R * 0.022, 6, 14, Math.PI), cmat(INK)), s * EX, ey - 0.03, R * 0.01);
+      const e = face.eye;
+      if (e === 'eyeSleepy') { place(disc(R * 0.1 * big, WHITE, 1.2, 1, 0.4), s * EX, ey); place(disc(R * 0.075 * big, INK, 1, 1, 0.5), s * EX, ey - 0.02, R * 0.02); place(disc(R * 0.12 * big, skinC, 1.15, 0.55, 0.5), s * EX, ey + 0.06, R * 0.025); }
+      else if (e === 'eyeWink' && s > 0) place(arc('w', R * 0.08, R * 0.022, INK), s * EX, ey - 0.03, R * 0.01);
+      else if (e === 'eyeHalf') { place(disc(R * 0.09 * big, INK, 1, 1, 0.45), s * EX, ey); place(disc(R * 0.12 * big, skinC, 1.2, 0.6, 0.5), s * EX, ey + 0.05, R * 0.02); }   // 멍한 반눈
+      else if (e === 'eyeSquint') place(cap('sq', R * 0.026, R * 0.15, INK), s * EX, ey, R * 0.01, Math.PI / 2 + s * 0.18);   // 실눈(터프)
+      else if (e === 'eyeBig') { place(disc(R * 0.13 * big, INK, 0.9, 1.12, 0.45), s * EX, ey); place(disc(R * 0.045, WHITE, 1, 1, 0.5), s * EX + 0.04, ey + 0.05, R * 0.04); place(disc(R * 0.022, WHITE, 1, 1, 0.5), s * EX - 0.03, ey - 0.04, R * 0.04); }
+      else if (e === 'eyeSurprise') { place(disc(R * 0.13 * big, WHITE, 1, 1.1, 0.4), s * EX, ey); place(disc(R * 0.045, INK, 1, 1, 0.5), s * EX, ey, R * 0.03); }
+      else if (e === 'eyeTiny') place(disc(R * 0.05 * big, INK, 1, 1, 0.45), s * (EX + 0.05), ey);
       else { place(disc(R * (glasses ? 0.07 : 0.085) * big, INK, 0.85, 1.1, 0.45), s * EX, ey); place(disc(R * 0.025, WHITE, 1, 1, 0.5), s * EX + 0.03, ey + 0.04, R * 0.03); }
     }
     if (glasses) {
@@ -84,37 +120,67 @@ export function chibi(o = {}) {
       place(new THREE.Mesh(CG.br ||= new THREE.CylinderGeometry(R * 0.022, R * 0.022, R * 0.2, 6), cmat(0x3b2b22)), 0, EY + 0.02, R * 0.08, Math.PI / 2);
     }
     if (face.brow) for (const s of [-1, 1]) {
-      const thick = face.brow === 'browBushy' ? 1.6 : face.brow === 'browThin' ? 0.6 : 1, uni = face.brow === 'browUni';
-      const b = new THREE.Mesh(CG['bw' + face.brow] ||= new THREE.CapsuleGeometry(R * 0.03 * thick, R * (uni ? 0.26 : 0.14), 4, 8), cmat(INK));
-      place(b, s * (uni ? 0.17 : EX), EY + (glasses ? 0.3 : 0.24), R * 0.01, Math.PI / 2 + (face.brow === 'browAngry' ? s * 0.35 : -s * 0.12));
+      const b0 = face.brow, thick = b0 === 'browBushy' ? 1.6 : b0 === 'browThick' ? 2.3 : b0 === 'browThin' ? 0.6 : 1, uni = b0 === 'browUni';
+      const tilt = b0 === 'browAngry' || b0 === 'browThick' ? s * 0.35 : b0 === 'browWorried' ? -s * 0.4 : -s * 0.12;
+      place(cap(b0, R * 0.03 * thick, R * (uni ? 0.26 : 0.14), INK), s * (uni ? 0.17 : EX), EY + (glasses ? 0.3 : 0.24), R * 0.01, Math.PI / 2 + tilt);
     }
     const nz = face.nose === 'noseLong' ? 1.7 : face.nose === 'noseUp' ? 0.8 : 1;
     place(disc(R * (face.nose === 'nosePotato' ? 0.15 : 0.12), 0xeaa98a, 1.1, 0.9, 0.7 * nz), 0, -0.3, -R * 0.02);
-    if (face.stache) place(new THREE.Mesh(CG.st ||= new THREE.CapsuleGeometry(R * 0.05, R * 0.26, 4, 8), cmat(0x3a2618)), 0, -0.4, R * 0.01, Math.PI / 2);
-    const MY = -0.5;
-    if (face.mouth === 'mouthO') place(disc(R * 0.08, LIP, 0.9, 1.1, 0.3), 0, MY);
+    if (face.stache) place(cap('st', R * 0.05, R * 0.26, 0x3a2618), 0, -0.4, R * 0.01, Math.PI / 2);
+    if (face.beard === 'stubble') place(disc(R * 0.42, 0xb89a86, 1.25, 0.62, 0.22), 0, -0.6, -R * 0.03);   // 수염 자국
+    if (face.beard === 'chin') place(disc(R * 0.13, hc, 1, 1.2, 0.6), 0, -0.72, -R * 0.01);   // 염소수염
+    if (face.band) { const bd = disc(R * 0.14, 0xf2d39c, 1.7, 0.6, 0.3); place(bd, -0.62, -0.18, R * 0.01, 0.5); place(disc(R * 0.05, 0xe0b880, 1, 1, 0.3), -0.62, -0.18, R * 0.03); }   // 반창고
+    const MY = -0.5, m = face.mouth;
+    if (m === 'mouthO') place(disc(R * 0.08, LIP, 0.9, 1.1, 0.3), 0, MY);
+    else if (m === 'mouthSmile') place(arc('sm', R * 0.11, R * 0.025, INK), 0, MY + 0.06, R * 0.01, Math.PI);
+    else if (m === 'mouthFrown') place(arc('fr', R * 0.11, R * 0.03, INK), 0, MY - 0.04, R * 0.01);
+    else if (m === 'mouthFlat') place(cap('fl', R * 0.025, R * 0.2, INK), 0, MY + 0.02, R * 0.01, Math.PI / 2 + 0.08);
+    else if (m === 'mouthPout') place(disc(R * 0.08, LIP, 1.3, 0.75, 0.8), 0, MY + 0.02);
     else {
-      const m = new THREE.Mesh(CG.lip ||= new THREE.SphereGeometry(R * 0.2, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), cmat(LIP)); m.scale.set(face.mouth === 'mouthLips' ? 1.35 : 1.2, face.mouth === 'mouthLips' ? 0.95 : 0.75, 0.3);
-      place(m, 0, MY + 0.08, -R * 0.01);
-      if (face.mouth === 'mouthBuck') for (const s of [-1, 1]) place(new THREE.Mesh(CG.tooth ||= new THREE.BoxGeometry(R * 0.075, R * 0.1, R * 0.04), cmat(WHITE)), s * 0.045, MY + 0.03, R * 0.015);
-      if (face.mouth === 'mouthGap') place(new THREE.Mesh(CG.gap ||= new THREE.BoxGeometry(R * 0.22, R * 0.05, R * 0.03), cmat(WHITE)), 0, MY + 0.06, R * 0.012);
+      const lip = new THREE.Mesh(CG.lip ||= new THREE.SphereGeometry(R * 0.2, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), cmat(LIP));
+      lip.scale.set(m === 'mouthGrin' ? 1.75 : m === 'mouthLips' ? 1.35 : 1.2, m === 'mouthGrin' ? 0.7 : m === 'mouthLips' ? 0.95 : 0.75, 0.3);
+      place(lip, 0, MY + 0.08, -R * 0.01);
+      if (m === 'mouthBuck') for (const s of [-1, 1]) place(new THREE.Mesh(CG.tooth ||= new THREE.BoxGeometry(R * 0.075, R * 0.1, R * 0.04), cmat(WHITE)), s * 0.045, MY + 0.03, R * 0.015);
+      if (m === 'mouthGap') place(new THREE.Mesh(CG.gap ||= new THREE.BoxGeometry(R * 0.22, R * 0.05, R * 0.03), cmat(WHITE)), 0, MY + 0.06, R * 0.012);
+      if (m === 'mouthGrin') place(new THREE.Mesh(CG.grin ||= new THREE.BoxGeometry(R * 0.5, R * 0.06, R * 0.03), cmat(WHITE)), 0, MY + 0.065, R * 0.012);
+      if (m === 'mouthTongue') place(disc(R * 0.08, 0xe86a7a, 1.1, 0.9, 0.5), 0.03, MY - 0.02, R * 0.005);
     }
   }
-  // 머리 위: 야구모자 / 안전모 / 머리카락 / 없음
+  // 머리 위: 야구모자 / 안전모 / 머리카락(모양 여러 가지) / 없음
+  const lump = (r, yaw, pitch, lift = 0, c = hc) => place(disc(r, c, 1, 1, 1), yaw, pitch, lift);
+  const dome = (k, t, c = hc) => add(head, new THREE.Mesh(CG['dm' + k] ||= new THREE.SphereGeometry(R * 1.04, 28, 12, 0, Math.PI * 2, 0, Math.PI * t), cmat(c)));
   if (o.hat === 'hard') {
     const d = add(head, new THREE.Mesh(CG.dome ||= new THREE.SphereGeometry(R * 1.06, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), cmat(C.yellow)), 0, R * 0.18, 0); d.scale.set(1.04, 0.9, 1.04);
     add(head, new THREE.Mesh(CG.hb ||= new THREE.CylinderGeometry(R * 1.18, R * 1.18, R * 0.05, 24), cmat(C.yellow)), 0, R * 0.2, R * 0.04);
   } else if (o.hat === 'hair') {
-    const hc = o.hairC || 0x3a2a1a;
-    const t = add(head, new THREE.Mesh(CG.hair ||= new THREE.SphereGeometry(R * 1.04, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), cmat(hc))); t.scale.set(1.04, 0.96, 1.02); t.rotation.x = -0.18;
-    const fr = new THREE.Mesh(sph(1, 14, 10), cmat(hc)); fr.scale.set(R * 0.5, R * 0.17, R * 0.22); place(fr, 0.25, 0.42, -R * 0.08, -0.25);   // 앞머리
-    const bk = add(head, new THREE.Mesh(CG.hairB ||= new THREE.SphereGeometry(R * 1.03, 28, 12, Math.PI * 0.82, Math.PI * 1.36, Math.PI * 0.3, Math.PI * 0.34), cmat(hc))); bk.scale.set(1.04, 0.96, 1);
+    const st = o.hairS || (face ? face.hair : 'part');
+    const back = (t0 = 0.3, t1 = 0.34) => { const b = add(head, new THREE.Mesh(CG['hb' + t0 + t1] ||= new THREE.SphereGeometry(R * 1.03, 28, 12, Math.PI * 0.82, Math.PI * 1.36, Math.PI * t0, Math.PI * t1), cmat(hc))); b.scale.set(1.04, 0.96, 1); return b; };
+    const fringe = () => { const fr = new THREE.Mesh(sph(1, 14, 10), cmat(hc)); fr.scale.set(R * 0.5, R * 0.17, R * 0.22); place(fr, 0.25, 0.42, -R * 0.08, -0.25); };
+    if (st === 'part' || st === 'pony' || st === 'long' || st === 'bob' || st === 'bun') {
+      const t = dome('t', 0.42); t.scale.set(1.04, 0.96, 1.02); t.rotation.x = -0.18; fringe(); back();
+      if (st === 'pony') { lump(R * 0.2, Math.PI, 0.05, R * 0.12); lump(R * 0.07, Math.PI, 0.22, R * 0.08, 0xd84a5a); }
+      if (st === 'bun') { lump(R * 0.26, Math.PI * 0.92, 0.75, R * 0.08); lump(R * 0.08, Math.PI * 0.92, 0.5, R * 0.1, 0xd84a5a); }
+      if (st === 'long' || st === 'bob') {   // 긴 머리·단발: 뒤로 내려오는 머리 + 양옆 머리
+        const lb = add(head, new THREE.Mesh(CG['lng' + st] ||= new THREE.SphereGeometry(R * 1.08, 28, 14, Math.PI * 0.62, Math.PI * 1.76, Math.PI * 0.3, Math.PI * (st === 'long' ? 0.62 : 0.42)), cmat(hc)));
+        lb.scale.set(1.06, st === 'long' ? 1.18 : 1.02, 1.04); lb.position.y = st === 'long' ? -R * 0.12 : -R * 0.02;
+        for (const s of [-1, 1]) { const sl = cap('sl' + st, R * 0.13, R * (st === 'long' ? 0.75 : 0.42), hc); sl.position.set(s * R * 0.9, -R * (st === 'long' ? 0.42 : 0.25), R * 0.22); sl.rotation.z = s * 0.12; head.add(sl); }
+        if (o.clip) lump(R * 0.09, 0.62, 0.55, R * 0.12, o.clip);
+      }
+    } else if (st === 'buzz') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); t.rotation.x = -0.12; }
+    else if (st === 'messy') { const t = dome('t', 0.42); t.scale.set(1.04, 0.96, 1.02); t.rotation.x = -0.18; back(); for (const [y, p] of [[0, 0.95], [0.9, 0.85], [-0.9, 0.85], [2.2, 0.75], [-2.2, 0.75], [0.4, 0.55], [-0.5, 0.6]]) lump(R * 0.19, y, p, R * 0.02); }
+    else if (st === 'bowl') { const t = dome('bw', 0.47); t.scale.set(1.09, 1.0, 1.07); }
+    else if (st === 'curly') { for (let i = 0; i < 14; i++) { const y = (i / 7) * Math.PI * (i < 7 ? 1 : 1) + (i < 7 ? 0 : 0.45), p = i < 7 ? 0.42 : 0.9; lump(R * (i < 7 ? 0.24 : 0.22), y, p, R * 0.02); } lump(R * 0.26, 0, 1.45, 0); }
+    else if (st === 'bald') { for (const s of [-1, 1]) lump(R * 0.15, s * 1.45, 0.25, 0); place(disc(R * 0.12, 0xfff4e8, 1.3, 0.8, 0.2), -0.35, 0.95, R * 0.005); }   // 옆머리만 + 반짝
+    else if (st === 'slick') { const t = dome('t', 0.42); t.scale.set(1.04, 0.9, 1.04); t.rotation.x = -0.4; back(); lump(R * 0.22, 0, 0.75, R * 0.06); }   // 올백
+    else if (st === 'spike') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); for (const [y, p] of [[0, 1.3], [0.7, 0.9], [-0.7, 0.9], [2.4, 0.9], [-2.4, 0.9], [Math.PI, 0.7]]) { const sp = new THREE.Mesh(CG.spk ||= new THREE.ConeGeometry(R * 0.13, R * 0.34, 8), cmat(hc)); const q = on(y, p, R * 0.05); sp.position.copy(q.p); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.n); head.add(sp); } }
   } else if (o.hat !== 'none') {
     const cc = o.cap || C.brick;
     const d = add(head, new THREE.Mesh(CG.cap ||= new THREE.SphereGeometry(R * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cmat(cc)), 0, R * 0.2, 0); d.scale.set(1.04, 0.86, 1.03);
     const br = add(head, new THREE.Mesh(CG.brim ||= new THREE.CylinderGeometry(R * 1.1, R * 1.1, R * 0.05, 28, 1, false, -0.85, 1.7), cmat(cc)), 0, R * 0.22, R * 0.12); br.rotation.x = 0.06;
     add(head, new THREE.Mesh(sph(R * 0.08, 10, 8), cmat(cc)), 0, R * 1.08, 0);
     const lg = new THREE.Mesh(CG.logo ||= new THREE.CircleGeometry(R * 0.2, 16), cmat(0xf1e2bf)); const lp = on(0, 0.68, R * 0.1); lg.position.copy(lp.p); lg.lookAt(lp.p.clone().add(lp.n)); head.add(lg);
+    if (face && face.side) for (const s of [-1, 1]) place(disc(R * 0.1, hc, 0.7, 1.5, 0.4), s * 1.3, 0.02, -R * 0.01);   // 모자 밑 구레나룻
+    if (face && face.tuft) for (const y of [2.7, Math.PI, -2.7]) lump(R * 0.15, y, 0.12, -R * 0.02);   // 뒤로 삐져나온 머리
   }
   root.userData = { body, head, hL, hR, fL, fR, torso };
   return root;
