@@ -48,7 +48,7 @@
   const css = `
   #cbk{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,rgba(20,24,40,.35),rgba(10,12,24,.8));perspective:1400px;font-family:'Cafe24Ssurround','Jua',sans-serif;opacity:0;transition:opacity .2s}
   #cbk.on{opacity:1}
-  #cbk .wrap{position:relative;transform:scale(.9);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}#cbk.on .wrap{transform:none}
+  #cbk .wrap{position:relative;transform:scale(.78);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}#cbk.on .wrap{transform:scale(.86)}
   #cbk .flip{position:relative;width:660px;height:346px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
   #cbk .flip.b{transform:rotateY(180deg)}
   #cbk .fc2{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;background:linear-gradient(#fdf7e8,#f2e2bf);border:3px solid #a8343a;box-shadow:0 7px 0 #6b2a24,0 14px 26px rgba(0,0,0,.55),inset 0 0 0 4px #fbf1da,inset 0 0 0 5.5px #d9a77f;overflow:hidden;color:#1b2235}

@@ -15,7 +15,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html, body { height: 100%; background: #0d0806; overflow: hidden; overscroll-behavior: none; }
 body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--ink); }
-#blur { position: fixed; inset: -40px; background: center / cover; filter: blur(18px) brightness(.35); }
+#blur { position: fixed; inset: -40px; background: center / cover; filter: blur(14px) brightness(.8) saturate(1.15); }
 #stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; background: #111; border-radius: 6px; }
 .sym { font-family: 'Jua', sans-serif !important; }
 
@@ -149,8 +149,10 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .ch.cur .st { background: var(--gold); color: #3a2304; }
 .ch.off .st { background: linear-gradient(#7fe06a, #43b23a); color: #fff; animation: glow 1.2s ease-in-out infinite; } @keyframes glow { 50% { filter: brightness(1.2) } }
 .ch.past { filter: grayscale(.4) brightness(.92); } .ch.past .st { background: rgba(0,0,0,.1); color: #5a4a3a; }
-.ch.lock { filter: grayscale(.55) brightness(.82); } .ch.lock .st { background: rgba(0,0,0,.12); color: #5a4a3a; }
-.ch.lock .im::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; background: rgba(0,0,0,.35); border-radius: 9px; }
+/* 잠긴 방송사: 자물쇠 명판 */
+.ch.lock .st { background: linear-gradient(#8a6a3a, #6a4c24); color: #ffe9b0; border: 2px solid #3e2414; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 0 #3e2414; }
+.ch.lock .st::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; background: url(../../assets/ui/m16/i_lock.webp) center / contain no-repeat; }
+.ch.lock .im::after { content: ''; position: absolute; inset: 0; background: url(../../assets/ui/m16/i_lock.webp) center / 36px no-repeat, rgba(0,0,0,.4); border-radius: 9px; }
 #ct .test { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: rgba(255,255,255,.6); cursor: pointer; text-decoration: underline; }
 #ct .back { position: absolute; right: 14px; bottom: 8px; height: 34px; font-size: 14px; }
 #deal { position: absolute; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(0,0,0,.6); }

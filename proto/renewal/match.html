@@ -283,7 +283,18 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 
 #start .pick { text-align: center; }
 #start .pick b { display: block; margin-bottom: 2.4cqh; }
-#start .pick button { font-family: inherit; font-size: 3.2cqh; color: var(--navy); background: #f4e7c9; border: .5cqh solid var(--brick); border-radius: 1.2cqh; padding: 1.2cqh 2.4cqh .9cqh; margin: 0 .8cqh; box-shadow: 0 .6cqh 0 #6b2a24; cursor: pointer; }
+/* 경기 시작: 아래쪽 티켓 4장 (점수판 팀 이름은 보이게) */
+#start { align-items: flex-end; padding-bottom: 3cqh; background: linear-gradient(transparent 30%, rgba(12,18,14,.6)); }
+#start .pick b { display: inline-block; margin-bottom: 3cqh; font-size: 4cqh; padding: 1.2cqh 4cqh .9cqh; }
+#start .tix { display: flex; gap: 2cqw; justify-content: center; }
+#start .tix button { position: relative; width: 15cqw; padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; transition: transform .15s; }
+#start .tix button:nth-child(1) { transform: rotate(-4deg); } #start .tix button:nth-child(2) { transform: rotate(2deg); } #start .tix button:nth-child(3) { transform: rotate(-2deg); } #start .tix button:nth-child(4) { transform: rotate(4deg); }
+#start .tix button:active { transform: scale(.94); }
+#start .tix img { width: 100%; display: block; filter: drop-shadow(0 1cqh 1cqh rgba(0,0,0,.5)); }
+#start .tix span { position: absolute; left: 8%; right: 8%; bottom: -1cqh; text-align: center; color: #fff; text-shadow: 0 1px 2px #000, 0 0 6px #000; line-height: 1.15; }
+#start .tix em { font-style: normal; font-size: 3.4cqh; display: block; }
+#start .tix small { font-size: 2.3cqh; color: #ffd36b; margin: 0; display: block; }
+#sub:has(#say:empty) { display: none; }   /* 아직 할 말이 없을 땐 빈 자막 칸 숨기기 */
 </style>
 </head>
 <body>
@@ -312,7 +323,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
   <div id="note" class="abs">시제품 · 한 경기 (승부처만 3D)</div>
   <a id="classic" class="tkt" href="./atbat.html">3D 타석만 보기</a>
   </div>
-  <div id="start" class="abs"><div class="pick"><b>어떤 경기를 볼까요?</b><button data-t="reg">정규시즌</button><button data-t="open">개막전</button><button data-t="po">플레이오프</button><button data-t="ks">한국시리즈</button><small>정규시즌은 승부처 1~2번, 큰 경기는 3번 3D로 보여 줘요</small></div></div>
+  <div id="start" class="abs"><div class="pick"><b>어떤 경기 표를 뽑을까요?</b><div class="tix"><button data-t="reg"><img src="../../assets/ui/m16/t_reg.webp" alt=""><span><em>정규시즌</em><small>승부처 1~2번</small></span></button><button data-t="open"><img src="../../assets/ui/m16/t_open.webp" alt=""><span><em>개막전</em><small>승부처 3번</small></span></button><button data-t="po"><img src="../../assets/ui/m16/t_po.webp" alt=""><span><em>플레이오프</em><small>밤 경기 · 3번</small></span></button><button data-t="ks"><img src="../../assets/ui/m16/t_ks.webp" alt=""><span><em>한국시리즈</em><small>우승을 걸고</small></span></button></div></div></div>
   <div id="flash" class="abs"></div>
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>경기 중계는 가로 화면으로 만들었어요</small></div>
@@ -828,7 +839,7 @@ function begin(type) {
 if (AUTO) begin(TYPES[QS.get('type')] ? QS.get('type') : 'reg');
 else {
   // 새 사무실 시험 화면(hq.html)에서 왔으면: 그 주 경기 하나만 고르게, 끝나면 사무실로
-  if (FROM_HQ) { const t = TYPES[QS.get('type')] ? QS.get('type') : 'reg'; $('start').querySelectorAll('button').forEach((b) => { if (b.dataset.t !== t) b.remove(); else b.textContent = `▶ ${TYPES[t]} 시작`; }); $('start').querySelector('b').textContent = '오늘의 경기'; }
+  if (FROM_HQ) { const t = TYPES[QS.get('type')] ? QS.get('type') : 'reg'; $('start').querySelectorAll('button').forEach((b) => { if (b.dataset.t !== t) b.remove(); else b.querySelector('em').textContent = `${TYPES[t]} 시작`; }); $('start').querySelector('b').textContent = '오늘의 경기'; }
   $('start').style.display = 'flex'; $('start').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => begin(b.dataset.t), { once: true }));
 }
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
