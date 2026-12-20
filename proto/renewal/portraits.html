@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>초상 만들기 (시험 도구)</title></head>
+<body style="margin:0;background:#e9dcc0;font:12px sans-serif">
+<!-- 시험 도구: stadium.js 의 chibi() 로 방 안내·말풍선·카드에 쓰는 가슴 위 초상(assets/ui/ch/*.webp)을 다시 그려요.
+     열면 모두 그리고, 그림을 누르면 PNG로 받아요. window.out = { 이름: dataURL } -->
+<div id="g" style="display:flex;flex-wrap:wrap;gap:6px;padding:6px"></div>
+<script type="module">
+import * as THREE from '../../lib/three/three.module.min.js';
+import { chibi, C, mkFace, SECS } from './stadium.js';
+const F = mkFace;
+const ROSTER = {
+  sec_f: SECS.f.look, sec_m: SECS.m.look,
+  keeper: { cap: 0x3f6a4a, shirt: 0x5a7a4a, face: F({ type: 'ugly', eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthFlat', stache: true, head: 'wide', side: true, hairC: 0x8d8a86, skin: 0xf6c9a0 }) },
+  cond: { cap: C.teal, shirt: C.teal, face: F({ type: 'cute', eye: 'eyeBig', mouth: 'mouthGrin', freck: true, tuft: true, hairC: 0x7a5030 }) },
+  fut: { cap: C.green, shirt: 0xe9e4d6, face: F({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFrown', beard: 'stubble', band: true, head: 'wide', side: true, skin: 0xe9b48a }) },
+  camp: { cap: C.navy, shirt: C.navy, face: F({ eye: 'eyeHalf', brow: 'browAngry', nose: 'noseLong', mouth: 'mouthFlat', stache: true, side: true, hairC: 0x8d8a86 }) },
+  pcoach: { cap: C.navy, shirt: C.navy, face: F({ eye: 'eyeWink', brow: 'browUni', nose: 'nosePotato', mouth: 'mouthTongue', tuft: true, head: 'wide', skin: 0xf6c9a0 }) },
+  scout: { hat: 'hair', hairS: 'bald', hairC: 0x8d8a86, shirt: 0x3a3f55, face: F({ type: 'ugly', eye: 'eyeGoggle', brow: 'browWorried', nose: 'noseLong', mouth: 'mouthO', stache: true, bigEar: true }) },
+  agent: { hat: 'hair', hairS: 'slick', hairC: 0x111111, shirt: 0x1c1c28, face: F({ eye: 'eyeHalf', brow: 'browThin', nose: 'noseUp', mouth: 'mouthGrin', beard: 'chin', head: 'tall', hairC: 0x111111 }) },
+  clerk: { hat: 'hair', hairS: 'bun', hairC: 0x2a1a10, shirt: 0xe9e4d6, skirt: true, pants: 0x4a4f62, face: F({ eye: 'eyeGoggle', nose: 'nosePotato', mouth: 'mouthPout', odd: false, hairC: 0x2a1a10, skin: 0xffe3cc }) },
+  shop: { hat: 'hair', hairS: 'curly', hairC: 0xa8723a, shirt: C.pink, face: F({ eye: 'eyeSurprise', brow: 'browWorried', nose: 'noseUp', mouth: 'mouthBuck', bigEar: true, freck: true }) },
+  pl1: { cap: C.brick, face: F({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFlat', beard: 'stubble', side: true, head: 'wide', skin: 0xe9b48a }) },
+  pl2: { cap: C.brick, face: F({ eye: 'eyeSleepy', brow: 'browThin', nose: 'noseLong', mouth: 'mouthGrin', tuft: true, hairC: 0x1a1414 }) },
+  pl3: { cap: C.brick, face: F({ type: 'cute', eye: 'eyeBig', nose: 'noseButton', mouth: 'mouthO', freck: true }) },
+  pl4: { cap: C.brick, face: F({ type: 'ugly', eye: 'eyeTiny', brow: 'browUni', nose: 'nosePotato', mouth: 'mouthBuck', bigEar: true, odd: true, head: 'tall' }) },
+  pl5: { cap: C.brick, face: F({ eye: 'eyeWink', brow: 'browAngry', nose: 'noseUp', mouth: 'mouthTongue', side: true, skin: 0xd69d70, hairC: 0x1a1414 }) },
+  pl6: { cap: C.brick, face: F({ eye: 'eyeSurprise', brow: 'browWorried', nose: 'noseButton', mouth: 'mouthPout', stache: true, tuft: true, hairC: 0x5a3a1a }) },
+};
+const S = 400, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(S, S); r.setClearColor(0x000000, 0);
+const cam = new THREE.OrthographicCamera(-0.74, 0.74, 1.76, 0.28, -20, 20); cam.position.set(0, 0, 10);
+window.out = {};
+for (const [k, look] of Object.entries(ROSTER)) {
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff3e0, 0x6b5a48, 1.35)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-0.6, 0.9, 1); sc.add(d);
+  const t = chibi(look); t.children[1].visible = false; t.rotation.y = 0.28; t.rotation.x = 0.04; sc.add(t);
+  r.render(sc, cam); const u = r.domElement.toDataURL('image/png'); window.out[k] = u;
+  const a = document.createElement('a'); a.href = u; a.download = k + '.png'; a.innerHTML = `<img src="${u}" width="160" style="background:#d8c9a8;border-radius:8px;display:block"><span>${k}</span>`; document.getElementById('g').appendChild(a);
+}
+window.done = 1;
+</script></body></html>

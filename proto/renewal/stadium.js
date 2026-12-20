@@ -59,6 +59,15 @@ export function faceFor(n) {
     hair: pk(HAIRS, h(12)), side: h(13) % 3 === 0, tuft: h(14) % 3 === 0, hairC: pk(HAIRC, h(15)), skin: pk(SKINS, h(16)),
   };
 }
+// 정해진 얼굴(이름 있는 직원·비서용): faceFor 기본값 위에 원하는 파츠만 덮어써요.
+export const mkFace = (o) => ({ type: 'goofy', eye: 'eyeDots', brow: null, nose: 'noseButton', mouth: 'mouthLips', stache: false, beard: null, band: false, odd: false, freck: false, bigEar: false, head: 'round', hair: 'part', side: false, tuft: false, hairC: 0x3a2a1a, skin: C.skin, ...o });
+// 비서: 새 게임 때(또는 사무실 설정에서) 여성·남성 중 고른 사람이 사무실 홈·말풍선·방 안내·3D 방에 똑같이 나와요. localStorage 'proto-sec' = 'f' | 'm'
+export const SECS = {
+  f: { name: '한별', img: 'ch/sec_f', look: { hat: 'hair', hairS: 'long', clip: 0xd84a5a, hairC: 0x5a3a1a, shirt: C.navy, pants: C.navy, skirt: true, shoe: C.black, face: mkFace({ eye: 'eyeDots', brow: 'browThin', nose: 'noseUp', mouth: 'mouthBuck', freck: true, skin: 0xffe3cc, hairC: 0x5a3a1a }) } },
+  m: { name: '민재', img: 'ch/sec_m', look: { hat: 'hair', hairS: 'slick', hairC: 0x1a1414, shirt: C.navy, pants: 0x2a3048, shoe: C.black, face: mkFace({ eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthGap', head: 'tall', hairC: 0x1a1414 }) } },
+};
+export const secG = () => { try { return localStorage.getItem('proto-sec') === 'm' ? 'm' : 'f'; } catch (e) { return 'f'; } };
+export const sec = () => SECS[secG()];
 export const hashStr = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return x >>> 0; };
 const CM = {}, CG = {};
 const cmat = (c) => CM[c] ||= new THREE.MeshLambertMaterial({ color: c });
@@ -127,9 +136,9 @@ export function chibi(o = {}) {
     const nz = face.nose === 'noseLong' ? 1.7 : face.nose === 'noseUp' ? 0.8 : 1;
     place(disc(R * (face.nose === 'nosePotato' ? 0.15 : 0.12), 0xeaa98a, 1.1, 0.9, 0.7 * nz), 0, -0.3, -R * 0.02);
     if (face.stache) place(cap('st', R * 0.05, R * 0.26, 0x3a2618), 0, -0.4, R * 0.01, Math.PI / 2);
-    if (face.beard === 'stubble') place(disc(R * 0.42, 0xb89a86, 1.25, 0.62, 0.22), 0, -0.6, -R * 0.03);   // 수염 자국
+    if (face.beard === 'stubble') place(disc(R * 0.4, 0xc4a48e, 1.3, 0.55, 0.2), 0, -0.64, -R * 0.035);   // 수염 자국
     if (face.beard === 'chin') place(disc(R * 0.13, hc, 1, 1.2, 0.6), 0, -0.72, -R * 0.01);   // 염소수염
-    if (face.band) { const bd = disc(R * 0.14, 0xf2d39c, 1.7, 0.6, 0.3); place(bd, -0.62, -0.18, R * 0.01, 0.5); place(disc(R * 0.05, 0xe0b880, 1, 1, 0.3), -0.62, -0.18, R * 0.03); }   // 반창고
+    if (face.band) { place(new THREE.Mesh(CG.band ||= new THREE.BoxGeometry(R * 0.36, R * 0.11, R * 0.04), cmat(0xf6dfb4)), -0.68, -0.46, R * 0.02, 0.55); place(new THREE.Mesh(CG.band2 ||= new THREE.BoxGeometry(R * 0.11, R * 0.09, R * 0.03), cmat(0xe3bf86)), -0.68, -0.46, R * 0.04, 0.55); }   // 반창고
     const MY = -0.5, m = face.mouth;
     if (m === 'mouthO') place(disc(R * 0.08, LIP, 0.9, 1.1, 0.3), 0, MY);
     else if (m === 'mouthSmile') place(arc('sm', R * 0.11, R * 0.025, INK), 0, MY + 0.06, R * 0.01, Math.PI);
@@ -172,7 +181,7 @@ export function chibi(o = {}) {
     else if (st === 'curly') { for (let i = 0; i < 14; i++) { const y = (i / 7) * Math.PI * (i < 7 ? 1 : 1) + (i < 7 ? 0 : 0.45), p = i < 7 ? 0.42 : 0.9; lump(R * (i < 7 ? 0.24 : 0.22), y, p, R * 0.02); } lump(R * 0.26, 0, 1.45, 0); }
     else if (st === 'bald') { for (const s of [-1, 1]) lump(R * 0.15, s * 1.45, 0.25, 0); place(disc(R * 0.12, 0xfff4e8, 1.3, 0.8, 0.2), -0.35, 0.95, R * 0.005); }   // 옆머리만 + 반짝
     else if (st === 'slick') { const t = dome('t', 0.42); t.scale.set(1.04, 0.9, 1.04); t.rotation.x = -0.4; back(); lump(R * 0.22, 0, 0.75, R * 0.06); }   // 올백
-    else if (st === 'spike') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); for (const [y, p] of [[0, 1.3], [0.7, 0.9], [-0.7, 0.9], [2.4, 0.9], [-2.4, 0.9], [Math.PI, 0.7]]) { const sp = new THREE.Mesh(CG.spk ||= new THREE.ConeGeometry(R * 0.13, R * 0.34, 8), cmat(hc)); const q = on(y, p, R * 0.05); sp.position.copy(q.p); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.n); head.add(sp); } }
+    else if (st === 'spike') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); for (const [y, p] of [[0, 1.3], [0.7, 0.9], [-0.7, 0.9], [2.4, 0.9], [-2.4, 0.9], [Math.PI, 0.7]]) { const sp = new THREE.Mesh(CG.spk ||= new THREE.ConeGeometry(R * 0.17, R * 0.5, 8), cmat(hc)); const q = on(y, p, R * 0.05); sp.position.copy(q.p); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.n); head.add(sp); } }
   } else if (o.hat !== 'none') {
     const cc = o.cap || C.brick;
     const d = add(head, new THREE.Mesh(CG.cap ||= new THREE.SphereGeometry(R * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cmat(cc)), 0, R * 0.2, 0); d.scale.set(1.04, 0.86, 1.03);
