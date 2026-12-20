@@ -401,9 +401,9 @@ export function cardOf(pid) {
   const d4 = dev.length >= 5 ? ovr - dev[dev.length - 5] : 0;
   // 영향
   const role = isP ? 'pitchCoach' : 'hitCoach', co = staffOf(role), club = facLv('clubhouse');
-  const f = [[`🏋 ${FOCUS_KO[p.focus] || '균형 훈련'}`, p.focus !== 'rest' ? 1 : 0], co ? [`🧢 ${roleKo(role)} ${co.grade}급`, ['S', 'A', 'B'].includes(co.grade) ? 1 : 0] : [`🧢 ${roleKo(role)} 없음`, 0], [`🏟 클럽하우스 ${club}단계`, club >= 3 ? 1 : 0], p.injury ? [`🩹 부상 ${p.injury.weeks}주`, 0] : ['🩹 몸 상태 좋음', 1]];
-  if (p.age >= 31) f.push([`🎂 나이 ${p.age}`, 0]); else if (p.age <= 24) f.push(['🌱 어린 나이', 1]);
-  if (p.personality === 'diligent') f.push(['성실형', 1]); else if (p.personality === 'free' || p.personality === 'hothead') f.push([PERS_KO[p.personality], 0]);
+  // 카드에 두 줄(4개)만: 담당 코치 · 클럽하우스 · 몸 상태 · 나이(또는 성격·훈련)
+  const f = [co ? [`🧢 ${roleKo(role)} ${co.grade}급`, ['S', 'A', 'B'].includes(co.grade) ? 1 : 0] : [`🧢 ${roleKo(role)} 없음`, 0], [`🏟 클럽하우스 ${club}단계`, club >= 3 ? 1 : 0], p.injury ? [`🩹 부상 ${p.injury.weeks}주`, 0] : ['🩹 몸 상태 좋음', 1]];
+  f.push(p.age >= 31 ? [`🎂 나이 ${p.age}`, 0] : p.age <= 24 ? ['🌱 어린 나이', 1] : p.personality === 'diligent' ? ['성실형', 1] : ['free', 'hothead'].includes(p.personality) ? [PERS_KO[p.personality], 0] : [`🏋 ${FOCUS_KO[p.focus] || '균형 훈련'}`, p.focus !== 'rest' ? 1 : 0]);
   const coachWho = co ? `${roleKo(role)} ${co.name}` : '비서';
   const room = pot - ovr;
   const coach = !co ? `담당 ${roleKo(role)}가 없어서 크는 게 느려요. 프런트 사무실에서 뽑을 수 있어요.`

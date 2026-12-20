@@ -75,7 +75,7 @@
   #cbk .hd .sm{font-size:12px;opacity:.85;margin-left:auto;background:rgba(0,0,0,.2);border-radius:9px;padding:3px 9px 1px}
   #cbk .L{position:absolute;left:16px;top:52px;width:330px}#cbk .R{position:absolute;left:362px;right:14px;top:52px}
   #cbk .t{font-size:13px;color:#a8343a;margin-bottom:4px;display:flex;align-items:center;gap:6px}#cbk .t small{color:#7a6a4a;font-size:10.5px}
-  #cbk .pr{display:flex;align-items:center;gap:7px;margin:5px 0;font-size:13.5px;color:#3a2a18}#cbk .pr>span:first-child{width:30px}
+  #cbk .pr{display:flex;align-items:center;gap:7px;margin:5px 0;font-size:13.5px;color:#3a2a18}#cbk .pr>span:first-child{width:42px;white-space:nowrap}
   #cbk .pb{flex:1;height:14px;border-radius:7px;background:#e3d2ac;box-shadow:inset 0 2px 3px rgba(0,0,0,.25);position:relative}
   #cbk .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#f39a3d,#c4474d);width:0;transition:width .8s .5s cubic-bezier(.3,1.2,.5,1)}
   #cbk .pb u{position:absolute;top:-2px;bottom:-2px;border-radius:7px;border:2px dashed #a8343a;background:repeating-linear-gradient(135deg,rgba(168,52,58,.28) 0 4px,transparent 4px 8px);animation:cpul 1.4s ease-in-out infinite alternate}
