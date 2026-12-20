@@ -966,7 +966,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.PROTO_READY = 1; window.GAME = game; window.MATCH = { get GS() { return GS; }, get momentOn() { return momentOn; } };
+window.PROTO_READY = 1; window.GAME = game; window.MATCH = { get GS() { return GS; }, get momentOn() { return momentOn; }, get RG() { return RG; }, RUS };
 function begin(type) {
   $('start').style.display = 'none';
   if (ac && ac.state !== 'running') ac.resume().catch(() => {});
