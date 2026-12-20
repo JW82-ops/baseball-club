@@ -391,7 +391,7 @@ export function createLife(host, opts = {}) {
       } else if (c.drill === 'bp') {
         const look = c.look || {};
         const pit = make({ ...base, act: 'pitch', at: [0.47, 0.47], look }), bat = make({ ...base, act: 'bat', at: [-0.035, 0.035], look: { ...look, cap: C.navy }, prop: 'bat' });
-        const cat = make({ ...base, act: 'catcher', at: [-0.08, -0.08], look: { ...look, cap: C.navy }, prop: 'mitt' });
+        const cat = make({ ...base, act: 'catcher', at: [-0.15, -0.15], look: { ...look, cap: C.navy }, prop: 'mitt' });
         const ofs = (c.of || [[1.75, 1.15], [1.15, 1.75]]).map((q) => make({ ...base, act: 'field', at: q, look, prop: 'mitt' }));
         drills.push({ kind: 'bp', pit, bat, cat, ofs, t: Math.random() * 3, tgt: [1.6, 1.6], balls: [newBall()] });
       } else if (c.drill === 'fungo') {
@@ -419,8 +419,15 @@ export function createLife(host, opts = {}) {
     const still = () => actors.filter((a) => !MOV.has(a.act) && !a.pts);
     for (let pass = 0; pass < 3; pass++) {
       const S = still(); let hit = null;
-      for (let i = 0; i < S.length && !hit; i++) for (let j = i + 1; j < S.length && !hit; j++) if (ovl(bx(S[i].sx, S[i].sy, S[i].s), bx(S[j].sx, S[j].sy, S[j].s))) hit = !inDrill.has(S[j]) ? S[j] : !inDrill.has(S[i]) ? S[i] : null;
-      if (hit) drop(hit); else break;
+      const drillOf = (a) => drills.find((d) => Object.values(d).some((v) => v === a || (Array.isArray(v) && v.includes(a))));
+      for (let i = 0; i < S.length && !hit; i++) for (let j = i + 1; j < S.length && !hit; j++) {
+        if (!ovl(bx(S[i].sx, S[i].sy, S[i].s), bx(S[j].sx, S[j].sy, S[j].s))) continue;
+        const di = drillOf(S[i]), dj = drillOf(S[j]);
+        if (di && di === dj) continue;   // 같은 연습 짝(타자 뒤 포수 등)은 원래 붙어 있어요
+        hit = !dj ? S[j] : !di ? S[i] : (dj.kind === 'catch' ? dj : di.kind === 'catch' ? di : null);
+      }
+      if (!hit) break;
+      if (hit.t) drop(hit); else { [hit.A, hit.B].forEach((a) => a && drop(a)); hit.balls.forEach((b) => scene.remove(b)); drills.splice(drills.indexOf(hit), 1); }   // 겹치는 캐치볼 짝은 둘 다 빼요
     }
     const SB = still().map((a) => bx(a.sx, a.sy, a.s));
     for (const a of actors.slice()) {
