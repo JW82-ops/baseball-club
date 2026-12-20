@@ -96,7 +96,7 @@ export function install(PLACES, R, X) {
   };
   const TONE = { good: '#2f7d3a', amber: '#b07a10', bad: '#a8343a', '': '#5a4a3a' };
   const relChip = (i) => `<span class="chip" style="border-color:${TONE[i.tone]};color:${TONE[i.tone]}">관계 ${i.rel} · ${i.lab}</span>`;
-  const OPT_CSS = `<style>.mch{display:grid;gap:5px;margin:6px 0 0 -104px}.mch div{cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:4px 8px;font-size:13.5px;line-height:1.3;color:#3e2414}.mch div small{display:block;font-size:11px;color:#7a5a3a}.mch div.g{border-color:#2f7d3a;background:#eaf6df}.mch div.r{border-color:#c0392b;background:#ffe9e0}.mch div.no{filter:grayscale(.8);opacity:.6}.rlog{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.rlog span{font-size:11.5px;border-radius:8px;padding:1px 7px;background:#fff6dc;border:1.5px solid #c9a46a;color:#3e2414}.rlog span.m{border-color:#c0392b;color:#a8343a}.rlog span.p{border-color:#2f7d3a;color:#2f7d3a}</style>`;
+  const OPT_CSS = `<style>.mch{display:grid;gap:5px;margin:6px 0 0 0}.mch div{cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:4px 8px;font-size:13.5px;line-height:1.3;color:#3e2414}.mch div small{display:block;font-size:11px;color:#7a5a3a}.mch div.g{border-color:#2f7d3a;background:#eaf6df}.mch div.r{border-color:#c0392b;background:#ffe9e0}.mch div.no{filter:grayscale(.8);opacity:.6}.rlog{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.rlog span{font-size:11.5px;border-radius:8px;padding:1px 7px;background:#fff6dc;border:1.5px solid #c9a46a;color:#3e2414}.rlog span.m{border-color:#c0392b;color:#a8343a}.rlog span.p{border-color:#2f7d3a;color:#2f7d3a}</style>`;
   const opts = (L) => `<div class="mch" style="grid-template-columns:repeat(${Math.min(3, L.length)},1fr)">${L.map((o, k) => `<div class="${o.cls || ''}" data-o="${k}"><b>${o.label}</b><small>${o.sub || ''}</small></div>`).join('')}</div>`;
   const after = (x, y, msg, short) => { X.refresh(); X.close(); X.repaint(); if (short) X.bubble(x, y - 52, short); X.tip(msg); };
   function mgrSheet(x, y) {
@@ -143,7 +143,8 @@ export function install(PLACES, R, X) {
     }
     const a = i.ask; if (!a) { mgrSheet(x, y); return; }
     const bonus = R.mgrBonus(), cash = R.me().cash;
-    const why = a.why.length ? `${a.why.join(', ')}… 이런 일이 쌓이니` : '요즘 여러 가지로';
+    const said = (w) => { const m = /^요청 무산: (.+)$/.exec(w); if (m) return `${m[1]} 약속이 안 지켜진 일`; const T = { '요청을 거절함': '제 요청을 거절하신 일', '선수 기용 간섭': '작전판에 손대신 일', '구단주의 선수 기용 간섭': '작전판에 손대신 일', '맡긴다고 해 놓고 선수 기용 간섭': '맡긴다고 하시고 작전판을 바꾸신 일', '성적 압박': '성적으로 압박하신 일', '면담 요청을 미룸': '면담을 미루신 일', '징계 없이 넘어감': '사고 친 선수를 징계 없이 넘기신 일', '이적을 막음': '제 이적을 막으신 일', '단기 재계약': '1년만 재계약하신 일' }; return T[w] || (/사건$/.test(w) ? `${w} 처리` : `${w} 일`); };
+    const why = a.why.length ? `${[...new Set(a.why.map(said))].join(', ')}… 이런 일이 쌓이니` : '요즘 여러 가지로';
     const L = [
       { label: '믿고 맡기겠다', sub: '관계 +7 · 4주 동안 선수 기용은 감독이', cls: 'g' },
       { label: '격려금을 준다', sub: `관계 +10 · ${fmt(bonus)}`, cls: cash >= bonus ? '' : 'no' },
