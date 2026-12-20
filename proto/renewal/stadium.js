@@ -427,7 +427,7 @@ export function createLife(host, opts = {}) {
         hit = !dj ? S[j] : !di ? S[i] : (dj.kind === 'catch' ? dj : di.kind === 'catch' ? di : null);
       }
       if (!hit) break;
-      if (hit.t) drop(hit); else { [hit.A, hit.B].forEach((a) => a && drop(a)); hit.balls.forEach((b) => scene.remove(b)); drills.splice(drills.indexOf(hit), 1); }   // 겹치는 캐치볼 짝은 둘 다 빼요
+      if (hit.kind == null) drop(hit); else { [hit.A, hit.B].forEach((a) => a && drop(a)); hit.balls.forEach((b) => scene.remove(b)); drills.splice(drills.indexOf(hit), 1); }   // 겹치는 캐치볼 짝은 둘 다 빼요
     }
     const SB = still().map((a) => bx(a.sx, a.sy, a.s));
     for (const a of actors.slice()) {
