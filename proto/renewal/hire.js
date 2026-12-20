@@ -95,7 +95,7 @@ export function install(PLACES, R, X) {
     if (b && u) { b.src = u; b.style.height = '132px'; } if (nm) nm.textContent = `감독 ${name}`;
   };
   const TONE = { good: '#2f7d3a', amber: '#b07a10', bad: '#a8343a', '': '#5a4a3a' };
-  const relChip = (i) => `<span class="chip" style="border-color:${TONE[i.tone]};color:${TONE[i.tone]}">관계 ${i.rel} · ${i.lab}</span>`;
+  const relChip = (i, sm) => `<span class="chip" style="border-color:${TONE[i.tone]};color:${TONE[i.tone]}${sm ? ';height:22px;font-size:12px' : ''}">관계 ${i.rel} · ${i.lab}</span>`;
   const OPT_CSS = `<style>.mch{display:grid;gap:5px;margin:6px 0 0 0}.mch div{cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:4px 8px;font-size:13.5px;line-height:1.3;color:#3e2414}.mch div small{display:block;font-size:11px;color:#7a5a3a}.mch div.g{border-color:#2f7d3a;background:#eaf6df}.mch div.r{border-color:#c0392b;background:#ffe9e0}.mch div.no{filter:grayscale(.8);opacity:.6}.rlog{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.rlog span{font-size:11.5px;border-radius:8px;padding:1px 7px;background:#fff6dc;border:1.5px solid #c9a46a;color:#3e2414}.rlog span.m{border-color:#c0392b;color:#a8343a}.rlog span.p{border-color:#2f7d3a;color:#2f7d3a}</style>`;
   const opts = (L) => `<div class="mch" style="grid-template-columns:repeat(${Math.min(3, L.length)},1fr)">${L.map((o, k) => `<div class="${o.cls || ''}" data-o="${k}"><b>${o.label}</b><small>${o.sub || ''}</small></div>`).join('')}</div>`;
   const after = (x, y, msg, short) => { X.refresh(); X.close(); X.repaint(); if (short) X.bubble(x, y - 52, short); X.tip(msg); };
@@ -110,8 +110,8 @@ export function install(PLACES, R, X) {
     ];
     X.sheet('hire', x, y, talk,
       `${OPT_CSS}<div class="pic" style="${picCss(i.name, 'manager')}"><span class="lvtag">감독</span></div>
-      <h3 class="ol">${gr(i.grade)}${i.name} ${relChip(i)}</h3>
-      <div class="rlog">${i.log.length ? i.log.slice(0, 4).map((l) => `<span class="${l.d < 0 ? 'm' : 'p'}">${l.d > 0 ? '+' : ''}${l.d} ${l.why}</span>`).join('') : '<span>아직 특별한 일은 없었어요</span>'}${i.req ? `<span>약속: ${i.req.goal}${i.req.off ? '' : ` · ${i.req.left}주 남음`}</span>` : ''}${i.hands ? '<span class="m">지금은 선수 기용을 감독에게 맡겼어요</span>' : ''}</div>
+      <h3 class="ol">${gr(i.grade)}${i.name}</h3>
+      <div class="rlog">${relChip(i, 1)}${i.log.length ? i.log.slice(0, 4).map((l) => `<span class="${l.d < 0 ? 'm' : 'p'}">${l.d > 0 ? '+' : ''}${l.d} ${l.why}</span>`).join('') : '<span>아직 특별한 일은 없었어요</span>'}${i.req ? `<span>약속: ${i.req.goal}${i.req.off ? '' : ` · ${i.req.left}주 남음`}</span>` : ''}${i.hands ? '<span class="m">지금은 선수 기용을 감독에게 맡겼어요</span>' : ''}</div>
       ${opts(L)}<div class="row b" style="margin:6px 0 0 -104px"><button class="cb or" id="mg_info" style="height:32px;font-size:13px">능력·계약 보기</button></div>`);
     asMgr(i.name);
     X.$('sheet').querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => {
