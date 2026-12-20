@@ -788,8 +788,8 @@ const front = {
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [23, 85], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
-      { act: 'talk', at: [38, 85], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
-      { act: 'talk', at: [60, 85], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
+      { act: 'talk', at: [33, 85], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
+      { act: 'talk', at: [61, 85], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
     ];
     return c;   // 사람은 단장 + 면접 온 두 사람만 (직원은 책상 깃발로)
   },
@@ -813,7 +813,7 @@ const front = {
   },
   paint: (c) => {
     const H = FR_HIRE[c.lv - 1], tg = (x, p, k, hot) => tapAt(c, x, 80, `<span class="gr g${p[1]}">${p[1]}</span>${p[0]} · ${p[2]}<br><small>${p[3]}</small><span class="go">${H.role}로</span>`, 'tag2' + (hot ? ' hot' : ''), k);
-    return at2(c, ...H.glow, '', 'glow') + tg(38, H.a, 'a', 1) + tg(60, H.b, 'b');
+    return at2(c, ...H.glow, '', 'glow') + tg(46, H.a, 'a', 1) + tg(74, H.b, 'b');   // 이름표는 면접 온 사람 옆에
   },
   tap: (k, c) => { const H = FR_HIRE[c.lv - 1], p = k === 'a' ? H.a : H.b; const j = (p[0].charCodeAt(p[0].length - 1) - 0xAC00) % 28 ? '을' : '를'; return [`${p[0]}${j} ${H.role}로 데려올까요? 연봉은 ${p[2].replace('연 ', '')}이에요.`, `${p[0]} ${p[1]}`]; },
 };

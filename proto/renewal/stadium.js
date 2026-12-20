@@ -315,7 +315,7 @@ export function createLife(host, opts = {}) {
   function make(c) {
     const t = c.act === 'dance' ? mascot() : toy({ cap: C.brick, faceN: hashStr(JSON.stringify([actors.length, c.act, c.at || c.path || null, c.look || null, spec.floor || null])), ...(c.look || {}) });
     if (c.prop) [].concat(c.prop).forEach((p) => prop(t, p));
-    t.rotation.x = 0.32; scene.add(t);
+    t.rotation.x = spec.indoor ? 0.12 : 0.32; scene.add(t);   // 실내는 눈높이에 가깝게 (얼굴이 잘 보이게)
     const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act };
     if (c.path) { a.pts = c.path; a.len = a.pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - a.pts[i][0], q[1] - a.pts[i][1]), 0); a.d = Math.random() * a.len; }
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
