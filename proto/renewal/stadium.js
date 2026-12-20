@@ -37,7 +37,7 @@ export const C = { brick: 0xb2423f, navy: 0x24345c, white: 0xf7f3ea, skin: 0xffd
 // 얼굴 성격: 대부분은 못생겼는데 귀여운 얼굴(goofy), 일부는 확실히 못생김(ugly)·터프(tough)·귀여움(cute).
 const pk = (a, r) => a[r % a.length];
 const FT = {
-  goofy: { eye: ['eyeSleepy', 'eyeDots', 'eyeWink', 'eyeHalf', 'eyeGoggle', 'eyeSurprise', 'eyeTiny'], brow: [null, 'browThin', 'browWorried', 'browUni', 'browAngry'], nose: ['noseButton', 'nosePotato', 'noseUp', 'noseLong'], mouth: ['mouthGrin', 'mouthBuck', 'mouthO', 'mouthPout', 'mouthGap', 'mouthLips', 'mouthTongue', 'mouthFlat'] },
+  goofy: { eye: ['eyeSleepy', 'eyeDots', 'eyeWink', 'eyeHalf', 'eyeSurprise', 'eyeTiny', 'eyeDots'], brow: [null, 'browThin', 'browWorried', 'browUni', 'browAngry'], nose: ['noseButton', 'nosePotato', 'noseUp', 'noseLong'], mouth: ['mouthGrin', 'mouthBuck', 'mouthO', 'mouthPout', 'mouthGap', 'mouthLips', 'mouthTongue', 'mouthFlat'] },
   ugly: { eye: ['eyeSleepy', 'eyeDots', 'eyeHalf', 'eyeGoggle', 'eyeTiny'], brow: ['browUni', 'browBushy', 'browWorried', 'browAngry'], nose: ['nosePotato', 'noseLong'], mouth: ['mouthBuck', 'mouthGap', 'mouthLips', 'mouthFrown', 'mouthTongue'] },
   tough: { eye: ['eyeSquint', 'eyeDots', 'eyeHalf'], brow: ['browThick', 'browAngry'], nose: ['nosePotato', 'noseButton', 'noseLong'], mouth: ['mouthFlat', 'mouthFrown', 'mouthGrin'] },
   cute: { eye: ['eyeBig', 'eyeBig', 'eyeWink', 'eyeDots'], brow: [null, 'browThin'], nose: ['noseButton', 'noseUp'], mouth: ['mouthSmile', 'mouthO', 'mouthTongue', 'mouthGrin'] },
