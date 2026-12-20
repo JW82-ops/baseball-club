@@ -147,7 +147,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .mgr { left: calc(4px - var(--ox)); bottom: 0; display: flex; align-items: flex-end; cursor: pointer; }
 .mgr img { width: 70px; height: 70px; margin: 0 0 8px 6px; object-fit: cover; object-position: 50% 6%; border-radius: 50%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }   /* 담당자는 둥근 배지 안에 (방 안 사람처럼 보여 잘린 것 같지 않게) */
 @keyframes breathe { 50% { transform: scaleY(1.025) } }
-.mgr .say { margin: 0 0 28px -6px; max-width: 420px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
+.mgr .say { margin: 0 0 28px -6px; max-width: 360px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
 .mgr .say::before { content: ''; position: absolute; left: -10px; bottom: 10px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
 .mgr .say b { font-weight: normal; color: var(--brick); }
 .emb.crumb { cursor: pointer; } .emb.crumb .rib { background: linear-gradient(#3d5a8a, #24345c); }
@@ -457,6 +457,7 @@ const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => 
 const MG0 = () => (RM() && RM().mgr) || P().mgr;
 const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, who: `${m.who} ${sec().name}` } : m; };   // 비서는 고른 사람(여성·남성)   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
+const TIPZ = [0, 83, 50, 100];   // 아래 담당자 말풍선 자리: 말풍선이 떠 있어도 사람이 가려지지 않게 여기엔 세우지 않아요
 const ROOM_SIZE = [62, 18, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
@@ -518,10 +519,10 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], TIPZ, [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], TIPZ, [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
 }
 
 let showA = true;
@@ -845,7 +846,7 @@ function go(k) {
   if (k === S.k) return;
   S.k = k; closeFac(); tipI = 0;
   const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000);
-  setBg(); scene(); deco(); pins(); hud(); tip(); ambience();
+  setBg(); scene(); deco(); pins(); paint(); hud(); tip(); ambience(); repaintSoon();
   history.replaceState(null, '', `?k=${k}`);
   preload();
 }
@@ -854,13 +855,17 @@ function zoom(x, y, cb, out) {
   const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
   setTimeout(() => { cb(); w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
 }
-function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`); }
+function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); paint(); repaintSoon(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`); }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
 function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return S2W((e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2); }
 $('world').addEventListener('click', (e) => {
   const [x, y] = stageXY(e); const h = life.hitAt(x, y);
-  if (h) { bubble(h.x, h.y, h.line); if (h.role === 'fan') play('cheer', 0.35); else play('mitt', 0.3); }
+  if (!h) return;
+  // 머리 위에 이름표(면접·감독 등)가 붙은 사람을 누르면 이름표를 누른 것과 같아요
+  const tag = [...document.querySelectorAll('#paint .tap')].find((el) => Math.abs(parseFloat(el.style.left) - h.x) < 46 && Math.abs(parseFloat(el.style.top) - (h.y + h.s * 0.15)) < 70);
+  if (tag) { tag.click(); return; }
+  bubble(h.x, h.y, h.line); if (h.role === 'fan') play('cheer', 0.35); else play('mitt', 0.3);
 });
 $('dim').addEventListener('click', closeFac);
 $('bld').onclick = openBp;
@@ -881,6 +886,8 @@ function pctx() {
   const facLv = (k) => Math.max(1, Math.min(PLACES[k].levels.length, +FACS[k] || (k === S.k ? st().lv : 1)));
   return { at: toStage, money: S.money, fmt: fmtMoney, M16, url, lv: st().lv, L: L(), facLv, facImg: (k) => PLACES[k].img(facLv(k)), go: (h) => { location.href = h; }, spend, confetti, repaint: () => setTimeout(paint, 750) };
 }
+// 이름표가 사람 머리 위에 붙는 곳은 사람이 자리 잡은 뒤 한 번 더 그려요 (느린 폰에서 처음엔 사람이 아직 없을 수 있어요)
+function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
 function paint() { const f = RM() ? RM().paint : P().paint; $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; }
 $('paint').addEventListener('click', (e) => {
   const el = e.target.closest('.tap'); if (!el) return; e.stopPropagation();
@@ -896,7 +903,7 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
   heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]),   // 그 사람 머리 위 (판 좌표)
   tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>`,
 });
-setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload();
+setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon();
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
 </script>

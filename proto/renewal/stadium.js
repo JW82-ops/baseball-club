@@ -551,7 +551,7 @@ export function createLife(host, opts = {}) {
     if (!best) return null;
     best.pop = 0.3; if (best.act === 'fan') best.boost = 2.5;
     const pool = (spec.lines && spec.lines[best.say]) || LINES[best.say] || LINES[best.act] || ['…'];
-    return { role: best.act, line: pool[(Math.random() * pool.length) | 0], x: best.sx, y: best.sy - best.s * 1.7 };
+    return { role: best.act, say: best.say, s: best.s, line: pool[(Math.random() * pool.length) | 0], x: best.sx, y: best.sy - best.s * 1.7 };
   }
 
   let raf = 0, last = performance.now(), T = 0, alive = true;

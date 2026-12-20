@@ -10,14 +10,14 @@ import {
 import { createGame, simToEnd, boxSummary } from '../../js/engine/match.js';
 import { STAFF_ROLES } from '../../js/data/club.js';
 import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
-import { managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
+import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer } from '../../js/engine/contracts.js';
 import { calcOvr } from '../../js/engine/player.js';
-import { ensureLineupValid } from '../../js/engine/roster.js';
+import { ensureLineupValid, autoLineup, autoPitching, firstTeam, available, fieldAt } from '../../js/engine/roster.js';
 import { stepPA, pinchHit, manualPitchChange, setOrder, currentSlot, currentBatter, currentPitcher } from '../../js/engine/match.js';
-import { GAMES_PER_WEEK, POS_KO } from '../../js/data/constants.js';
+import { GAMES_PER_WEEK, POS_KO, POS_FLEX, ROSTER } from '../../js/data/constants.js';
 import { SUBS as ESUBS } from '../../js/data/club.js';
 
 const KEY = 'rn_save', META = 'rn_meta';
@@ -216,7 +216,7 @@ export function runOffseason() {
     if (S.draft) finishDraft(S);
   }
   // 캠프는 바로 돌리지 않아요: KBO처럼 선임(계약 끝난 감독·코치 채우기) → 스프링캠프 → 시범경기 → 개막 순서로 사무실에서 하나씩
-  if (S.phase === 'camp') { S.rn.pre = 'hire'; S.mgrMarket = managerCandidates(S); genStaffMarket(S); }
+  if (S.phase === 'camp') { S.rn.pre = 'hire'; S.rn.myXI = false; S.mgrMarket = managerCandidates(S); genStaffMarket(S); }
   for (const id of before) if (!me().roster.includes(id)) out.left.push(names[id]);
   out.left = out.left.filter(Boolean).slice(0, 8);
   S.rn.last = null; S.rn.weekNo = 0; S.rn.off = out; save(); return out;
@@ -340,6 +340,50 @@ export function scoutInfo() {
   return { slots: n, assign: S.scout.assign.slice(0, n), pts: S.scout.pts || {}, regions: Object.entries(REGIONS).map(([k, r]) => ({ k, ko: r.ko, desc: r.desc })) };
 }
 export function setRegion(slot, k) { assignScout(S, slot, k); save(); }
+
+// ── 선수 기용: 타순·수비 위치·선발 로테이션·마무리·셋업 (클럽하우스 작전판) ──
+// 엔진은 우리 구단이 정한 라인업·로테이션·마무리를 그대로 써요(부상·2군으로 빠진 자리만 메워요). '감독 추천'은 엔진 자동 배치.
+const gradeOf = (v) => (v >= 80 ? 'S' : v >= 70 ? 'A' : v >= 60 ? 'B' : v >= 50 ? 'C' : 'D');
+const posOk = (p, pos) => pos === 'DH' || p.pos === pos || (POS_FLEX[p.pos] || []).includes(pos);
+function batCard(p, pos) { const r = p.r; return { pid: p.id, name: p.name, pos: pos || p.pos, posKo: POS_KO[pos || p.pos] || pos, own: POS_KO[p.pos] || p.pos, grade: gradeOf(calcOvr(p)), hit: gradeOf((r.contact + r.eye) / 2), pow: gradeOf(r.power), spd: gradeOf(r.speed), def: pos && pos !== 'DH' ? gradeOf(fieldAt(p, pos)) : null, off: pos ? !posOk(p, pos) : false, cond: Math.round(p.cond ?? 100), avg: p.cur?.bat?.ab ? (p.cur.bat.h / p.cur.bat.ab).toFixed(3).replace(/^0/, '') : null, hr: p.cur?.bat?.hr || 0 }; }
+function pitCard(p) { const r = p.r, s = p.cur?.pit; return { pid: p.id, name: p.name, pos: p.pos, grade: gradeOf(calcOvr(p)), velo: gradeOf(r.velo), ctl: gradeOf(r.control), sta: gradeOf(r.stamina), cond: Math.round(p.cond ?? 100), era: s && s.outs ? ((s.er * 27) / s.outs).toFixed(2) : null, w: s?.w || 0, sv: s?.sv || 0 }; }
+export function lineupView() {
+  const t = me(); ensureLineupValid(S, t);
+  const P = (id) => S.players[id], inXI = new Set(t.lineup.map((s) => s.pid));
+  const bats = firstTeam(S, t).filter((p) => p.type === 'B'), pits = firstTeam(S, t).filter((p) => p.type === 'P');
+  const rot = new Set(t.rotation), pen = new Set([t.closer, ...(t.setup || [])].filter(Boolean));
+  return {
+    mine: !!S.rn.myXI, mgr: staffOf('manager')?.name || null, power: !!staffOf('manager')?.conds?.includes('power'),
+    lineup: t.lineup.map((s) => batCard(P(s.pid), s.pos)),
+    bench: bats.filter((p) => !inXI.has(p.id)).map((p) => ({ ...batCard(p), hurt: !available(p) })).sort((a, b) => a.hurt - b.hurt || a.grade.localeCompare(b.grade)),
+    rotation: t.rotation.map((id) => pitCard(P(id))), next: t.rotIdx % Math.max(1, t.rotation.length),
+    closer: t.closer ? pitCard(P(t.closer)) : null, setup: (t.setup || []).map((id) => pitCard(P(id))),
+    pen: pits.filter((p) => !rot.has(p.id) && !pen.has(p.id)).map((p) => ({ ...pitCard(p), hurt: !available(p) })),
+  };
+}
+let mgrNagWeek = -1;
+function touched() {
+  S.rn.myXI = true;
+  const m = staffOf('manager');
+  if (m?.conds?.includes('power') && mgrNagWeek !== week()) { mgrNagWeek = week(); addRelMgr(S, -3, '선수 기용 간섭'); S.rn.mgrNag = `${m.name} 감독이 선수 기용은 자기에게 맡겨 달라며 조금 서운해해요 (전권 조건).`; }
+  save();
+}
+export function takeMgrNag() { const n = S.rn.mgrNag; S.rn.mgrNag = null; return n || null; }
+export function swapOrder(i, j) { const L = me().lineup; if (!L[i] || !L[j]) return; [L[i], L[j]] = [L[j], L[i]]; touched(); }
+export function swapPos(i, j) { const L = me().lineup; if (!L[i] || !L[j]) return; const a = L[i].pos; L[i] = { ...L[i], pos: L[j].pos }; L[j] = { ...L[j], pos: a }; touched(); }
+export function benchIn(i, pid) { const t = me(), L = t.lineup, p = S.players[pid]; if (!L[i] || !p || !available(p) || p.level !== 1 || L.some((s) => s.pid === pid)) return false; L[i] = { pid, pos: L[i].pos }; touched(); return true; }
+export function rotSwap(i, j) { const R = me().rotation; if (R[i] == null || R[j] == null) return; [R[i], R[j]] = [R[j], R[i]]; touched(); }
+// 투수 역할 바꾸기: where = 'rot:i' | 'closer' | 'setup:i' 자리에 pid 를 넣고, 원래 그 자리 투수는 pid 가 있던 자리로
+export function pitchIn(where, pid) {
+  const t = me(), p = S.players[pid]; if (!p || p.type !== 'P' || !available(p) || p.level !== 1) return false;
+  const get = (w) => (w === 'closer' ? t.closer : w.startsWith('rot:') ? t.rotation[+w.slice(4)] : (t.setup || [])[+w.slice(6)]);
+  const set = (w, id) => { if (w === 'closer') t.closer = id; else if (w.startsWith('rot:')) t.rotation[+w.slice(4)] = id; else { t.setup = t.setup || []; t.setup[+w.slice(6)] = id; } };
+  const from = t.closer === pid ? 'closer' : t.rotation.includes(pid) ? `rot:${t.rotation.indexOf(pid)}` : (t.setup || []).includes(pid) ? `setup:${t.setup.indexOf(pid)}` : null;
+  const old = get(where); set(where, pid); if (from) set(from, old ?? null);
+  if (t.setup) t.setup = t.setup.filter(Boolean);
+  touched(); return true;
+}
+export function autoXI() { const t = me(); autoLineup(S, t); autoPitching(S, t); S.rn.myXI = false; save(); }
 // ── 첫 시즌 작은 목표 (난이도 상관없이) + 보상 ──
 export const FIRST_GOALS = [
   { id: 'staff', ko: '감독·코치진 꾸리기', reward: 3000 },
@@ -384,4 +428,4 @@ export function swapText(root, pairs) {
 }
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
