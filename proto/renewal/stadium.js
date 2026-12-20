@@ -253,7 +253,8 @@ export function createLife(host, opts = {}) {
   renderer.setPixelRatio(Math.min(2.5, devicePixelRatio || 1));
   renderer.setClearColor(0x000000, 0);
   renderer.setSize(STAGE.w, STAGE.h, false);
-  addEventListener('pagehide', () => { try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} }, { once: true });   // 다른 화면으로 갈 때 WebGL 을 바로 놓아요 (사파리가 여러 화면을 오가도 무겁지 않게)
+  addEventListener('pagehide', () => { try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} }, { once: true });
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });   // 뒤로 가기로 돌아오면(놓은 WebGL) 새로 그려요   // 다른 화면으로 갈 때 WebGL 을 바로 놓아요 (사파리가 여러 화면을 오가도 무겁지 않게)
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   host.appendChild(renderer.domElement);
 
