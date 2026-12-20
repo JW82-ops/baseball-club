@@ -309,13 +309,15 @@ function makeShowRN() {
   if (OFF) {
     S2.push({ k: 'result', en: 'SEASON WRAP', who: a0, pip: 'off', say: `${uh()}${OFF.season}년 시즌이 끝났습니다. 재계약 <b>${OFF.resigned}명</b>, 떠난 선수 <b>${OFF.left.length}명</b>이에요.${OFF.left.length ? ` ${OFF.left.slice(0, 3).join(', ')} 선수와는 작별했습니다.` : ''}` });
     S2.push({ k: 'potw', en: 'ROOKIE DRAFT', who: a1, pip: 'draft', say: OFF.drafted.length ? `${uh()}신인 드래프트에서 <b>${OFF.drafted.length}명</b>을 뽑았습니다! 1순위는 <b>${OFF.drafted[0]}</b>예요.` : `${uh()}이번 드래프트에선 뽑은 신인이 없어요.` });
-    S2.push({ k: 'next', en: 'NEW SEASON', who: a0, pip: 'next', say: `${uh()}스프링캠프를 마치고 <b>${R.S.season}년 시즌</b>이 시작됩니다!${n ? ` 개막 상대는 <b>${n.opp.name}</b>!` : ''}` });
+    S2.push({ k: 'next', en: 'NEW SEASON', who: a0, pip: 'next', say: `${uh()}이제 <b>감독·코치 선임, 스프링캠프, 시범경기</b>를 거쳐 <b>${R.S.season + (R.S.phase === 'regular' ? 0 : 1)}년 시즌</b>을 엽니다!` });
   } else {
     const games = L.games.length;
     S2.push({ k: 'result', en: 'THIS WEEK', who: a0, pip: 'result', g0, say: !g0 ? `${uh()}이번 주 우리 경기는 없었습니다. 시즌 ${me.w}승 ${me.l}패예요.` : `${uh()}${g0.opp.short}전 <b>${g0.us} 대 ${g0.them}</b> ${g0.us > g0.them ? '승리!' : g0.us < g0.them ? '패배.' : '무승부.'} ${games > 1 ? `이번 주 ${games}경기 <b>${L.w}승 ${L.l}패</b>, ` : ''}시즌 ${me.w}승 ${me.l}패로 지금 <b>${rankNow()}위</b>예요.${L.rankWas && L.rankWas !== L.rank ? (L.rank < L.rankWas ? ` ${L.rankWas - L.rank}계단 올랐어요!` : ` ${L.rank - L.rankWas}계단 내려갔어요.`) : ''}` });
     if (L.pow) S2.push({ k: 'potw', en: 'PLAYER OF THE WEEK', who: a1, pip: 'potw', p: [L.pow.name, L.pow.pos], pline: L.pow.line, say: `${uh()}이 주의 선수는 <b>${L.pow.name}</b>! ${L.pow.line.replace(/ · /g, ', ')}. ${rnd(['완전히 감이 올라왔어요.', '팬들이 이름을 연호했죠.', '감독도 엄지를 들었습니다.'])}` });
     const hu = L.hurt?.[0];
     S2.push({ k: 'hurt', en: 'INJURY REPORT', who: a0, pip: 'hurt', hurt: hu ? [hu.name, hu.what] : null, say: hu ? `${uh()}부상 소식입니다. <b>${hu.name}</b> 선수가 ${hu.what}(으)로 <b>${hu.weeks}주</b> 쉽니다.${L.hurt.length > 1 ? ` 그 밖에도 ${L.hurt.length - 1}명이 다쳤어요.` : ''}` : `${uh()}부상 소식! 이번 주엔 <b>다친 선수가 없습니다</b>. 치료실이 조용했대요.` });
+    const gr = (L.risers || []).find((r) => r.by);
+    if (gr) S2.push({ k: 'grow', en: 'COACHING', who: a1, pip: null, say: `${uh()}이번 주 쑥 큰 선수! <b>${gr.name}</b> 능력이 <b>${Math.round(gr.before)} → ${Math.round(gr.after)}</b>로 올랐습니다. ${gr.by.ko} <b>${gr.by.name}</b>(${gr.by.grade})의 지도가 통했다는 평가예요.` });
     const done = R.seasonOver();
     S2.push({ k: 'next', en: 'NEXT OPPONENT', who: a1, pip: 'next', say: done ? (L.champion ? `${uh()}올해 우승은 <b>${R.teamOf(L.champion).name}</b>! 시즌이 모두 끝났습니다. 응원해 주셔서 고맙습니다!` : '시즌이 모두 끝났습니다. 응원해 주셔서 고맙습니다!') : n ? `${uh()}다음 상대는 <b>${n.opp.name}</b>! ${n.type === 'po' || n.type === 'ks' ? `무려 <b>${TYPE_NAME[n.type]}</b>입니다!` : `${n.home ? '홈' : '원정'}에서 붙어요.`}` : R.S.phase === 'post' ? `${uh()}가을야구가 이어집니다. 우리는 이번엔 관중석이에요.` : `${uh()}다음 주도 기대해 주세요!` });
   }
