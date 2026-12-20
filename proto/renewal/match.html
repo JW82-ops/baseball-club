@@ -515,7 +515,7 @@ const PLATE_SIGN = {
   plate1: [{ r: [630, 388, 182, 50], bg: '#c9a87f', fg: '#4a2e1a', t: (n) => n, px: 38 }],
   plate2: [{ r: [960, 376, 205, 62], bg: '#e9dcc2', fg: '#25304d', t: (n) => n, px: 52 }],
   plate3: [{ r: [925, 240, 360, 80], bg: '#2c2624', fg: '#ffa24c', glow: '#ff7a1a', t: (n) => n + ' 구장', px: 60 }],
-  plateA: [{ r: [1112, 186, 316, 66], bg: '#6d2027', fg: '#f1e0bb', t: (n) => n + ' 구장', px: 48 }, { r: [118, 482, 194, 74], bg: '#ecdcb8', fg: '#8b2431', t: (n) => n, px: 52 }],
+  plateA: [{ r: [1112, 186, 316, 66], bg: '#6d2027', fg: '#f1e0bb', t: (n) => n + ' 구장', px: 48 }, { r: [112, 448, 236, 128], bg: '#ecdcb8', fg: '#8b2431', t: (n) => n, px: 54, sub: '프로야구단', dy: -16 }],
   plate5: [{ r: [1075, 190, 370, 84], bg: '#2d3f75', fg: '#fff4e0', stroke: '#a8343a', t: (n) => n + ' 돔', px: 62 }],
 };
 async function patchPlate(img) {
@@ -529,7 +529,8 @@ async function patchPlate(img) {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       if (s.glow) { g.shadowColor = s.glow; g.shadowBlur = 14; }
       if (s.stroke) { g.lineWidth = 7; g.strokeStyle = s.stroke; g.strokeText(txt, x + w / 2, y + h / 2 + 2); }
-      g.fillStyle = s.fg; g.fillText(txt, x + w / 2, y + h / 2 + 2); g.shadowBlur = 0;
+      g.fillStyle = s.fg; g.fillText(txt, x + w / 2, y + h / 2 + 2 + (s.dy || 0)); g.shadowBlur = 0;
+      if (s.sub) { g.font = `${Math.round(s.px * 0.5)}px Jua, sans-serif`; g.fillText(s.sub, x + w * 0.62, y + h - 18); }
     }
     const url = c.toDataURL('image/jpeg', 0.9);
     document.documentElement.style.setProperty('--plate', `url('${url}')`);
