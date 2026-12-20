@@ -101,15 +101,19 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 #s-city .bgimg { width: 830px; height: 467px; left: 7px; top: -38px; }
 #s-city::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px rgba(70,45,20,.55); }
 .pin { position: absolute; width: 0; height: 0; z-index: 3; cursor: pointer; }
-.pin img { position: absolute; left: -22px; top: -44px; width: 44px; height: 44px; filter: drop-shadow(1px 3px 2px rgba(0,0,0,.4)); transition: transform .2s; transform-origin: 50% 100%; }
-.pin .hit { position: absolute; left: -30px; top: -50px; width: 60px; height: 66px; }
-.pin em { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-style: normal; font-size: 13px; color: #fff6dc; white-space: nowrap; padding: 2px 8px 1px; border-radius: 6px; background: linear-gradient(#a8743f, #7a4e26); border: 2px solid #3a2208; box-shadow: 0 2px 0 #3a2208; }
-.pin.on { z-index: 4; } .pin.on img { animation: hop .9s ease-in-out infinite; }
-@keyframes hop { 0%, 100% { transform: scale(1.35); } 50% { transform: scale(1.35) translateY(-6px); } }
+.pin i { position: absolute; left: -11px; top: -26px; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #3a2208; background: radial-gradient(circle at 35% 32%, #fff, #ece4d0 70%, #c9bfa8); box-shadow: 0 3px 3px rgba(0,0,0,.4); transition: transform .2s; transform-origin: 50% 130%; }
+.pin i::before, .pin i::after { content: ''; position: absolute; top: 2px; width: 7px; height: 13px; border: 1.6px dashed #d23a32; border-radius: 50%; }
+.pin i::before { left: -3px; border-left: 0; border-top: 0; border-bottom: 0; } .pin i::after { right: -3px; border-right: 0; border-top: 0; border-bottom: 0; }
+.pin b { position: absolute; left: -1.5px; top: -6px; width: 3px; height: 8px; background: #3a2208; border-radius: 0 0 2px 2px; }
+.pin .hit { position: absolute; left: -26px; top: -32px; width: 52px; height: 58px; }
+.pin em { position: absolute; left: 50%; top: 3px; transform: translateX(-50%); font-style: normal; font-size: 13px; color: #fff6dc; white-space: nowrap; padding: 2px 8px 1px; border-radius: 6px; background: linear-gradient(#a8743f, #7a4e26); border: 2px solid #3a2208; box-shadow: 0 2px 0 #3a2208; }
+.pin.r em { left: 16px; top: -24px; transform: none; }
+.pin.on { z-index: 4; } .pin.on i { animation: hop .9s ease-in-out infinite; border-color: #a8343a; box-shadow: 0 0 10px 3px #ffd35a, 0 3px 3px rgba(0,0,0,.4); }
+@keyframes hop { 0%, 100% { transform: scale(1.35); } 50% { transform: scale(1.35) translateY(-5px); } }
 .pin.on::before { content: ''; position: absolute; left: -26px; top: -14px; width: 52px; height: 24px; border-radius: 50%; border: 3px solid #ffd35a; animation: ring 1.2s ease-out infinite; }
 @keyframes ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .pin.on em { background: linear-gradient(#d9534a, #a8343a); color: #fff; }
-.ctag { position: absolute; right: 22px; top: 92px; width: 220px; z-index: 5; text-align: center; color: #3a2208; }
+.ctag { position: absolute; right: 30px; top: 96px; width: 210px; z-index: 5; text-align: center; color: #3a2208; }
 .ctag .big { font-size: 46px; color: var(--brick); -webkit-text-stroke: 7px #fff6dc; paint-order: stroke fill; text-shadow: 0 4px 0 rgba(58,34,8,.25); }
 .ctag .line { margin-top: 4px; font-size: 14px; line-height: 1.5; }
 
@@ -125,13 +129,13 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 .wtag img { height: 22px; vertical-align: -5px; margin-right: 3px; }
 
 /* 3. 모자 자수 */
-#s-emb .bgimg { filter: brightness(.5) saturate(.9); }
-.capbox { position: absolute; left: 150px; top: 58px; width: 300px; height: 300px; z-index: 3; }
-.capbox .cap { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 12px 14px rgba(0,0,0,.55)); -webkit-mask: radial-gradient(circle at 50% 52%, #000 60%, transparent 71%); mask: radial-gradient(circle at 50% 52%, #000 60%, transparent 71%); }
-.capbox .patch { position: absolute; left: 50%; top: 41%; width: 98px; height: 98px; margin: -49px 0 0 -49px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+#s-emb .bgimg { filter: blur(5px) brightness(.5) saturate(.9); transform: scale(1.04); }
+.capbox { position: absolute; left: 160px; top: 70px; width: 300px; height: 271px; z-index: 3; }
+.capbox .cap { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 12px 14px rgba(0,0,0,.55)); }
+.capbox .patch { position: absolute; left: 50%; top: 40%; width: 98px; height: 98px; margin: -49px 0 0 -49px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 .capbox .patch.sew { animation: sew .55s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes sew { from { transform: scale(1.8) rotate(-30deg); opacity: 0; } }
-.capbox .nm { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font-size: 24px; color: #fff; -webkit-text-stroke: 6px var(--navy); paint-order: stroke fill; white-space: nowrap; }
+.capbox .nm { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); font-size: 24px; color: #fff; -webkit-text-stroke: 6px var(--navy); paint-order: stroke fill; white-space: nowrap; }
 .tray { position: absolute; right: 26px; top: 66px; width: 330px; padding: 14px 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; z-index: 3; border-radius: 14px; background: radial-gradient(ellipse at 50% 30%, #3f6e4c, #284a33); border: 8px solid #7a4e26; box-shadow: inset 0 0 0 2px #2a1a0c, inset 0 6px 16px rgba(0,0,0,.45), 0 0 0 2px #2a1a0c, 0 7px 0 #4a2e16, 0 12px 18px rgba(0,0,0,.5); }
 .ptc { position: relative; text-align: center; cursor: pointer; transition: transform .15s; }
 .ptc img { width: 84px; height: 84px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
@@ -317,7 +321,7 @@ const cxy = (X, Y) => [7 + X * 0.305, Y * 0.305 - 38];
 let cityTouched = false;
 function drawCity() {
   paintSec();
-  $('pins').innerHTML = CITIES.map(([n, X, Y]) => { const [x, y] = cxy(X, Y); return `<div class="pin${n === NEW.city ? ' on' : ''}" data-city="${n}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><img src="${M16}u_pin.webp" alt=""><em>${n}</em><div class="hit"></div></div>`; }).join('');
+  $('pins').innerHTML = CITIES.map(([n, X, Y]) => { const [x, y] = cxy(X, Y); return `<div class="pin${n === NEW.city ? ' on' : ''}${'강릉포항울산'.includes(n) ? ' r' : ''}" data-city="${n}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b></b><i></i><em>${n}</em><div class="hit"></div></div>`; }).join('');
   const c = CITIES.find((x) => x[0] === NEW.city);
   $('ctag').innerHTML = `<div class="big">${c[0]}</div><div class="line">${c[3]}</div>`;
   say('b1', cityTouched ? `<b>${c[0]}</b>! 좋아요. 여기에 우리 구단을 세울까요?` : '사장님, 우리 구단 <b>연고지</b>부터 정해요! 지도에서 도시 핀을 눌러 주세요.');
