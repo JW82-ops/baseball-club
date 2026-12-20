@@ -660,7 +660,7 @@ export function pitchOf(pitcher, key) {
   return { key, ko: P.ko, v, fly: 0.46 * 145 / v, arc: P.arc, brk: [P.brk[0] * mult, P.brk[1] * (key === 'FB' ? 0.6 + 0.8 * ab : mult)], late: P.late, col: P.col, css: P.css };
 }
 
-export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {}, onCall = () => {}, onPitch = () => {} }) {
+export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, faceUrl = null, say = () => {}, sfx = () => {}, at = () => {}, boothHost = null, teamName = '한강 매화', onScore = () => {}, onCount = () => {}, onSpeed = () => {}, onHR = () => {}, onCut = () => {}, onCall = () => {}, onPitch = () => {} }) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1021,7 +1021,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     if (trot.done && trot.t - trot.end > 2.8) finish();
   }
 
-  const booth = boothHost && GB ? makeBooth(boothHost, GB, atlas, crowdImg) : null;
+  const booth = boothHost && GB ? makeBooth(boothHost, GB, atlas, crowdImg, teamName) : null;
   reset();
   return {
     frame, resize, reset, booth, playMoment, get lastPitch() { return { ...lastPitch }; },
@@ -1032,7 +1032,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
 
 // ── 중계석: 우리 팀 유니폼 입은 캐스터·해설위원 (같은 둥근 머리 선수 모델 + 헤드셋), 창밖엔 구장 ──
 // 따로 작은 3D 화면(렌더러)을 써서 화면 구석 작은 창·전체 화면 둘 다에 그려요
-function makeBooth(host, GB, atlas, crowdImg) {
+function makeBooth(host, GB, atlas, crowdImg, teamName = '한강 매화') {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
@@ -1056,7 +1056,7 @@ function makeBooth(host, GB, atlas, crowdImg) {
   // 책상: 위판 + 앞판(팀 현수막)
   const ban = document.createElement('canvas'); ban.width = 1024; ban.height = 160; const bg = ban.getContext('2d');
   bg.fillStyle = '#f3ecdb'; bg.fillRect(0, 0, 1024, 160); bg.fillStyle = '#b2343d'; bg.fillRect(0, 0, 1024, 18); bg.fillRect(0, 142, 1024, 18);
-  bg.fillStyle = '#b2343d'; bg.font = 'bold 74px Jua, sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText('🌸 한강 매화 응원 중계석 🌸', 512, 84);
+  bg.fillStyle = '#b2343d'; bg.font = 'bold 74px Jua, sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText(teamName === '한강 매화' ? '🌸 한강 매화 응원 중계석 🌸' : `${teamName} 응원 중계석`, 512, 84);
   const bt = new THREE.CanvasTexture(ban); bt.colorSpace = THREE.SRGBColorSpace;
   // 중계진: 캐스터(왼쪽)·해설위원(오른쪽, 안경)
   let glassN = 5; for (let n = 2; n < 80; n++) if (faceFor(n).eye === 'eyeGoggle') { glassN = n; break; }

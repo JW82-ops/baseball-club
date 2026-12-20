@@ -101,6 +101,11 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .port img { position: absolute; left: 50%; transform: translateX(-50%); bottom: -2px; }
 #sec { position: absolute; left: 50%; top: 126px; height: 176px; transform: translateX(-44%); z-index: 2; transform-origin: 50% 100%; cursor: pointer; }
 #sec.hop { animation: hop .5s; }
+/* 사무실 벽 깃발: 그림 속 '한강 매화' 깃발 위에 우리 구단 깃발을 덮어요 (이어 하는 게임) */
+#pen { position: absolute; display: none; z-index: 1; background: #ead6ab; clip-path: polygon(0 0, 0 100%, 100% 50%); filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
+#pen .pin { position: absolute; inset: 5% 2.5% 5% 2.4%; background: linear-gradient(#26305a, #1b2242); clip-path: polygon(0 0, 0 100%, 100% 50%); display: flex; align-items: center; gap: 4%; padding-left: 6%; }
+#pen img { height: 62%; }
+#pen b { font-weight: normal; color: #f2dcb2; white-space: nowrap; }
 @keyframes hop { 30% { transform: translateX(-44%) translateY(-6px) scaleY(1.02) } 60% { transform: translateX(-44%) scaleY(.98) } }
 #toast { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 20; background: rgba(31,44,74,.92); color: var(--cream); font-size: 12px; border-radius: 99px; padding: 5px 14px 3px; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
 #toast.on { opacity: 1; }
@@ -265,6 +270,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <!-- 사무실 홈 -->
   <div id="s-home" class="scr">
     <div class="bgimg" style="background-image:url('../../assets/office2c/plate.webp')"></div>
+    <div id="pen"><div class="pin"><img id="penE" alt=""><b id="penN"></b></div></div>
     <img id="sec" src="../../assets/ui/ch/sec_f.webp" alt="비서">
     <div class="bar" data-bar></div>
     <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
@@ -529,7 +535,7 @@ function finishGame(r, sc) {
 function drawHomeRN() {
   const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6;white-space:normal">
-    ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 한 주 6경기` : '가을야구 한 경기씩'} · 3D 승부처</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
+    ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 6경기` : '가을야구 한 경기'}</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
     <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위</div></div>`);
   const L = [];
   if (QS.get('new')) L.push(`반가워요, 구단주님! 오늘부터 <b>${me.name}</b> 시작이에요. 녹슨 컨테이너지만 금방 키워 봐요!`, '한 주마다 <b>훈련·시설 공사·경영</b>을 챙기고, <b>다음 주로</b>를 누르면 경기를 치러요.');
@@ -843,6 +849,13 @@ function onExtraClick(e) {
 }
 
 // ── 화면 맞추기: 844×390 판을 노치·홈 바 안쪽에 꽉 차게 (너무 좁으면 위아래 여백) ──
+// 벽 깃발 자리: 배경(2400×1357, 가운데·위 40% 기준 cover) 속 깃발 위치에 맞춰요
+function placePen(W = parseFloat($('stage').style.width) || 844) {
+  const p = $('pen'); if (!p || !R) return;
+  const s = Math.max(W / 2400, 390 / 1357), ox = (W - 2400 * s) / 2, oy = (390 - 1357 * s) * 0.4;
+  Object.assign(p.style, { display: 'block', left: ox + 833 * s + 'px', top: oy + 170 * s + 'px', width: 717 * s + 'px', height: 279 * s + 'px' });
+  $('penE').src = `${M16}e_${MYEMB()}.webp`; $('penN').textContent = ME().short; $('penN').style.fontSize = Math.round(279 * s * (ME().short.length > 3 ? 0.2 : 0.26)) + 'px';
+}
 function fit() {
   const vv = window.visualViewport, W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight;
   const ps = getComputedStyle($('safe')), px = (k) => parseFloat(ps[k]) || 0;
@@ -852,11 +865,12 @@ function fit() {
   vw = Math.min(vw, 960);
   const st = $('stage'); st.style.width = vw + 'px'; st.style.transform = `scale(${s})`;
   st.style.left = (px('paddingLeft') + (aw - vw * s) / 2) + 'px'; st.style.top = ((ah - 390 * s) / 2) + 'px';
+  placePen(vw);
 }
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
 fit();
 function boot(rn) {
-  if (rn) { R = rn; R.pull(); ST.wk = R.seasonOver() ? LAST + 1 : R.week(); ST.w = R.me().w; ST.l = R.me().l; ST.r = null; SQUAD.splice(0, SQUAD.length, ...R.squad()); pick = Math.min(pick, SQUAD.length - 1); applySec(); }
+  if (rn) { R = rn; R.pull(); ST.wk = R.seasonOver() ? LAST + 1 : R.week(); ST.w = R.me().w; ST.l = R.me().l; ST.r = null; SQUAD.splice(0, SQUAD.length, ...R.squad()); pick = Math.min(pick, SQUAD.length - 1); applySec(); placePen(); }
   show(QS.get('go') === 'squad' ? 'squad' : ST.wk > LAST && !R ? 'settle' : 'home');
   if (!R && !localStorage.getItem('proto-sec')) setTimeout(() => secPick(true), 400);   // 예전 시험 화면: 처음 = 비서부터
   if (!R && !QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);

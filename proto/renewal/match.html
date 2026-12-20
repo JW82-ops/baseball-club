@@ -928,7 +928,7 @@ $('skip').addEventListener('click', () => { if (GS) { GS.skip = true; if (speakD
 
 try {
   game = await createAtBat($('view'), {
-    crowdImg, modelUrl: '../../assets/models/player2c.glb?v=1', boothHost: $('booth'),
+    crowdImg, modelUrl: '../../assets/models/player2c.glb?v=1', boothHost: $('booth'), teamName: RME ? RME.name : undefined,
     bodies: { B: '../../assets/models/playerB.glb?v=1', C: '../../assets/models/playerC.glb?v=1' }, faceUrl: '../../assets/models/faceparts.webp?v=1',
     say,
     sfx: (k, v) => { play(k, v); if (k === 'homerun') swell(0.75, 2.5); if (k === 'cheer') swell(0.55, 1.2); },
@@ -951,11 +951,13 @@ fit(); drawBoard(); st.classList.add('textmode');
 $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; setTimeout(() => $('load').remove(), 450);
 
 // ── 돌리기: 3D는 승부처에서만 움직이고, 중계석은 늘 그려요 ──
+const FASTX = QS.has('fast');
 let last = performance.now(), slow = 0, frames = 0, lowered = false;
 function loop(now) {
   const dt = (now - last) / 1000; last = now;
   game.booth?.render(Math.min(dt, 0.05));
   if (momentOn) {
+    if (FASTX) for (let i = 0; i < 8; i++) game.frame(0.05, true);   // 시험용(?fast): 느린 소프트웨어 렌더에서도 장면이 끝나게
     game.frame(dt);
     frames++; if (dt > 0.034) slow++;
     if (!lowered && frames > 120 && slow / frames > 0.35) { lowered = true; game.lowPower(); }
