@@ -157,7 +157,7 @@ export function createLife(host, opts = {}) {
   const newBall = (c = C.white) => ball(scene, 1, c, 0, 0, 0);
 
   // 실내 방: 캐릭터가 물건·깃발을 가리지 않게 바닥 앞쪽·양옆 빈 곳으로 옮기고, 뒷모습 대신 옆·앞모습으로.
-  const faceFront = (y) => { const w = Math.atan2(Math.sin(y), Math.cos(y)); return Math.abs(w) > 1.75 ? Math.sign(w) * 0.9 : w; };
+  const faceFront = (y) => { const w = Math.atan2(Math.sin(y), Math.cos(y)); return Math.abs(w) > 1.75 ? Math.sign(w) * 0.6 : w; };
   function arrange(list) {
     if (!spec.indoor) return list;
     const zones = [], boxes = [], f = spec.floor || [60, 1, 92, 1];
@@ -174,6 +174,10 @@ export function createLife(host, opts = {}) {
       if (c.field || c.fixed) { if (c.at) boxes.push(box(c.at[0], c.at[1], c.k)); return c; }
       if (c.drill === 'catch') return { ...c, a: fit(c.a, c.k), b: fit(c.b, c.k) };
       if (c.at) return { ...c, at: fit(c.at, c.k) };
+      if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건을 가리면 길을 앞쪽(아래)으로 내려요
+        const pts = []; c.path.forEach((q, i) => { pts.push(q); const n = c.path[i + 1]; if (n) pts.push([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); });
+        for (const dy of [0, 4, 8, 12, 16]) { if (pts.every(([x, y]) => y + dy <= 91) && !pts.some(([x, y]) => { const b = box(x, y + dy, c.k); return zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]); })) return dy ? { ...c, path: c.path.map(([x, y]) => [x, y + dy]) } : c; }
+      }
       return c;
     });
   }
