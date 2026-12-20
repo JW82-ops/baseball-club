@@ -329,7 +329,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     </div>
     <div class="talk" style="left:12px;right:200px;bottom:8px"><div class="face" data-secface style="width:50px;height:50px;background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say" style="font-size:15px;min-height:44px;padding:7px 26px 6px 18px"></div></div>
     <button class="btn pri" style="position:absolute;right:12px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="home"><span class="i back" style="width:36px;height:36px"></span>사무실로</button>
-    <button class="btn pri" id="nextSeason" style="display:none;position:absolute;right:12px;bottom:62px;height:44px;font-size:17px;z-index:6" data-go="season"><span class="i next" style="width:36px;height:36px"></span>다음 시즌으로</button>
+    <button class="btn pri" id="nextSeason" style="display:none;position:absolute;right:172px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="season"><span class="i next" style="width:36px;height:36px"></span>다음 시즌으로</button>
   </div>
 
   <!-- 경영 -->
@@ -644,7 +644,7 @@ function drawSettleRN() {
   const mv = R.teamMvp(); $('mvpName').textContent = mv?.name || '-'; $('mvpLine').textContent = mv?.line || '';
   const og = rk <= 2 ? 'S' : rk <= 4 ? 'A' : rk <= 6 ? 'B' : 'C'; $('ownerG').className = `g g${og}`; $('ownerG').textContent = og;
   const st = Math.max(1, 6 - Math.ceil(rk / 2)); $('fans').innerHTML = sym(`팬 ${(t.fans || 0).toLocaleString('ko-KR')}명 ` + '★'.repeat(st) + '☆'.repeat(5 - st));
-  $('nextSeason').style.display = over ? '' : 'none'; $('nextSeason').disabled = false;
+  $('nextSeason').style.display = over ? '' : 'none'; $('nextSeason').disabled = false; $('s-settle').querySelector('.talk').style.right = over ? '345px' : '200px';
   const ch = champ ? R.teamOf(champ) : null;
   talk('settle', [over ? (champ === R.S.userTeamId ? '우승이에요, 구단주님!!! 정말 해냈어요!' : `올해 우승은 <b>${ch ? ch.short : '-'}</b>! 우리는 <b>${rk}위</b>, ${rk <= 5 ? '가을야구까지 갔어요.' : '내년엔 꼭 가을야구 가요!'}`) : `지금까지 <b>${t.w}승 ${t.l}패</b>, ${rk}위예요. 시즌이 끝나면 여기서 결산해 드릴게요!`, ...(over ? ['<b>다음 시즌으로</b>를 누르면 재계약·드래프트·스프링캠프를 진행해요.'] : [])]);
 }
