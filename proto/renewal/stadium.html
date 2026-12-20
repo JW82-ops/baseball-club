@@ -486,11 +486,19 @@ function play(k, v = 0.6) { if (!S.snd) return; const a = SFX[k].cloneNode(); a.
 function ambience() { if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) { SFX.crowd.volume = 0.06 + st().lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
 
 const life = createLife($('life'), { scale: 2, fieldScale: 1.6, maxS: 84, minS: 50, minF: 24, maxCast: 5, lineMax: 2, onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
+// 실내 장소·방은 캐릭터를 방 높이의 1/4쯤으로, 깃발과 물건을 피해서 세워요. 야외(구장·2군·캠프·훈련장)는 그대로.
+const INDOOR = { clubhouse: 1, office: 1, money: 1, front: 1, draft: 1, fa: 1 };
+function avoidList() {
+  if (S.room || S.building) return [];
+  const p = P(), s = st(), at = (p.pins || {})[s.lv] || {}, a = p.subs.filter((k) => at[k] && SUBS[k].minLv <= s.lv).map((k) => at[k]);
+  const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null; if (ip) a.push(...Object.values(ip));
+  return a;
+}
 function scene() {
-  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) } }); return; }
-  const p = P(), s = st(), lv = S.building || s.lv;
+  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, maxS: 62, avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines });
+  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, maxS: ind ? 62 : 0, avoid: ind ? avoidList() : [] });
 }
 
 let showA = true;

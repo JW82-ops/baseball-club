@@ -133,7 +133,7 @@ export function createLife(host, opts = {}) {
   const CS = opts.scale || 1, CF = opts.fieldScale || CS;   // 캐릭터 크기 배율 (stadium.html은 크게, 사람 수는 maxCast로 줄임)
   const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5 * CF; return [x, y, Math.max(opts.minF || 0, s)]; };
   const floorK = (py) => { const f = spec.floor; if (!f) return 1; const t = Math.max(-0.4, Math.min(1.4, (py - f[0]) / (f[2] - f[0]))); return f[1] + (f[3] - f[1]) * t; };
-  const I = (px, py, k) => { const [x, y] = toStage(px, py); const v = 22 * CS * (k ?? floorK(py)); return [x, y, Math.min(opts.maxS || 1e9, k == null ? Math.max(opts.minS || 0, v) : v)]; };
+  const I = (px, py, k) => { const [x, y] = toStage(px, py); const v = 22 * CS * (k ?? floorK(py)); return [x, y, Math.min(spec.maxS || opts.maxS || 1e9, k == null ? Math.max(opts.minS || 0, v) : v)]; };
   const pt = (a, q) => (a.field ? P(q[0], q[1]) : I(q[0], q[1], a.k));
   function put(a, p) { a.sx = p[0]; a.sy = p[1]; a.s = p[2]; a.t.position.set(p[0], -p[1], p[1]); a.t.scale.setScalar(p[2] * (1 + (a.pop > 0 ? a.pop : 0))); }
   function face(a, dx, dy) { if (Math.abs(dx) + Math.abs(dy) < 1e-3) return; a.yaw = Math.atan2(dx, dy); }
@@ -156,10 +156,31 @@ export function createLife(host, opts = {}) {
   }
   const newBall = (c = C.white) => ball(scene, 1, c, 0, 0, 0);
 
+  // 실내 방: 캐릭터가 물건·깃발을 가리지 않게 바닥 앞쪽·양옆 빈 곳으로 옮기고, 뒷모습 대신 옆·앞모습으로.
+  const faceFront = (y) => { const w = Math.atan2(Math.sin(y), Math.cos(y)); return Math.abs(w) > 1.75 ? Math.sign(w) * 0.9 : w; };
+  function arrange(list) {
+    if (!spec.indoor) return list;
+    const zones = [], boxes = [], f = spec.floor || [60, 1, 92, 1];
+    for (const [px, py] of spec.avoid || []) {
+      zones.push(px > 70 ? [px - 14, py - 10, px + 1.5, py + 1] : [px - 1.5, py - 10, px + 14, py + 1]);   // 깃발 천
+      zones.push([px - 6, py, px + 6, py + 9]);   // 깃발이 꽂힌 물건
+    }
+    const box = (x, y, k) => { const sz = I(x, y, k)[2], h = 1.45 * sz / STAGE.imgH * 100, w = 0.34 * sz / STAGE.w * 100; return [x - w, y - h, x + w, y]; };
+    const hit = (b) => zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]) || boxes.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
+    const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34]) C.push([dx, dy]);
+    C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
+    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(90, q[1] + dy)), b = box(x, y, k); if (!hit(b)) { boxes.push(b); return [x, y]; } } boxes.push(box(q[0], q[1], k)); return q; };
+    return list.map((c) => {
+      if (c.field || c.fixed) { if (c.at) boxes.push(box(c.at[0], c.at[1], c.k)); return c; }
+      if (c.drill === 'catch') return { ...c, a: fit(c.a, c.k), b: fit(c.b, c.k) };
+      if (c.at) return { ...c, at: fit(c.at, c.k) };
+      return c;
+    });
+  }
   function spawn() {
     actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
     H = spec.diamond ? homography([[0, 0], [1, 0], [1, 1], [0, 1]], [spec.diamond.home, spec.diamond.first, spec.diamond.second, spec.diamond.third].map(([x, y]) => toStage(x, y))) : null;
-    for (const c of (spec.cast || []).slice(0, spec.maxCast || opts.maxCast || 99)) {
+    for (const c of arrange((spec.cast || []).slice(0, spec.maxCast || opts.maxCast || 99))) {
       if (!c.drill) { make(c); continue; }
       const f = !!c.field, base = { field: f, k: c.k };
       if (c.drill === 'catch') {
@@ -243,7 +264,7 @@ export function createLife(host, opts = {}) {
         case 'boss': { put(a, pt(a, a.at)); a.yaw = Math.sin(t * 0.5) * 0.9; idlePose(a, t); break; }
         default: { put(a, pt(a, a.at)); idlePose(a, t); }   // 묶음 연습 사람들은 아래에서 손·자세를 잡아요
       }
-      u.body.rotation.y = a.yaw;
+      u.body.rotation.y = spec.indoor ? faceFront(a.yaw) : a.yaw;
     }
     for (const d of drills) {
       const m = d.balls[0];

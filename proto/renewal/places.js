@@ -788,8 +788,8 @@ const front = {
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [30, 76], look: SUIT, yaw: 0.4, say: 'gm' },
-      { act: 'talk', at: [38, 87], look: { ...SEC, shirt: C.sky }, yaw: Math.PI, say: 'cd' },
-      { act: 'talk', at: [60, 87], look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: Math.PI, say: 'cd' },
+      { act: 'talk', at: [38, 87], fixed: 1, look: { ...SEC, shirt: C.sky }, yaw: 0.3, say: 'cd' },
+      { act: 'talk', at: [60, 87], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
     ];
     return c;   // 사람은 단장 + 면접 온 두 사람만 (직원은 책상 깃발로)
   },
@@ -837,9 +837,9 @@ const draft = {
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [19, 80], look: { ...COACH, cap: C.green }, prop: 'clip', yaw: 0.5, say: 'sc' },
-      { act: 'talk', at: [36, 86], look: HS, yaw: Math.PI, say: 'hs' },
-      { act: 'talk', at: [52, 88], look: FOG, yaw: Math.PI },
-      { act: 'talk', at: [68, 86], look: { cap: C.sky, shirt: C.white }, yaw: Math.PI, say: 'hs' },
+      { act: 'talk', at: [36, 86], fixed: 1, look: HS, yaw: 0.3, say: 'hs' },
+      { act: 'talk', at: [52, 88], fixed: 1, look: FOG, yaw: 0 },
+      { act: 'talk', at: [68, 86], fixed: 1, look: { cap: C.sky, shirt: C.white }, yaw: -0.3, say: 'hs' },
     ];
     if (lv >= 3) c.push({ act: 'phone', at: [84, 76], look: SEC, prop: 'phone', yaw: -0.4, say: 'as' });
     return c;
@@ -897,8 +897,8 @@ const fa = {
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3] }),
   cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'sit' : 'talk'; return [
-    { act, at: F.ag, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
-    { act, at: F.pl, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
+    { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
+    { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
   ]; },
   buildCast: () => office.buildCast(),
   lines: { ag: ['산골여우는 8억 불렀어요~', '조금만 더 쓰시면 사인해요', '여기 커피는 맛있네요'], fa: ['집에서 가까운 팀이면 좋겠어요', '선발로 뛰고 싶어요'], mover: ['소파 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
