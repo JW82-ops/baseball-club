@@ -787,7 +787,7 @@ const front = {
   geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
   cast: (lv) => {
     const c = [
-      { act: 'talk', at: [9, 86], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
+      { act: 'talk', at: [23, 88], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
       { act: 'talk', at: [38, 87], fixed: 1, look: { ...SEC, shirt: C.sky }, yaw: 0.3, say: 'cd' },
       { act: 'talk', at: [60, 87], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
     ];
