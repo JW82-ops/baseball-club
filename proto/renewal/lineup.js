@@ -180,7 +180,7 @@ export function install(PLACES, R, X) {
   }
   ov.addEventListener('click', (e) => {
     e.stopPropagation();
-    const cd = e.target.closest('[data-card]'); if (cd) { const c = R.cardOf(cd.dataset.card); if (c && window.openCardBack) { c.imgUrl = bodyShot(c.name, { cap: C.brick }); c.real.coachImg = R.staffOf(c.role) ? faceOf(R.staffOf(c.role).name, c.role) : ''; window.openCardBack(c, ov, false); X.play('mitt', 0.3); } return; }
+    const cd = e.target.closest('[data-card]'); if (cd) { const c = R.cardOf(cd.dataset.card); if (c && window.openCardBack) { c.imgUrl = bodyShot(c.name, { cap: C.brick }); c.real.coachImg = R.staffOf(c.role) ? faceOf(R.staffOf(c.role).name, c.role) : ''; window.openCardBack(c, document.getElementById('stage') || document.body, false); X.play('mitt', 0.3); } return; }
     const t = e.target.closest('[data-t]'), m = e.target.closest('[data-m]'), a = e.target.closest('[data-a]'), s = e.target.closest('[data-s]');
     if (a && a.dataset.a === 'x') { close(); return; }
     if (a && a.dataset.a === 'recE') { R.entryAuto(); st.sel = null; draw(); say('능력과 몸 상태대로 1군 28명을 다시 짰어요. 타순·로테이션도 새로 짰어요.'); X.play('mitt', 0.35); return; }
