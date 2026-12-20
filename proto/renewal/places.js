@@ -784,12 +784,12 @@ const front = {
   ko: '프런트', icon: '👔', dir: 'tabs/', mgr: { img: 'sec', who: '비서' },
   levels: FRONT_LV, buildWord: ['사무실 넓히기', '이사'],
   img: (lv) => `front${lv}`, build: (lv) => `../office/obld${lv}`,
-  geo: (lv) => ({ floor: [64, 1.3, 92, 1.9], size: lv === 1 ? [60, 24, 40] : [63, 27, 42] }),   // 키: 앞쪽 책상 높이의 약 1.6배
+  geo: (lv) => ({ floor: [64, 1.3, 92, 1.9], size: lv === 1 ? [64, 22, 40, 28] : [68, 26, 40, 28] }),   // 키: 앞쪽 책상 높이의 약 1.6배
   cast: (lv) => {
     const c = [
-      { act: 'talk', at: [23, 88], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
-      { act: 'talk', at: [38, 87], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
-      { act: 'talk', at: [60, 87], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
+      { act: 'talk', at: [23, 85], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
+      { act: 'talk', at: [38, 85], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
+      { act: 'talk', at: [60, 85], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
     ];
     return c;   // 사람은 단장 + 면접 온 두 사람만 (직원은 책상 깃발로)
   },
@@ -812,7 +812,7 @@ const front = {
     5: ['프런트 본부 완성! 사람을 누르면 그 자리에 누구를 둘지 정해요.'],
   },
   paint: (c) => {
-    const H = FR_HIRE[c.lv - 1], tg = (x, p, k, hot) => tapAt(c, x, 69, `<span class="gr g${p[1]}">${p[1]}</span>${p[0]} · ${p[2]}<br><small>${p[3]}</small><span class="go">${H.role}로</span>`, 'tag2' + (hot ? ' hot' : ''), k);
+    const H = FR_HIRE[c.lv - 1], tg = (x, p, k, hot) => tapAt(c, x, 80, `<span class="gr g${p[1]}">${p[1]}</span>${p[0]} · ${p[2]}<br><small>${p[3]}</small><span class="go">${H.role}로</span>`, 'tag2' + (hot ? ' hot' : ''), k);
     return at2(c, ...H.glow, '', 'glow') + tg(38, H.a, 'a', 1) + tg(60, H.b, 'b');
   },
   tap: (k, c) => { const H = FR_HIRE[c.lv - 1], p = k === 'a' ? H.a : H.b; const j = (p[0].charCodeAt(p[0].length - 1) - 0xAC00) % 28 ? '을' : '를'; return [`${p[0]}${j} ${H.role}로 데려올까요? 연봉은 ${p[2].replace('연 ', '')}이에요.`, `${p[0]} ${p[1]}`]; },

@@ -300,11 +300,11 @@ export function createLife(host, opts = {}) {
   const CS = opts.scale || 1, CF = opts.fieldScale || CS;   // 캐릭터 크기 배율 (stadium.html은 크게, 사람 수는 maxCast로 줄임)
   const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5 * CF; return [x, y, Math.max(opts.minF || 0, s)]; };
   const floorK = (py) => { const f = spec.floor; if (!f) return 1; const t = Math.max(-0.4, Math.min(1.4, (py - f[0]) / (f[2] - f[0]))); return f[1] + (f[3] - f[1]) * t; };
-  // 실내 방: size = [기준 y%, 그 자리에 선 캐릭터 키(그림 높이 %), 눈높이 y%] — 책상 높이의 약 1.6배·문 높이의 절반에 맞춰 정하고, 앞으로 올수록 원근대로 커져요(최대 34%).
+  // 실내 방: size = [기준 y%, 그 자리에 선 캐릭터 키(그림 높이 %), 눈높이 y%] — 책상 높이의 약 1.6배·문 높이의 절반에 맞춰 정하고, 앞으로 올수록 원근대로 커져요(최대 30%).
   const CH = 0.3054;   // 캐릭터 크기 1 = 그림 높이의 0.3054% (머리 꼭대기까지 약 1.45)
   const I = (px, py, k) => {
     const [x, y] = toStage(px, py), z = spec.size;
-    if (z) { const h = Math.max(10, Math.min(z[3] || 34, z[1] * (py - z[2]) / (z[0] - z[2]))); return [x, y, h / CH * (k ? k / 2 : 1)]; }
+    if (z) { const h = Math.max(10, Math.min(z[3] || 30, z[1] * (py - z[2]) / (z[0] - z[2]))); return [x, y, h / CH * (k ? k / 2 : 1)]; }
     const v = 22 * CS * (k ?? floorK(py)); return [x, y, Math.min(spec.maxS || opts.maxS || 1e9, k == null ? Math.max(opts.minS || 0, v) : v)];
   };
   const pt = (a, q) => (a.field ? P(q[0], q[1]) : I(q[0], q[1], a.k));
@@ -330,7 +330,7 @@ export function createLife(host, opts = {}) {
   const newBall = (c = C.white) => ball(scene, 1, c, 0, 0, 0);
 
   // 실내 방: 캐릭터가 물건·깃발을 가리지 않게 바닥 앞쪽·양옆 빈 곳으로 옮기고, 뒷모습 대신 옆·앞모습으로.
-  const faceFront = (y) => { const w = Math.atan2(Math.sin(y), Math.cos(y)); return Math.abs(w) > 1.75 ? Math.sign(w) * 0.6 : w; };
+  const faceFront = (y) => { const w = Math.atan2(Math.sin(y), Math.cos(y)), m = Math.abs(w); return m > 2.2 ? Math.sign(w) * 0.5 : Math.sign(w) * Math.min(m, 1.0); };   // 실내는 앞·옆모습만 (크게 보이니 뒤통수 안 보이게)
   function arrange(list) {
     if (!spec.indoor) return list;
     const zones = [], boxes = [], f = spec.floor || [60, 1, 92, 1];
@@ -342,14 +342,16 @@ export function createLife(host, opts = {}) {
     const hit = (b) => zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]) || boxes.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
     const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
-    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(90, q[1] + dy)), b = box(x, y, k); if (!hit(b)) { boxes.push(b); return [x, y]; } } boxes.push(box(q[0], q[1], k)); return q; };
+    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b)) { boxes.push(b); return [x, y]; } } boxes.push(box(q[0], q[1], k)); return q; };
+    const Y = 86, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
+    list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
     return list.map((c) => {
       if (c.field || c.fixed) { if (c.at) boxes.push(box(c.at[0], c.at[1], c.k)); return c; }
       if (c.drill === 'catch') return { ...c, a: fit(c.a, c.k), b: fit(c.b, c.k) };
       if (c.at) return { ...c, at: fit(c.at, c.k) };
       if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건을 가리면 길을 앞쪽(아래)으로 내려요
         const pts = []; c.path.forEach((q, i) => { pts.push(q); const n = c.path[i + 1]; if (n) pts.push([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); });
-        for (const dy of [0, 4, 8, 12, 16]) { if (pts.every(([x, y]) => y + dy <= 91) && !pts.some(([x, y]) => { const b = box(x, y + dy, c.k); return zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]); })) return dy ? { ...c, path: c.path.map(([x, y]) => [x, y + dy]) } : c; }
+        for (const dy of [0, 4, 8, 12, 16]) { if (pts.every(([x, y]) => y + dy <= Y) && !pts.some(([x, y]) => { const b = box(x, y + dy, c.k); return zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]); })) return dy ? { ...c, path: c.path.map(([x, y]) => [x, y + dy]) } : c; }
       }
       return c;
     });
