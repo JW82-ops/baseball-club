@@ -96,6 +96,7 @@ export function install(PLACES, R, X) {
 
   // ── 프런트 사무실: 코치 면접 ──
   const F = PLACES.front, fPaint = F.paint;
+  F.cast = ((c0) => (lv) => c0(lv).map((x) => (x.say === 'cd' ? { ...x, at: [x.at[0] < 50 ? 45 : 67, 77] } : x.say === 'gm' ? { ...x, at: [24, 78] } : x)))(F.cast);   // 면접 온 두 사람은 말풍선 위로 얼굴이 보이게
   F.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { gm: [20, lv === 5 ? 58 : 60] }]));
   F.info = { gm: { ico: '📋', name: ['우리 코치진'], open: boardSheet } };
   F.paint = (c) => {
@@ -118,11 +119,11 @@ export function install(PLACES, R, X) {
 
   // ── 구단 사무실: 감독 면접 ──
   const O = PLACES.office, oCast = O.cast;
-  const MGR_AT = [[40, 85], [63, 85]];
+  const MGR_AT = [[46, 77], [67, 77]];   // 아래 말풍선에 얼굴이 가리지 않게 조금 뒤쪽에
   O.cast = (lv) => {
     const base = oCast(lv).filter((x) => x.act !== 'talk');
     const m = R.staffOf('manager');
-    if (m) return [...base, { act: 'boss', at: [63, 85], fixed: 1, look: { ...STAFF_LOOKS.pl1, cap: C.navy, shirt: C.navy }, yaw: -0.3, say: 'mgr' }];
+    if (m) return [...base, { act: 'boss', at: [67, 77], fixed: 1, look: { ...STAFF_LOOKS.pl1, cap: C.navy, shirt: C.navy }, yaw: -0.3, say: 'mgr' }];
     return [...base, { act: 'talk', at: MGR_AT[0], fixed: 1, look: { hat: 'hair', shirt: C.navy, shoe: C.black, hand: C.skin }, yaw: 0.4, say: 'cand' }, { act: 'talk', at: MGR_AT[1], fixed: 1, look: { hat: 'hair', hairC: 0x6a6a6a, shirt: 0x3a3a3a, shoe: C.black }, yaw: -0.4, say: 'cand' }];
   };
   O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'], mgr: ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다'] };
