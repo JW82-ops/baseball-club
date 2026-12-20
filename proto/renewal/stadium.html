@@ -431,8 +431,12 @@ const stage = $('stage');
 const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, building: null, snd: false, k2: 1, places: {} };
 // 시설 단계는 시험용 'proto-fac' 에 적어 둬요 (경기 화면 전광판·사무실이 같이 읽어요). 본 게임 세이브와는 상관없어요
 const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } })();
-const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} };
-for (const k of ORDER) { const P = PLACES[k]; const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
+const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} if (R && k !== 'scout') rnSave(); };
+// 이어 하는 게임(rn.js) 저장이 있으면 진짜 돈·시설 단계로 (주소에 ?lv= 나 ?demo 가 있으면 예전 시험 화면처럼)
+const R = !Q.has('lv') && !Q.has('demo') && (await import('./rn.js')).load() ? window.RN : null;
+if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); }
+const rnSave = () => { if (!R) return; for (const k of ORDER) { if (k !== 'camp') R.setFac(k, k === S.k && S.building ? S.building : S.places[k].lv); if (Object.keys(S.places[k].subs || {}).length) R.setSubs(k, S.places[k].subs); } R.save(); };
+for (const k of ORDER) { const P = PLACES[k]; if (R) { const lv = Math.min(P.levels.length, Math.max(1, R.facLv(k))); S.places[k] = { lv, subs: R.subsOf(k) || (P.start ? P.start(lv) : {}), night: false }; continue; } const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
 const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
 saveFac(S.k, S.places[S.k].lv);
 // 스카우트 면담실 단계도 같이 적어 둬요 → 사무실 선수 카드 뒷면의 가능성 범위가 이 단계를 따라가요
@@ -574,7 +578,7 @@ function hud() {
 }
 function spend(n) {
   if (!n) return;
-  const from = S.money; S.money -= n; const t0 = performance.now();
+  const from = S.money; S.money -= n; const t0 = performance.now(); if (R) { R.spend(n); rnSave(); }
   const cap = $('capCoin'); cap.classList.remove('bump'); void cap.offsetWidth; cap.classList.add('bump');
   const m = document.createElement('span'); m.className = 'minus ol'; m.textContent = '-' + fmtMoney(n); cap.appendChild(m); setTimeout(() => m.remove(), 1300);
   (function tick(now) { const f = Math.min(1, (now - t0) / 700); shownMoney = Math.round(from - n * (1 - Math.pow(1 - f, 3))); $('coin').textContent = fmtMoney(shownMoney); if (f < 1) requestAnimationFrame(tick); })(t0);
@@ -713,7 +717,7 @@ function openInfo(k, x, y) {
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
 function upSub(k, x, y, cost) {
   closeFac(); spend(cost); play('mitt', 0.5);
-  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; if (k === 'scout') saveFac('scout', st().subs[k]); if (S.room === k) { const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000); setBg(); scene(); hud(); confetti(); play('applause', 0.5); tip(`${P().names[k][st().subs[k] - 1]} 완성! 방이 새로 바뀌었어요.`); return; } pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
+  let n = 0; const iv = setInterval(() => { dust(x, y, 3); spark(x + (Math.random() - 0.5) * 30, y - 10); if (++n > 6) { clearInterval(iv); st().subs[k] = (st().subs[k] || 0) + 1; if (k === 'scout') saveFac('scout', st().subs[k]); rnSave(); if (S.room === k) { const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000); setBg(); scene(); hud(); confetti(); play('applause', 0.5); tip(`${P().names[k][st().subs[k] - 1]} 완성! 방이 새로 바뀌었어요.`); return; } pins([k]); play('cheer', 0.5); bubble(x, y - 52, `${P().names[k][st().subs[k] - 1]} 완성!`); tip(P().say[k][st().subs[k] - 1]); hud(); } }, 200);
 }
 
 function openBp() {
@@ -741,6 +745,7 @@ function openBp() {
 let wk = 0, wTimer = 0;
 function startBuild() {
   const p = P(), nx = p.levels[st().lv]; spend(nx.cost); S.building = st().lv + 1; wk = 0;
+  if (R) { if (S.k !== 'camp') R.setFac(S.k, S.building); R.save(); }   // 이어 하는 게임: 돈을 내는 순간 단계가 저장돼요 (공사 장면은 보여 주기)
   closeFac(); setBg(); scene(); deco(); pins(); hud(); ambience();
   $('wT').textContent = `${nx.title} ${p.buildWord ? '이사 중' : '공사 중'}`; $('work').classList.add('on'); weekUi();
   tip(p.buildWord ? '이삿짐 옮기는 중이에요. <b>1주 넘기기</b>로 시간을 보내 보세요.' : '안전모 쓴 분들이 열심히 짓고 있어요. <b>1주 넘기기</b>로 시간을 보내 보세요.');

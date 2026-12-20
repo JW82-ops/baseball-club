@@ -317,11 +317,12 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     <div class="card" style="left:274px;top:84px;width:272px;height:244px;background:repeating-linear-gradient(#fffaf0 0 21px,#efe3c8 21px 22px)"><h4><span class="i money"></span>돈 결산</h4><div id="money" style="padding:6px 14px;font-size:14px;line-height:22px"></div><div class="stamp" id="moneyStamp" style="right:16px;bottom:12px;color:var(--green);border-color:var(--green)">흑자</div></div>
     <div class="card" style="left:558px;top:84px;right:12px;height:244px;overflow:hidden"><h4><span class="i medal"></span>올해의 선수 · 구단주 평가</h4>
       <div class="port" style="height:112px;background:radial-gradient(circle at 50% 75%,#fff6cf,#f1c463 55%,#c8862f)"><img src="../../assets/ui/ch/pl2.webp" style="height:108px"><span class="chip" style="position:absolute;left:6px;top:6px">MVP</span></div>
-      <div style="padding:5px 10px;font-size:13px"><div style="font-size:15px;color:var(--navy)">오태양 <span style="font-size:11px;color:#7a6a4a" id="mvpLine"></span></div>
+      <div style="padding:5px 10px;font-size:13px"><div style="font-size:15px;color:var(--navy)"><span id="mvpName">오태양</span> <span style="font-size:11px;color:#7a6a4a" id="mvpLine"></span></div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="g" id="ownerG" style="width:46px;height:46px;font-size:30px;border-radius:12px"></span><div style="font-size:12px;line-height:1.5">구단주 평가<br><span id="fans"></span></div></div></div>
     </div>
     <div class="talk" style="left:12px;right:200px;bottom:8px"><div class="face" data-secface style="width:50px;height:50px;background-image:url('../../assets/ui/ch/sec_f.webp')"></div><div class="say" style="font-size:15px;min-height:44px;padding:7px 26px 6px 18px"></div></div>
     <button class="btn pri" style="position:absolute;right:12px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="home"><span class="i back" style="width:36px;height:36px"></span>사무실로</button>
+    <button class="btn pri" id="nextSeason" style="display:none;position:absolute;right:170px;bottom:12px;height:44px;font-size:17px;z-index:6" data-go="season"><span class="i next" style="width:36px;height:36px"></span>다음 시즌으로</button>
   </div>
 
   <!-- 경영 -->
@@ -399,21 +400,27 @@ const bcTier = () => { try { return (JSON.parse(localStorage.getItem('proto-bc')
 if (QS.get('r') && !QS.get('bc')) location.replace(`./news.html?${QS.toString()}`);
 // 상태는 주소에만: wk(몇 번째 주, 0=개막) w·l(승·패) r(방금 경기 결과) sc(점수 '5-3')
 const ST = { wk: +QS.get('wk') || 0, w: +QS.get('w') || 0, l: +QS.get('l') || 0, r: QS.get('r'), sc: QS.get('sc') };
+// 이어 하는 게임(rn.js) 저장이 있으면 그걸로 그려요. R 이 null 이면 예전처럼 주소로만 움직이는 시험 화면(?demo)
+let R = null;
+const embH = (id, px = 22) => `<img src="../../assets/ui/m16/e_${id}.webp" alt="" style="width:${px}px;height:${px}px;vertical-align:-5px">`;
+const ME = () => (R ? R.me() : { name: '한강 매화', short: '매화', w: ST.w, l: ST.l });
+const MYEMB = () => (R ? R.S.rn.emblem : 'maehwa');
 const LAST = 25;   // 0=개막전, 1~23 정규, 24 플레이오프, 25 한국시리즈, 그 뒤 결산
 const TEAMS = [['🌊', '바닷갈매기', 'var(--navy)'], ['🔥', '대구 피닉스', '#b4462a'], ['🦊', '광주 붉은여우', '#c46a1e'], ['🦉', '수원 아울즈', '#4a4f7a'], ['🚀', '대전 로켓츠', '#2c6aa0'], ['🍊', '제주 탠저린즈', '#d77a16']];
 const PITCH = ['도해솔', '강무진', '서하람', '임채온', '주시우', '권도하'];
-const gameType = (wk) => wk === 0 ? 'open' : wk === 24 ? 'po' : wk === 25 ? 'ks' : 'reg';
+const gameType = (wk) => (R ? (R.seasonOver() ? 'off' : R.gameType()) : wk === 0 ? 'open' : wk === 24 ? 'po' : wk === 25 ? 'ks' : 'reg');
 const TYPE_NAME = { reg: '정규시즌', open: '개막전', po: '플레이오프', ks: '한국시리즈' };
 function when(wk) {
+  if (R) { const [d, s] = R.dateLabel(); const t = R.me(); return [d, R.S.phase === 'regular' && R.S.day ? `${s} · ${t.w + t.l + (t.t || 0)}경기째` : s]; }
   if (wk > LAST) return ['1년차 시즌 끝', '가을야구까지 끝'];
   if (wk >= 24) return [`1년차 10월 ${wk - 23}주`, TYPE_NAME[gameType(wk)]];
   const m = 4 + Math.floor(wk / 4), w = (wk % 4) + 1;
   return [`1년차 ${m}월 ${w}주`, wk === 0 ? '개막전' : `정규시즌 · ${ST.w + ST.l}경기째`];
 }
 const opp = (wk) => TEAMS[wk % TEAMS.length];
-const rankNow = () => { const g = ST.w + ST.l; if (!g) return 5; const p = ST.w / g; return Math.max(1, Math.min(10, Math.round(9 - p * 10))); };
-const money = () => 12.43 + ST.w * 0.42 - ST.l * 0.18;
-const won = (x) => { const e = Math.floor(x), m = Math.round((x - e) * 10000); return e ? `${e}억${m ? ' ' + m.toLocaleString('ko-KR') + '만' : ''}` : `${m.toLocaleString('ko-KR')}만`; };
+const rankNow = () => { if (R) return R.rank(); const g = ST.w + ST.l; if (!g) return 5; const p = ST.w / g; return Math.max(1, Math.min(10, Math.round(9 - p * 10))); };
+const money = () => (R ? R.me().cash / 10000 : 12.43 + ST.w * 0.42 - ST.l * 0.18);
+const won = (x) => { if (x < 0) return '-' + won(-x); const e = Math.floor(x), m = Math.round((x - e) * 10000); return e ? `${e}억${m ? ' ' + m.toLocaleString('ko-KR') + '만' : ''}` : `${m.toLocaleString('ko-KR')}만`; };
 const g = (x, st = '') => `<span class="g g${x}" style="${st}">${x}</span>`;
 const pct = { S: 95, A: 80, B: 64, C: 48, D: 32, E: 18 };
 const stat = (n, x) => `<div class="stat"><span>${n}</span><div class="b2"><i style="width:${pct[x]}%"></i></div>${g(x)}</div>`;
@@ -426,7 +433,7 @@ $('stage').innerHTML = sym($('stage').innerHTML);   // 카페24 써라운드에 
 // ── 위 상태줄 ──
 function drawBars() {
   const [d, sub] = when(ST.wk);
-  const html = `<div class="badge"><em><img src="${M16}e_maehwa.webp" alt=""></em>한강 매화</div><span class="sp"></span><span class="tag">${sub}</span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">${d}</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">${rankNow()}위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">${won(money())}</div><div class="gearbox" data-go="secpick"><span class="i gear" style="width:28px;height:28px"></span></div>`;
+  const html = `<div class="badge"><em><img src="${M16}e_${MYEMB()}.webp" alt=""></em>${ME().name}</div><span class="sp"></span><span class="tag">${sub}</span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">${d}</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">${rankNow()}위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">${won(money())}</div><div class="gearbox" data-go="secpick"><span class="i gear" style="width:28px;height:28px"></span></div>`;
   $$('[data-bar]').forEach((b) => { b.innerHTML = html; });
 }
 
@@ -466,7 +473,7 @@ function secPick(first) {
   o.onclick = (e) => {
     e.stopPropagation();
     const sp = e.target.closest('.sp'); if (!sp) { if (!first) o.classList.remove('on'); return; }
-    localStorage.setItem('proto-sec', sp.dataset.sec); applySec(); o.classList.remove('on');
+    localStorage.setItem('proto-sec', sp.dataset.sec); if (R) { R.pull(); R.save(); } applySec(); o.classList.remove('on');
     const n = SECN[sp.dataset.sec].name; if (cur !== 'home') show('home');
     talk('home', [first ? `반가워요, 구단주님! 비서 <b>${n}</b>${jong(n) ? '이에요' : '예요'}. 잘 부탁드려요!` : `오늘부터 <b>${n}</b>${jong(n) ? '이' : '가'} 사무실을 맡을게요!`]);
   };
@@ -503,20 +510,43 @@ document.addEventListener('click', (e) => {
   if (go === 'card') { window.openCardBack(cardOf(pick), $('stage'), true); return; }   // 지금 고른 선수 카드를 크게, 뒤집어서
   if (go === 'interview') { location.href = './stadium.html?k=office&room=scout'; return; }   // 스카우트 면담실 (사무실 안 방)
   if (go === 'goods') { location.href = './stadium.html?k=stadium&room=teamstore'; return; }   // 굿즈샵 (홈 구장 3단계부터 있어요)   // 선수단 = 클럽하우스로 들어가기 (명단은 라커룸 깃발에서)
-  if (go === 'next') { show(ST.wk > LAST ? 'settle' : 'vs'); return; }
-  if (go === 'play') { location.href = `./match.html?from=hq&type=${gameType(ST.wk)}&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return; }
+  if (go === 'next') { if (R && R.seasonOver()) { show('settle'); return; } if (R && !R.nextGame()) { R.playWeek(); goNews(); return; } show(ST.wk > LAST ? 'settle' : 'vs'); return; }
+  if (go === 'season') { if (!R) return; $('nextSeason').disabled = true; talk('settle', ['다음 시즌 준비 중이에요. <b>재계약·드래프트·스프링캠프</b>를 진행하고 있어요…']); setTimeout(() => { R.runOffseason(); location.href = './news.html?rn=1&off=1'; }, 80); return; }
+  if (go === 'play') { location.href = R ? `./match.html?from=hq&rn=1&type=${gameType()}` : `./match.html?from=hq&type=${gameType(ST.wk)}&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return; }
+  if (go === 'quick' && R) { R.playWeek(); goNews(); return; }
   if (go === 'quick') { const h = 2 + Math.floor(Math.random() * 6), a = 1 + Math.floor(Math.random() * 6); finishGame(h > a ? 'win' : h < a ? 'lose' : 'draw', `${h}-${a}`); return; }
   show(go);
 });
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 1800); }
+function goNews() { location.href = './news.html?rn=1'; }   // 한 주가 끝나면 메인 방송사 주간 브리핑부터
 function finishGame(r, sc) {
   if (r === 'win') ST.w++; else if (r === 'lose') ST.l++;
   ST.wk++; ST.r = r; ST.sc = sc;
   location.href = `./news.html?wk=${ST.wk}&w=${ST.w}&l=${ST.l}&r=${r}&sc=${sc}`;   // 경기가 끝나면 메인 방송사 주간 브리핑부터
 }
 
+// 이어 하는 게임: 사무실 홈 (이번 주 일정·지난주 결과는 진짜 상태에서)
+function drawHomeRN() {
+  const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();
+  $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6;white-space:normal">
+    ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 한 주 6경기` : '가을야구 한 경기씩'} · 3D 승부처</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
+    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위</div></div>`);
+  const L = [];
+  if (QS.get('new')) L.push(`반가워요, 구단주님! 오늘부터 <b>${me.name}</b> 시작이에요. 녹슨 컨테이너지만 금방 키워 봐요!`, '한 주마다 <b>훈련·시설 공사·경영</b>을 챙기고, <b>다음 주로</b>를 누르면 경기를 치러요.');
+  else if (last && last.games && last.games.length && !done) {
+    const g0 = last.games.find((x) => x.live) || last.games[0];
+    L.push(`지난주 <b>${last.w}승 ${last.l}패</b>! ${g0.us > g0.them ? `${g0.opp.short}전 <b>${g0.us} : ${g0.them}</b> 승리가 컸어요.` : `${g0.opp.short}전은 <b>${g0.us} : ${g0.them}</b>로 아쉬웠어요.`} 지금 <b>${rankNow()}위</b>예요.`);
+  }
+  if (done) L.push('한 해 수고 많으셨어요. <b>기록</b>에서 결산을 보고 다음 시즌으로 넘어가요.');
+  else if (n && t === 'open') L.push('이번 주는 드디어 <b>개막전</b>이에요! 준비되면 <b>다음 주로</b>를 눌러 주세요.');
+  else if (n && (t === 'po' || t === 'ks')) L.push(`드디어 <b>${TYPE_NAME[t]}</b>예요! 떨리네요, 구단주님.`);
+  else if (n) L.push(`이번 주 첫 경기는 <b>${n.opp.short}</b>전이에요. 준비되면 <b>다음 주로</b>를 눌러 주세요.`);
+  else if (R.S.phase === 'post') L.push('우리는 가을야구에 못 나갔어요. 다른 팀 경기 결과만 보고 넘어가요.');
+  talk('home', L);
+}
 // ── 사무실 홈 ──
 function drawHome() {
+  if (R) return drawHomeRN();
   const [em, nm] = opp(ST.wk), [em2, nm2] = opp(ST.wk + 1), t = gameType(ST.wk);
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6">
     ${ST.wk > LAST ? '<div>시즌이 끝났어요. 결산을 볼 차례!</div>' : t !== 'reg' ? `<div><span style="color:var(--brick)">${TYPE_NAME[t]}</span> vs ${em} ${nm}</div><div style="font-size:12px;color:#6b5a3a">3D 승부처 최대 3장면</div>` : `<div>화·수·목 <span style="color:var(--brick)">홈</span> vs ${em} ${nm}</div><div>금·토·일 원정 @ ${em2} ${nm2}</div>`}
@@ -557,7 +587,25 @@ $('pcard').addEventListener('click', (e) => { if (e.target.closest('button')) re
 $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; pick = +tr.dataset.i; drawSquad(); });
 
 // ── VS 카드 ──
+function drawVSRN() {
+  const n = R.nextGame(), t = gameType(); if (!n) return;
+  const G = (o) => (o >= 80 ? 'S' : o >= 70 ? 'A' : o >= 60 ? 'B' : o >= 50 ? 'C' : 'D');
+  const gu = R.teamGrades(R.S.userTeamId), gt = R.teamGrades(n.opp.id), me = R.me(), ot = R.S.teams[n.opp.id];
+  $('vsTitle').textContent = `${TYPE_NAME[t] || '경기'} · ${n.home ? me.short + ' 홈' : n.opp.short + ' 원정'}`;
+  const us = ['left', embH(MYEMB(), 24), me.name, `${me.w}승 ${me.l}패 · ${rankNow()}위`, 'var(--brick)', 'ch/pl1', n.ourSP?.name || '-', G(n.ourSP?.ovr || 50), gu, '우리 선발 투수가 오늘 마운드에 올라요'];
+  const them = ['right', embH(n.opp.emblem, 24), n.opp.name, `${ot.w}승 ${ot.l}패`, n.opp.color || 'var(--navy)', 'ch/pl5', n.oppSP?.name || '-', G(n.oppSP?.ovr || 50), gt, '상대 선발도 만만치 않아요'];
+  $('vsCards').innerHTML = [us, them].map(([side, e, nm, rec, c, img, pit, pg, tm, foot]) => `
+   <div class="card" style="${side}:22px;top:90px;width:300px;height:212px;border-color:${c};overflow:hidden">
+    <div style="background:${c};color:#fff;padding:6px 12px 4px;display:flex;align-items:center;gap:8px;font-size:18px"><span style="width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center">${e}</span>${nm}<span style="margin-left:auto;font-size:11px;opacity:.85">${rec}</span></div>
+    <div style="display:flex;padding:8px 10px;gap:10px">
+     <div class="port" style="width:112px;height:122px;border-radius:10px;flex:none;background:radial-gradient(circle at 50% 75%,#fff3cf,#d9b47a)"><img src="../../assets/ui/${img}.webp" style="height:118px"></div>
+     <div style="flex:1;font-size:13px"><div style="color:#7a6a4a;font-size:11px">선발 투수</div><div style="font-size:15px;color:var(--navy);margin-bottom:2px">${pit} ${g(pg)}</div>${stat('공격', tm[0])}${stat('수비', tm[1])}${stat('투수', tm[2])}</div></div>
+    <div style="padding:0 10px;font-size:11px;color:#6b5a3a">${foot}</div></div>`).join('');
+  const sc = (a) => a.reduce((s, x) => s + ({ S: 5, A: 4, B: 3, C: 2, D: 1, E: 0 }[x] || 0), 0);
+  const p = Math.max(25, Math.min(75, 50 + (sc(gu) - sc(gt)) * 4 + (n.home ? 3 : -3))); $('odds').textContent = `${p} : ${100 - p}`;
+}
 function drawVS() {
+  if (R) return drawVSRN();
   const [em, nm, col] = opp(ST.wk), t = gameType(ST.wk);
   $('vsTitle').textContent = t === 'reg' ? '오늘의 경기 · 한강 매화 구장' : `${TYPE_NAME[t]} · 한강 매화 구장`;
   const us = ['left', '🌸', '한강 매화', `${ST.w}승 ${ST.l}패 · ${rankNow()}위`, 'var(--brick)', 'ch/pl1', '한서진', 'B', ['A', 'B', 'B'], '4번 오태양 컨디션 최고 😆'];
@@ -573,7 +621,27 @@ function drawVS() {
 }
 
 // ── 시즌 결산 ──
+function drawSettleRN() {
+  const over = R.seasonOver(), rows = R.standingsRows(), rk = rankNow(), t = R.me(), lg = t.ledger || {};
+  $('setTitle').textContent = over ? `${R.S.season}년 시즌 결산` : `지금까지 기록 (${t.w + t.l + (t.t || 0)}경기)`;
+  $('rank').innerHTML = `<tr><th>순위</th><th class="l">구단</th><th>승패</th></tr>` + rows.map((x) => `<tr class="${x.id === R.S.userTeamId ? 'us' : ''}"><td>${x.rank}</td><td class="l">${embH(x.emblem, 16)} ${x.short}</td><td>${x.w}-${x.l}</td></tr>`).join('');
+  const champ = R.S.post?.champion;
+  $('rankStamp').textContent = champ === R.S.userTeamId ? '우승!' : rk <= 5 ? '가을야구 진출!' : '내년엔 가을로!';
+  const M = (v) => (v || 0) / 10000, inc = lg.income || 0, exp = lg.expense || 0;
+  const tv = (lg.broadcast || 0) + (lg.sponsor || 0);
+  const items = [['관중 수입', M(lg.ticket)], ['굿즈샵', M(lg.merch)], ['방송·스폰서', M(tv)], ['상금·그 밖', M(inc - (lg.ticket || 0) - (lg.merch || 0) - tv)], ['선수 연봉', -M(lg.salary)], ['시설·운영', -M(exp - (lg.salary || 0))]];
+  const net = M(inc - exp);
+  $('money').innerHTML = items.map(([a, b]) => `<div style="display:flex"><span>${a}</span><span style="margin-left:auto;color:${b >= 0 ? 'var(--green)' : 'var(--brick)'}">${b >= 0 ? '+' : '−'}${won(Math.abs(b))}</span></div>`).join('') + `<div style="border-top:2px solid var(--ink);margin-top:4px;padding-top:2px;display:flex;font-size:16px"><span>이익</span><span style="margin-left:auto;color:${net >= 0 ? 'var(--green)' : 'var(--brick)'}">${net >= 0 ? '+' : '−'}${won(Math.abs(net))}</span></div>`;
+  $('moneyStamp').textContent = net >= 0 ? '흑자' : '적자';
+  const mv = R.teamMvp(); $('mvpName').textContent = mv?.name || '-'; $('mvpLine').textContent = mv?.line || '';
+  const og = rk <= 2 ? 'S' : rk <= 4 ? 'A' : rk <= 6 ? 'B' : 'C'; $('ownerG').className = `g g${og}`; $('ownerG').textContent = og;
+  const st = Math.max(1, 6 - Math.ceil(rk / 2)); $('fans').innerHTML = sym(`팬 ${(t.fans || 0).toLocaleString('ko-KR')}명 ` + '★'.repeat(st) + '☆'.repeat(5 - st));
+  $('nextSeason').style.display = over ? '' : 'none'; $('nextSeason').disabled = false;
+  const ch = champ ? R.teamOf(champ) : null;
+  talk('settle', [over ? (champ === R.S.userTeamId ? '우승이에요, 구단주님!!! 정말 해냈어요!' : `올해 우승은 <b>${ch ? ch.short : '-'}</b>! 우리는 <b>${rk}위</b>, ${rk <= 5 ? '가을야구까지 갔어요.' : '내년엔 꼭 가을야구 가요!'}`) : `지금까지 <b>${t.w}승 ${t.l}패</b>, ${rk}위예요. 시즌이 끝나면 여기서 결산해 드릴게요!`, ...(over ? ['<b>다음 시즌으로</b>를 누르면 재계약·드래프트·스프링캠프를 진행해요.'] : [])]);
+}
 function drawSettle() {
+  if (R) return drawSettleRN();
   const g2 = ST.w + ST.l, rk = rankNow();
   $('setTitle').textContent = ST.wk > LAST ? '1년차 시즌 결산' : `지금까지 기록 (${g2}경기)`;
   const all = TEAMS.map(([e, n], i) => [`${e} ${n}`, 0.62 - i * 0.04]).concat([['🌸 한강 매화', g2 ? ST.w / g2 : 0.5]]).sort((a, b) => b[1] - a[1]);
@@ -787,9 +855,16 @@ function fit() {
 }
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
 fit();
-show(QS.get('go') === 'squad' ? 'squad' : ST.wk > LAST ? 'settle' : 'home');
-if (!localStorage.getItem('proto-sec')) setTimeout(() => secPick(true), 400);   // 처음 = 새 게임: 비서부터 골라요
-if (!QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);
+function boot(rn) {
+  if (rn) { R = rn; R.pull(); ST.wk = R.seasonOver() ? LAST + 1 : R.week(); ST.w = R.me().w; ST.l = R.me().l; ST.r = null; SQUAD.splice(0, SQUAD.length, ...R.squad()); pick = Math.min(pick, SQUAD.length - 1); applySec(); }
+  show(QS.get('go') === 'squad' ? 'squad' : ST.wk > LAST && !R ? 'settle' : 'home');
+  if (!R && !localStorage.getItem('proto-sec')) setTimeout(() => secPick(true), 400);   // 예전 시험 화면: 처음 = 비서부터
+  if (!R && !QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);
+  window.HQ_BOOT = 1;
+}
+// 이어 하는 게임 저장이 있으면 그 상태로, ?demo 나 ?wk 면 예전 시험 화면, 둘 다 아니면 새 게임 화면(play.html)으로
+if (QS.has('demo') || QS.has('wk')) boot(null);
+else import('./rn.js').then((m) => { if (m.load()) boot(window.RN); else location.replace('./play.html'); }).catch((e) => { console.error(e); boot(null); });
 document.fonts.load("16px 'Cafe24Ssurround'", '가').then(() => document.fonts.ready).then(() => { fit(); window.HQ_READY = 1; });
 </script>
 </body>

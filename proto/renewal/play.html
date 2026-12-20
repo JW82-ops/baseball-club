@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>프로야구팀을 만들자 · 새 게임</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<style>
+/* 이어 하는 새 게임의 첫 화면: 이어하기 · 새 게임(연고지·구단 이름·엠블럼 → 비서 → 시작) · 백업.
+   상태는 rn.js 가 'rn_save' 에 저장해요 (본 게임 세이브와 따로). 844×390 판을 화면에 맞춰요. */
+@font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
+:root { --brick:#a8343a; --brick-d:#6b2a24; --navy:#1f2c4a; --paper:#f4e7c9; --ink:#1b2235; --wood:#8a5a32; --wood-d:#4a2e16; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; background: #140b06; overflow: hidden; }
+body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-ui, sans-serif; color: var(--ink); }
+body::before { content: ''; position: fixed; inset: -40px; background: url('../../assets/office2c/plate.webp') center / cover; filter: blur(16px) brightness(.7); }
+#stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; border-radius: 6px; }
+.bg { position: absolute; inset: 0; background: url('../../assets/ui/office/office1.webp') center 40% / cover; }
+.bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(20,10,4,.15), rgba(20,10,4,.72)); }
+.scr { position: absolute; inset: 0; display: none; }
+.scr.on { display: block; animation: fadeIn .3s; }
+@keyframes fadeIn { from { opacity: 0; transform: scale(.98) } to { opacity: 1 } }
+/* 나무 현판 */
+.plank { position: absolute; left: 50%; transform: translateX(-50%); padding: 6px 34px 5px; background: linear-gradient(#c08a52, var(--wood)); border: 3px solid var(--wood-d); border-radius: 12px; color: #fff6dc; text-shadow: 0 2px 0 var(--wood-d); box-shadow: 0 5px 0 var(--wood-d), 0 10px 18px rgba(0,0,0,.5); text-align: center; white-space: nowrap; }
+.plank::before, .plank::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe6a8, #8a6420); }
+.plank::before { left: 10px; } .plank::after { right: 10px; }
+.title { top: 34px; font-size: 38px; letter-spacing: 1px; padding: 10px 44px 8px; }
+.title small { display: block; font-size: 13px; color: #ffe3a8; letter-spacing: 0; margin-top: 2px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; min-width: 210px; background: linear-gradient(#fbf3df, var(--paper)); border: 2.5px solid var(--brick); border-radius: 12px; box-shadow: 0 4px 0 var(--brick-d), 0 7px 10px rgba(0,0,0,.35); color: var(--navy); font-family: inherit; font-size: 19px; cursor: pointer; transition: transform .06s, box-shadow .06s; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brick-d); }
+.btn.pri { background: linear-gradient(#c4474d, var(--brick)); color: #fff; border-color: #7a1e24; box-shadow: 0 4px 0 #5a161b, 0 7px 10px rgba(0,0,0,.4); }
+.btn.sm { height: 36px; min-width: 0; font-size: 14px; padding: 0 14px; }
+.btn img { height: 30px; }
+.btn[disabled] { filter: grayscale(.8) brightness(.8); pointer-events: none; }
+.menu { position: absolute; left: 50%; top: 168px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.save { font-size: 12px; margin-left: 6px; text-align: left; line-height: 1.25; }
+.sec { position: absolute; bottom: 0; height: 150px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.5)); animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes breathe { 50% { transform: scaleY(1.025); } }
+.bub { position: absolute; padding: 7px 14px 6px; background: #fffdf5; border: 2.5px solid #3a2208; border-radius: 16px; font-size: 14px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); max-width: 330px; }
+.bub b { font-weight: normal; color: var(--brick); }
+/* 새 게임 판: 코르크 게시판 */
+.board { position: absolute; left: 150px; right: 26px; top: 70px; bottom: 58px; border: 10px solid var(--wood); border-radius: 10px; background: #c79a62 url('../../assets/ui/m16/cork.webp') 0 0 / 200px; box-shadow: inset 0 0 0 2px #5a3a1e, inset 0 0 24px rgba(60,30,10,.5), 0 0 0 2px #5a3a1e, 0 7px 0 var(--wood-d), 0 12px 18px rgba(0,0,0,.5); padding: 12px 14px; }
+.paper { background: #fffaf0; border-radius: 4px; box-shadow: 0 3px 6px rgba(0,0,0,.35); padding: 8px 12px 9px; position: relative; }
+.paper::before { content: ''; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a7a, #b3261e); box-shadow: 0 2px 2px rgba(0,0,0,.4); }
+.paper h4 { font-weight: normal; font-size: 14px; color: var(--brick); margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 5px 11px 4px; border-radius: 16px; border: 2px solid #c9b48a; background: #fff; font-size: 14px; cursor: pointer; }
+.chip.on { border-color: var(--brick); background: #ffe9d6; color: var(--brick); }
+input.nm { font-family: inherit; font-size: 18px; width: 150px; padding: 5px 9px 3px; border: 2.5px solid #c9b48a; border-radius: 9px; background: #fff; color: var(--navy); outline: none; user-select: text; -webkit-user-select: text; }
+input.nm:focus { border-color: var(--brick); }
+.embs { display: flex; gap: 10px; }
+.emb { width: 70px; height: 70px; border-radius: 14px; border: 3px solid #c9b48a; background: radial-gradient(circle at 50% 60%, #fff6dc, #e9cf9a); display: grid; place-items: center; cursor: pointer; }
+.emb img { width: 58px; height: 58px; }
+.emb.on { border-color: var(--brick); box-shadow: 0 0 0 3px rgba(168,52,58,.25), 0 0 14px #ffd35a; }
+.preview { display: flex; align-items: center; gap: 10px; }
+.preview img { width: 44px; height: 44px; }
+.preview b { font-weight: normal; font-size: 22px; color: var(--navy); }
+.row { display: flex; gap: 22px; }
+.sp { width: 188px; cursor: pointer; text-align: center; transition: transform .15s; }
+.sp .fr { position: relative; height: 132px; border: 7px solid var(--wood); border-radius: 12px; background: radial-gradient(circle at 50% 78%, #fff3cf, #e7b96b 62%, #b8763c); box-shadow: inset 0 0 0 2px #5a3a1e, 0 0 0 2px #5a3a1e, 0 5px 0 var(--wood-d); overflow: hidden; }
+.sp .fr img { position: absolute; left: 50%; bottom: 0; height: 124px; transform: translateX(-50%); }
+.sp.on { transform: translateY(-4px); } .sp.on .fr { border-color: #e0a52a; box-shadow: inset 0 0 0 2px #7a5212, 0 0 0 2px #7a5212, 0 5px 0 #6a4410, 0 0 22px #ffd35a; }
+.sp .n2 { display: inline-block; margin-top: -12px; position: relative; padding: 2px 14px 1px; background: #fffdf5; border: 2.5px solid #3a2208; border-radius: 14px; font-size: 16px; color: var(--navy); }
+.sp .q { margin-top: 5px; font-size: 12px; color: #3a2a18; background: #fffdf5; border: 2px solid #3a2208; border-radius: 10px; padding: 3px 8px 2px; }
+.nav { position: absolute; right: 14px; bottom: 10px; display: flex; gap: 10px; }
+.steps { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 6px; }
+.steps i { width: 12px; height: 12px; border-radius: 50%; background: #e6d3a8; border: 2px solid #5a3a1e; }
+.steps i.on { background: var(--brick); }
+.start { display: flex; gap: 14px; align-items: center; }
+.start .ph { width: 210px; height: 118px; flex: none; border-radius: 6px; border: 5px solid #fff; background: url('../../assets/ui/office/office1.webp') center / cover; box-shadow: 0 4px 8px rgba(0,0,0,.4); transform: rotate(-2deg); }
+.start p { font-size: 14px; line-height: 1.6; }
+.start p b { font-weight: normal; color: var(--brick); }
+#toast { position: absolute; left: 50%; top: 12px; transform: translate(-50%, -80px); padding: 7px 16px 6px; border-radius: 16px; background: #2b1a0e; color: #fff6dc; font-size: 14px; transition: transform .3s; z-index: 30; white-space: nowrap; }
+#toast.on { transform: translate(-50%, 0); }
+#rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #1c120b; color: #f6ecd4; font-size: 20px; text-align: center; padding: 30px; }
+@media (orientation: portrait) and (max-width: 600px) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"></div>
+  <!-- 첫 화면 -->
+  <div id="s-title" class="scr on">
+    <div class="plank title">프로야구팀을 만들자<small>허름한 컨테이너 사무실에서 시작하는 우리 구단 이야기</small></div>
+    <div class="menu">
+      <button class="btn pri" id="bCont"><img src="../../assets/ui/m16/i_office.webp" alt="">이어하기<span class="save" id="saveInfo"></span></button>
+      <button class="btn" id="bNew"><img src="../../assets/ui/m16/u_crane.webp" alt="">새 게임</button>
+      <div style="display:flex;gap:10px"><button class="btn sm" id="bExp"><img src="../../assets/ui/m16/u_letter.webp" alt="" style="height:22px">백업 저장</button><button class="btn sm" id="bImp"><img src="../../assets/ui/m16/u_bag.webp" alt="" style="height:22px">백업 불러오기</button></div>
+    </div>
+    <input type="file" id="file" accept=".json,.txt,application/json" style="display:none">
+  </div>
+  <!-- 새 게임 1: 연고지·이름·엠블럼 -->
+  <div id="s-team" class="scr">
+    <div class="plank" style="top:14px;font-size:20px">새 게임 · 우리 구단 만들기</div>
+    <img class="sec" data-sec style="left:0" alt="">
+    <div class="bub" style="left:96px;top:66px;max-width:150px;z-index:2">연고지랑 <b>구단 이름</b>부터 정해 주세요!</div>
+    <div class="board" style="left:250px">
+      <div class="paper"><h4>연고지</h4><div class="chips" id="cities"></div></div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div class="paper" style="flex:1"><h4>구단 이름</h4><input class="nm" id="nm" maxlength="6" value="매화"><div class="chips" id="names" style="margin-top:6px"></div></div>
+        <div class="paper"><h4>엠블럼</h4><div class="embs" id="embs"></div></div>
+      </div>
+      <div class="paper preview" style="margin-top:12px"><img id="pvE" alt=""><b id="pvN"></b></div>
+    </div>
+    <div class="steps"><i class="on"></i><i></i><i></i></div>
+    <div class="nav"><button class="btn sm" data-to="title">처음으로</button><button class="btn sm pri" data-to="sec">다음</button></div>
+  </div>
+  <!-- 새 게임 2: 비서 -->
+  <div id="s-sec" class="scr">
+    <div class="plank" style="top:14px;font-size:20px">비서를 골라 주세요</div>
+    <div class="board" style="left:150px;right:150px;top:68px;display:flex;align-items:center;justify-content:center">
+      <div class="row">
+        <div class="sp" data-sec="f"><div class="fr"><img src="../../assets/ui/ch/sec_f.webp" alt=""></div><div class="n2">한별</div><div class="q">일정은 제가 다 챙길게요!</div></div>
+        <div class="sp" data-sec="m"><div class="fr"><img src="../../assets/ui/ch/sec_m.webp" alt=""></div><div class="n2">민재</div><div class="q">서류는 저한테 맡기세요!</div></div>
+      </div>
+    </div>
+    <div class="steps"><i></i><i class="on"></i><i></i></div>
+    <div class="nav"><button class="btn sm" data-to="team">이전</button><button class="btn sm pri" data-to="go">다음</button></div>
+  </div>
+  <!-- 새 게임 3: 시작 -->
+  <div id="s-go" class="scr">
+    <div class="plank" style="top:14px;font-size:20px" id="goT">창단!</div>
+    <img class="sec" data-sec style="left:4px" alt="">
+    <div class="board" style="left:176px;top:76px">
+      <div class="paper start"><div class="ph"></div><p id="goP"></p></div>
+    </div>
+    <div class="steps"><i></i><i></i><i class="on"></i></div>
+    <div class="nav"><button class="btn sm" data-to="sec">이전</button><button class="btn sm pri" id="bStart">창단하고 시작</button></div>
+  </div>
+  <div id="toast"></div>
+</div>
+<div id="rotate"><div>폰을 가로로 돌려 주세요</div></div>
+<script type="module">
+import * as RN from './rn.js';
+const $ = (id) => document.getElementById(id), $$ = (s) => [...document.querySelectorAll(s)];
+const stage = $('stage');
+function fit() { const vv = window.visualViewport, W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight, k = Math.min(W / 844, H / 390); stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; }
+addEventListener('resize', fit); fit();
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2200); }
+const show = (s) => $$('.scr').forEach((x) => x.classList.toggle('on', x.id === `s-${s}`));
+const NEW = { city: '한강', name: '매화', emblem: 'maehwa', sec: 'f' };
+const CITIES = ['한강', '울산', '청주', '전주', '포항', '강릉', '여수', '안동'];
+const NAMES = ['매화', '갈매기', '두꺼비', '반딧불', '너구리', '돌고래'];
+const EMBS = [['maehwa', '매화'], ['gull', '갈매기']];
+const jong = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+// 이어하기 정보
+const m = RN.meta();
+if (RN.has() && m) $('saveInfo').innerHTML = `${m.name} · ${m.season}년 ${m.w}승 ${m.l}패`;
+else { $('bCont').setAttribute('disabled', ''); $('saveInfo').textContent = '(저장 없음)'; }
+$('bCont').onclick = () => { location.href = './hq.html'; };
+let warned = false;
+$('bNew').onclick = () => { if (RN.has() && !warned) { warned = true; toast('새로 만들면 지금 저장이 바뀌어요. 한 번 더 누르면 시작해요'); return; } show('team'); drawTeam(); };
+// 백업
+$('bExp').onclick = () => {
+  if (!RN.load()) { toast('저장된 게임이 없어요'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([RN.exportText()], { type: 'application/json' })); a.download = `야구팀-백업-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  toast('백업 파일을 저장했어요');
+};
+$('bImp').onclick = () => $('file').click();
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { RN.importText(await f.text()); toast('불러왔어요! 사무실로 가요'); setTimeout(() => { location.href = './hq.html'; }, 800); } catch (x) { toast(x.message || '불러오지 못했어요'); } };
+// 1단계: 연고지·이름·엠블럼
+function drawTeam() {
+  $('cities').innerHTML = CITIES.map((c) => `<span class="chip${c === NEW.city ? ' on' : ''}" data-city="${c}">${c}</span>`).join('');
+  $('names').innerHTML = NAMES.map((c) => `<span class="chip${c === NEW.name ? ' on' : ''}" data-name="${c}">${c}</span>`).join('');
+  $('embs').innerHTML = EMBS.map(([e, n]) => `<div class="emb${e === NEW.emblem ? ' on' : ''}" data-emb="${e}" title="${n}"><img src="../../assets/ui/m16/e_${e}.webp" alt=""></div>`).join('');
+  $('pvE').src = `../../assets/ui/m16/e_${NEW.emblem}.webp`; $('pvN').textContent = `${NEW.city} ${NEW.name}`;
+}
+$('s-team').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-city]'), n = e.target.closest('[data-name]'), em = e.target.closest('[data-emb]');
+  if (c) NEW.city = c.dataset.city;
+  if (n) { NEW.name = n.dataset.name; $('nm').value = NEW.name; if (NEW.name === '갈매기') NEW.emblem = 'gull'; else if (NEW.name === '매화') NEW.emblem = 'maehwa'; }
+  if (em) NEW.emblem = em.dataset.emb;
+  if (c || n || em) drawTeam();
+});
+$('nm').oninput = () => { const v = $('nm').value.replace(/[^가-힣a-zA-Z0-9 ]/g, '').trim(); NEW.name = v; $('pvN').textContent = `${NEW.city} ${v}`; };
+// 2단계: 비서
+$('s-sec').addEventListener('click', (e) => { const sp = e.target.closest('.sp'); if (!sp) return; NEW.sec = sp.dataset.sec; drawSec(); });
+function drawSec() { $$('#s-sec .sp').forEach((x) => x.classList.toggle('on', x.dataset.sec === NEW.sec)); $$('img[data-sec]').forEach((x) => { x.src = `../../assets/ui/ch/sec_${NEW.sec}.webp`; }); }
+// 3단계: 시작
+function drawGo() {
+  const n = `${NEW.city} ${NEW.name}`, s = NEW.sec === 'm' ? '민재' : '한별';
+  $('goT').textContent = `${n} 창단!`;
+  $('goP').innerHTML = `<b>${n}</b>${jong(NEW.name) ? '은' : '는'} 녹슨 <b>컨테이너 사무실</b>과 구립 야구장에서 시작해요.<br>비서 <b>${s}</b>${jong(s) ? '이' : '가'} 일정을 챙겨요. 한 주마다 훈련·공사·경영을 정하고 경기를 치러요.<br>정규시즌 72경기 · 10개 구단 · 가을야구까지!`;
+}
+$$('[data-to]').forEach((b) => (b.onclick = () => { const t = b.dataset.to; if (t === 'sec' && !NEW.name) { toast('구단 이름을 정해 주세요'); return; } if (t === 'sec') drawSec(); if (t === 'go') drawGo(); show(t); }));
+$('bStart').onclick = () => {
+  $('bStart').setAttribute('disabled', ''); $('bStart').textContent = '창단 중…';
+  setTimeout(() => { RN.newGame(NEW); location.href = './hq.html?new=1'; }, 60);
+};
+drawSec();
+window.PLAY_READY = 1;
+</script>
+</body>
+</html>

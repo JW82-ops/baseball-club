@@ -332,6 +332,13 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 <script type="module">
 // 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
 import { createAtBat, PITCHES, GRADE } from './atbat.js';
+// 이어 하는 게임(rn.js): ?rn=1 이면 엔진의 진짜 이번 주 경기를 치르고, 결과가 순위·돈·성장·부상에 반영돼요
+const RM = new URLSearchParams(location.search).get('rn') ? await import('./rn.js') : null;
+if (RM && !RM.load()) { location.replace('./play.html'); await new Promise(() => {}); }
+const RG = RM ? RM.liveGame() : null;   // 엔진 경기 (오늘 우리 경기가 없으면 null → 결과만 보고 브리핑으로)
+if (RM && !RG) { RM.playWeek(); location.replace('./news.html?rn=1'); await new Promise(() => {}); }
+const RUS = RG ? (RG.homeId === RM.S.userTeamId ? 'home' : 'away') : 'home', RTH = RUS === 'home' ? 'away' : 'home';
+const ROPP = RG ? RM.teamOf(RUS === 'home' ? RG.awayId : RG.homeId) : null, RME = RM ? RM.me() : null;
 const $ = (id) => document.getElementById(id);
 const st = $('stage');
 
@@ -373,6 +380,7 @@ $('btag').textContent = `LIVE · ${BC_NAME}${BC.tier >= 4 ? ' HD' : ''}`; $('boo
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 const chance = (p) => Math.random() < p;
 const T = { home: '매화', away: '갈매기' };
+if (RG) { T.home = RME.short; T.away = ROPP.short; RM.swapText(document.body, [['바닷갈매기', ROPP.name], ['갈매기', ROPP.short], ['한강 매화', RME.name], ['매화', RME.short]]); }
 // 상황별 대사 (무조건 우리 매화 편). [누가, 대사, 기분]
 const LINES = {
   intro: (tn) => rnd([
@@ -644,7 +652,7 @@ window.__jr = 1;
 window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag, S, SLV, decide2: (...a) => decide2(...a), genPitcher: (...a) => genPitcher(...a),   // 시험용 손잡이
   demo: (g, st2) => { GS = Object.assign({ type: 'open', score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: 21340 }, g); Object.assign(S, st2 || {}); $('start').style.display = 'none'; plankText(GS.type); drawInn(); drawLine(); } };
 
-if (FROM_HQ) $('back').href = `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
+if (FROM_HQ) $('back').href = RM ? './hq.html' : `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
 $('rbHome').href = $('back').href;
 $('rbSkip').addEventListener('click', () => $('skip').click());
 let GS = null, momentOn = false, momentAtt = 'home';
@@ -653,8 +661,15 @@ function say(t, key) {   // 3D 장면 안에서 일어나는 일 → 공격·수
   const k = (momentAtt === 'home' ? 'atk_' : 'def_') + key;
   if (LINES[k]) speak(LINES[k]());
 }
-function drawInn() { $('inn').textContent = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`; $('minn').textContent = `${GS.inning}회${GS.half === 'top' ? '초 ▲' : '말 ▼'}`; const aw = GS.half === 'top'; miniTag(aw ? '갈매기 공격' : '매화 공격', aw ? 'aw' : ''); tickNow(); }
+function drawInn() { if (RG) { const usBat = (RG.top ? 'away' : 'home') === RUS; $('inn').textContent = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`; $('minn').textContent = `${GS.inning}회${GS.half === 'top' ? '초 ▲' : '말 ▼'}`; miniTag(`${usBat ? RME.short : ROPP.short} 공격`, usBat ? '' : 'aw'); tickNow(); return; } $('inn').textContent = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`; $('minn').textContent = `${GS.inning}회${GS.half === 'top' ? '초 ▲' : '말 ▼'}`; const aw = GS.half === 'top'; miniTag(aw ? '갈매기 공격' : '매화 공격', aw ? 'aw' : ''); tickNow(); }
+const embT = (id) => `<img src="../../assets/ui/m16/e_${id}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px">`;
 function drawLine() {
+  if (RG) {   // 이어 하는 게임: 위 줄 = 상대, 아래 줄 = 우리 (엔진 이닝 점수 그대로, 연장이면 칸이 늘어요)
+    const n = Math.max(9, RG.inning), cell = (side, i) => { const v = RG[side].line[i]; const now = i + 1 === RG.inning && !RG.over && (RG.top === (side === 'away')); return `<td class="${now ? 'now' : ''}">${v == null ? '' : v}</td>`; };
+    const row = (side, us) => `<tr class="${us ? 'us' : ''}"><td class="team">${embT(us ? RM.S.rn.emblem : ROPP.emblem)} ${us ? RME.short : ROPP.short}</td>${Array.from({ length: n }, (_, i) => cell(side, i)).join('')}<td class="r">${RG[side].runs}</td></tr>`;
+    $('board').innerHTML = `<h3>${TYPES[GS.type] || '경기'} · ${RG.homeId === RM.S.userTeamId ? RME.name : ROPP.name} 홈</h3><table><tr><th></th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th></tr>${row(RTH, false)}${row(RUS, true)}</table>`;
+    S.home = GS.score.home; S.away = GS.score.away; drawBoard(); drawLed(); return;
+  }
   const row = (side, name) => `<tr class="${side === 'home' ? 'us' : ''}"><td class="team">${name}</td>${GS.line[side].map((v, i) => `<td class="${i + 1 === GS.inning && ((GS.half === 'top') === (side === 'away')) ? 'now' : ''}">${v}</td>`).join('')}<td class="r">${GS.score[side]}</td></tr>`;
   $('board').innerHTML = `<h3>${TYPES[GS.type]} · 한강 매화 vs 바닷갈매기</h3><table><tr><th></th>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<th>${n}</th>`).join('')}<th>R</th></tr>${row('away', '🕊 바닷갈매기')}${row('home', '🌸 한강 매화')}</table>`;
   S.home = GS.score.home; S.away = GS.score.away; drawBoard(); drawLed();
@@ -756,7 +771,129 @@ async function keyMoment(I, half) {
   else if (lp.ko && SLV === 2) setTick(`${lp.v}km ${lp.ko}`);
   await speak(LINES.after(us, ok));
 }
+
+// ══════════ 이어 하는 게임: 엔진 경기를 한 타석씩, 승부처만 3D ══════════
+const sync = () => { GS.score.home = RG[RUS].runs; GS.score.away = RG[RTH].runs; GS.inning = RG.inning; GS.half = RG.top ? 'top' : 'bot'; GS.hits.home = RG[RUS].hits || 0; GS.hits.away = RG[RTH].hits || 0; GS.errs.home = RG[RUS].errors || 0; GS.errs.away = RG[RTH].errors || 0; };
+const usBatting = () => (RG.top ? 'away' : 'home') === RUS;
+// 엔진 투구 기록 → 3D 계획 (볼·헛스윙·파울·삼진 + 마지막 타구)
+function planOf(ev, usBat) {
+  const seq = ev.seq || [], out = []; let ps = 0;
+  for (const x of seq) {
+    const p = RM.pkey(x.t);
+    if (x.call === 'B' || x.call === 'B4' || x.call === 'HBP') out.push({ k: 'ball', p });
+    else if (x.call === 'S') out.push({ k: 'miss', p });
+    else if (x.call === 'F') { if (x.s > ps) out.push({ k: 'miss', p }); }
+    else if (x.call === 'K') out.push({ k: 'k', p });
+    else if (x.call === 'X') {
+      if (ev.type === 'hr') out.push({ k: 'hr', p });
+      else { const res = ev.type === 'out' ? 'out' : 'hit', d = ev.dir || { angle: 0, dist: 0.6, kind: 'ld' }; out.push({ k: 'inplay', p, angle: d.angle, dist: d.dist, kind: d.kind, res, good: usBat === (res === 'hit'), txt: String(ev.text || '') }); }
+    }
+    ps = x.s;
+  }
+  if (!out.length) out.push({ k: ev.type === 'so' ? 'k' : 'ball' });
+  while (out.length > 6) { const i = out.findIndex((o, j) => j < out.length - 1 && o.k !== 'ball'); out.splice(i >= 0 ? i : 0, 1); }   // 너무 길면 앞쪽 공을 줄여요
+  return out;
+}
+// 승부처인지: 늦은 이닝, 득점권 주자, 점수 차 가까움, 남은 횟수
+function isMomentRN() {
+  if (GS.mLeft <= 0 || RG.over) return false;
+  const I = RG.inning, start = GS.mMax === 3 ? 5 : 6, need = GS.mMin - GS.mDone;
+  if (I < start) return false;
+  const gap = Math.abs(RG.home.runs - RG.away.runs), scoring = !!(RG.bases[1] || RG.bases[2]);
+  if (need > 0 && I >= 9) return true;
+  if (need > 0 && I >= 8 && (scoring || RG.bases[0]) && gap <= 4) return true;
+  return scoring && gap <= (GS.mMax === 3 ? 3 : 2) && (I >= 8 || chance(0.35));
+}
+function decideRN(us, sit, opts) {
+  return new Promise((ok) => {
+    $('dTitle').textContent = `감독의 선택! ${sit}`; $('dSub').textContent = us ? '한 방이면 경기가 바뀌어요. 어떻게 할까요?' : '여기서 막아야 해요. 어떻게 할까요?';
+    $('dOpts').innerHTML = ''; opts.forEach((o) => { const bt = document.createElement('button'); bt.innerHTML = `${o.label}<small>${o.sub}</small>`; bt.onclick = () => { $('decide').classList.remove('on'); $('board').style.visibility = ''; ok(o); }; $('dOpts').appendChild(bt); });
+    $('decide').classList.add('on'); $('board').style.visibility = 'hidden';
+    if (AUTO) setTimeout(() => $('dOpts').firstChild?.click(), 1200);
+  });
+}
+async function momentRN() {
+  GS.skip = false; GS.mLeft--; GS.mDone++; GS.mHalf = `${RG.inning}${RG.top}`;
+  const us = usBatting(), I = RG.inning, half = RG.top ? 'top' : 'bot', outs = RG.outs;
+  const b = RG.bases.map(Boolean), bt = [b[0] && '1', b[1] && '2', b[2] && '3'].filter(Boolean).join(', ');
+  const diff = RG[RUS].runs - RG[RTH].runs, st2 = diff === 0 ? '동점' : diff > 0 ? `${diff}점 앞선 ${RME.short}` : `${-diff}점 뒤진 ${RME.short}`;
+  const sit = `${I}회${half === 'top' ? '초' : '말'} ${outs}사 ${bt ? bt + '루' : '주자 없음'}, ${st2}`;
+  sync(); S.b = 0; S.s = 0; S.o = outs; S.bases = [b[0] ? 1 : 0, b[1] ? 1 : 0, b[2] ? 1 : 0]; drawInn(); drawLine(); drawBoard();
+  miniTag(us ? '득점 찬스!' : '위기!', 'hot');
+  setTick(us ? `득점 찬스! ${outs}사 ${bt ? bt + '루' : ''}` : `위기! ${outs}사 ${bt ? bt + '루' : ''} · 막아라 ${RME.short}!!`, us ? 'hot' : 'pinch');
+  await speak(LINES.moment(us));
+  // 1단계: 감독의 선택 (진짜 엔진 작전: 대타·마무리·강공·고의사구)
+  const bat0 = RM.live.batter(RG), pit0 = RM.live.pitcher(RG);
+  const ph = us ? RM.pinchCand(RG) : null, cl = !us ? RM.closerCand(RG) : null;
+  const opts = us ? [ph ? { label: `대타 ${ph.name} 투입`, sub: `지금 타자 ${bat0.name} 대신`, act: 'ph' } : { label: '강공! 크게 휘둘러', sub: '맞으면 멀리 가요', act: 'power' }, { label: `${bat0.name} 그대로 믿는다`, sub: '오늘 감을 믿어요', act: 'stay' }]
+                  : [cl ? { label: `마무리 ${cl.name} 투입`, sub: `지금 투수 ${pit0.name} 대신`, act: 'cl' } : { label: '고의사구로 거른다', sub: `${bat0.name} 선수를 1루로 보내요`, act: 'ibb' }, { label: `${pit0.name} 그대로 간다`, sub: '공이 아직 좋아요', act: 'stay' }];
+  const choice = await decideRN(us, sit, opts);
+  if (choice.act === 'ph') RM.live.pinchHit(RG, ph.pid);
+  if (choice.act === 'cl') RM.live.pitchChange(RG, cl.pid);
+  if (choice.act === 'power') RM.live.setOrder(RG, 'power');
+  if (choice.act === 'ibb') RM.live.setOrder(RG, 'ibb');
+  const bat = RM.live.batter(RG), pit = RM.live.pitcher(RG), pch = RM.pchOf(pit);
+  // 2단계: 공격이면 노림수(엔진 노림수 작전), 수비면 결정구(마지막 공)
+  let c2 = { label: '', key: null };
+  if (choice.act !== 'ibb') { c2 = await decide2(us, pch); if (us) RM.live.setOrder(RG, 'guess', String(c2.label).includes('직구') ? 'FB' : 'SL'); }
+  await speak([[0, `감독님 선택: ${choice.label}!${c2.label ? ' ' + String(c2.label).replace(/<[^>]*>/g, '').replace(/!+$/, '') + '!' : ''} 가 봅시다!`, 'hype']], true);
+  const before = { home: RG[RUS].runs, away: RG[RTH].runs };
+  const ev = RM.live.stepPA(RG);
+  if (!ev || !['so', 'bb', 'hit', 'hr', 'out', 'err'].includes(ev.type)) { sync(); drawLine(); return; }
+  const plan = planOf(ev, us);
+  if (!us && c2.key) { const lst = plan[plan.length - 1]; if (lst.k !== 'ball') lst.p = c2.key; }
+  const good = ev.type === 'hr' || ev.type === 'hit' || ev.type === 'bb' || ev.type === 'err' ? us : !us;
+  st.classList.remove('textmode'); momentAtt = us ? 'home' : 'away'; momentOn = true; last = performance.now();
+  await game.playMoment({ att: us ? 'home' : 'away', score: { ...before }, outs, bases: [b[0] ? 1 : 0, b[1] || b[2] ? 1 : 0], plan, pitcher: pch, lefty: bat.bats === 'L' || (bat.bats === 'S' && pit.throws === 'R'), hrTxt: ev.type === 'hr' ? String(ev.text || '홈런!') : null });
+  momentOn = false; st.classList.add('textmode');
+  sync(); const runs = us ? GS.score.home - before.home : GS.score.away - before.away;
+  S.b = 0; S.s = 0; S.o = RG.outs; S.bases = [RG.bases[0] ? 1 : 0, RG.bases[1] ? 1 : 0, RG.bases[2] ? 1 : 0]; drawInn(); drawLine(); tickNow();
+  if (runs > 0) ledBoom(ev.type === 'hr' ? 'hr' : 'run', runs, us);
+  setTick(String(ev.text || ''), good ? 'hot' : '');
+  await speak(LINES.after(us, good));
+  // 남은 반 이닝은 빠르게
+  const inn = RG.inning, top = RG.top; let guard = 0; while (!RG.over && RG.inning === inn && RG.top === top && guard++ < 40) RM.live.stepPA(RG);
+  sync(); S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawInn(); drawLine();
+}
+async function runGameRN(type) {
+  GS = { type, score: { home: 0, away: 0 }, line: { home: [], away: [] }, inning: 1, half: 'top', skip: false, hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: Math.round(CAP * (.72 + Math.random() * .27) / 10) * 10 };
+  if (SLV === 4 && (type === 'po' || type === 'ks')) setJumboImg(JB.n4);
+  plankText(type);
+  const big = type !== 'reg'; GS.mMin = big ? 2 : 1; GS.mMax = big ? 3 : 2; GS.mLeft = GS.mMax; GS.mDone = 0;
+  sync(); drawInn(); drawLine(); st.classList.add('textmode');
+  boothFull(true); await speak([[0, BC.tier === 1 ? `아, 아… 마이크 들어갔나요? ${BC_NAME}입니다!` : `${BC_NAME}에서 전해 드립니다!`, 'hype'], ...LINES.intro(TYPES[type] || '경기')]); boothFull(false);
+  let guard = 0;
+  while (!RG.over && guard++ < 80) {
+    sync(); drawInn(); drawLine();
+    // 반 이닝 안에서 타석마다 승부처인지 봐요 (한 반 이닝에 한 번만)
+    const inn = RG.inning, top = RG.top, side = top ? 'away' : 'home', r0 = RG[side].runs, us = usBatting();
+    let moment = false, g2 = 0;
+    while (!RG.over && RG.inning === inn && RG.top === top && g2++ < 40) {
+      if (GS.mHalf !== `${inn}${top}` && isMomentRN()) { await momentRN(); moment = true; break; }
+      RM.live.stepPA(RG);
+    }
+    if (!moment) {
+      sync(); const r = RG[side].runs - r0;
+      S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawLine(); tickNow();
+      if (GS.skip) { await waitMs(40); continue; }
+      if (r) ledBoom('run', r, us);
+      await speak(us ? (r ? LINES.usRun(r) : LINES.usZero()) : (r ? LINES.themRun(r) : LINES.themZero()));
+    }
+  }
+  GS.skip = false; GS.over = true; sync(); drawLine(); S.bases = [0, 0, 0]; drawBoard();
+  const r = GS.score.home > GS.score.away ? 'win' : GS.score.home < GS.score.away ? 'lose' : 'draw';
+  setTick(r === 'win' ? `경기 끝! ${RME.name} 승리!! 감사합니다!!` : r === 'lose' ? `경기 끝… 다음엔 꼭 이긴다, ${RME.short}!` : '경기 끝 · 무승부', r === 'win' ? 'hot' : '');
+  miniTag(r === 'win' ? `${RME.short} 승리!` : r === 'lose' ? '경기 끝' : '무승부', r === 'win' ? 'hot' : '');
+  if (r === 'win' && SLV >= 4) { const bm = $('jboom'); bm.className = 'on'; bm.innerHTML = `<b>${RME.short} 승리!!</b><i>${RME.name} ${GS.score.home} : ${GS.score.away} ${ROPP.name}</i>`; }
+  boothFull(true); await speak(LINES.end(r));
+  // 결과 반영: 이 경기 + 이번 주 나머지 경기 → 순위·돈·성장·부상 → 저장
+  RM.playWeek(RG); window.RN_WEEK_DONE = 1;
+  $('endTxt').textContent = `${r === 'win' ? `${RME.short} 승리!` : r === 'lose' ? '패배…' : '무승부'}  ${GS.score.home} : ${GS.score.away}`;
+  const a = $('endbox').querySelector('a'); a.textContent = '주간 브리핑 보기'; a.href = './news.html?rn=1';
+  $('endbox').classList.add('on');
+}
 async function runGame(type) {
+  if (RG) return runGameRN(type);
   GS = { type, score: { home: 0, away: 0 }, line: { home: Array(9).fill(''), away: Array(9).fill('') }, inning: 1, half: 'top', skip: false, hits: { home: 0, away: 0 }, errs: { home: 0, away: 0 }, crowd: Math.round(CAP * (.72 + Math.random() * .27) / 10) * 10,
     oppP: genPitcher(rnd([11, 18, 21, 29, 45]), 55 + Math.floor(Math.random() * 30)), ourSP: genPitcher(rnd([17, 26, 33, 41]), 62 + Math.floor(Math.random() * 18)),
     ourCL: genPitcher(1, 88, [{ p: 'FB', g: 'A' }, { p: 'FK', g: 'S' }, { p: 'SL', g: 'B' }]) };
@@ -840,6 +977,7 @@ if (AUTO) begin(TYPES[QS.get('type')] ? QS.get('type') : 'reg');
 else {
   // 새 사무실 시험 화면(hq.html)에서 왔으면: 그 주 경기 하나만 고르게, 끝나면 사무실로
   if (FROM_HQ) { const t = TYPES[QS.get('type')] ? QS.get('type') : 'reg'; $('start').querySelectorAll('button').forEach((b) => { if (b.dataset.t !== t) b.remove(); else b.querySelector('em').textContent = `${TYPES[t]} 시작`; }); $('start').querySelector('b').textContent = '오늘의 경기'; }
+  if (RG) $('start').querySelector('b').textContent = `${RME.short} vs ${ROPP.short}`;
   $('start').style.display = 'flex'; $('start').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => begin(b.dataset.t), { once: true }));
 }
 document.addEventListener('visibilitychange', () => { last = performance.now(); });

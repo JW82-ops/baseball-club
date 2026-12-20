@@ -823,8 +823,9 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
         Object.assign(lastPitch, { key, ko: PIT.ko, v: PIT.v });
         onSpeed(PIT.v); onPitch({ key, ko: PIT.ko, v: PIT.v, css: PIT.css });
         // 소리는 '맞는 순간·잡는 순간'에 맞춰 미리 예약해요 (늦지 않게)
-        if (cur.k === 'hr') at('bat', FLY * 0.86 - (pt - REL), 1); else at('mitt', FLY - (pt - REL), 0.75);
-        if (cur.k !== 'ball') swingAt = T + FLY * (cur.k === 'hr' ? 0.86 : 0.93) - (pt - REL);
+        const cx = cur.k === 'hr' || cur.k === 'inplay';
+        if (cx) at('bat', FLY * 0.86 - (pt - REL), 1); else at('mitt', FLY - (pt - REL), 0.75);
+        if (cur.k !== 'ball') swingAt = T + FLY * (cx ? 0.86 : 0.93) - (pt - REL);
       }
       if (ball.visible && !hit) {
         const k = (pt - REL) / FLY;
@@ -833,12 +834,12 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
         ball.position.lerpVectors(ballFrom, ballBase, kk); ball.position.y += Math.sin(clamp01(k) * Math.PI) * PIT.arc;
         ball.position.x += (ballTo.x - ballBase.x) * bk; ball.position.y += (ballTo.y - ballBase.y) * bk;
         trailOn(ballFrom, ball.position);
-        if (cur.k === 'hr' && k >= 0.86) startHit();
+        if ((cur.k === 'hr' || cur.k === 'inplay') && k >= 0.86) startHit(cur);
         else if (k >= 1) {
           ball.visible = false; trail.visible = false; catchPop = 0.18;
           if (cur.k === 'ball') { G.b++; say(`${PIT.ko}, 바깥쪽으로 빠졌어요. 볼!`, 'ball'); } else if (cur.k === 'k') { G.s = 3; say(`${PIT.ko}에 헛스윙 삼진!`, 'k'); } else { G.s++; say(`헛스윙! ${PIT.ko}에 배트가 나갔어요.`, 'miss'); }
           umpCall(cur.k === 'ball' ? (G.b >= 4 ? 'fourball' : 'ball') : cur.k === 'k' ? 'sanjin' : 'strike');
-          onCount(G); ph = cur.k === 'k' ? 'kdone' : 'after'; pt = 0;
+          onCount(G); ph = cur.k === 'k' || (M && step >= plan.length - 1) ? 'kdone' : 'after'; pt = 0;
         }
       }
     }
@@ -902,7 +903,14 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
   }
 
   // ── 홈런 ──
-  function startHit() {
+  function startHit(cur) {
+    // 안타·범타: 타구 방향(angle 도, 왼쪽 -)·거리(1 = 담장 근처)대로 굴러가거나 떠서 가고, 홈런 연출(따라가는 카메라·베이스 돌기)은 없어요
+    if (cur && cur.k === 'inplay') {
+      const a = (cur.angle || 0) * Math.PI / 180, R = Math.max(8, (cur.dist || 0.6) * 46), kind = cur.kind || 'ld';
+      hit = { t: 0, p0: ball.position.clone(), land: V(Math.sin(a) * R, 0.15, -Math.cos(a) * R), apex: kind === 'gb' ? 0.6 : kind === 'fb' ? 12 + R * 0.12 : 3.5, dur: kind === 'gb' ? 1.1 : kind === 'fb' ? 2.4 : 1.3, over: false, ip: cur };
+      say(cur.txt0 || '쳤습니다!', 'hit'); if (cur.good) { cheer = 1; stadium.roar(); }
+      ph = 'hit'; pt = 0; return;
+    }
     hit = { t: 0, p0: ball.position.clone(), land: V(-21, 8.5, -60), apex: 24, dur: 2.8, over: false };
     say('쳤습니다! 크게, 크게~', 'hit'); cheer = 1; stadium.roar();
     ph = 'hit'; pt = 0;
@@ -912,6 +920,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
     const k = Math.min(1, t / hit.dur);
     const p = V().lerpVectors(hit.p0, hit.land, k); p.y = hit.p0.y + (hit.land.y - hit.p0.y) * k + 4 * hit.apex * k * (1 - k);
     if (!hit.over) { trailOn(ball.position.clone(), p); ball.position.copy(p); }
+    if (hit.ip) return ipFrame(dt, t, k);
     // 중계 화면으로 스윙 끝까지 0.45초 보여 주고 → 홈 뒤 높은 곳에서 공을 따라가요
     if (t > 0.45 && cutName === 'main') {
       cut('follow'); camPos.set(2.4, 3.4, 8); look.copy(ball.position); cam.fov = 40;
@@ -938,7 +947,7 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       hit.over = true; ball.visible = false; trail.visible = false;
       onHR(); sfx('homerun', 0.9); cheer = 1;
       fx.burst(hit.land.clone().add(V(0, 10, 0))); fx.burst(V(16, 24, -62)); setTimeout(() => hit && fx.burst(V(-30, 22, -50)), 450); setTimeout(() => hit && fx.burst(V(2, 28, -66)), 900);
-      say('넘어갑니다~! 역전 3점 홈런!', 'hr'); umpCall('homerun');
+      say((M && M.hrTxt) || '넘어갑니다~! 역전 3점 홈런!', 'hr'); umpCall('homerun');
     }
     if (hit.over && cutName === 'follow' && t > hit.dur + 1.5) { cut('wide'); camPos.set(-8, 15, 20); look.set(0, 0, -12); cam.fov = 44; }
     if (cutName === 'wide') {
@@ -953,6 +962,19 @@ export async function createAtBat(host, { crowdImg, modelUrl, bodies = null, fac
       else { bat.position.y = 0.06; bat.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.8)), 1 - Math.exp(-dt * 12)); }
     }
     if (trot) trotFrame(dt);
+  }
+  // 안타·범타 장면: 가까운 야수가 공 쪽으로 뛰고, 공이 떨어지면 심판 판정 → 잠깐 뒤 장면 끝
+  function ipFrame(dt, t, k) {
+    if (!hit.f) { let best = null, bd = 1e9; fielders.forEach((f) => { const d = f.p.root.position.distanceTo(hit.land); if (d < bd) { bd = d; best = f; } }); hit.f = best; if (best) best.moved = true; }
+    if (t > 0.4 && cutName === 'main') { cut('follow'); camPos.set(2.4, 4.2, 9); look.copy(ball.position); cam.fov = 46; }
+    if (cutName === 'follow') { look.lerp(V(hit.land.x * 0.8, 1.5, hit.land.z * 0.8), 1 - Math.exp(-dt * 4)); camPos.lerp(V(3, 8.5, 15), 1 - Math.exp(-dt * 1.2)); cam.position.copy(camPos); cam.lookAt(look); cam.updateProjectionMatrix(); }
+    const f = hit.f;
+    if (f) { const tgt = V(hit.land.x, 0, hit.land.z), d = tgt.clone().sub(f.p.root.position); d.y = 0;
+      if (d.length() > 0.8 && k < 1) { d.normalize(); f.p.root.position.addScaledVector(d, dt * 8); f.p.root.rotation.y = Math.atan2(d.x, d.z); f.p.pose(RUN(T, 1.1)); }
+      else { f.p.root.lookAt(hit.p0.x, 0, hit.p0.z); f.p.pose({ ...IDLE(T, f.i), armR: [-1.6, 0, -0.3] }); } }
+    if (!hit.over && k >= 1) { hit.over = true; ball.visible = false; trail.visible = false; }
+    if (!hit.called && t > hit.dur + 0.35) { hit.called = true; umpCall(hit.ip.res === 'out' ? 'out' : 'safe'); if (hit.ip.txt) say(hit.ip.txt, hit.ip.res === 'out' ? 'k' : 'hit'); if (hit.ip.good) cheer = 1; }
+    if (t > hit.dur + 2.1) { fielders.forEach((x) => { if (x.moved) { x.moved = false; x.p.root.position.copy(x.home); } }); finish(); }
   }
   function makeTrot() {
     const path = (p, bases) => [p.root.position.clone(), ...bases];
