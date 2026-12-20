@@ -432,8 +432,10 @@ function userFinanceGame(state, sg) {
   const localF = 1 + perkSum(team, 'att') + (R ? (R.trust - 20) * 0.0015 : 0) + cheerEff(team).att + (state.trait === 'showman' ? 0.08 : 0);
   const demand = (4600 + team.fans * 0.12) * winF * priceF * rivalF * diffF * gateF * localF * (0.9 + Math.random() * 0.2);
   const att = Math.round(Math.min(team.capacity, demand));
-  const ticket = Math.round(att * team.ticket * (1 + (P?.ticket || 0)));
-  const merch = Math.round(att * 0.35 * (1 + eff.merch) * merchMult(state, team) * (1 + (P?.merch || 0)) * LEAGUES[state.league || 'KBO'].ticketMult) + eff.vip;
+  // 경기 수가 늘면(예: 144경기) 한 경기 수입은 그만큼 나눠요 — 연봉은 1년치 그대로라 72경기 기준 돈 흐름을 지켜요 (72경기면 그대로)
+  const glen = seasonIncomeScale(state);
+  const ticket = Math.round(att * team.ticket * (1 + (P?.ticket || 0)) * glen);
+  const merch = Math.round((att * 0.35 * (1 + eff.merch) * merchMult(state, team) * (1 + (P?.merch || 0)) * LEAGUES[state.league || 'KBO'].ticketMult + eff.vip) * glen);
   const cost = P ? P.cost : 0;
   team.cash += ticket + merch - cost;
   team.ledger.ticket += ticket;
@@ -446,15 +448,18 @@ function userFinanceGame(state, sg) {
   team.attLog = [...(team.attLog || []), att].slice(-15);
 }
 
+// 시즌 길이 보정: 돈 흐름은 72경기 시즌 기준으로 맞춰져 있어요 (연봉·유지비는 1년치라 시즌이 길어도 같아요)
+export function seasonIncomeScale(state) { const n = state.settings?.seasonLength || 72; return n > 72 ? 72 / n : 1; }
 function userFinanceWeek(state) {
   const team = userTeam(state);
   const payroll = teamPlayers(state, team).reduce((s, p) => s + p.salary, 0);
   const weeks = weeksInSeason(state) + CAMP_WEEKS + 4;
   const salary = Math.round(payroll / weeks);
   const staff = staffWeekly(team);
-  const sponsor = Math.round((1000 + team.fans * 0.03) * LEAGUES[state.league || 'KBO'].ticketMult);
+  const glen = seasonIncomeScale(state);
+  const sponsor = Math.round((1000 + team.fans * 0.03) * LEAGUES[state.league || 'KBO'].ticketMult * glen);
   const rank = standings(state).findIndex((x) => x.team.id === team.id) + 1;
-  const tv = broadcastWeekly(team, rank, LEAGUES[state.league || 'KBO'].ticketMult);
+  const tv = Math.round(broadcastWeekly(team, rank, LEAGUES[state.league || 'KBO'].ticketMult) * glen);
   team.ledger.broadcast = (team.ledger.broadcast || 0) + tv;
   const upkeep = Math.round(upkeepWeekly(team) * (1 - perkSum(team, 'rent'))) + cheerWeekly(state, team);
   team.ledger.upkeep = (team.ledger.upkeep || 0) + upkeep;

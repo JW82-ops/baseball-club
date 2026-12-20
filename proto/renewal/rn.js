@@ -64,7 +64,7 @@ export function importText(text) {
 const PROTO_PLACES = ['office', 'money', 'train', 'front', 'draft', 'fa', 'camp'];
 export function newGame(o) {
   const diff = ['easy', 'normal', 'hard'].includes(o.diff) ? o.diff : 'normal';
-  S = createNewGame({ city: o.city, name: o.name, emblem: 'flame', philosophy: 'balanced', difficulty: diff, seasonLength: 144, colorIdx: 0 });   // KBO 정규시즌 144경기
+  S = createNewGame({ city: o.city, name: o.name, emblem: 'flame', philosophy: 'balanced', difficulty: diff, seasonLength: 144, colorIdx: 0, userBoost: +(globalThis.__UB ?? { easy: 3.5, normal: 3.25, hard: 3 }[diff]) });   // KBO 정규시즌 144경기
   S.mgrMarket = managerCandidates(S);
   S.rn = { v: 1, diff, pre: 'hire', firstSeason: S.season, goals: FIRST_GOALS.map((g) => ({ id: g.id, done: false })), rescued: false, emblem: o.emblem || 'maehwa', sec: o.sec === 'm' ? 'm' : 'f', fac: Object.fromEntries(PROTO_PLACES.map((k) => [k, 1])), psubs: {}, bc: { tier: 1, yrs: 1, left: 1 }, goods: { made: [], price: 1 }, last: null, weekNo: 0 };
   try { for (const k of ['proto-fac', 'proto-bc', 'proto-goods']) localStorage.removeItem(k); } catch {}

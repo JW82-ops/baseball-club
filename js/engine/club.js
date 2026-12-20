@@ -249,7 +249,7 @@ export function clubEffects(team) {
   return e;
 }
 
-const coachMult = (v) => 1 + (v - 50) / 220;
+const coachMult = (v) => Math.max(0.75, 1 + (v - 50) / 150);   // 코치 능력 효과: S급(90) 약 +27%, 빈 자리(40) -7% — '인사가 만사'
 
 // 선수 1명의 능력치별 성장 배율 (유저 구단 전용 상세 계산)
 export function devCtxFor(state, team, p, synergyList = [], eff = null) {
@@ -280,7 +280,7 @@ export function devCtxFor(state, team, p, synergyList = [], eff = null) {
 export function injuryMultFor(team, eff = null) {
   if (!team.isUser) return 1;
   eff = eff || clubEffects(team);
-  return eff.injury * (1 - (staffStat(team, 'trainer', 'prevention') - 50) / 250);
+  return eff.injury * (1 - (staffStat(team, 'trainer', 'prevention') - 50) / 180);
 }
 export function recoveryBonus(team, p, eff = null) {
   if (!team.isUser) return 0;
@@ -302,7 +302,7 @@ export function scoutLevelOf(state, p = null) {
     const origin = p.foreign ? 'foreign' : /고$|고\(/.test(p.origin || '') ? 'highschool' : 'college';
     stat = staffStat(t, 'headScout', origin) * 0.6 + staffStat(t, 'headScout', p.type === 'P' ? 'pitcherEye' : 'batterEye') * 0.4;
   }
-  return clamp(1 + eff.scout + (stat - 40) / 14 + (p ? scoutRegionBonus(state, p) : 0) + (state.trait === 'scout' ? 1 : 0), 1, 8);
+  return clamp(1 + eff.scout + (stat - 40) / 11 + (p ? scoutRegionBonus(state, p) : 0) + (state.trait === 'scout' ? 1 : 0), 1, 8);   // 스카우트 팀장 눈이 좋을수록 잠재력이 또렷하게
 }
 
 export { MANAGER_STYLES };

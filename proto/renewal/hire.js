@@ -18,9 +18,9 @@ const EFFECT = {
   headScout: '드래프트·외국인·FA 후보의 잠재력이 더 정확하게 보여요',
 };
 const MAIN = { manager: 'develop', hitCoach: 'contact', pitchCoach: 'control', fieldCoach: 'fielding', trainer: 'prevention', futuresMgr: 'develop', headScout: 'highschool' };
-// 엔진 계산과 같은 식: 성장 배율 1 + (능력-50)/220, 코치가 없으면 능력 40으로 쳐요 / 부상 1 - (능력-50)/250
-const grow = (v) => Math.round(((1 + (v - 50) / 220) / (1 + (40 - 50) / 220) - 1) * 100);
-const injCut = (v) => Math.round((1 - (1 - (v - 50) / 250) / (1 - (40 - 50) / 250)) * 100);
+// 엔진 계산과 같은 식(js/engine/club.js): 성장 배율 1 + (능력-50)/150, 코치가 없으면 능력 40으로 쳐요 / 부상 1 - (능력-50)/180
+const grow = (v) => Math.round((Math.max(0.75, 1 + (v - 50) / 150) / (1 + (40 - 50) / 150) - 1) * 100);
+const injCut = (v) => Math.round((1 - (1 - (v - 50) / 180) / (1 - (40 - 50) / 180)) * 100);
 // 능력값: 엔진 계산처럼 그 분야 대표 능력 (후보 목록은 stats 가 [{k,v}] 배열, 지금 코치는 {k:v})
 const AVG = ['hitCoach', 'pitchCoach', 'fieldCoach'];   // 분야 코치는 맡은 능력마다 따로 들어가서, 평균으로 보여 줘요
 const mainV = (role, s) => {

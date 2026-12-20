@@ -129,7 +129,7 @@ export function createNewGame(opts) {
     autoRest: true, stealMode: 'normal',
   };
   // 신생 구단은 리그 최약체로 출발해요 (기존 구단 최저 67)
-  const userS = ({ develop: 64, balanced: 65.5, win: 67 }[user.philosophy] ?? 65.5) + ({ easy: 3, normal: 0, hard: -2 }[opts.difficulty || 'normal']);
+  const userS = ({ develop: 64, balanced: 65.5, win: 67 }[user.philosophy] ?? 65.5) + ({ easy: 3, normal: 0, hard: -2 }[opts.difficulty || 'normal']) + (opts.userBoost || 0);   // userBoost: 새 시험 게임(proto/renewal) 첫 시즌 보정, 본 게임은 0
   state.teams.user = user;
   state.teamOrder.push('user');
   generateRoster(state, user, userS, user.philosophy, 'KBO', false);
