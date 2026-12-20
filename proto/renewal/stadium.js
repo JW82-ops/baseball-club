@@ -352,7 +352,7 @@ export function createLife(host, opts = {}) {
     const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] + 2, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
-    const flagOnly = zones.filter((_, i) => i < (spec.ui || []).length || (i - (spec.ui || []).length) % 2 === 0);   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리는 빼요)
+    const flagOnly = zones.filter((z, i) => (i < (spec.ui || []).length && z[2] - z[0] < 40) || (i >= (spec.ui || []).length && (i - (spec.ui || []).length) % 2 === 0));   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리, 아래 말풍선 넓은 자리는 빼요: 물건을 쓰는 사람은 그 앞에 서야 해서)   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리는 빼요)
     const hitUse = (b) => flagOnly.some((z) => ov(b, z, -0.8)) || boxes.some((z) => ov(b, z, 0.8));
     const one = (c) => {
       if (c.field) return c;
