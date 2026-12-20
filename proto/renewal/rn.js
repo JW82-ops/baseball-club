@@ -420,6 +420,7 @@ export function negoMulti(pid, salary, years) {
 export function negoRelease(pid) { releaseNego(S, pid); S.rn.off.left.push(S.players[pid]?.name); save(); }
 export function toDraft() {
   if (S.phase !== 'contracts') return false;
+  for (const it of S.nego?.items || []) if (it.status === 'pending') { if (it.kind === 'annual' || it.kind === 'stay') S.rn.off.resigned++; else S.rn.off.left.push(S.players[it.pid]?.name); }
   proceedToDraft(S); advanceDraftToUser(S); S.rn.pre = 'draft'; save(); return true;
 }
 function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; }
@@ -542,5 +543,6 @@ export function swapText(root, pairs) {
   return () => mo.disconnect();
 }
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
-export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').trim();
+const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
+export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
 if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
