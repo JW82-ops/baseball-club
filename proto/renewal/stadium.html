@@ -270,6 +270,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .mapov svg { position: absolute; inset: 0; }
 .plc { position: absolute; width: 150px; margin-left: -75px; text-align: center; cursor: pointer; transition: transform .15s; }
 .plc:active { transform: scale(.95); }
+.plc.sm { transform: scale(.86); transform-origin: 50% 0; } .plc.sm:active { transform: scale(.82); }
 .plc .m { width: 132px; height: 84px; margin: 0 auto; border-radius: 14px; background: center / cover; border: 4px solid #fff3d8; box-shadow: 0 0 0 3px #6b4a2a, 0 7px 0 #3e2414, 0 10px 14px rgba(0,0,0,.5); position: relative; }
 .plc .m em { position: absolute; left: -12px; top: -14px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 19px; background: radial-gradient(circle at 40% 30%, #fff7e0, #f1d9a6 60%, #d9b06a); border: 2.5px solid #7a5428; }
 .plc b { display: inline-block; margin-top: 10px; font-weight: normal; font-size: 15px; padding: 3px 12px 2px; border-radius: 6px; background: linear-gradient(#a8744a, #74482a); border: 2px solid #3e2414; }
@@ -333,6 +334,42 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .pt.evp.on { box-shadow: 0 0 0 3px #ffcf3d, 0 3px 6px rgba(0,0,0,.45); }
 .pt .stamp.sm { position: absolute; right: -6px; top: 26px; width: auto; height: auto; margin: 0; padding: 3px 7px 1px; border-radius: 6px; font-size: 12px; background: rgba(255,255,255,.85); }
 .pt.tro { transform: translate(-50%, -100%); } .pt.tro img { width: 40px; height: 40px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+.pt.chalk { color: #f4f1e6; font-size: calc(12.5px * var(--s, 1)); white-space: nowrap; text-shadow: 0 0 1px rgba(255,255,255,.6); letter-spacing: .3px; }
+.pt.chalk.t { font-size: calc(14px * var(--s, 1)); color: #ffe9a8; }
+.pt.chalk .y { color: #ffd76a; } .pt.chalk .r { color: #ff9a8a; } .pt.chalk .g { color: #a8f0b0; }
+.pt.say2 { transform: translate(-50%, -100%); background: #fffaf0; border: 2.5px solid #5a3a1e; border-radius: 14px; padding: 6px 9px 5px; box-shadow: 0 4px 0 rgba(60,30,10,.35); text-align: center; }
+.pt.say2::after { content: ''; position: absolute; left: 50%; bottom: -11px; margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #5a3a1e; border-bottom: 0; }
+.pt.say2 .nm { font-size: 12px; color: #a8343a; }
+.pt.say2 .ics { display: flex; gap: 4px; margin-top: 4px; } .pt.say2 .ics span { width: 34px; padding: 2px 0 0; border-radius: 8px; border: 2px solid #e2d3b0; font-size: 9.5px; color: #3e2414; background: #fff; } .pt.say2 .ics span.on { border-color: #a8343a; background: #ffe7a8; }
+.pt.say2 .ics img { width: 22px; height: 22px; display: block; margin: 0 auto; }
+.pt.say2 .pw { display: flex; align-items: center; gap: 4px; justify-content: center; margin-top: 5px; font-size: 10px; color: #6a5338; } .pt.say2 .pw i { width: 18px; height: 8px; border-radius: 4px; background: #e2d3b0; } .pt.say2 .pw i.on { background: linear-gradient(90deg, #f0c040, #d8665e); }
+.pt.say2 .rk { font-size: 10px; margin-top: 3px; color: #3e2414; } .pt.say2 .rk b { font-weight: normal; color: #c0392b; } .pt.say2 .rk em { font-style: normal; color: #2f7d3a; }
+.pt.tag2 { transform: translate(-50%, -100%); white-space: nowrap; background: #fff6d8; border: 2px solid #8a5a2c; border-radius: 9px; padding: 2px 8px 1px; font-size: 11.5px; color: #3e2414; box-shadow: 0 3px 0 rgba(60,30,10,.35); text-align: center; }
+.pt.tag2::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top: 6px solid #8a5a2c; border-bottom: 0; }
+.pt.tag2 .gr { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: #fff; font-size: 10px; margin-right: 3px; vertical-align: -3px; }
+.gS { background: #d4a017; } .gA { background: #c0392b; } .gB { background: #2c6aa0; } .gC { background: #2f7d3a; } .gD { background: #7a6a5a; }
+.pt.tag2.hot { border-color: #a8343a; background: #fff0c8; box-shadow: 0 0 0 3px rgba(255,210,110,.8), 0 3px 0 rgba(60,30,10,.35); }
+.pt.tag2 .go { display: block; margin: 3px auto 1px; width: max-content; background: linear-gradient(#e8574e, #a8343a); color: #fff; border-radius: 7px; padding: 2px 8px 0; font-size: 11px; }
+.pt.tag2.fog { background: #e8e2d6; color: #6a6070; border-style: dashed; }
+.pt.glow { width: 130px; height: 170px; margin: -170px 0 0 -65px; border-radius: 50% 50% 12px 12px; background: radial-gradient(ellipse at center 70%, rgba(255,235,160,.55), transparent 68%); animation: glo 1.6s ease-in-out infinite; }
+@keyframes glo { 50% { opacity: .55 } }
+.pt.scr { color: #1b2235; text-align: center; transform: translate(-50%, 0) scale(var(--s, 1)); transform-origin: 50% 0; white-space: nowrap; }
+.pt.scr .t { font-size: 12px; color: #5a4a3a; } .pt.scr .b { font-size: 19px; color: #a8343a; }
+.pt.scr.tv .t { color: #c8d2e8; } .pt.scr.tv .b { color: #ffd76a; } .pt.scr.tv .ord { color: #e8eefc; }
+.pt.scr .ord { display: flex; gap: 6px; justify-content: center; margin-top: 4px; font-size: 9.5px; } .pt.scr .ord div { opacity: .5; } .pt.scr .ord div.on { opacity: 1; transform: scale(1.15); } .pt.scr .ord img { width: 24px; height: 24px; display: block; margin: 0 auto; }
+.pt.mini { width: 64px; background: #fffdf6; padding: 3px; font-size: 9.5px; color: #3e2414; box-shadow: 0 2px 4px rgba(0,0,0,.4); transform: rotate(var(--r)) scale(var(--s, 1)); transform-origin: 50% 0; text-align: center; line-height: 1.25; }
+.pt.mini::before { content: ''; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff9a8a, #c0392b); }
+.pt.mini b { display: block; font-weight: normal; font-size: 11px; } .pt.mini .x { color: #c0392b; }
+.pt.timer { color: #a8343a; font-size: 13px; transform: translate(-50%, 0); background: rgba(255,250,235,.85); border-radius: 6px; padding: 0 5px; }
+.pt.paper2 { width: 300px; margin-left: -150px; transform: perspective(620px) rotateX(32deg) scale(var(--s, 1)); transform-origin: 50% 0; background: #fbf6e8; border: 1px solid #c8b48a; padding: 8px 14px 10px; box-shadow: 0 10px 14px rgba(0,0,0,.45); color: #2a2a3a; }
+.pt.paper2 .h { display: flex; align-items: center; gap: 6px; font-size: 15px; } .pt.paper2 .h small { font-size: 11px; color: #a8343a; }
+.pt.paper2 .ln { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; } .pt.paper2 .ln .bar { flex: 1; height: 8px; border-radius: 4px; background: #e2d3b0; position: relative; } .pt.paper2 .ln .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 72%; border-radius: 4px; background: #3f8e4f; } .pt.paper2 .ln .bar i::after { content: ''; position: absolute; right: -8px; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #2f7d3a; }
+.pt.paper2 .yr span { border: 2px solid #d8c29a; border-radius: 7px; padding: 0 7px; font-size: 12px; } .pt.paper2 .yr span.on { border-color: #a8343a; background: #ffe7a8; }
+.pt.seal { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e8574e, #8a2228); color: #fff; display: grid; place-items: center; font-size: 11px; box-shadow: 0 3px 4px rgba(0,0,0,.45); transform: rotate(-10deg) scale(var(--s, 1)); }
+.pt.env2 { width: 104px; margin-left: -52px; transform: perspective(400px) rotateX(45deg) rotate(var(--r)) scale(var(--s, 1)); transform-origin: 50% 100%; background: #f2e4c4; border: 1px solid #b89a62; padding: 6px 6px 7px; text-align: center; box-shadow: 0 6px 8px rgba(0,0,0,.4); font-size: 11.5px; color: #3e2414; }
+.pt.env2 img { width: 26px; height: 26px; display: block; margin: 0 auto 1px; } .pt.env2 b { font-weight: normal; color: #c0392b; }
+.pt.heart { transform: translate(-50%, -100%); background: #fffaf0; border: 2px solid #8a5a2c; border-radius: 12px; padding: 3px 8px 2px; font-size: 11px; white-space: nowrap; color: #3e2414; display: flex; align-items: center; gap: 5px; }
+.pt.heart .m { width: 54px; height: 8px; border-radius: 4px; background: #eadbb8; overflow: hidden; } .pt.heart .m i { display: block; height: 100%; background: linear-gradient(90deg, #f0a0a8, #e8574e); }
 .pt.spq { transform: translate(-50%, -100%); text-align: center; } .pt.spq img { width: 88px; height: 62px; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
 .pt.spq .brass { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; color: #3e2a10; background: linear-gradient(#f3d98a, #c9a24a); border: 1px solid #8a6a2a; border-radius: 3px; padding: 1px 6px 0; }
 .pt.spq.empty { width: 92px; height: 62px; border: 2px dashed rgba(255,240,200,.75); border-radius: 8px; display: grid; place-items: center; color: #fff3dc; font-size: 12px; text-shadow: 0 1px 2px #000; background: rgba(0,0,0,.12); }
@@ -416,12 +453,31 @@ const ICO16 = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore:
   weight: 'i_weight', cage: 'i_cage', medical: 'i_medical', dining: 'i_dining', pitchlab: 'i_pitchlab', video: 'i_video', recovery: 'i_recovery', data: 'i_video', lounge: 'i_lounge', mental: 'i_lounge', agility: 'i_agility',
   scout: 'i_scout', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights',
   ledger: 'u_money', board: 'u_camera', cabinet: 'i_trophy', safe: 'u_coin',
+  gm: 'i_office', coach: 'u_check', trainer: 'i_medical', scoutc: 'u_scout', order: 'u_check', picked: 'u_camera', rival: 'u_env_seal', frontdoor: 'i_office',
   desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'u_letter', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore' };
 const icoH = (k, fb) => ICO16[k] ? `<img class="mi" src="${M16}${ICO16[k]}.webp" alt="">` : (fb ?? ICON(k));
 const FLAG16 = { '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us' };
 const flagH = (f) => FLAG16[f] ? `<img class="fl16" src="${M16}${FLAG16[f]}.webp" alt="">` : f;
 const PIC16 = { scoreboard: 'p_scoreboard', cheer: 'p_cheer', roof: 'p_roof', lights: 'p_lights' };
-const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_office', futures: 'i_academy', money: 'u_money' };
+const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_office', futures: 'i_academy', money: 'u_money', train: 'i_cage', front: 'u_check', draft: 'u_scout', fa: 'u_hand' };
+// 그림 문자(이모티콘)는 화면에 안 나오게: 보이는 글자 속 이모티콘을 같은 뜻의 Higgsfield 그림 아이콘으로 바꿔요.
+const EMO16 = { '💺': 'i_skybox', '💪': 'i_weight', '👔': 'i_office', '🌱': 'i_academy', '🌴': 'u_plane', '🤝': 'u_hand', '🏟': 'i_scoreboard', '🗂': 'u_letter', '📝': 'u_check',
+  '📚': 'i_video', '🪟': 'i_video', '☎': 'i_phone', '⚾': 'i_cage', '🎯': 'i_pitchlab', '🏃': 'i_agility', '🏨': 'i_dorm', '🧸': 'u_bear', '👕': 'i_teamstore', '💰': 'u_money',
+  '📒': 'u_money', '📌': 'u_camera', '🏆': 'i_trophy', '🪙': 'u_coin', '🔍': 'u_scout', '🩹': 'u_bandage', '📋': 'u_check', '✉': 'u_letter', '🏋': 'i_weight', '🔒': 'i_lock',
+  '✈': 'u_plane', '💡': 'u_bulb', '⭐': 'u_sparkle', '✨': 'u_sparkle', '🌙': 'u_moon', '☀': 'c_sun', '🏗': 'u_crane', '📸': 'u_camera', '🧣': 'u_scarf', '🎒': 'u_bag', '🧢': 'i_teamstore',
+  '🛍': 'i_teamstore', '📍': 'u_map', '🔊': 'u_snd_on', '🔈': 'u_snd_off', '✍': 'u_check', '✅': 'u_check', '📱': 'i_phone', '🏷': 'u_sign', '❔': 'u_bulb', '🙇': 'u_hand', '👀': 'u_scout',
+  '🌸': 'u_sparkle', '🧩': 'u_gear', '🎉': 'u_sparkle', '🔥': 'u_sparkle', '📈': 'u_next', '🎁': 'u_cake', '🍗': 'i_foodcourt', '📺': 'i_tv', '🎤': 'i_tv', '🏥': 'i_medical', '🎓': 'i_academy' };
+const EMO_RE = /(\p{Extended_Pictographic})\uFE0F?/gu;
+const emoImg = (ch) => { const n = EMO16[ch]; return n ? `<img class="mi" src="${M16}${n}.webp" alt="">` : ''; };
+const emoH = (v) => String(v ?? '').replace(EMO_RE, (_, ch) => emoImg(ch));
+function deEmoji(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hit = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) { EMO_RE.lastIndex = 0; if (EMO_RE.test(n.nodeValue) && !n.parentElement?.closest('script,style')) hit.push(n); }
+  for (const n of hit) { const sp = document.createElement('span'); sp.className = 'emo'; sp.innerHTML = emoH(n.nodeValue.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c])); n.replaceWith(sp); }
+}
+new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') { if (m.target.parentNode) deEmoji(m.target.parentNode); } else m.addedNodes.forEach((n) => (n.nodeType === 3 ? n.parentNode && deEmoji(n.parentNode) : n.nodeType === 1 && deEmoji(n))); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+deEmoji(document.body);
 const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
 
 const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt', 'bat'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
@@ -429,7 +485,7 @@ SFX.crowd.loop = true;
 function play(k, v = 0.6) { if (!S.snd) return; const a = SFX[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
 function ambience() { if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) { SFX.crowd.volume = 0.06 + st().lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
 
-const life = createLife($('life'), { onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
+const life = createLife($('life'), { scale: 2, fieldScale: 1.6, maxCast: 5, lineMax: 2, onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
 function scene() {
   if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) } }); return; }
   const p = P(), s = st(), lv = S.building || s.lv;
@@ -538,7 +594,7 @@ function pins(fresh = []) {
   const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null;
   if (ip) for (const [k, q] of Object.entries(ip)) {
     const inf = p.info[k], [x, y] = toStage(...q);
-    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
+    place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.go ? (location.href = inf.go) : inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
   }
   box.classList.toggle('many', box.querySelectorAll('.pn').length >= 7);   // 깃발이 붐비면 동그란 배지로
 }
@@ -721,12 +777,12 @@ function openRoad() {
 }
 
 function openMap() {
-  const SPOT = { office: [140, 92], stadium: [422, 80], clubhouse: [704, 92], futures: [270, 226], camp: [574, 226], money: [422, 236] };
-  const road = 'M 140 134 Q 280 84 422 122 T 704 134 M 300 268 Q 422 208 544 268';
+  const SPOT = { office: [92, 62], money: [256, 62], front: [422, 62], stadium: [588, 62], clubhouse: [752, 62], train: [92, 218], futures: [256, 218], camp: [422, 218], draft: [588, 218], fa: [752, 218] };
+  const road = 'M 92 108 L 752 108 M 92 264 L 752 264 M 422 108 L 422 264';
   $('mapov').innerHTML = `<h2 class="ol">구단 지도 · 가고 싶은 곳을 눌러요</h2><div class="x" id="mp_x">✕</div>
     <svg width="844" height="390"><path d="${road}" fill="none" stroke="#c9a86a" stroke-width="18" stroke-linecap="round" opacity=".45"/><path d="${road}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
     ${ORDER.map((k) => { const p = PLACES[k], s = S.places[k], Lv = p.levels[s.lv - 1], [x, y] = SPOT[k];
-      return `<div class="plc ${k === S.k ? 'cur' : ''}" data-k="${k}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${url(k, p.img(s.lv))})"><em>${p.isCamp ? flagH(Lv.flag) : PLC16[k] ? `<img class="mi" src="${M16}${PLC16[k]}.webp" alt="">` : p.icon}</em></div>
+      return `<div class="plc sm ${k === S.k ? 'cur' : ''}" data-k="${k}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${url(k, p.img(s.lv))})"><em>${p.isCamp ? flagH(Lv.flag) : PLC16[k] ? `<img class="mi" src="${M16}${PLC16[k]}.webp" alt="">` : p.icon}</em></div>
         <b class="ol">${p.ko}</b>${p.isCamp ? `<small>${flagH(Lv.flag)} ${Lv.title}</small>` : `<div class="lvs">${p.levels.map((_, i) => `<i class="${i < s.lv ? '' : 'off'}"></i>`).join('')}</div><small>${Lv.title}</small>`}</div>`; }).join('')}`;
   $('mapov').classList.add('on'); $('mp_x').onclick = () => $('mapov').classList.remove('on');
   document.querySelectorAll('.plc').forEach((el) => (el.onclick = () => { $('mapov').classList.remove('on'); go(el.dataset.k); }));

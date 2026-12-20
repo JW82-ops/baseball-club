@@ -267,7 +267,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="s-squad" class="scr">
     <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
     <div class="bar" data-bar></div>
-    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">라인업</div><div class="tab" data-go="card">선수 카드</div><div class="tab" data-soon>훈련</div><div class="tab" data-soon>부상·컨디션</div></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">라인업</div><div class="tab" data-go="card">선수 카드</div><div class="tab" data-go="place:train">훈련</div><div class="tab" data-soon>부상·컨디션</div></div>
     <div class="card" style="left:10px;top:78px;width:478px;height:302px;border-radius:0 12px 12px 12px;padding:4px 8px">
       <table class="tbl" id="lineup"></table>
       <div style="font-size:11px;color:#7a6a4a;margin-top:5px">선발 투수: 한서진 <span class="g gB">B</span> · 불펜 6명 · 줄을 누르면 오른쪽에 선수 카드</div>
@@ -312,7 +312,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="s-money" class="scr">
     <div class="bgimg" style="background-image:url('../../assets/ui/m16/bg_money.webp');background-position:center 30%"></div>
     <div class="bar" data-bar></div>
-    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">한눈에</div><div class="tab" data-soon>프런트</div><div class="tab" data-go="goods">이벤트·굿즈</div><div class="tab" data-soon>스폰서</div></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">한눈에</div><div class="tab" data-go="place:front">프런트</div><div class="tab" data-go="goods">이벤트·굿즈</div><div class="tab" data-soon>스폰서</div></div>
     <!-- 책상 위 장부 -->
     <div class="ledger16">
       <div class="pg l"><div class="lt">이번 시즌 남은 돈</div><div class="money16"><img src="../../assets/ui/m16/u_coin.webp" alt=""><span id="mnyLed"></span></div><div class="up16">지난주보다 +3,100만</div>
@@ -335,9 +335,9 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
   <div id="s-scout" class="scr">
     <div class="bgimg dim" style="background-image:url('../../assets/office2c/plate.webp')"></div>
     <div class="bar" data-bar></div>
-    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">보고서</div><div class="tab" data-go="interview">🤝 면담실</div><div class="tab" data-soon>드래프트</div><div class="tab" data-soon>FA</div><div class="tab" data-soon>외국인</div><div class="tab" data-soon>트레이드</div></div>
+    <div class="tabs"><button class="btn sm" style="margin-bottom:4px" data-go="home"><span class="i back"></span>사무실</button><span style="width:6px"></span><div class="tab on">보고서</div><div class="tab" data-go="interview">면담실</div><div class="tab" data-go="place:draft">드래프트</div><div class="tab" data-go="place:fa">FA</div><div class="tab" data-soon>외국인</div><div class="tab" data-soon>트레이드</div></div>
     <div class="card" style="left:10px;top:78px;width:212px;height:232px;border-radius:0 12px 12px 12px"><div style="padding:5px 10px 2px;font-size:13px;color:var(--navy)">스카우트 파견 <span style="font-size:11px;color:#7a6a4a" id="regN"></span></div><div id="regs"></div>
-      <button class="btn sm" style="margin:4px 8px 0;justify-content:center;height:26px;font-size:12px;width:calc(100% - 16px)" data-soon>🚌 직접 순회 떠나기</button></div>
+      <button class="btn sm" style="margin:4px 8px 0;justify-content:center;height:26px;font-size:12px;width:calc(100% - 16px)" data-soon><img src="../../assets/ui/m16/u_road.webp" alt="" style="height:18px">직접 순회 떠나기</button></div>
     <div id="pros" style="position:absolute;left:232px;top:80px;width:330px;height:232px;z-index:3"></div>
     <div class="card" id="proCard" style="left:572px;top:52px;right:10px;height:258px;overflow:hidden"></div>
     <div class="talk" style="left:10px;right:10px;bottom:8px"><div class="face" style="width:52px;height:52px;background-image:url('../../assets/ui/pa.webp')"></div><div class="say" style="font-size:15px;min-height:46px;padding:7px 26px 6px 18px"></div></div>
@@ -459,6 +459,7 @@ document.addEventListener('click', (e) => {
   if (b.hasAttribute('data-soon')) { toast('이건 아직 준비 중이에요'); return; }
   const go = b.dataset.go;
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
+  if (go.startsWith('place:')) { location.href = `./stadium.html?k=${go.slice(6)}`; return; }   // 훈련장·프런트·드래프트·FA = 단계별 2.5D 방
   if (go === 'squad') { location.href = './stadium.html?k=clubhouse&lv=3'; return; }
   if (go === 'card') { window.openCardBack(cardOf(pick), $('stage'), true); return; }   // 지금 고른 선수 카드를 크게, 뒤집어서
   if (go === 'interview') { location.href = './stadium.html?k=office&room=scout'; return; }   // 스카우트 면담실 (사무실 안 방)

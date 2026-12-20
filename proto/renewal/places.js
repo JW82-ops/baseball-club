@@ -676,8 +676,260 @@ money.rooms = {
 for (const r of Object.values(money.rooms)) r.dir = money.dir;
 
 // 시험 화면 전용 시설 (본 게임 js/data/club.js 는 건드리지 않아요)
+
+// ───────────── 빈 탭 4곳: 훈련장 · 프런트 사무실 · 드래프트 회의실 · FA 협상실 (12/20) ─────────────
+// 다른 장소처럼 단계마다 방 그림이 바뀌고(허름 → 발전), 깃발은 물건에, 글자는 칠판·화이트보드·코르크판·이름표·계약서 위에만 써요.
+// 그림: assets/ui/tabs/{train,front,draft,fa}{1..5}.webp (Higgsfield). 좌표는 그림 % 자리.
+const SUIT = { hat: 'hair', hairC: 0x2a1a10, shirt: 0x3a3f55, hand: C.skin, shoe: C.black };
+const HS = { cap: C.green, shirt: C.white };
+const FOG = { cap: 0x55505a, shirt: 0x6a6570, hand: 0x8a8590, skin: 0x8a8590, shoe: 0x44404a };
+const AGENT = { hat: 'hair', hairC: 0x111111, shirt: 0x1c1c28, hand: C.skin, shoe: C.black };
+const at2 = (c, x, y, html, cls = '', st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
+const tapAt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
+
+// 1. 훈련장
+const TRAIN_LV = [
+  { title: '공터 연습장', cost: 0, weeks: 0, growth: 1.0 },
+  { title: '동네 연습장', cost: 6000, weeks: 1, growth: 1.08 },
+  { title: '천막 훈련장', cost: 18000, weeks: 2, growth: 1.16 },
+  { title: '창고 실내 훈련장', cost: 50000, weeks: 3, growth: 1.25 },
+  { title: '실내 훈련관', cost: 130000, weeks: 4, growth: 1.35 },
+];
+const TR_BOARD = [
+  { x: 46.2, y: [40.2, 43.4, 46.2], s: 0.62, short: true },
+  { x: 41.5, y: [27.5, 32, 35.6, 39.2, 42.4] },
+  { x: 41.5, y: [28.5, 33, 36.6, 40, 43] },
+  { x: 41.5, y: [28.5, 33, 36.6, 40, 43] },
+  { x: 41.5, y: [27.5, 32, 35.6, 39.2, 42.4] },
+];
+const train = {
+  ko: '훈련장', icon: '🏋️', dir: 'tabs/', mgr: { img: 'scout', who: '투수 코치' },
+  levels: TRAIN_LV, buildWord: ['훈련장 짓기', '공사'],
+  img: (lv) => `train${lv}`, build: (lv) => `../office/obld${lv}`,
+  geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
+  cast: (lv) => [
+    { act: 'swing', at: [lv === 2 ? 14 : 16, lv <= 2 ? 66 : 68], look: TEAM, prop: 'bat', yaw: 0.4, say: 'tr' },
+    { drill: 'catch', a: [30, 70], b: [40, 85], look: TEAM },
+    { act: 'squat', at: [62, lv === 1 ? 70 : 73], look: { cap: C.navy }, say: 'tr' },
+    { act: 'run', path: lv === 1 ? [[70, 78], [92, 86]] : lv === 2 ? [[72, 76], [94, 84]] : [[70, 75], [94, 85]], speed: 3, look: TEAM, say: 'tr' },
+    { act: 'coach', at: [52, 85], look: COACH, prop: 'clip', yaw: 0.3, say: 'co' },
+  ],
+  buildCast: () => office.buildCast(),
+  lines: {
+    tr: ['하나만 더!', '오늘 몸이 가벼워요', '코치님 이거 맞아요?', '땀이 비 오듯 해요'],
+    co: ['오태양, 오늘은 세게 간다!', '쉬는 것도 훈련이야', '자세부터 다시!'],
+    mover: ['장비 들어갑니다~'], worker: ['조금만 기다려 주세요!'],
+  },
+  stat: (lv, L) => ({ ico: '💪', txt: `성장 ×${L.growth.toFixed(2)}`, label: '훈련 효율' }),
+  subs: [], start: () => ({}), pins: {}, names: {},
+  info: {
+    cage: { ico: '⚾', name: ['나무 기둥 그물망 · 타격', '지붕 있는 케이지 · 타격', '타격 케이지 · 타격', '타격 케이지 · 타격', '타격 터널 · 타격'], quick: true, say: '배팅 케이지예요. 여기 선수들은 컨택·파워가 자라요.' },
+    pitchlab: { ico: '🎯', name: ['흙 마운드 · 투구', '마운드 · 투구', '투구 연습장 · 투구', '투구 연습장 · 투구', '투구 연구소 · 투구'], quick: true, say: '투수들이 그물에 던져요. 구속·제구가 자라요.' },
+    agility: { ico: '🏃', name: ['헌 타이어 · 수비', '인조 잔디 · 수비', '사다리 훈련 · 수비', '수비 훈련장 · 수비', '수비 훈련장 · 수비'], quick: true, say: '콘 사이에서 공을 받아요. 수비가 자라요.' },
+    track: { ico: '🏃', name: ['분필 주로 · 주루', '자갈 주로 · 주루', '고무 트랙 · 주루', '실내 트랙 · 주루', '실내 트랙 · 주루'], quick: true, say: '짧게 끊어 달려요. 주력이 자라요.' },
+    recovery: { ico: '🩹', name: ['천막 그늘 · 휴식', '얼음 창고 · 휴식', '마사지 침대 · 휴식', '회복실 · 휴식', '회복실 · 휴식'], quick: true, say: '쉬면 컨디션이 돌아오고 부상 위험이 줄어요.' },
+  },
+  infoPins: {
+    1: { cage: [12, 45], pitchlab: [33, 59], agility: [63, 58], track: [80, 68], recovery: [90, 50] },
+    2: { cage: [14, 46], pitchlab: [36, 55], agility: [63, 56], track: [88, 68], recovery: [86, 42] },
+    3: { cage: [14, 49], pitchlab: [33, 52], agility: [61, 56], track: [80, 66], recovery: [90, 53] },
+    4: { cage: [14, 49], pitchlab: [33, 52], agility: [61, 56], track: [80, 66], recovery: [86, 50] },
+    5: { cage: [13, 49], pitchlab: [31, 52], agility: [62, 56], track: [80, 66], recovery: [86, 50] },
+  },
+  tips: {
+    1: ['아직은 동네 공터예요. 그래도 선수를 누르면 머리 위에 <b>무엇을 · 얼마나 세게</b> 할지 나와요.', '세게 시킬수록 빨리 크지만 부상도 늘어요.'],
+    2: ['지붕 있는 케이지와 인조 잔디가 생겼어요! 칠판에 이번 주 훈련표가 있어요.'],
+    3: ['천막 훈련장! 비가 와도 훈련할 수 있어요.'],
+    4: ['창고를 고쳐 실내 훈련장이 됐어요. 성장이 더 빨라요.'],
+    5: ['실내 훈련관 완성! 선수들이 가장 빨리 커요.'],
+  },
+  paint: (c) => {
+    const B = TR_BOARD[c.lv - 1], st = B.s ? `--s:${B.s}` : '';
+    const rows = B.short
+      ? [['이번 주 훈련', 'chalk t'], ['오태양 · 투구 <span class="r">세게</span>', 'chalk'], ['타4 · 투3 · 수5', 'chalk']]
+      : [['이번 주 훈련표', 'chalk t'], ['오태양 · 투구 · <span class="r">세게</span>', 'chalk'], ['윤시우 · 타격 · <span class="y">보통</span>', 'chalk'], ['한결 · 주루 · <span class="g">가볍게</span>', 'chalk'], ['타격4 · 투구3 · 수비5 · 주루2 · 휴식2', 'chalk']];
+    const ICS = [['i_cage', '타격'], ['i_pitchlab', '투구', 1], ['i_agility', '수비'], ['u_road', '주루'], ['i_recovery', '휴식']];
+    return rows.map(([h, cls], i) => at2(c, B.x, B.y[i], h, cls, st)).join('')
+      + at2(c, 30, 54.5, `<div class="nm">오태양 #23 · 투수</div>
+          <div class="ics">${ICS.map(([i, n, on]) => `<span class="tap${on ? ' on' : ''}" data-tap="d">` + `<img src="${c.M16}${i}.webp" alt="">${n}</span>`).join('')}</div>
+          <div class="pw">가볍게<i class="on"></i><i class="on"></i><i class="on"></i>세게</div>
+          <div class="rk"><em>성장 ${c.L.growth >= 1.25 ? '아주 빠름' : '빠름'}</em> · 부상 <b>${[14, 13, 12, 10, 8][c.lv - 1]}%</b></div>`, 'say2');
+  },
+  tap: () => ['투구 · 세게로 정했어요. 성장 그래프는 선수 카드 뒷면에 쌓여요.', '투구 · 세게'],
+};
+
+// 2. 프런트 사무실
+const FRONT_LV = [
+  { title: '컨테이너 사무실', cost: 0, weeks: 0, seats: 1 },
+  { title: '작은 사무실', cost: 7000, weeks: 1, seats: 2 },
+  { title: '팀 사무실', cost: 22000, weeks: 2, seats: 3 },
+  { title: '프런트 사무실', cost: 60000, weeks: 3, seats: 4 },
+  { title: '프런트 본부', cost: 150000, weeks: 4, seats: 4 },
+];
+const FR_DESK = [
+  { gm: [20, 60] },
+  { gm: [20, 60], coach: [46, 55] },
+  { gm: [20, 60], coach: [46, 54], trainer: [67, 54] },
+  { gm: [20, 60], coach: [46, 54], trainer: [67, 54], scoutc: [88, 56] },
+  { gm: [20, 58], coach: [46, 52], trainer: [67, 52], scoutc: [90, 58] },
+];
+const FR_HIRE = [
+  { role: '수석 코치', glow: [48, 80], a: ['배정호', 'B', '연 9천', '훈련 효과 +10%'], b: ['문태식', 'C', '연 5천', '훈련 효과 +5%'] },
+  { role: '트레이너', glow: [64, 72], a: ['서하람', 'A', '연 1억 8천', '회복 +20%'], b: ['정우석', 'B', '연 1억 1천', '회복 +10%'] },
+  { role: '스카우트 팀장', glow: [86, 72], a: ['이건우', 'B', '연 1억 2천', '가능성 더 정확'], b: ['오민재', 'C', '연 7천', '가능성 조금 정확'] },
+  { role: '트레이너', glow: [67, 70], a: ['서하람', 'A', '연 1억 8천', '회복 +20%'], b: ['정우석', 'B', '연 1억 1천', '회복 +10%'] },
+  { role: '트레이너', glow: [67, 68], a: ['서하람', 'A', '연 1억 8천', '회복 +20%'], b: ['정우석', 'B', '연 1억 1천', '회복 +10%'] },
+];
+const front = {
+  ko: '프런트', icon: '👔', dir: 'tabs/', mgr: { img: 'sec', who: '비서' },
+  levels: FRONT_LV, buildWord: ['사무실 넓히기', '이사'],
+  img: (lv) => `front${lv}`, build: (lv) => `../office/obld${lv}`,
+  geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
+  cast: (lv) => {
+    const c = [
+      { act: 'talk', at: [30, 76], look: SUIT, yaw: 0.4, say: 'gm' },
+      { act: 'talk', at: [38, 87], look: { ...SEC, shirt: C.sky }, yaw: Math.PI, say: 'cd' },
+      { act: 'talk', at: [60, 87], look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: Math.PI, say: 'cd' },
+    ];
+    if (lv >= 2) c.push({ act: 'coach', at: [46, 70], look: COACH, prop: 'clip', yaw: 0.2, say: 'co' });
+    if (lv >= 3) c.push({ act: 'talk', at: [71, 70], look: TRAINER, yaw: -0.2, say: 'tn' });
+    return c;
+  },
+  buildCast: () => office.buildCast(),
+  lines: { gm: ['예산은 제가 지킵니다', '자리가 하나 비었어요'], co: ['훈련표 짜 놨습니다'], tn: ['저 아직 배우는 중이에요…'], cd: ['면접 보러 왔습니다!', '잘 부탁드립니다!'], mover: ['책상 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
+  stat: (lv, L) => ({ ico: '👔', txt: `직원 자리 ${L.seats}개`, label: '프런트' }),
+  subs: [], start: () => ({}), pins: {}, names: {},
+  info: {
+    gm: { ico: '👔', name: ['단장 한도윤 · A'], quick: true, say: '단장은 예산과 계약 협상을 맡아요. A라서 계약금을 잘 깎아요.' },
+    coach: { ico: '📋', name: ['수석 코치 배정호 · B'], quick: true, say: '수석 코치 등급이 높을수록 훈련 효과가 커요.' },
+    trainer: { ico: '🩹', name: ['트레이너 남궁지수 · C'], quick: true, say: '트레이너가 C라 회복이 느려요. 면접 온 두 사람 중에서 바꿀 수 있어요.' },
+    scoutc: { ico: '🔍', name: ['스카우트 팀장 이건우 · B'], quick: true, say: '스카우트 팀장이 좋을수록 선수 가능성이 정확하게 보여요.' },
+  },
+  infoPins: Object.fromEntries(FR_DESK.map((d, i) => [i + 1, d])),
+  tips: {
+    1: ['컨테이너에 책상 하나뿐이에요. 바닥 테이프 자리에 <b>수석 코치</b> 책상이 들어올 거예요. 면접 온 두 사람 이름표를 눌러 보세요.'],
+    2: ['책상이 두 개! 이번엔 <b>트레이너</b> 자리를 채울 차례예요.'],
+    3: ['직원이 셋이 됐어요. 빈 자리엔 <b>스카우트 팀장</b>이 들어와요.'],
+    4: ['자리가 다 찼어요. 트레이너가 C라서 더 좋은 사람으로 바꿀 수 있어요.'],
+    5: ['프런트 본부 완성! 사람을 누르면 그 자리에 누구를 둘지 정해요.'],
+  },
+  paint: (c) => {
+    const H = FR_HIRE[c.lv - 1], tg = (x, p, k, hot) => tapAt(c, x, 69, `<span class="gr g${p[1]}">${p[1]}</span>${p[0]} · ${p[2]}<br><small>${p[3]}</small><span class="go">${H.role}로</span>`, 'tag2' + (hot ? ' hot' : ''), k);
+    return at2(c, ...H.glow, '', 'glow') + tg(38, H.a, 'a', 1) + tg(60, H.b, 'b');
+  },
+  tap: (k, c) => { const H = FR_HIRE[c.lv - 1], p = k === 'a' ? H.a : H.b; return [`${p[0]}을(를) ${H.role}로 데려올까요? 연봉은 ${p[2].replace('연 ', '')}이에요.`, `${p[0]} ${p[1]}`]; },
+};
+
+// 3. 드래프트 회의실
+const DRAFT_LV = [
+  { title: '접이식 탁자 방', cost: 0, weeks: 0, eye: 'C' },
+  { title: '작은 회의실', cost: 5000, weeks: 1, eye: 'C+' },
+  { title: '회의실', cost: 16000, weeks: 2, eye: 'B' },
+  { title: '드래프트 회의실', cost: 45000, weeks: 3, eye: 'B+' },
+  { title: '대형 드래프트 룸', cost: 120000, weeks: 4, eye: 'A' },
+];
+const DR_SCR = [
+  { x: 37, y: 39.5, s: 0.78 }, { x: 37.5, y: 39, s: 0.8 }, { x: 37, y: 34, s: 0.9 }, { x: 38, y: 39.5, s: 0.78, tv: 1 }, { x: 37.5, y: 33.5, s: 0.95 },
+];
+const draft = {
+  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'scout', who: '스카우트 팀장' },
+  levels: DRAFT_LV, buildWord: ['회의실 넓히기', '공사'],
+  img: (lv) => `draft${lv}`, build: (lv) => `../office/obld${lv}`,
+  geo: () => ({ floor: [64, 1.25, 92, 1.8] }),
+  cast: (lv) => {
+    const c = [
+      { act: 'talk', at: [19, 80], look: { ...COACH, cap: C.green }, prop: 'clip', yaw: 0.5, say: 'sc' },
+      { act: 'talk', at: [36, 86], look: HS, yaw: Math.PI, say: 'hs' },
+      { act: 'talk', at: [52, 88], look: FOG, yaw: Math.PI },
+      { act: 'talk', at: [68, 86], look: { cap: C.sky, shirt: C.white }, yaw: Math.PI, say: 'hs' },
+    ];
+    if (lv >= 3) c.push({ act: 'phone', at: [84, 76], look: SEC, prop: 'phone', yaw: -0.4, say: 'as' });
+    return c;
+  },
+  buildCast: () => office.buildCast(),
+  lines: { sc: ['윤시우, 지금 안 잡으면 늦어요!', '가운데 친구는 아직 못 봤어요'], as: ['네, 3번 지명 준비 중입니다'], hs: ['뽑아 주세요!', '매화에서 뛰고 싶어요'], mover: ['의자 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
+  stat: (lv, L) => ({ ico: '🔍', txt: `보는 눈 ${L.eye}`, label: '드래프트' }),
+  subs: [], start: () => ({}), pins: {}, names: {},
+  info: {
+    order: { ico: '📋', name: ['화이트보드 · 지명 순서', '화이트보드 · 지명 순서', '스크린 · 지명 순서', 'TV · 지명 순서', '대형 스크린 · 지명 순서'], quick: true, say: '1라운드 3번째, 지금 우리 차례예요. 시계가 다 돌면 자동으로 넘어가요.' },
+    picked: { ico: '📌', name: ['코르크판 · 다른 구단 지명'], quick: true, say: '다른 구단이 먼저 데려간 선수 카드가 여기 붙어요.' },
+  },
+  infoPins: {
+    1: { order: [37, 56], picked: [63, 52] }, 2: { order: [37, 56], picked: [62, 53] }, 3: { order: [37, 54], picked: [62, 53] },
+    4: { order: [38, 52], picked: [62, 54] }, 5: { order: [37, 54], picked: [62, 54] },
+  },
+  tips: {
+    1: ['접이식 탁자뿐인 방이지만 드래프트는 해요! 앞에 선 선수 이름표를 눌러 지명해요.', '회색 선수는 <b>스카우트가 아직 못 본</b> 선수예요. 방이 좋아질수록 잘 보여요.'],
+    2: ['작은 회의실로 옮겼어요. 보는 눈이 조금 좋아졌어요.'],
+    3: ['스크린이 생겼어요! 전화 받는 직원도 왔어요.'],
+    4: ['드래프트 회의실 완성. 다른 구단 지명도 한눈에 보여요.'],
+    5: ['대형 드래프트 룸! 선수 가능성이 가장 정확하게 보여요.'],
+  },
+  paint: (c) => {
+    const S2 = DR_SCR[c.lv - 1], tg = (x, h, cls, k) => tapAt(c, x, 70, h, 'tag2 ' + cls, k), cs = c.lv === 1 ? 0.8 : 1;
+    return at2(c, S2.x, S2.y, `<div class="t">1라운드</div><div class="b">우리 차례예요!</div><div class="ord">${[['e_fox', '1 끝'], ['e_owl', '2 끝'], ['e_maehwa', '3 지금', 1], ['e_gull', '4']].map(([e, t, on]) => `<div class="${on ? 'on' : ''}"><img src="${c.M16}${e}.webp" alt="">${t}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`)
+      + at2(c, 50, 44.5, '0:42', 'timer')
+      + at2(c, c.lv === 1 ? 59.5 : 57, c.lv === 1 ? 40 : 38, '<b>김태오</b>투수<br><span class="x">여우 지명</span>', 'mini', `--r:-3deg;--s:${cs}`)
+      + at2(c, c.lv === 1 ? 65.5 : 65, c.lv === 1 ? 40.5 : 39, '<b>이준서</b>포수<br><span class="x">부엉이 지명</span>', 'mini', `--r:3deg;--s:${cs}`)
+      + tg(36, '윤시우 · 유격수<br><span class="gr gB">B</span>~<span class="gr gS">S</span><span class="go">지명하기</span>', 'hot', 'p')
+      + tg(52, '??? · 투수<br><small>못 봤어요</small>', 'fog', 'f')
+      + tg(68, '한결 · 외야수<br><span class="gr gD">D</span>~<span class="gr gA">A</span>', '', 'h');
+  },
+  tap: (k) => (k === 'f' ? ['이 선수는 아직 못 봤어요. 회의실이 좋아지고 스카우트 팀장이 좋을수록 이런 선수가 줄어요.', '???'] : k === 'h' ? ['한결은 D~A, 크게 될 수도 있고 그대로일 수도 있어요.', '한결'] : ['윤시우를 1라운드 3번으로 지명할까요? 계약금 1억이에요.', '지명!']),
+};
+
+// 4. FA 협상실
+const FA_LV = [
+  { title: '동네 다방', cost: 0, weeks: 0, heart: 0 },
+  { title: '식당 별실', cost: 6000, weeks: 1, heart: 5 },
+  { title: '호텔 라운지', cost: 20000, weeks: 2, heart: 10 },
+  { title: '구단 회의실', cost: 55000, weeks: 3, heart: 15 },
+  { title: '고층 협상실', cost: 140000, weeks: 4, heart: 20 },
+];
+const FA_SET = [
+  { ag: [31, 73], pl: [69, 73], sit: 1, ct: [50, 66, 0.42], env: [[12, 57], [88, 59], 0.7], seal: [57, 80, 0.7], rival: [12, 51] },
+  { ag: [41, 61], pl: [59, 61], ct: [50, 63, 0.7], env: [[30, 63], [70, 63], 0.75], seal: [64, 74, 0.85], rival: [30, 58] },
+  { ag: [35, 66], pl: [65, 66], ct: [50, 63, 0.55], env: [[14, 56], [86, 56], 0.7], seal: [57, 76, 0.75], rival: [14, 51] },
+  { ag: [42, 62], pl: [58, 62], ct: [50, 64.5, 0.75], env: [[34, 66], [66, 66], 0.75], seal: [63, 76, 0.85], rival: [34, 61] },
+  { ag: [44, 63], pl: [56, 63], ct: [50, 64, 0.95], env: [[23, 66], [77, 66], 0.95], seal: [68, 79, 1], rival: [23, 60] },
+];
+const fa = {
+  ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'scout', who: '에이전트' },
+  levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
+  img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
+  geo: () => ({ floor: [60, 1.25, 92, 1.85] }),
+  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'sit' : 'talk'; return [
+    { act, at: F.ag, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
+    { act, at: F.pl, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
+  ]; },
+  buildCast: () => office.buildCast(),
+  lines: { ag: ['산골여우는 8억 불렀어요~', '조금만 더 쓰시면 사인해요', '여기 커피는 맛있네요'], fa: ['집에서 가까운 팀이면 좋겠어요', '선발로 뛰고 싶어요'], mover: ['소파 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
+  stat: (lv, L) => ({ ico: '🤝', txt: `선수 마음 +${L.heart}%`, label: 'FA 협상' }),
+  subs: [], start: () => ({}), pins: {}, names: {},
+  info: { rival: { ico: '✉️', name: ['다른 구단 봉투'], quick: true, say: '산골여우가 8억·3년, 부엉이가 7억 5천·2년을 냈어요.' } },
+  infoPins: Object.fromEntries(FA_SET.map((f, i) => [i + 1, { rival: f.rival }])),
+  tips: {
+    1: ['동네 다방에서 협상해요. 선수 마음이 잘 안 움직여요. 탁자 위 <b>계약서</b>와 <b>도장</b>을 보세요.'],
+    2: ['식당 별실이라 조금 대접하는 느낌이 나요. 선수 마음 +5%.'],
+    3: ['호텔 라운지! 선수 마음 +10%.'],
+    4: ['구단 회의실에서 협상해요. 선수 마음 +15%.'],
+    5: ['고층 협상실! 야경 덕분에 선수 마음 +20%. 산골여우보다 나은 조건을 내 보세요.'],
+  },
+  paint: (c) => {
+    const F = FA_SET[c.lv - 1], h = 58 + c.L.heart, [hx, hy] = F.pl;
+    return at2(c, hx, hy - (F.sit ? 15 : 14), `선수 마음<div class="m"><i style="width:${h}%"></i></div>`, 'heart')
+      + at2(c, ...F.env[0], `<img src="${c.M16}e_fox.webp" alt="">산골여우<br><b>8억 · 3년</b>`, 'env2', `--r:-8deg;--s:${F.env[2]}`)
+      + at2(c, ...F.env[1], `<img src="${c.M16}e_owl.webp" alt="">부엉이<br><b>7억 5천 · 2년</b>`, 'env2', `--r:7deg;--s:${F.env[2]}`)
+      + at2(c, F.ct[0], F.ct[1], `<div class="h">계약서 · 강민혁 <small>선발 투수 · 29살 · A</small></div>
+          <div class="ln">연봉<div class="bar"><i></i></div>8억 5천</div>
+          <div class="ln yr">기간 <span>1년</span><span>2년</span><span class="on">3년</span><span>4년</span></div>`, 'paper2', `--s:${F.ct[2]}`)
+      + tapAt(c, F.seal[0], F.seal[1], '도장', 'seal', 's', `--s:${F.seal[2]}`);
+  },
+  tap: () => ['8억 5천 · 3년으로 도장을 찍을까요? 에이전트 표정이 밝아졌어요.', '도장 쾅!'],
+};
+
 export const EXTRA_SUBS = {
   scout: { b: 'office', minLv: 1, ko: '스카우트 면담실', icon: '🔍', desc: '선수 가능성을 더 정확하게', levels: [{ cost: 3000, weeks: 1, val: 1 }, { cost: 8000, weeks: 2, val: 2 }, { cost: 20000, weeks: 3, val: 3 }], fmt: (v) => `스카우트 눈썰미 ${'CBA'[v - 1]}` },
 };
-export const PLACES = { stadium, clubhouse, office, futures, camp, money };
-export const ORDER = ['office', 'money', 'stadium', 'clubhouse', 'futures', 'camp'];
+export const PLACES = { stadium, clubhouse, office, futures, camp, money, train, front, draft, fa };
+export const ORDER = ['office', 'money', 'front', 'stadium', 'clubhouse', 'train', 'futures', 'camp', 'draft', 'fa'];

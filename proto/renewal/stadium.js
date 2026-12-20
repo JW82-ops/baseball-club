@@ -130,9 +130,10 @@ export function createLife(host, opts = {}) {
 
   const actors = [], drills = [];
   const SIZE = 0.145;   // 다이아몬드 한 변 대비 캐릭터 키
-  const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5; return [x, y, s]; };
+  const CS = opts.scale || 1, CF = opts.fieldScale || CS;   // 캐릭터 크기 배율 (stadium.html은 크게, 사람 수는 maxCast로 줄임)
+  const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5 * CF; return [x, y, s]; };
   const floorK = (py) => { const f = spec.floor; if (!f) return 1; const t = Math.max(-0.4, Math.min(1.4, (py - f[0]) / (f[2] - f[0]))); return f[1] + (f[3] - f[1]) * t; };
-  const I = (px, py, k) => { const [x, y] = toStage(px, py); return [x, y, 22 * (k ?? floorK(py))]; };
+  const I = (px, py, k) => { const [x, y] = toStage(px, py); return [x, y, 22 * CS * (k ?? floorK(py))]; };
   const pt = (a, q) => (a.field ? P(q[0], q[1]) : I(q[0], q[1], a.k));
   function put(a, p) { a.sx = p[0]; a.sy = p[1]; a.s = p[2]; a.t.position.set(p[0], -p[1], p[1]); a.t.scale.setScalar(p[2] * (1 + (a.pop > 0 ? a.pop : 0))); }
   function face(a, dx, dy) { if (Math.abs(dx) + Math.abs(dy) < 1e-3) return; a.yaw = Math.atan2(dx, dy); }
@@ -158,7 +159,7 @@ export function createLife(host, opts = {}) {
   function spawn() {
     actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
     H = spec.diamond ? homography([[0, 0], [1, 0], [1, 1], [0, 1]], [spec.diamond.home, spec.diamond.first, spec.diamond.second, spec.diamond.third].map(([x, y]) => toStage(x, y))) : null;
-    for (const c of spec.cast || []) {
+    for (const c of (spec.cast || []).slice(0, spec.maxCast || opts.maxCast || 99)) {
       if (!c.drill) { make(c); continue; }
       const f = !!c.field, base = { field: f, k: c.k };
       if (c.drill === 'catch') {
@@ -178,7 +179,7 @@ export function createLife(host, opts = {}) {
         const fb = make({ ...base, act: 'field', at: [1.0, 0.1], look, prop: 'mitt' });
         drills.push({ kind: 'fungo', coach, fs, fb, t: Math.random() * 3, i: 0, balls: [newBall()] });
       } else if (c.drill === 'line') {
-        const n = c.n || 4; const L = c.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - c.path[i][0], q[1] - c.path[i][1]), 0);
+        const n = Math.min(c.n || 4, opts.lineMax || 99); const L = c.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - c.path[i][0], q[1] - c.path[i][1]), 0);
         const d0 = Math.random() * L;
         for (let i = 0; i < n; i++) { const a = make({ ...base, act: 'run', path: c.path, loop: c.loop !== false, speed: c.speed || (f ? 0.2 : 3), look: c.look }); a.d = d0 - i * (c.gap || (f ? 0.12 : 2.2)); }
       }
