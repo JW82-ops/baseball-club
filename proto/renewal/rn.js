@@ -8,7 +8,8 @@ import {
   advanceDraftToUser, draftPick, aiDraftChoice, finishDraft, runCampAndStartSeason, weeksInSeason, weeklyCycle, CAMP_WEEKS,
 } from '../../js/engine/season.js';
 import { createGame, simToEnd, boxSummary } from '../../js/engine/match.js';
-import { STAFF_ROLES } from '../../js/data/club.js';
+import { STAFF_ROLES, SPONSOR_SLOTS, SPONSOR_TIERS } from '../../js/data/club.js';
+import { brandValue, tierFor, signSponsor } from '../../js/engine/sponsor.js';
 import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
 import { relLabel, talkMgr } from '../../js/engine/manager.js';
 import { weekAbs, resolveMail } from '../../js/engine/mail.js';
@@ -169,7 +170,7 @@ export function pitcherNames(tid = S.userTeamId) { const t = S.teams[tid]; ensur
 export function liveGame() { const g = prepareUserLiveGame(S); return g; }
 function snap() { const t = me(); return { w: t.w, l: t.l, cash: t.cash, day: S.day, phase: S.phase, rank: rank(), stats: Object.fromEntries(t.roster.map((id) => { const p = S.players[id]; return [id, { h: p.cur?.bat?.h || 0, hr: p.cur?.bat?.hr || 0, rbi: p.cur?.bat?.rbi || 0, so: p.cur?.pit?.so || 0, outs: p.cur?.pit?.outs || 0, er: p.cur?.pit?.er || 0, inj: !!p.injury }]; })) }; }
 export function playWeek(live = null) {
-  const b = snap(), games = [];
+  const b = snap(), games = [], lg0 = ledgerSnap();
   const one = (opts) => { const r = simDay(S, opts); if (r?.g) { const g = r.g, home = g.homeId === S.userTeamId; games.push({ opp: teamOf(home ? g.awayId : g.homeId), us: home ? g.home.runs : g.away.runs, them: home ? g.away.runs : g.home.runs, home, live: !!opts?.liveGame }); } return r; };
   if (S.phase === 'regular') {
     one(live ? { liveGame: live } : {});
@@ -191,6 +192,8 @@ export function playWeek(live = null) {
   const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
   const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;
+  { const lg1 = ledgerSnap(), fresh = lg1.inc < lg0.inc, d = Object.fromEntries(Object.keys(lg1).map((k) => [k, Math.max(0, fresh ? lg1[k] : lg1[k] - lg0[k])]));   // 이번 주 장부 (경영실 장부·스폰서 진열장 그래프)
+    S.rn.wkLog = [...(S.rn.wkLog || []), { n: S.rn.weekNo, s: S.season, ...d, cash: Math.round(t.cash) }].slice(-12); }
   scoutTick();
   const askNew = mgrTick();
   S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
@@ -766,4 +769,29 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+
+// ── 경영실: 스폰서 진열장 · 장부 (본 게임 엔진의 스폰서 제안·계약·주간 지급을 그대로) ──
+const SP_ORDER = ['main', 'sleeve', 'broadcast', 'equipment', 'naming', 'digital'];
+const SP_SHORT = { main: '유니폼 가슴', sleeve: '소매 패치', broadcast: '중계 파트너', equipment: '용품', naming: '구장 이름', digital: '디지털' };
+function ledgerSnap() { const g = me().ledger || {}; return { inc: g.income || 0, exp: g.expense || 0, ticket: g.ticket || 0, merch: g.merch || 0, sp: g.sponsorPay || 0, sal: g.salary || 0 }; }
+const spOf = (o, slot) => ({ id: o.id, slot, slotKo: SP_SHORT[slot], name: o.name, per: o.perSeason, years: o.years, left: o.left, tier: o.tier, tierKo: SPONSOR_TIERS[o.tier]?.ko, cond: o.cond ? `${o.cond.v}위 안에 들어야 해요` : '', hype: !!o.hype, post: o.postBonus || 0, title: o.titleBonus || 0 });
+export function sponsorInfo(limit = 2) {
+  const t = me(), sp = t.sponsors || {}, brand = brandValue(S), tier = tierFor(brand), nx = SPONSOR_TIERS[tier + 1];
+  const deals = SP_ORDER.filter((k) => sp[k]).map((k) => spOf(sp[k], k));
+  const best = {}; for (const o of S.sponsorOffers || []) if (!sp[o.slot] && (!best[o.slot] || o.perSeason > best[o.slot].perSeason)) best[o.slot] = o;
+  const offers = Object.values(best).sort((p, q) => q.perSeason - p.perSeason).map((o) => spOf(o, o.slot));
+  const titles = (S.history || []).filter((h) => h.champion === t.id).length;
+  return { limit, used: deals.length, deals, offers, brand, tier, tierKo: SPONSOR_TIERS[tier].ko, next: nx ? { ko: nx.ko, need: nx.brand, gap: nx.brand - brand, from: SPONSOR_TIERS[tier].brand } : null,
+    log: (S.rn.wkLog || []).map((w) => ({ n: w.n, v: w.sp || 0 })), season: (t.ledger || {}).sponsorPay || 0, perSum: deals.reduce((a, d) => a + d.per, 0), titles, fans: t.fans };
+}
+export function sponsorSign(id, limit = 2) {
+  const t = me(); t.sponsors = t.sponsors || {};
+  if (Object.keys(t.sponsors).length >= limit) return { ok: false, msg: '진열장 자리가 꽉 찼어요. 경영실을 키우면 자리가 늘어요.' };
+  const r = signSponsor(S, id); if (r.ok) save(); return { ok: r.ok, msg: clean(r.msg) };
+}
+export function ledgerInfo() {
+  const t = me(), g = t.ledger || {}, wk = S.rn.wkLog || [], lw = wk[wk.length - 1] || null, b = brandValue(S);
+  return { cash: Math.round(t.cash), week: lw ? lw.inc - lw.exp : null, weeks: wk.slice(-8).map((w) => ({ n: w.n, inc: w.inc, exp: w.exp })),
+    season: { ticket: g.ticket || 0, merch: g.merch || 0, sp: g.sponsorPay || 0, sal: g.salary || 0, inc: g.income || 0, exp: g.expense || 0 }, fans: t.fans, brand: b, tierKo: SPONSOR_TIERS[tierFor(b)].ko };
+}
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

@@ -33,6 +33,35 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .dc.pen { transform: none; background: #ead6ab; clip-path: polygon(0 0, 0 100%, 100% var(--tip, 50%)); filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); transform-origin: 0 50%; }
 .dc.pen i { position: absolute; inset: 6% 3% 6% 2.6%; background: linear-gradient(#26305a, #1b2242); clip-path: polygon(0 0, 0 100%, 100% var(--tip, 50%)); display: flex; align-items: center; gap: 5%; padding-left: 7%; }
 .dc.pen img { height: 64%; } .dc.pen b { font-weight: normal; color: #f2dcb2; white-space: nowrap; }
+/* 경영실 스폰서 진열장 (finance.js, 이어 하는 게임): 선반 위 법랑 명판·제안 봉투·브랜드 인증서·황동 게이지·클립보드 */
+.pt.sq { transform: translate(-50%, -100%); width: 104px; height: 60px; border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; color: #fff; box-shadow: inset 0 0 0 3px rgba(255,255,255,.25), inset 0 -6px 0 rgba(0,0,0,.18), 0 5px 4px rgba(0,0,0,.45); border: 2px solid #c9a24a; }
+.pt.sq b { font-weight: normal; font-size: 15px; line-height: 1.05; text-shadow: 0 1px 1px rgba(0,0,0,.5); white-space: nowrap; }
+.pt.sq small { font-size: 10px; opacity: .85; white-space: nowrap; }
+.pt.sq .brass, .pt.spq .brass { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; color: #3e2a10; background: linear-gradient(#f3d98a, #c9a24a); border: 1px solid #8a6a2a; border-radius: 3px; padding: 1px 6px 0; }
+.pt.sq.t0 { background: radial-gradient(circle at 30% 20%, #5bbf7c, #2a7a47); } .pt.sq.t1 { background: radial-gradient(circle at 30% 20%, #6aa2f2, #2a5aa8); }
+.pt.sq.t2 { background: radial-gradient(circle at 30% 20%, #3b4f8e, #141d3e); border-color: #f0c860; } .pt.sq.t3 { background: radial-gradient(circle at 30% 20%, #4a4a4a, #0c0c0c); border-color: #ffd86a; color: #ffe7a0; }
+.pt.sq.offer { background: linear-gradient(#fff8e6, #f0dcae); color: #4a3216; border: 2px dashed #b48a3a; box-shadow: 0 5px 4px rgba(0,0,0,.4); transform: translate(-50%, -100%) rotate(-2deg); animation: offerBob 2.4s ease-in-out infinite; }
+.pt.sq.offer b { text-shadow: none; color: #2c1d0c; } .pt.sq.offer.on { border-style: solid; border-color: #e0462e; box-shadow: 0 0 0 3px rgba(255,120,80,.5), 0 5px 4px rgba(0,0,0,.4); }
+.pt.sq .env { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10px; color: #fff; background: #e0462e; border-radius: 9px; padding: 1px 7px 0; white-space: nowrap; box-shadow: 0 2px 2px rgba(0,0,0,.3); }
+.pt.sq .sign { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; color: #fff; background: #2f7d3a; border-radius: 9px; padding: 2px 8px 1px; white-space: nowrap; animation: signP 1s ease-in-out infinite; }
+@keyframes signP { 50% { opacity: .55 } }
+@keyframes offerBob { 0%, 100% { margin-top: 0 } 50% { margin-top: -3px } }
+.pt.cert { transform: translate(-50%, -100%) rotate(-3deg); width: 112px; height: 62px; background: #fbf1d6; border: 5px solid #7a4a22; border-radius: 3px; box-shadow: 0 4px 4px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4a3216; line-height: 1.1; }
+.pt.cert small { font-size: 10px; } .pt.cert b { font-weight: normal; font-size: 17px; } .pt.cert span { font-size: 11px; color: #7a5a2a; }
+.pt.cert b.t0 { color: #2a7a47; } .pt.cert b.t1 { color: #2a5aa8; } .pt.cert b.t2 { color: #1b2a52; } .pt.cert b.t3 { color: #8a6a10; }
+.pt.tstand { transform: translate(-50%, -100%); width: 70px; height: 34px; border: 2px dashed rgba(255,235,190,.7); border-radius: 6px 6px 2px 2px; display: grid; place-items: center; text-align: center; font-size: 9.5px; line-height: 1.15; color: #fff0d0; text-shadow: 0 1px 2px #000; background: rgba(0,0,0,.12); }
+.pt.plate { transform: translate(-50%, -100%); min-width: 116px; padding: 5px 9px 4px; background: linear-gradient(#f6de96, #c9a24a 60%, #a88232); border: 1.5px solid #6e5220; border-radius: 4px; color: #3e2a10; text-align: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 4px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.1; }
+.pt.plate small { font-size: 10px; } .pt.plate span { font-size: 11px; white-space: nowrap; } .pt.plate b { font-weight: normal; font-size: 14px; }
+.pt.plate .gauge { display: block; width: 100px; height: 9px; border-radius: 5px; background: #5a4218; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); overflow: hidden; }
+.pt.plate .gauge i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#ffe68a, #f0a830); }
+.pt.clipb { transform: translate(-50%, -100%) rotate(-1.5deg); width: 236px; height: 70px; padding: 12px 10px 4px; background: #fffaf0; border: 6px solid #9a6a3a; border-radius: 6px; box-shadow: 0 4px 4px rgba(0,0,0,.45); color: #4a3216; display: flex; flex-direction: column; }
+.pt.clipb .clipc { position: absolute; top: -10px; left: 50%; width: 46px; height: 14px; margin-left: -23px; border-radius: 4px; background: linear-gradient(#d8d8d8, #8a8a8a); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.pt.clipb small { font-size: 9.5px; color: #7a5a2a; } .pt.clipb span { font-size: 10px; align-self: flex-end; margin-top: auto; } .pt.clipb b { font-weight: normal; color: #2f7d3a; }
+.pt.clipb .sbars { display: flex; align-items: flex-end; gap: 3px; height: 26px; border-bottom: 1.5px solid #6a5338; padding: 0 2px; }
+.pt.clipb .sbars i { flex: 1; max-width: 14px; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(-45deg, #c9a24a 0 3px, #e8c86a 3px 5px); }
+.pt.clipb .sbars em { font-style: normal; font-size: 10px; color: #a08a62; margin: auto; }
+.pt.pg.dn { color: #c0392b; font-size: 12.5px; }
+#capSeat { cursor: pointer; }
 #bgB { opacity: 0; }
 #sky { position: absolute; left: 0; right: 0; top: 0; height: 150px; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .cloud { position: absolute; left: 0; width: 150px; height: 46px; border-radius: 50px; background: rgba(255,250,240,.5); filter: blur(6px); animation: drift linear infinite; }
@@ -892,6 +921,13 @@ $('dim').addEventListener('click', closeFac);
 $('bld').onclick = openBp;
 $('bRoad').onclick = openRoad;
 $('bMap').onclick = openMap;
+// 위 '스폰서 n칸' 배지: 경영실에서 누르면 스폰서 진열장 안으로, 진열장·장부 안에서는 서로 오가요
+$('capSeat').onclick = () => {
+  if (S.k !== 'money' || S.building) return;
+  if (S.room === 'sponsor') return;
+  if (S.room) { S.room = 'sponsor'; roomRender(); return; }
+  const at = ((P().infoPins || {})[st().lv] || {}).cabinet, [x, y] = at ? toStage(...at) : [422, 195]; enterRoom('sponsor', x, y);
+};
 $('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
 $('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambience(); if (S.snd) play('cheer', 0.4); };
 window.cardBackSfx = () => play('mitt', 0.3);
@@ -927,6 +963,7 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
 });
 // 선수 기용(타순·수비 자리·선발 로테이션·마무리·셋업)은 클럽하우스 벽 작전판에서: 칠판에 분필로 적고 두 사람을 눌러 바꿔요
 // 오프시즌(재계약·드래프트·FA·트레이드 전화)도 그림 방 안에서 엔진 그대로
+if (R) (await import('./finance.js')).install(PLACES, R, { fmt: fmtMoney, tip, confetti, play, repaint: () => paint(), hud });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
 setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon();
