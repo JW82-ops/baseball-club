@@ -587,6 +587,7 @@ function drawPreRN() {
   talk('home', L);
 }
 function drawHomeRN() {
+  drawBars();
   if (R.pre()) return drawPreRN();
   $('bNextT').textContent = '다음 주로 ▶';
   const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();

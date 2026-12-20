@@ -154,7 +154,7 @@ export function install(PLACES, R, X) {
       let s = sPaint ? sPaint(c) : '';
       if (h) s += X.tapAt(c, 24, 40, `${gr(h.grade)}스카우트 팀장 ${h.name}`, 'tag2', 'now');
       else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, 24, 40, `${gr(p.grade)}${p.name} · ${fmt(p.sign)}<br><small>${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
-      s += X.tapAt(c, 78, 34, `파견 지역 <b>${reg.ko}</b> ▸<br><small>${si.slots}명 파견 · 리포트 ${Math.round(si.pts[reg.k] || 0)}</small>`, 'tag2', 'reg');
+      s += X.tapAt(c, 78, 42, `파견 지역 <b>${reg.ko}</b> ▸<br><small>${si.slots}명 파견 · 리포트 ${Math.round(si.pts[reg.k] || 0)}</small>`, 'tag2', 'reg');
       return s;
     };
     SR.tap = (k, c) => {
