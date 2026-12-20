@@ -391,6 +391,7 @@ export function cardOf(pid) {
     return { n: ko, g: L6(v), v, cap, a, b, stop };
   });
   const stalled = rows.every((x) => x.stop) || pot - ovr <= 1;
+  if (stalled) rows.forEach((x) => (x.stop = true));
   // 성장 그래프: 지난 시즌 끝 종합 + 올해 주마다 (많으면 골라서)
   const hist = (p.history || []).slice(-4), dev = p.dev || [], wk = Math.max(2, (S.rn.weekNo || 0) + 3), yr = dev.slice(-wk);
   const pick = (L, n) => (L.length <= n ? L : Array.from({ length: n }, (_, i) => L[Math.round(i * (L.length - 1) / (n - 1))]));

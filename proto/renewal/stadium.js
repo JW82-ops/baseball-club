@@ -593,7 +593,7 @@ export function bodyShot(name, look = {}) {
   const key = name + '|' + (look.cap ?? '') + (look.hat ?? '') + (look.shirt ?? ''); if (PBC[key] !== undefined) return PBC[key];
   try {
     if (!PB) {
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(150, 180); r.setPixelRatio(1); r.setClearColor(0x000000, 0);
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(300, 360); r.setPixelRatio(1); r.setClearColor(0x000000, 0);
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff3e0, 0x6b5a48, 1.35)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-0.6, 0.9, 1); sc.add(d);
       PB = { r, sc, cam: new THREE.OrthographicCamera(-0.8, 0.8, 1.74, -0.18, -20, 20) }; PB.cam.position.set(0, 0, 10);
       addEventListener('pagehide', () => { try { PB.r.dispose(); PB.r.forceContextLoss(); } catch (e) {} PB = null; }, { once: true });
