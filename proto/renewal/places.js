@@ -815,7 +815,7 @@ const front = {
     const H = FR_HIRE[c.lv - 1], tg = (x, p, k, hot) => tapAt(c, x, 69, `<span class="gr g${p[1]}">${p[1]}</span>${p[0]} · ${p[2]}<br><small>${p[3]}</small><span class="go">${H.role}로</span>`, 'tag2' + (hot ? ' hot' : ''), k);
     return at2(c, ...H.glow, '', 'glow') + tg(38, H.a, 'a', 1) + tg(60, H.b, 'b');
   },
-  tap: (k, c) => { const H = FR_HIRE[c.lv - 1], p = k === 'a' ? H.a : H.b; return [`${p[0]}을(를) ${H.role}로 데려올까요? 연봉은 ${p[2].replace('연 ', '')}이에요.`, `${p[0]} ${p[1]}`]; },
+  tap: (k, c) => { const H = FR_HIRE[c.lv - 1], p = k === 'a' ? H.a : H.b; const j = (p[0].charCodeAt(p[0].length - 1) - 0xAC00) % 28 ? '을' : '를'; return [`${p[0]}${j} ${H.role}로 데려올까요? 연봉은 ${p[2].replace('연 ', '')}이에요.`, `${p[0]} ${p[1]}`]; },
 };
 
 // 3. 드래프트 회의실
