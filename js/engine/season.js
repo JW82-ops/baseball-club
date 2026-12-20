@@ -785,8 +785,18 @@ export { careerTotals };
 
 // ───────── 신인 드래프트 ─────────
 export const DRAFT_ROUNDS = 5;
-function setupDraft(state) {
-  const pool = [];
+// 다음 드래프트 후보를 시즌 중에 미리 만들어 둘 수 있어요(새 시험 게임의 스카우트 보고서용).
+// 미리 만든 선수는 state.preDraft.players 에만 있고 state.players 엔 드래프트 날 들어가요 → 시즌 중 다른 계산에 안 끼어요.
+export function prepDraftClass(state) {
+  const year = state.season + 1;
+  if (state.preDraft && state.preDraft.year === year) return state.preDraft;
+  const players = {};
+  for (const p of makeDraftPlayers(state)) players[p.id] = p;
+  state.preDraft = { year, players, watch: [] };
+  return state.preDraft;
+}
+function makeDraftPlayers(state) {
+  const out = [];
   const n = state.teamOrder.length * DRAFT_ROUNDS + 25;
   for (let i = 0; i < n; i++) {
     const hs = chance(0.68);
@@ -800,14 +810,22 @@ function setupDraft(state) {
     const p = createPlayer({ type, age, ovr, pot, nat: leagueNat(state.league, rng), pos: type === 'P' ? (chance(0.55) ? 'SP' : 'RP') : undefined, origin: hs ? undefined : undefined });
     p.draftClass = state.season + 1;
     p.amateur = true;
-    state.players[p.id] = p;
-    pool.push(p.id);
+    out.push(p);
   }
-  // 스카우트 리포트로 찾은 숨은 진주 (유저에게만 ⭐ 표시)
+  return out;
+}
+function setupDraft(state) {
+  const pool = [];
+  const pre = state.preDraft && state.preDraft.year === state.season + 1 ? state.preDraft : null;
+  for (const p of pre ? Object.values(pre.players) : makeDraftPlayers(state)) { state.players[p.id] = p; pool.push(p.id); }
+  if (pre) for (const id of pre.watch || []) if (state.players[id]) state.players[id].watched = true;   // 시즌 중 관심 선수로 찍어 둔 선수
+  state.preDraft = null;
+  // 스카우트 리포트로 찾은 숨은 진주 (유저에게만 ⭐ 표시) — 미리 본 후보는 이미 보고서로 봤으니 능력은 그대로 두고 표시만
   const gems = draftGemCount(state) + (state.tripGems || 0);
   state.tripGems = 0;
   const cand = pool.map((id) => state.players[id]).filter((p) => !p.scoutPick).sort(() => rng() - 0.5);
   for (let i = 0; i < gems && i < cand.length; i++) {
+    if (pre) { cand[i].scoutPick = true; continue; }
     const p = cand[i];
     for (const k in p.cap) p.cap[k] = Math.min(99, p.cap[k] + randInt(6, 11));
     p.scoutPick = true;

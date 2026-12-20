@@ -14,7 +14,7 @@ import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, w
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
-import { draftOnClock, DRAFT_ROUNDS } from '../../js/engine/season.js';
+import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
 import { potentialEstimate, potOvr } from '../../js/engine/player.js';
 import { releasePlayer } from '../../js/engine/season.js';
 import { regCount, canPromote, canDemote, autoAssignLevels } from '../../js/engine/roster.js';
@@ -188,6 +188,7 @@ export function playWeek(live = null) {
   const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
   const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;
+  scoutTick();
   S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
   // 첫 시즌엔 돈이 바닥나도 게임이 끝나지 않게 스폰서가 한 번 도와줘요
   if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
@@ -283,7 +284,7 @@ const hseed = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x 
 const noise = (t) => { const a = hseed(t) / 4294967296, b = hseed(t + '#') / 4294967296; return (a + b - 1) * 1.7; };   // -1.7~1.7, 가운데가 많아요
 const eyeOf = (s, ks) => (s ? ks.reduce((t, k) => t + (s.stats?.[k] ?? 45), 0) / ks.length : 0);
 export function meeting(pid, ctx = 'draft') {
-  const p = S.players[pid]; if (!p) return [];
+  const p = S.players[pid] || S.preDraft?.players?.[pid]; if (!p) return [];
   const pot = potOvr(p), cur = calcOvr(p), out = [], young = p.age <= 24;
   const first = me().roster.map((id) => S.players[id]).filter((x) => x && x.level === 1 && x.type === p.type).map(calcOvr).sort((a, b) => b - a);
   const reg = first[p.type === 'P' ? 9 : 8] ?? 55;   // 1군 주전 마지노선 (투수 10번째·야수 9번째)
@@ -300,7 +301,7 @@ export function meeting(pid, ctx = 'draft') {
   // 감독: 지금 당장 1군에서 쓸 수 있나 (감독은 눈앞의 성적이 먼저)
   const m = staffOf('manager');
   if (m) {
-    const eye = eyeOf(m, ['tactics', 'develop']), estC = cur + (100 - eye) / 6 * noise(m.name + pid), d = estC - reg;
+    const eye = eyeOf(m, ['tactics', 'develop']), estC = cur + (100 - eye) / (ctx === 'draft' ? 10 : 6) * noise(m.name + pid), d = estC - reg;
     add('manager', m, d >= 0 ? 1 : d >= -7 ? 0 : -1,
       d >= 3 ? '바로 1군에서 쓰겠습니다. 지금 우리 주전보다 낫습니다.' : d >= 0 ? '1군 엔트리에 넣어 볼 만합니다.' : d >= -7 ? (young ? '1~2년은 기다려야 합니다. 당장은 2군입니다.' : '백업으로는 쓰겠지만 주전은 아닙니다.') : ctx === 'draft' ? '당장 제 구상엔 없습니다. 키우는 건 2군 몫이에요.' : '솔직히 지금 우리 전력에 도움이 안 됩니다.');
   } else add('manager', null, 0, '감독 자리가 비어 있어서 1군에서 쓸지 말해 줄 사람이 없어요.');
@@ -310,11 +311,35 @@ export function meeting(pid, ctx = 'draft') {
     if (f) {
       const eye = eyeOf(f, ['develop']), est = pot + (100 - eye) / 4.6 * noise(f.name + pid), gap = est - cur;
       const yrs = Math.max(1, Math.min(5, Math.round((reg - cur) / 4)));
-      add('futuresMgr', f, young && est >= 68 ? 1 : young && gap >= 8 ? 0 : -1,
+      add('futuresMgr', f, young && est >= 72 ? 1 : young && gap >= 8 ? 0 : -1,
         !young ? '2군에서 키울 나이는 지났어요. 바로 쓰실 거면 감독님 판단입니다.' : est >= 72 ? `제가 맡으면 ${yrs}년 안에 1군감으로 만들겠습니다.` : gap >= 8 ? '몸은 좋은데 시간이 꽤 걸립니다. 3년은 보셔야 해요.' : '더 클 여지가 많아 보이진 않네요.');
     } else add('futuresMgr', null, 0, '2군 감독 자리가 비어 있어서 키울 계획을 세울 사람이 없어요.');
   }
   return out;
+}
+// ── 스카우트 보고서: 다음 드래프트 진짜 후보 (시즌 중에 미리 만들어 두고 드래프트 날 그대로 나와요) ──
+// 고교·대학에 스카우트를 보낸 만큼 보고서에 오르는 선수가 늘고, 보고서에 오른 뒤 주마다 볼수록 잠재력이 또렷해져요.
+const isCol = (p) => /대$|대학/.test(p.origin || '') || p.age >= 21;
+function scoutSeen() {
+  if (S.draft || !['regular', 'post'].includes(S.phase) && !S.rn?.pre) return null;
+  const pre = prepDraftClass(S), pts = S.scout?.pts || {};
+  const all = Object.values(pre.players).sort((a, b) => hseed(a.id) - hseed(b.id));   // 스카우트가 보는 순서는 고정
+  const hsN = 2 + Math.floor(((pts.hs_metro || 0) + (pts.hs_local || 0)) / 18), colN = 1 + Math.floor((pts.college || 0) / 18);
+  return { pre, list: [...all.filter((p) => !isCol(p)).slice(0, hsN), ...all.filter(isCol).slice(0, colN)] };
+}
+function scoutTick() { const v = scoutSeen(); if (v) for (const p of v.list) p.scoutWeeks = (p.scoutWeeks || 0) + 1; }
+export function scoutReport() {
+  const v = scoutSeen(); if (!v) return null;
+  const hs = staffOf('headScout');
+  const L = v.list.map((p) => {
+    const e = potentialEstimate(p, hs ? scoutLevelOf(S, p) : 1), mid = (e.lo + e.hi) / 2;
+    return { ...pcard(p), origin: p.origin || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, mid, weeks: p.scoutWeeks || 0, arch: p.archKo || '', watched: v.pre.watch.includes(p.id), fog: e.acc < 0.42 };
+  }).sort((a, b) => b.watched - a.watched || b.mid - a.mid);
+  return { year: v.pre.year, list: L, total: Object.keys(v.pre.players).length, hs: !!hs };
+}
+export function scoutWatch(pid) {
+  const v = scoutSeen(); if (!v || !v.pre.players[pid]) return false;
+  const w = v.pre.watch, i = w.indexOf(pid); if (i >= 0) w.splice(i, 1); else w.push(pid); save(); return i < 0;
 }
 // 시즌이 끝나면 계약이 끝나는 우리 선수 (FA 자격이 생기는 선수 먼저) — 시즌 중 FA 협상실에서 미리 보여 줘요
 export function faSoon(n = 4) {
@@ -523,7 +548,7 @@ export function draftView() {
   const uid = S.userTeamId, onUs = draftOnClock(S) === uid;
   const cand = d.pool.map((id) => S.players[id]).filter(Boolean).map((p) => {
     const e = potentialEstimate(p, scoutLevelOf(S, p)), mid = (e.lo + e.hi) / 2;
-    return { ...pcard(p), gem: !!p.scoutPick, origin: p.origin || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, mid, fog: e.acc < 0.42, arch: p.archKo || '' };
+    return { ...pcard(p), gem: !!p.scoutPick, watched: !!p.watched, origin: p.origin || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, mid, fog: e.acc < 0.42, arch: p.archKo || '' };
   }).sort((a, b) => b.mid - a.mid);
   const picks = d.picks.filter((x) => x.team !== uid).slice(-4).map((x) => ({ ...x, team: teamOf(x.team), pos: x.pid && S.players[x.pid] ? posKo(S.players[x.pid]) : '' }));
   const pr = d.priority > 0;
@@ -640,4 +665,4 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, vsInfo, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
