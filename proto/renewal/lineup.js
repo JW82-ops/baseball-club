@@ -2,10 +2,11 @@
 // 두 사람을 차례로 누르면 자리가 바뀌어요. '감독 추천대로'를 누르면 감독(엔진 자동 배치)이 다시 짜요.
 // 여기서 정한 기용은 본 게임 엔진이 경기마다 그대로 써요(다치거나 2군으로 간 선수 자리만 자동으로 메워요).
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
-import { headShot, C } from './stadium.js';
+import { headShot, bodyShot, C } from './stadium.js';
+import { faceOf } from './hire.js';
 const IMG = '../../assets/ui/club/board.webp';
 const face = (n) => headShot(n, { cap: C.brick });   // 방 안 캐릭터와 같은 얼굴(이름마다 고정)
-const fc = (n) => { const u = face(n); return `<i class="fc"${u ? ` style="background-image:url(${u})"` : ''}></i>`; };
+const fc = (n, pid) => { const u = face(n); return `<i class="fc"${pid ? ` data-card="${pid}"` : ''}${u ? ` style="background-image:url(${u})"` : ''}></i>`; };   // 얼굴을 누르면 선수 카드
 const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen', '불펜'], ['ent', '1군 · 2군']];
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;
@@ -91,7 +92,7 @@ export function install(PLACES, R, X) {
   };
   const say = (html) => { lastSay = html.replace(/<br>/g, ' '); paintSay(true); };
   const TIP = {
-    xi: () => '두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 타순 선수를 누르면 <b>교체</b>돼요.',
+    xi: () => '두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 타순 선수를 누르면 <b>교체</b>돼요. <b>얼굴</b>을 누르면 선수 카드가 나와요.',
     rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
     pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
     ent: () => '1군 선수를 누르고 2군 선수를 누르면 <b>자리를 바꿔요</b>. 2군으로 내리면 <b>열흘</b> 뒤에 다시 올릴 수 있어요.',
@@ -100,17 +101,17 @@ export function install(PLACES, R, X) {
   function rows(v) {
     if (st.tab === 'ent') {
       const e = R.entryView(), f = e.first.filter((p) => p.type === st.side), d = e.fut.filter((p) => p.type === st.side);
-      const pl = (p, k) => `<div class="pl f${p.hurt || p.wait ? ' hurt' : ''}" data-s="${k}:${p.pid}">${fc(p.name)}<b>${p.name}</b><span>${p.pos} ${p.age}세${p.hurt ? ' · 부상' : p.wait ? ` · ${p.wait}일 뒤` : p.role ? ` · ${p.role}` : ` · 최대 ${p.pot}`}</span>${gr(p.grade)}</div>`;
+      const pl = (p, k) => `<div class="pl f${p.hurt || p.wait ? ' hurt' : ''}" data-s="${k}:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${p.pos} ${p.age}세${p.hurt ? ' · 부상' : p.wait ? ` · ${p.wait}일 뒤` : p.role ? ` · ${p.role}` : ` · 최대 ${p.pot}`}</span>${gr(p.grade)}</div>`;
       return `<div class="col" style="left:19.8%;width:30.4%"><div class="hd ck">1군 ${e.first.length}/${e.max} (투수 ${e.nP} · 야수 ${e.nB})</div><div class="grid">${f.map((p) => pl(p, 'F')).join('')}</div></div>
         <div class="col cr"><div class="hd ck">2군 · 눌러서 바꾸기</div><div class="grid">${d.map((p) => pl(p, 'U')).join('')}</div></div>`;
     }
     if (st.tab === 'xi') {
-      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i>${fc(p.name)}<b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
-      const B = v.bench.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}">${fc(p.name)}<b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
+      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i>${fc(p.name, p.pid)}<b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
+      const B = v.bench.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
       return `<div class="col cl">${L}</div><div class="col cr"><div class="hd ck">벤치 · 눌러서 타순에 넣기</div><div class="grid">${B || '<div class="ck" style="font-size:12px;opacity:.7">1군 벤치에 타자가 없어요</div>'}</div></div>`;
     }
-    const plates = (list, tag) => list.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}">${fc(p.name)}<b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
-    const line = (p, lb) => `<span class="lb">${lb}</span>${p ? fc(p.name) : ''}<b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
+    const plates = (list, tag) => list.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
+    const line = (p, lb) => `<span class="lb">${lb}</span>${p ? fc(p.name, p.pid) : ''}<b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
     if (st.tab === 'rot') {
       const L = v.rotation.map((p, i) => `<div class="rw ck" data-s="R:${i}">${i === v.next ? '<span class="nx">다음▶</span>' : ''}<i class="mg">${i + 1}</i>${line(p, '선발')}</div>`).join('');
       return `<div class="col cl rot">${L}</div><div class="col cr"><div class="hd ck">불펜 투수 · 눌러서 선발로</div><div class="grid">${plates(v.pen)}${v.closer ? plates([v.closer], '마무리') : ''}${plates(v.setup, '셋업')}</div></div>`;
@@ -179,6 +180,7 @@ export function install(PLACES, R, X) {
   }
   ov.addEventListener('click', (e) => {
     e.stopPropagation();
+    const cd = e.target.closest('[data-card]'); if (cd) { const c = R.cardOf(cd.dataset.card); if (c && window.openCardBack) { c.imgUrl = bodyShot(c.name, { cap: C.brick }); c.real.coachImg = R.staffOf(c.role) ? faceOf(R.staffOf(c.role).name, c.role) : ''; window.openCardBack(c, ov, false); X.play('mitt', 0.3); } return; }
     const t = e.target.closest('[data-t]'), m = e.target.closest('[data-m]'), a = e.target.closest('[data-a]'), s = e.target.closest('[data-s]');
     if (a && a.dataset.a === 'x') { close(); return; }
     if (a && a.dataset.a === 'recE') { R.entryAuto(); st.sel = null; draw(); say('능력과 몸 상태대로 1군 28명을 다시 짰어요. 타순·로테이션도 새로 짰어요.'); X.play('mitt', 0.35); return; }

@@ -98,30 +98,30 @@
   // p: { no, img, name, info, grade, chips:[[txt,color]], age, stats:[[이름, 등급]...], traits:[...] }
   window.openCardBack = (p, host, startBack) => {
     if (!document.getElementById('cbkcss')) { const s = document.createElement('style'); s.id = 'cbkcss'; s.textContent = css; document.head.appendChild(s); }
-    const D = build(p);
-    const front = `<div class="fc2"><div class="fl"><img src="../../assets/ui/${p.img}.webp" alt=""><div class="gbig G${p.grade}">${p.grade}</div><div class="no">#${p.no}</div></div>
+    const D = p.real || build(p);
+    const front = `<div class="fc2"><div class="fl"><img src="${p.imgUrl || `../../assets/ui/${p.img}.webp`}" alt=""${p.imgUrl ? ' style="height:236px;bottom:4px"' : ''}><div class="gbig G${p.grade}">${p.grade}</div><div class="no">#${p.no}</div></div>
      <div class="fr"><div class="nm">${p.name}</div><div class="inf">${p.info}</div>${p.chips.map(([t, c]) => `<span class="pill" style="background:${c}">${t}</span>`).join('')}
-     ${p.stats.map(([n, g]) => `<div class="st"><span>${n}</span><div class="bar"><i style="width:${PCT[g]}%"></i></div><span class="gs G${g}">${g}</span></div>`).join('')}
+     ${p.stats.map(([n, g, v]) => `<div class="st"><span>${n}</span><div class="bar"><i style="width:${v ?? PCT[g]}%"></i></div><span class="gs G${g}">${g}</span></div>`).join('')}
      <div style="font-size:12.5px;color:#7a6a4a;margin-top:6px">특징 · <span style="color:#1f2c4a">${p.traits.join(' · ')}</span></div></div>
      <div class="tap">↻ 카드를 누르면 뒤집혀요</div></div>`;
-    const W = 270, H = 100, n = D.pts.length, ext = D.stalled ? 1 : 2, X = (i) => 18 + i * (W - 36) / (n - 1 + ext), Y = (v) => H - 16 - v * 0.82;
+    const W = 270, H = 100, n = D.pts.length, ext = D.stalled ? 1 : 2, X = (i) => 18 + i * (W - 36) / (n - 1 + ext), Y = D.yr ? (v) => H - 16 - (v - D.yr[0]) / (D.yr[1] - D.yr[0]) * (H - 30) : (v) => H - 16 - v * 0.82;
     const last = n - 1, lx = X(last), ly = Y(D.pts[last]), endX = X(last + ext);
-    const capY = Math.max(8, Y(Math.max(...D.rows.map((x) => x.b || x.cap)) - 6)), loY = Y(D.pts[last] + 4);
+    const capY = D.capTop != null ? Math.max(8, Y(D.capTop)) : Math.max(8, Y(Math.max(...D.rows.map((x) => x.b || x.cap)) - 6)), loY = Y(D.pts[last] + 4);
     const fan = D.stalled ? `<line x1="${lx}" y1="${ly}" x2="${endX}" y2="${ly}" stroke="#7a6a4a" stroke-dasharray="3 4" stroke-width="2"/>`
       : `<polygon points="${lx},${ly} ${endX},${capY} ${endX},${loY}" fill="rgba(168,52,58,.15)" stroke="#a8343a" stroke-dasharray="4 3"/><text x="${endX - 4}" y="${capY + 14}" font-size="15" fill="#a8343a" text-anchor="end">?</text>`;
-    const lab = D.pts.map((_, i) => (i === 0 ? '입단' : i === last ? '지금' : (n > 5 && i % 2) ? '' : `${i}년`)).map((l, i) => (l ? `<text x="${X(i)}" y="${H - 2}" font-size="10" fill="#7a6a4a" text-anchor="middle">${l}</text>` : '')).join('');
+    const lab = D.lab ? D.lab.map((l, i) => (l ? `<text x="${X(i)}" y="${H - 2}" font-size="10" fill="#7a6a4a" text-anchor="middle">${l}</text>` : '')).join('') : D.pts.map((_, i) => (i === 0 ? '입단' : i === last ? '지금' : (n > 5 && i % 2) ? '' : `${i}년`)).map((l, i) => (l ? `<text x="${X(i)}" y="${H - 2}" font-size="10" fill="#7a6a4a" text-anchor="middle">${l}</text>` : '')).join('');
     const graph = `<svg width="${W + 10}" height="${H}" style="position:absolute;left:0;top:0">${[30, 55, 80].map((v) => `<line x1="10" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(168,52,58,.12)"/>`).join('')}${fan}<polyline points="${D.pts.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="#c4474d" stroke-width="3" stroke-linejoin="round"/>${D.pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" fill="#fff" stroke="#c4474d" stroke-width="2.5"/>`).join('')}${lab}</svg>`;
-    const note = D.stalled
+    const note = D.note ? D.note : D.stalled
       ? (D.once ? `입단 땐 잠재력 <b>${D.once}</b>라고 봤는데…<br>실제로는 <b>${D.sealGrade}에서 멈췄어요</b>. 잠재력은 약속이 아니에요.` : `성장이 멈췄어요. 진짜 한계는 <b>${D.sealGrade}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`)
       : `스카우트 눈썰미 <b>${D.eye.g}</b> · ${D.eye.txt}<br>${D.eyeLv < 3 ? '면담실을 키우면 <b>범위가 좁아져요</b>.' : '데이터 라운지 덕분에 <b>거의 정확해요</b>.'}`;
     const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span><span class="sm">↻ 다시 누르면 앞면</span></div>
      <div class="L"><div class="t">능력과 가능성 <small>진한 막대 = 지금 · 빗금 = 스카우트가 본 가능성</small></div>
       ${D.rows.map((x) => `<div class="pr"><span>${x.n}</span><div class="pb"><i data-w="${x.v}"></i>${x.stop ? `<b style="left:calc(${x.v}% - 2px)"></b>` : `<u style="left:${x.a}%;width:${x.b - x.a}%"></u>`}</div><span class="gs G${x.g}">${x.g}</span><span class="rg ${x.stop ? 'stop' : ''}">${x.stop ? '🔒 멈춤' : `→ ${GR(x.a)}~${GR(x.b)}${D.eyeLv < 3 ? '?' : ''}`}</span></div>`).join('')}
       <div class="sc"><span style="font-size:20px">🔍</span><span>${note}</span></div></div>
-     <div class="R"><div class="t">입단 후 성장 <small>${D.stalled ? '그래프가 평평해졌어요' : '점선 = 앞으로 갈 수 있는 길'}</small></div><div class="gph">${graph}</div>
+     <div class="R"><div class="t">${D.gTitle || '입단 후 성장'} <small>${D.stalled ? '그래프가 평평해졌어요' : '점선 = 앞으로 갈 수 있는 길'}</small></div><div class="gph">${graph}</div>
       <div class="seal ${D.stalled ? 'open' : 'lock'}"><span class="env">${D.stalled ? '📭' : '✉️'}</span><span>${D.stalled ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : `<b>진짜 한계</b>는 봉인돼 있어요<br>${D.potHi}까지 클지, ${D.potLo}에서 멈출지 몰라요`}</span>${D.stalled ? `<span class="stamp2">한계 ${D.sealGrade}</span>` : ''}</div>
       <div class="fx">${D.f.map(([t, u]) => `<span class="${u ? 'up' : 'dn'}">${u ? '▲' : '▼'} ${t}</span>`).join('')}</div></div>
-     <div class="ch"><div class="fc"></div><div class="bub"><em>${D.coachWho}</em>${D.coach}</div></div></div>`;
+     <div class="ch"><div class="fc"${D.coachImg ? ` style="background-image:url(${D.coachImg});background-size:118%;background-position:50% 30%"` : ''}></div><div class="bub"><em>${D.coachWho}</em>${D.coach}</div></div></div>`;
     document.getElementById('cbk')?.remove();
     const d = document.createElement('div'); d.id = 'cbk';
     d.innerHTML = `<div class="wrap"><div class="flip">${front}${back}</div><div class="x">✕</div></div>`;

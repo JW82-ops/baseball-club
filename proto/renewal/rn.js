@@ -18,6 +18,7 @@ import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/fron
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
 import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
 import { potentialEstimate, potOvr } from '../../js/engine/player.js';
+import { TRAITS } from '../../js/data/traits.js';
 import { releasePlayer } from '../../js/engine/season.js';
 import { regCount, canPromote, canDemote, autoAssignLevels } from '../../js/engine/roster.js';
 import { scoutLevelOf } from '../../js/engine/club.js';
@@ -372,6 +373,54 @@ export function mgrMeet(i) {
 export const mgrBonus = () => { const m = staffOf('manager'); return m ? Math.round(annualPay(m) * (m.payMult || 1) * 0.1 / 100) * 100 : 0; };
 export function mgrMail(id, idx) { const mm = (S.inbox || []).find((x) => x.id === id); if (!mm || mm.resolved) return null; const r = resolveMail(S, id, idx); save(); return clean(r || ''); }
 export function mgrTalk(kind) { const r = talkMgr(S, kind); save(); return { ok: r.ok, msg: clean(r.msg) }; }
+// ── 선수 카드 뒷면(cardback.js)에 넣을 진짜 기록 ──
+// 지금 능력 = 엔진 능력치, 가능성 범위 = 숨은 한계(cap)를 스카우트 눈썰미만큼 흐리게, 성장 그래프 = 지난 시즌들 + 올해 주마다 기록(p.dev),
+// 영향 = 훈련·담당 코치 등급·클럽하우스 단계·부상·나이·성격. 숨은 진짜 한계는 다 크거나 멈췄을 때만 열려요.
+const CARD_B = [['contact', '컨택'], ['power', '파워'], ['eye', '선구'], ['speed', '주루'], ['fielding', '수비']];
+const CARD_P = [['velo', '구위'], ['control', '제구'], ['breaking', '변화구'], ['stamina', '체력'], ['composure', '배짱']];
+const L6 = (v) => (v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : v >= 45 ? 'D' : 'E');
+const FOCUS_KO = { balanced: '균형 훈련', contact: '컨택 훈련', power: '파워 훈련', eye: '선구 훈련', speed: '주루 훈련', fielding: '수비 훈련', velo: '구위 훈련', control: '제구 훈련', breaking: '변화구 훈련', stamina: '체력 훈련', rest: '휴식' };
+const PERS_KO = { leader: '리더형', diligent: '성실형', hothead: '다혈질', timid: '소심형', free: '자유분방', ambitious: '야심가' };
+export function cardOf(pid) {
+  const p = S.players[pid]; if (!p) return null;
+  const isP = p.type === 'P', K = isP ? CARD_P : CARD_B, e = potentialEstimate(p, scoutLevelOf(S, p)), spread = (1 - e.acc) * 26, ovr = calcOvr(p), pot = potOvr(p);
+  const rows = K.map(([k, ko]) => {
+    const v = Math.round(p.r[k] ?? 50), cap = Math.round(p.cap?.[k] ?? v), stop = cap - v <= 1;
+    const mid = cap + (noise(p.id + k) / 1.7) * spread * 0.6 + (p.potNoise || 0) * spread * 0.3;
+    const a = Math.min(98, Math.max(v + 1, Math.round(mid - spread / 2))), b = Math.min(99, Math.max(a + 3, Math.round(mid + spread / 2)));
+    return { n: ko, g: L6(v), v, cap, a, b, stop };
+  });
+  const stalled = rows.every((x) => x.stop) || pot - ovr <= 1;
+  // 성장 그래프: 지난 시즌 끝 종합 + 올해 주마다 (많으면 골라서)
+  const hist = (p.history || []).slice(-4), dev = p.dev || [], wk = Math.max(2, (S.rn.weekNo || 0) + 3), yr = dev.slice(-wk);
+  const pick = (L, n) => (L.length <= n ? L : Array.from({ length: n }, (_, i) => L[Math.round(i * (L.length - 1) / (n - 1))]));
+  const now = pick(yr.length ? yr : [ovr], Math.max(2, 7 - hist.length));
+  if (now[now.length - 1] !== ovr) now.push(ovr);
+  const pts = [...hist.map((h) => h.o), ...now], lab = [...hist.map((h) => `${String(h.s).slice(-2)}년`), ...now.map((_, i) => (i === 0 ? (hist.length ? '올해' : '처음') : i === now.length - 1 ? '지금' : ''))];
+  const d4 = dev.length >= 5 ? ovr - dev[dev.length - 5] : 0;
+  // 영향
+  const role = isP ? 'pitchCoach' : 'hitCoach', co = staffOf(role), club = facLv('clubhouse');
+  const f = [[`🏋 ${FOCUS_KO[p.focus] || '균형 훈련'}`, p.focus !== 'rest' ? 1 : 0], co ? [`🧢 ${roleKo(role)} ${co.grade}급`, ['S', 'A', 'B'].includes(co.grade) ? 1 : 0] : [`🧢 ${roleKo(role)} 없음`, 0], [`🏟 클럽하우스 ${club}단계`, club >= 3 ? 1 : 0], p.injury ? [`🩹 부상 ${p.injury.weeks}주`, 0] : ['🩹 몸 상태 좋음', 1]];
+  if (p.age >= 31) f.push([`🎂 나이 ${p.age}`, 0]); else if (p.age <= 24) f.push(['🌱 어린 나이', 1]);
+  if (p.personality === 'diligent') f.push(['성실형', 1]); else if (p.personality === 'free' || p.personality === 'hothead') f.push([PERS_KO[p.personality], 0]);
+  const coachWho = co ? `${roleKo(role)} ${co.name}` : '비서';
+  const room = pot - ovr;
+  const coach = !co ? `담당 ${roleKo(role)}가 없어서 크는 게 느려요. 프런트 사무실에서 뽑을 수 있어요.`
+    : stalled ? (p.age >= 31 ? '이제 더 크기보단 지금 실력을 오래 지키는 게 숙제예요.' : '몇 주째 제자리예요. 벽에 부딪힌 것 같아요.')
+    : d4 >= 2 ? `최근 4주에 종합 ${d4} 올랐어요. 요즘 몰라보게 좋아졌어요!` : room >= 8 ? '아직 끝이 안 보여요. 꾸준히 기회를 주면 더 커요.' : '조금씩 늘고 있어요. 꾸준함이 무기예요.';
+  const eyeG = e.acc >= 0.8 ? 'A' : e.acc >= 0.65 ? 'B' : e.acc >= 0.5 ? 'C' : 'D', hs = staffOf('headScout');
+  const note = stalled ? `더 크지 않는 선수예요. 진짜 한계는 <b>${L6(pot)}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`
+    : `스카우트 눈썰미 <b>${eyeG}</b> · 보는 눈 ${Math.round(e.acc * 100)}%<br>${hs ? `${hs.name} 팀장이 보고 있어요. 오래 볼수록 범위가 좁아져요.` : '<b>스카우트 팀장</b>을 뽑으면 범위가 좁아져요.'}`;
+  const real = { rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach, coachWho, note, gTitle: hist.length ? '지난 시즌부터 성장' : '올해 성장', yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
+  const b = p.cur?.bat, q = p.cur?.pit;
+  const line = isP ? (q && q.outs ? `평균자책 ${(q.er * 27 / q.outs).toFixed(2)} · ${q.w}승 ${q.l}패${q.sv ? ` ${q.sv}세` : ''} · 삼진 ${q.so}` : '올해 아직 안 던졌어요')
+    : (b && b.ab ? `타율 ${(b.h / b.ab).toFixed(3).replace(/^0/, '')} · 홈런 ${b.hr} · 타점 ${b.rbi}` : '올해 아직 안 나왔어요');
+  const c = p.cond ?? 90, cond = c >= 92 ? ['😆 컨디션 최고', '#e08a1e'] : c >= 78 ? ['🙂 컨디션 좋음', '#3b5a9a'] : c >= 62 ? ['😐 그저 그래요', '#7a6a4a'] : ['😣 컨디션 난조', '#a8343a'];
+  const chips = [cond, [line, '#1f2c4a'], ...(p.injury ? [[`🩹 ${p.injury.name}`, '#a8343a']] : []), ...(p.age <= 24 && !stalled ? [['🌱 성장기', '#2f7d3a']] : stalled ? [['🔒 다 컸어요', '#7a6a4a']] : [])];
+  const traits = [p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
+  return { pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
+    grade: L6(ovr), chips, age: p.age, stats: rows.map((x) => [x.n, x.g, x.v]), traits: traits.length ? traits : ['특별한 점 없음'], real, role };
+}
 function scoutTick() { const v = scoutSeen(); if (v) for (const p of v.list) p.scoutWeeks = (p.scoutWeeks || 0) + 1; }
 export function scoutReport() {
   const v = scoutSeen(); if (!v) return null;
@@ -715,4 +764,4 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
