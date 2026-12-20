@@ -170,6 +170,9 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .cb.or { background: linear-gradient(#ffd27a, #f49a2c 55%, #e07d18); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.15), 0 0 0 2.5px #7a3e08, 0 5px 0 #7a3e08, 0 8px 10px rgba(0,0,0,.35); }
 .x { position: absolute; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; font-family: 'Jua'; font-size: 18px; color: #fff; z-index: 5;
   background: radial-gradient(circle at 40% 30%, #ff8a7a, #d6453f 60%, #9a2620); border: 2.5px solid #fff; box-shadow: 0 3px 0 #5a161b, 0 4px 8px rgba(0,0,0,.4); }
+.hrt { display:inline-block; position:relative; width:11px; height:10px; margin:0 4px 0 1px; vertical-align:-1px; }
+.hrt::before, .hrt::after { content:''; position:absolute; top:0; width:6px; height:9.5px; background:#e0464f; border-radius:6px 6px 0 0; }
+.hrt::before { left:5px; transform:rotate(-45deg); transform-origin:0 100%; } .hrt::after { left:0; transform:rotate(45deg); transform-origin:100% 100%; }
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 4px; border-radius: 15px; background: #fff8e6; border: 2px solid #d9bf8c; font-size: 13px; white-space: nowrap; color: var(--ink); }
 .chip .ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: radial-gradient(circle at 40% 30%, #fff, #ffe3a6); border: 1.5px solid #c99a3a; }
 .chip .ar { font-family: 'Jua'; color: var(--green-d); } .chip .nx { color: var(--green-d); font-size: 15px; }

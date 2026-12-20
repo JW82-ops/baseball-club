@@ -11,6 +11,7 @@ import { faceOf } from './hire.js';
 
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
+const HRT = '<i class="hrt"></i>';
 const r100 = (v) => Math.round(v / 100) * 100;
 
 export function install(PLACES, R, X) {
@@ -63,13 +64,13 @@ export function install(PLACES, R, X) {
     const per = 6, pages = Math.max(1, Math.ceil(r.list.length / per)), L = r.list.slice(pg * per, pg * per + per);
     const talk = !r.list.length ? '아직 본 선수가 없어요. 파견 지역을 <b>고교·대학</b>으로 보내 두면 주마다 보고서가 쌓여요.'
       : `${r.year} 드래프트 후보 보고서예요. 지금까지 <b>${r.list.length}명</b>을 봤어요. 고교·대학에 오래 보낼수록 더 많이, 더 또렷하게 보여요.${r.hs ? '' : ' 스카우트 팀장이 없어서 잠재력이 흐릿해요.'}`;
-    const cell = (p) => `<div class="pr${p.watched ? ' on' : ''}" data-pr="${p.pid}"><i style="${gface(p) ? `background-image:url(${gface(p)})` : ''}"></i><span><b>${p.watched ? '♥ ' : ''}${p.fog ? `??? (${p.origin})` : p.name}</b><br><small>${p.pos} ${p.age}세 · ${p.origin}</small></span><em>${gr(p.lo)}~${gr(p.hi)}</em></div>`;
+    const cell = (p) => `<div class="pr${p.watched ? ' on' : ''}" data-pr="${p.pid}"><i style="${gface(p) ? `background-image:url(${gface(p)})` : ''}"></i><span><b>${p.watched ? HRT : ''}${p.fog ? `??? (${p.origin})` : p.name}</b><br><small>${p.pos} ${p.age}세 · ${p.origin}</small></span><em>${gr(p.lo)}~${gr(p.hi)}</em></div>`;
     X.sheet('hire', x, y, talk,
       `<style>.prs{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin:-2px 0 0 -104px}.pr{display:flex;align-items:center;gap:6px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 6px;font-size:12px;line-height:1.25;color:#3e2414;min-width:0}
       .pr i{flex:none;width:32px;height:32px;border-radius:50%;background:#bfae8a center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.pr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr b{font-weight:normal}.pr small{color:#7a5a3a;font-size:10.5px}.pr em{flex:none;font-style:normal}.pr em .gr{width:16px;height:16px;font-size:9.5px}
       .pr.on{border-color:#c0392b;background:#ffe9e0}</style>
       <div class="prs">${L.map(cell).join('') || '<div style="color:#f3dcb0;font-size:12px">보고서가 비어 있어요</div>'}</div>
-      <div class="row b" style="margin:6px 0 0 -104px">${pages > 1 ? `<button class="cb or" id="pr_nx" style="height:32px;font-size:13px">다음 장 ▸ ${pg + 1}/${pages}</button>` : ''}<span class="chip">관심 선수는 드래프트 날 ♥로 보여요</span></div>`);
+      <div class="row b" style="margin:6px 0 0 -104px">${pages > 1 ? `<button class="cb or" id="pr_nx" style="height:32px;font-size:13px">다음 장 ▸ ${pg + 1}/${pages}</button>` : ''}<span class="chip">관심 선수는 드래프트 날 ${HRT} 표시로 보여요</span></div>`);
     X.$('sheet').querySelectorAll('[data-pr]').forEach((el) => (el.onclick = () => { const p = R.scoutReport().list.find((q) => q.pid === el.dataset.pr); if (p) prospectSheet(p, x, y, pg); }));
     const nx = X.$('pr_nx'); if (nx) nx.onclick = () => reportSheet(x, y, (pg + 1) % pages);
   }
@@ -79,8 +80,8 @@ export function install(PLACES, R, X) {
     X.sheet('hire', x, y, talk, `<div class="pic" style="${gface(p) ? `background-image:url(${gface(p)});background-size:118%;background-position:50% 30%` : 'background:#bfae8a'}"><span class="lvtag">${R.scoutReport().year} 후보</span></div>
       <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px">${p.pos} · ${p.age}세 · ${p.origin}</span></h3>
       <div class="row"><span class="chip">가능성 ${gr(p.lo)}~${gr(p.hi)}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span><span class="chip">${p.weeks}주 봤어요</span></div>
-      <div class="row b"><button class="cb${p.watched ? ' or' : ''}" id="pr_w" style="font-size:14px">${p.watched ? '관심 빼기' : '♥ 관심 선수'}</button><button class="cb or" id="pr_mt" style="font-size:14px">코치진 회의</button><button class="cb or" id="pr_bk" style="font-size:14px">목록으로</button></div>`);
-    X.$('pr_w').onclick = () => { const on = R.scoutWatch(p.pid); X.play('mitt', 0.35); X.repaint(); const q = R.scoutReport().list.find((z) => z.pid === p.pid); if (q) prospectSheet(q, x, y, pg); X.tip(on ? `<b>${p.fog ? p.origin + ' ' + p.pos : p.name}</b>${jo(p.fog ? p.pos : p.name, '을', '를')} 관심 선수로 찍었어요. 드래프트 날 ♥ 표시로 보여요.` : '관심 선수에서 뺐어요.'); };
+      <div class="row b"><button class="cb${p.watched ? ' or' : ''}" id="pr_w" style="font-size:14px">${p.watched ? '관심 빼기' : HRT + ' 관심 선수'}</button><button class="cb or" id="pr_mt" style="font-size:14px">코치진 회의</button><button class="cb or" id="pr_bk" style="font-size:14px">목록으로</button></div>`);
+    X.$('pr_w').onclick = () => { const on = R.scoutWatch(p.pid); X.play('mitt', 0.35); X.repaint(); const q = R.scoutReport().list.find((z) => z.pid === p.pid); if (q) prospectSheet(q, x, y, pg); X.tip(on ? `<b>${p.fog ? p.origin + ' ' + p.pos : p.name}</b>${jo(p.fog ? p.pos : p.name, '을', '를')} 관심 선수로 찍었어요. 드래프트 날 ${HRT} 표시로 보여요.` : '관심 선수에서 뺐어요.'); };
     X.$('pr_mt').onclick = () => meetingSheet(p.fog ? { ...p, name: `${p.origin} ${p.pos}` } : p, 'draft', x, y, () => prospectSheet(p, x, y, pg));
     X.$('pr_bk').onclick = () => reportSheet(x, y, pg);
   }
@@ -192,7 +193,7 @@ export function install(PLACES, R, X) {
     let s = at2(c, S2.x, S2.y, `<div class="t">${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'}</div><div class="b">우리 차례예요!</div><div class="ord">${ord.map((t) => `<div class="${t.id === R.S.userTeamId ? 'on' : ''}"><img src="${M16}e_${t.emblem}.webp" alt="">${t.short}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`);
     v.picks.slice(-2).forEach((pk, i) => { s += at2(c, (c.lv === 1 ? 59.5 : 57) + i * (c.lv === 1 ? 6 : 8), c.lv === 1 ? 40 : 38, `<b>${pk.name}</b>${pk.pos}<br><span class="x">${pk.team.short} 지명</span>`, 'mini', `--r:${i ? 3 : -3}deg;--s:${cs}`); });
     const H = X.heads('hs'), page = v.cand.slice(st.ci * 3, st.ci * 3 + 3);
-    page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.watched ? '♥ ' : ''}${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
+    page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.watched ? HRT : ''}${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
     s += tapAt(c, 29, 27, `다른 후보 보기 ▸ <small>${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}</small>`, 'tag2', 'more');
     s += tapAt(c, 13, 33, '나머지는 <b>스카우트 팀장에게</b>', 'tag2', 'auto');   // 위 나무 현판 밑에 깔리지 않게
     return s;
