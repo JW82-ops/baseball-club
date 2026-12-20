@@ -197,7 +197,7 @@ export function install(PLACES, R, X) {
   const CH = PLACES.clubhouse;
   CH.info = { ...(CH.info || {}), roster: { ico: '📋', name: ['라커룸 · 작전판'], open } };
   // 2군 구장: 1군·2군 엔트리 깃발 → 같은 작전판의 '1군 · 2군' 칸
-  const FU = PLACES.futures, at = { 1: [40, 30], 2: [46, 26], 3: [60, 24], 4: [46, 26], 5: [58, 22] }, fip = FU.infoPins || {};
+  const FU = PLACES.futures, at = { 1: [40, 30], 2: [56, 46], 3: [18, 50], 4: [12, 52], 5: [26, 58] }, fip = FU.infoPins || {};
   FU.info = { ...(FU.info || {}), entry: { ico: '📋', name: ['1군 · 2군 엔트리'], open: () => open('ent') } };
   FU.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(fip[lv] || fip.all || {}), entry: at[lv] }]));
   return { open, close };
