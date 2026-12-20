@@ -410,7 +410,7 @@ export function cardOf(pid) {
     : d4 >= 2 ? `최근 4주에 종합 ${d4} 올랐어요. 요즘 몰라보게 좋아졌어요!` : room >= 8 ? '아직 끝이 안 보여요. 꾸준히 기회를 주면 더 커요.' : '조금씩 늘고 있어요. 꾸준함이 무기예요.';
   const eyeG = e.acc >= 0.8 ? 'A' : e.acc >= 0.65 ? 'B' : e.acc >= 0.5 ? 'C' : 'D', hs = staffOf('headScout');
   const note = stalled ? `더 크지 않는 선수예요. 진짜 한계는 <b>${L6(pot)}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`
-    : `스카우트 눈썰미 <b>${eyeG}</b> · 보는 눈 ${Math.round(e.acc * 100)}%<br>${hs ? `${hs.name} 팀장이 보고 있어요. 오래 볼수록 범위가 좁아져요.` : '<b>스카우트 팀장</b>을 뽑으면 범위가 좁아져요.'}`;
+    : `스카우트 눈썰미 <b>${eyeG}</b> · 보는 눈 ${Math.round(e.acc * 100)}%<br>${hs ? '오래 볼수록 범위가 좁아져요.' : '<b>스카우트 팀장</b>이 있으면 더 정확해요.'}`;
   const real = { rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach, coachWho, note, gTitle: hist.length ? '지난 시즌부터 성장' : '올해 성장', yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
   const b = p.cur?.bat, q = p.cur?.pit;
   const line = isP ? (q && q.outs ? `평균자책 ${(q.er * 27 / q.outs).toFixed(2)} · ${q.w}승 ${q.l}패${q.sv ? ` ${q.sv}세` : ''} · 삼진 ${q.so}` : '올해 아직 안 던졌어요')
