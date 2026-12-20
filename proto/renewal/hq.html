@@ -317,7 +317,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     <div class="ledger16">
       <div class="pg l"><div class="lt">이번 시즌 남은 돈</div><div class="money16"><img src="../../assets/ui/m16/u_coin.webp" alt=""><span id="mnyLed"></span></div><div class="up16">지난주보다 +3,100만</div>
         <div class="stamps16"><div><small>관중</small>8,400명<span class="stamp16">B</span></div><div><small>팬</small>4만 2천<span class="stamp16 c">C</span></div></div></div>
-      <div class="pg r"><div class="lt">달마다 들어온 돈 · 나간 돈</div><div id="mnyChart" class="chart16"></div><div class="lg16"><i class="a"></i>들어온 돈<i class="b"></i>나간 돈</div></div>
+      <div class="pg r"><div class="lt">달마다 들어온·나간 돈 (월)</div><div id="mnyChart" class="chart16"></div><div class="lg16"><i class="a"></i>들어온 돈<i class="b"></i>나간 돈</div></div>
       <div class="rib16"></div>
     </div>
     <!-- 벽 코르크 게시판: 시설 사진 · 이번 주 이벤트 · 스폰서 간판 -->
@@ -578,7 +578,7 @@ function openEvent(i) {
 }
 async function drawMoney() {
   $('mnyLed').textContent = won(money());
-  $('mnyChart').innerHTML = [[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]].map(([m, a, b]) => `<div class="m"><div class="bars">${a ? `<i class="a" style="height:${a * 1.3}px"></i><i class="b" style="height:${b * 1.3}px"></i>` : '<i class="e"></i>'}</div>${m}월</div>`).join('');
+  $('mnyChart').innerHTML = [[4, 30, 20], [5, 52, 26], [6, 66, 34], [7, 74, 30], [8, 48, 28], [9, 0, 0], [10, 0, 0]].map(([m, a, b]) => `<div class="m"><div class="bars">${a ? `<i class="a" style="height:${a * 1.3}px"></i><i class="b" style="height:${b * 1.3}px"></i>` : '<i class="e"></i>'}</div>${m}</div>`).join('');
   $('mnyEv').innerHTML = EVENTS.map(([e, n, c, d], i) => `<div class="ev${i === evPick ? ' on' : ''}" data-ev="${i}" style="background-image:url(${M16}ev${i + 1}.webp)"><i>${c}</i><b>${n}<br><span>${d}</span></b><span class="chip">선택</span></div>`).join('');
   // 게시판에 꽂힌 시설 사진(폴라로이드) — 누르면 그 장소로
   const RT = [-3, 2, -1.5, 2.5, -2, 1.5]; let h = '', ri = 0;
