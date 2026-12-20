@@ -787,9 +787,9 @@ const front = {
   geo: (lv) => ({ floor: [64, 1.3, 92, 1.9], size: lv === 1 ? [64, 22, 40, 28] : [68, 26, 40, 28] }),   // 키: 앞쪽 책상 높이의 약 1.6배
   cast: (lv) => {
     const c = [
-      { act: 'talk', at: [23, 85], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
-      { act: 'talk', at: [33, 85], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
-      { act: 'talk', at: [61, 85], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
+      { act: 'talk', at: [14, 85], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
+      { act: 'talk', at: [35, 85], fixed: 1, look: { hat: 'hair', shirt: C.sky, shoe: C.black }, yaw: 0.3, say: 'cd' },
+      { act: 'talk', at: [63, 85], fixed: 1, look: { hat: 'hair', hairC: 0x5a3a1a, shirt: C.teal, hand: C.skin }, yaw: -0.3, say: 'cd' },
     ];
     return c;   // 사람은 단장 + 면접 온 두 사람만 (직원은 책상 깃발로)
   },
@@ -813,7 +813,7 @@ const front = {
   },
   paint: (c) => {
     const H = FR_HIRE[c.lv - 1], tg = (x, p, k, hot) => tapAt(c, x, 80, `<span class="gr g${p[1]}">${p[1]}</span>${p[0]} · ${p[2]}<br><small>${p[3]}</small><span class="go">${H.role}로</span>`, 'tag2' + (hot ? ' hot' : ''), k);
-    return at2(c, ...H.glow, '', 'glow') + tg(46, H.a, 'a', 1) + tg(74, H.b, 'b');   // 이름표는 면접 온 사람 옆에
+    return at2(c, ...H.glow, '', 'glow') + tg(48, H.a, 'a', 1) + tg(76, H.b, 'b');   // 이름표는 면접 온 사람 옆에
   },
   tap: (k, c) => { const H = FR_HIRE[c.lv - 1], p = k === 'a' ? H.a : H.b; const j = (p[0].charCodeAt(p[0].length - 1) - 0xAC00) % 28 ? '을' : '를'; return [`${p[0]}${j} ${H.role}로 데려올까요? 연봉은 ${p[2].replace('연 ', '')}이에요.`, `${p[0]} ${p[1]}`]; },
 };
@@ -864,7 +864,7 @@ const draft = {
     5: ['대형 드래프트 룸! 선수 가능성이 가장 정확하게 보여요.'],
   },
   paint: (c) => {
-    const S2 = DR_SCR[c.lv - 1], tg = (x, h, cls, k) => tapAt(c, x, 70, h, 'tag2 ' + cls, k), cs = c.lv === 1 ? 0.8 : 1;
+    const S2 = DR_SCR[c.lv - 1], tg = (x, h, cls, k) => tapAt(c, x, 82, h, 'tag2 ' + cls, k), cs = c.lv === 1 ? 0.8 : 1;
     return at2(c, S2.x, S2.y, `<div class="t">1라운드</div><div class="b">우리 차례예요!</div><div class="ord">${[['e_fox', '1 끝'], ['e_owl', '2 끝'], ['e_maehwa', '3 지금', 1], ['e_gull', '4']].map(([e, t, on]) => `<div class="${on ? 'on' : ''}"><img src="${c.M16}${e}.webp" alt="">${t}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`)
       + at2(c, 50, 42.4, '0:42', 'timer')
       + at2(c, c.lv === 1 ? 59.5 : 57, c.lv === 1 ? 40 : 38, '<b>김태오</b>투수<br><span class="x">여우 지명</span>', 'mini', `--r:-3deg;--s:${cs}`)
