@@ -143,7 +143,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 @keyframes nudge { 0%,80%,100% { transform: rotate(0) } 85% { transform: rotate(-4deg) } 90% { transform: rotate(4deg) } 95% { transform: rotate(-2deg) } }
 /* 아래: 관리인 + 둥근 버튼 */
 .mgr { left: 4px; bottom: 0; display: flex; align-items: flex-end; cursor: pointer; }
-.mgr img { height: 88px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.4)); animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+.mgr img { width: 70px; height: 70px; margin: 0 0 8px 6px; object-fit: cover; object-position: 50% 6%; border-radius: 50%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }   /* 담당자는 둥근 배지 안에 (방 안 사람처럼 보여 잘린 것 같지 않게) */
 @keyframes breathe { 50% { transform: scaleY(1.025) } }
 .mgr .say { margin: 0 0 28px -6px; max-width: 420px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
 .mgr .say::before { content: ''; position: absolute; left: -10px; bottom: 10px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
@@ -509,10 +509,10 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
 }
 
 let showA = true;

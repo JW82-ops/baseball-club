@@ -97,6 +97,10 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .tab { background: linear-gradient(#b07a43, #8a5a2c); border: 2px solid #5a3a1e; border-bottom: none; border-radius: 8px 8px 0 0; font-size: 13px; padding: 5px 12px 3px; color: #fff3dc; text-shadow: 0 1px 0 #3e2414; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 -1px 3px rgba(0,0,0,.25); cursor: pointer; }   /* 나무 현판 탭 */
 .tab.on { background: var(--paper); color: var(--brick); text-shadow: none; border-color: var(--brick); padding-top: 7px; }
 .mini { position: absolute; left: 10px; bottom: 8px; width: 138px; height: 72px; border: 3px solid var(--brick); border-radius: 9px; background: #2b1d15 url('../../assets/ui/booth.jpg') center / cover; z-index: 6; box-shadow: 0 3px 6px rgba(0,0,0,.4); }
+.mini i { position: absolute; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: 'Jua', sans-serif; white-space: nowrap; overflow: hidden; }
+.mini .mpl { left: 16%; right: 15%; top: 63%; height: 18%; background: #f8f1e6; color: #c23a3a; font-size: 9px; }
+.mini .msb { left: 2%; right: 2%; top: 84%; height: 13%; background: #fbf3df; color: #3a2a18; font-size: 6.5px; border-radius: 2px; }
+.mini .mem { left: 9%; top: 22%; width: 13%; height: 24%; } .mini .mem img { height: 100%; }
 .mini::before { font-family: 'Jua', sans-serif; content: '● LIVE 편파 중계'; position: absolute; left: 4px; top: 3px; font-size: 8px; color: #fff; background: var(--brick); border-radius: 3px; padding: 1px 4px 0; }
 .port { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 75%, #fff3cf, #e7b96b 60%, #b8763c); }
 .port img { position: absolute; left: 50%; transform: translateX(-50%); bottom: -2px; }
@@ -312,7 +316,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
       <button class="btn sm" style="height:38px" data-go="quick">결과만 보기</button>
       <button class="btn pri glow" style="height:44px;font-size:19px;padding:0 20px" data-go="play">▶ 경기 시작</button>
     </div>
-    <div class="mini"></div>
+    <div class="mini" id="mini"></div>
   </div>
 
   <!-- 시즌 결산 -->
@@ -504,6 +508,7 @@ function show(s) {
   if (s === 'settle') drawSettle();
 }
 const SOON = { money: '<b>경영</b>(재정·시설·굿즈샵) 화면은 아직 공사 중이에요. 곧 열어 드릴게요!', scout: '스카우트 보고서가 한 장 와 있어요. <b>면담실</b>에서 선수를 직접 만나 볼 수 있어요!', map: '<b>전국 지도</b>는 다음 단계에서 붙일게요. 원정 다니는 재미가 있을 거예요!', gear: '<b>설정</b>(소리 크기·글자 속도)은 나중에 넣을게요.' };
+addEventListener('error', (e) => { try { toast('문제가 생겼어요: ' + String(e.message).slice(0, 60)); } catch {} });   // 버튼이 조용히 안 먹는 일이 없게
 document.addEventListener('click', (e) => {
   if (e.target.closest('.talk') || e.target.id === 'sec') { nextLine(); return; }
   if (onExtraClick(e)) return;
@@ -599,6 +604,7 @@ function drawVSRN() {
   const G = (o) => (o >= 80 ? 'S' : o >= 70 ? 'A' : o >= 60 ? 'B' : o >= 50 ? 'C' : 'D');
   const gu = R.teamGrades(R.S.userTeamId), gt = R.teamGrades(n.opp.id), me = R.me(), ot = R.S.teams[n.opp.id];
   $('vsTitle').textContent = `${TYPE_NAME[t] || '경기'} · ${n.home ? me.short + ' 홈' : n.opp.short + ' 원정'}`;
+  $('mini').innerHTML = `<i class="mem">${embH(MYEMB(), 14)}</i><i class="mpl">${me.name} 응원 중계석</i><i class="msb">${TYPE_NAME[t] || '경기'}, ${me.name} 대 ${n.opp.name}! 오늘도 무조건 ${me.short} 편</i>`;   // 그림 속 예전 구단 이름 덮기
   const us = ['left', embH(MYEMB(), 24), me.name, `${me.w}승 ${me.l}패 · ${rankNow()}위`, 'var(--brick)', 'ch/pl1', n.ourSP?.name || '-', G(n.ourSP?.ovr || 50), gu, '우리 선발 투수가 오늘 마운드에 올라요'];
   const them = ['right', embH(n.opp.emblem, 24), n.opp.name, `${ot.w}승 ${ot.l}패`, n.opp.color || 'var(--navy)', 'ch/pl5', n.oppSP?.name || '-', G(n.oppSP?.ovr || 50), gt, '상대 선발도 만만치 않아요'];
   $('vsCards').innerHTML = [us, them].map(([side, e, nm, rec, c, img, pit, pg, tm, foot]) => `

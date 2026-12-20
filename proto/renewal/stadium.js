@@ -334,6 +334,7 @@ export function createLife(host, opts = {}) {
   function arrange(list) {
     if (!spec.indoor) return list;
     const zones = [], boxes = [], f = spec.floor || [60, 1, 92, 1];
+    for (const z of spec.ui || []) zones.push(z);   // 화면 버튼 자리(아래 왼쪽 담당자 배지, 아래 오른쪽 장소·성장 길·소리)에는 사람을 세우지 않아요
     for (const [px, py] of spec.avoid || []) {
       zones.push(px > 70 ? [px - 14, py - 10, px + 1.5, py + 1] : [px - 1.5, py - 10, px + 14, py + 1]);   // 깃발 천
       zones.push([px - 6, py, px + 6, py + 9]);   // 깃발이 꽂힌 물건
@@ -347,6 +348,7 @@ export function createLife(host, opts = {}) {
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
     return list.map((c) => {
+      if (c.fixed && c.at && !c.field) { const b = box(c.at[0], c.at[1], c.k); if (out(b) || (spec.ui || []).some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1])) { const at = fit(c.at, c.k); if (at) return { ...c, at }; } }
       if (c.field || c.fixed) { if (c.at) boxes.push(box(c.at[0], c.at[1], c.k)); return c; }
       if (c.at) { const at = fit(c.at, c.k); return at ? { ...c, at } : null; }
       if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건·다른 사람을 가리면 길을 앞쪽(아래)으로 내리고, 안 되면 빼요

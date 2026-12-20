@@ -104,6 +104,34 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 @media (orientation: portrait) { #rotate { display: flex; } }
 #load { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #121a14; color: var(--cream); font-size: 18px; transition: opacity .4s; text-align: center; padding: 20px; }
 
+/* 로딩: 작은 선수들이 던지고(왼쪽) 치고(오른쪽) 받아요 — 큰 머리·작은 알 몸통·떠 있는 손발 */
+#load .ld { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#load .ldf { position: relative; width: 300px; height: 120px; border-radius: 60px 60px 14px 14px; background: radial-gradient(ellipse at 50% 120%, #4c8a46 0 60%, #3a6e37 61% 100%); box-shadow: inset 0 -6px 0 #2c5229; overflow: hidden; }
+#load .mound { position: absolute; left: 34px; bottom: 10px; width: 70px; height: 16px; border-radius: 50%; background: #b98a55; }
+#load .plate { position: absolute; right: 52px; bottom: 12px; width: 60px; height: 14px; border-radius: 50%; background: #b98a55; }
+#load .kid { position: absolute; bottom: 14px; width: 46px; height: 66px; }
+#load .kid i { position: absolute; display: block; }
+#load .hd { left: 3px; top: 0; width: 40px; height: 38px; border-radius: 50%; background: #ffd9b8; box-shadow: inset -3px -3px 0 rgba(0,0,0,.08); z-index: 2; }
+#load .cp { left: -1px; top: -2px; width: 42px; height: 20px; border-radius: 22px 22px 6px 6px; background: #b2423f; }
+#load .cat .cp { background: #24345c; } #load .bat .cp { background: #b2423f; }
+#load .ey { top: 21px; width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; } #load .ey.l { left: 11px; } #load .ey.r { left: 24px; width: 7px; height: 3px; top: 22px; border-radius: 2px; }
+#load .ck { top: 26px; width: 8px; height: 5px; border-radius: 50%; background: #f4a6a6; } #load .ck.l { left: 4px; } #load .ck.r { left: 29px; }
+#load .bd { left: 11px; top: 36px; width: 24px; height: 20px; border-radius: 50%; background: #f7f3ea; }
+#load .hn { top: 38px; width: 10px; height: 10px; border-radius: 50%; background: #ffd9b8; } #load .hn.l { left: 1px; } #load .hn.r { left: 35px; }
+#load .ft { top: 56px; width: 13px; height: 8px; border-radius: 50%; background: #24345c; } #load .ft.l { left: 9px; } #load .ft.r { left: 24px; }
+#load .pit { left: 46px; } #load .pit .hn.r { animation: throw 2.4s ease-in-out infinite; } #load .pit .hd { animation: nod 2.4s ease-in-out infinite; }
+@keyframes throw { 0%, 12% { transform: translate(0, 0); } 24% { transform: translate(-8px, -26px); } 32% { transform: translate(10px, -6px); } 40%, 100% { transform: translate(0, 0); } }
+@keyframes nod { 24% { transform: translateY(2px) rotate(-6deg); } 34% { transform: rotate(5deg); } 50% { transform: none; } }
+#load .bat { right: 66px; transform: scaleX(-1); } #load .bat .stick { left: 30px; top: 6px; width: 7px; height: 40px; border-radius: 4px; background: #c08a52; transform-origin: 50% 100%; transform: rotate(-35deg); animation: swing 2.4s ease-in-out infinite; z-index: 3; }
+@keyframes swing { 0%, 40% { transform: rotate(-35deg); } 50% { transform: rotate(-150deg); } 60%, 100% { transform: rotate(-35deg); } }
+#load .cat { right: 22px; bottom: 10px; transform: scale(.85); } #load .cat .mitt { left: -6px; top: 34px; width: 16px; height: 14px; border-radius: 50%; background: #8a5a3a; animation: mitt 2.4s ease-in-out infinite; }
+@keyframes mitt { 0%, 40% { transform: none; } 48% { transform: translateY(-4px); } 60% { transform: none; } }
+#load .lball { position: absolute; left: 92px; bottom: 60px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.4); opacity: 0; animation: lball 2.4s linear infinite; }
+@keyframes lball { 0%, 28% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(118px, 14px); } 62% { transform: translate(70px, -40px); } 76% { transform: translate(10px, -78px) scale(.7); opacity: 1; } 80%, 100% { opacity: 0; transform: translate(0, -90px) scale(.5); } }
+#load .lt { font-size: 17px; }
+#load .dots i { font-style: normal; animation: dot 1.2s infinite; } #load .dots i:nth-child(2) { animation-delay: .2s; } #load .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+
 /* ── 한 경기 진행판: 이닝별 점수 + 승부처 감독 선택 ── */
 #stage.textmode #scene { filter: blur(5px) brightness(.55) saturate(.9); }
 #stage.textmode #spd, #stage.textmode #hrTxt { visibility: hidden; }
@@ -332,7 +360,12 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 </div>
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>경기 중계는 가로 화면으로 만들었어요</small></div>
 <div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"></div>
-<div id="load">3D 경기장을 준비하는 중…</div>
+<div id="load"><div class="ld"><div class="ldf"><i class="mound"></i><i class="plate"></i><div class="kid pit"><i class="ft l"></i><i class="ft r"></i><i class="bd"></i><i class="hd"><i class="cp"></i><i class="ey l"></i><i class="ey r"></i><i class="ck l"></i><i class="ck r"></i></i><i class="hn l"></i><i class="hn r"></i></div><div class="kid cat"><i class="ft l"></i><i class="ft r"></i><i class="bd"></i><i class="hd"><i class="cp"></i><i class="ey l"></i><i class="ey r"></i><i class="ck l"></i><i class="ck r"></i></i><i class="hn l"></i><i class="hn r"></i><i class="mitt"></i></div><div class="kid bat"><i class="ft l"></i><i class="ft r"></i><i class="bd"></i><i class="hd"><i class="cp"></i><i class="ey l"></i><i class="ey r"></i><i class="ck l"></i><i class="ck r"></i></i><i class="hn l"></i><i class="hn r"></i><i class="stick"></i></div><i class="lball"></i></div><div class="lt">3D 경기장을 준비하는 중<span class="dots"><i>.</i><i>.</i><i>.</i></span></div></div></div>
+<script>
+// 모듈이 멈추면 로딩 화면에 그대로 머물지 않게: 무슨 문제인지와 사무실로 돌아가는 길을 보여 줘요
+(() => { const f = (m) => { const l = document.getElementById('load'); if (!l || l.dataset.err) return; l.dataset.err = 1; l.innerHTML = `<div style="line-height:1.7">경기를 여는 중에 문제가 생겼어요<br><small style="opacity:.7">${String(m).slice(0, 120)}</small><br><a href="./hq.html" style="color:#ffd35a">사무실로 돌아가기</a></div>`; };
+  addEventListener('error', (e) => f(e.message)); addEventListener('unhandledrejection', (e) => f(e.reason && e.reason.message || e.reason)); })();
+</script>
 <script type="module">
 // 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
 import { createAtBat, PITCHES, GRADE } from './atbat.js';

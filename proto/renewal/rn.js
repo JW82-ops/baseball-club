@@ -12,6 +12,7 @@ import { calcOvr } from '../../js/engine/player.js';
 import { ensureLineupValid } from '../../js/engine/roster.js';
 import { stepPA, pinchHit, manualPitchChange, setOrder, currentSlot, currentBatter, currentPitcher } from '../../js/engine/match.js';
 import { GAMES_PER_WEEK, POS_KO } from '../../js/data/constants.js';
+import { SUBS as ESUBS } from '../../js/data/club.js';
 
 const KEY = 'rn_save', META = 'rn_meta';
 export let S = null;
@@ -20,7 +21,14 @@ export const me = () => (S ? userTeam(S) : null);
 // ── 저장 ──
 export function has() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
 export function load() {
-  try { const raw = localStorage.getItem(KEY); if (!raw) return null; S = JSON.parse(raw[0] === 'Z' ? decompressFromUTF16(raw.slice(1)) : raw); mirror(); return S; } catch (e) { console.warn('rn load', e); return null; }
+  try { const raw = localStorage.getItem(KEY); if (!raw) return null; S = JSON.parse(raw[0] === 'Z' ? decompressFromUTF16(raw.slice(1)) : raw); repair(); mirror(); return S; } catch (e) { console.warn('rn load', e); return null; }
+}
+// 시험 화면에만 있는 방(면담실·장부 등)이 엔진 시설 칸에 들어가 경기·주간 진행이 멈추던 저장을 고쳐요 (엔진에 없는 칸은 빼고, 단계는 엔진 최대까지)
+function repair() {
+  for (const t of Object.values(S.teams || {})) {
+    if (!t.subs) continue;
+    for (const k of Object.keys(t.subs)) { const E = ESUBS[k]; if (!E) { delete t.subs[k]; continue; } if (t.subs[k].lv > E.levels.length) t.subs[k].lv = E.levels.length; }
+  }
 }
 export function save() {
   if (!S) return false;
@@ -59,7 +67,7 @@ export function setFac(k, lv) {
 export function subsOf(k) { return S.rn.psubs[k] || null; }
 export function setSubs(k, subs) {
   S.rn.psubs[k] = { ...subs }; const t = me(); t.subs = t.subs || {};
-  for (const [sk, lv] of Object.entries(subs)) if (lv > 0) t.subs[sk] = { ...(t.subs[sk] || {}), lv };   // 엔진 효과(관중·성장·회복)도 같이
+  for (const [sk, lv] of Object.entries(subs)) if (lv > 0 && ESUBS[sk]) t.subs[sk] = { ...(t.subs[sk] || {}), lv: Math.min(lv, ESUBS[sk].levels.length) };   // 엔진에 있는 시설만   // 엔진 효과(관중·성장·회복)도 같이
 }
 export function mirror() {
   if (!S) return;
