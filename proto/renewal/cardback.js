@@ -122,7 +122,7 @@
       ${D.rows.map((x) => `<div class="pr"><span>${x.n}</span><div class="pb"><i data-w="${x.v}"></i>${x.stop ? `<b style="left:calc(${x.v}% - 2px)"></b>` : `<u style="left:${x.a}%;width:${x.b - x.a}%"></u>`}</div><span class="gs G${x.g}">${x.g}</span><span class="rg ${x.stop ? 'stop' : ''}">${x.stop ? '🔒 멈춤' : `→ ${GR(x.a)}~${GR(x.b)}${D.eyeLv < 3 ? '?' : ''}`}</span></div>`).join('')}
       <div class="sc"><span style="font-size:20px">🔍</span><span>${note}</span></div></div>
      <div class="R"><div class="t">${D.gTitle || '입단 후 성장'} <small>${D.stalled ? '그래프가 평평해졌어요' : '점선 = 앞으로 갈 수 있는 길'}</small></div><div class="gph">${graph}</div>
-      <div class="seal ${D.stalled ? 'open' : 'lock'}"><span class="env">${D.stalled ? '📭' : '✉️'}</span><span>${D.stalled ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : `<b>진짜 한계</b>는 봉인돼 있어요<br>${D.potHi}까지 클지, ${D.potLo}에서 멈출지 몰라요`}</span>${D.stalled ? `<span class="stamp2">한계 ${D.sealGrade}</span>` : ''}</div>
+      <div class="seal ${D.stalled ? 'open' : 'lock'}"><span class="env">${D.stalled ? '📭' : '✉️'}</span><span>${D.stalled ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : `<b>진짜 한계</b>는 봉인돼 있어요<br>${D.potHi === D.potLo ? `${D.potHi} 정도까지는 클 것 같아요` : `${D.potHi}까지 클지, ${D.potLo}에서 멈출지 몰라요`}`}</span>${D.stalled ? `<span class="stamp2">한계 ${D.sealGrade}</span>` : ''}</div>
       <div class="fx">${D.f.map(([t, u]) => `<span class="${u ? 'up' : 'dn'}">${u ? '▲' : '▼'} ${t}</span>`).join('')}</div></div>
      <div class="ch"><div class="fc"${D.coachImg ? ` style="background-image:url(${D.coachImg});background-size:118%;background-position:50% 30%"` : ''}></div><div class="bub"><em>${D.coachWho}</em>${D.coach}</div></div></div>`;
     document.getElementById('cbk')?.remove();
