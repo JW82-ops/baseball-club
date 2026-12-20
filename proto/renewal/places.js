@@ -162,7 +162,7 @@ const clubhouse = {
   start: (lv) => ({ weight: Math.min(3, lv), dining: 1, ...(lv >= 2 ? { medical: Math.min(3, lv - 1) } : {}), ...(lv >= 3 ? { video: 1, cage: 1 } : {}), ...(lv >= 4 ? { lounge: 1, pitchlab: 1 } : {}) }),
   pins: {
     1: { weight: [53, 60], cage: [10, 62], medical: [82, 72], dining: [28, 64] },
-    2: { weight: [84, 56], cage: [70, 78], medical: [91, 46], dining: [24, 64], pitchlab: [50, 34], video: [74, 36], recovery: [12, 30], data: [58, 58] },
+    2: { weight: [84, 56], cage: [91, 66], medical: [91, 46], dining: [24, 64], pitchlab: [50, 34], video: [74, 36], recovery: [12, 30], data: [58, 58] },
     3: { weight: [7, 42], cage: [93, 42], medical: [80, 60], dining: [22, 56], pitchlab: [33, 46], video: [64, 34], recovery: [89, 76], data: [50, 38], lounge: [63, 76], mental: [40, 74], agility: [12, 82] },
     4: { weight: [9, 44], cage: [92, 44], medical: [80, 62], dining: [36, 46], pitchlab: [26, 40], video: [73, 32], recovery: [89, 80], data: [56, 42], lounge: [18, 54], mental: [64, 48], agility: [44, 88] },
     5: { weight: [10, 46], cage: [92, 46], medical: [83, 62], dining: [28, 44], pitchlab: [40, 48], video: [62, 48], recovery: [89, 82], data: [70, 38], lounge: [17, 54], mental: [55, 38], agility: [46, 88] },
