@@ -8,10 +8,16 @@ h1{margin:0;padding:22px 30px 8px;font-size:34px;font-weight:normal;color:#ffcf3
 .g{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:0 30px 30px}
 .t{background:#3a281c;border-radius:14px;overflow:hidden;border:3px solid #a8343a;position:relative}
 .t>img{display:block;width:100%}.t div.c{padding:9px 14px 8px;font-size:19px;line-height:1.4}.t b{color:#ffcf3d;font-weight:normal}
-.t .was{position:absolute;right:10px;top:10px;width:27%;border:3px solid #fff3dc;border-radius:8px;box-shadow:0 4px 10px rgba(0,0,0,.6);overflow:hidden;background:#000}
-.t .was img{display:block;width:100%;filter:saturate(.7)}.t .was span{position:absolute;left:0;top:0;background:#1f2c4a;color:#fff;font-size:14px;padding:3px 8px 1px;border-radius:0 0 8px 0}
+.t .row{display:flex;gap:12px;align-items:center;padding:8px 12px 10px}.t .row div.c{padding:0;flex:1}
+.t .was{position:relative;width:190px;flex:none;border:2px solid #fff3dc;border-radius:6px;overflow:hidden;background:#000}
+.t .was img{display:block;width:100%;filter:saturate(.6) brightness(.85)}.t .was span{position:absolute;left:0;top:0;background:#1f2c4a;color:#fff;font-size:13px;padding:2px 7px 0;border-radius:0 0 6px 0}
+i.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffcf3d;color:#3e2414;font-style:normal;font-size:17px;margin-right:4px;vertical-align:2px}
+h1 i.n{width:36px;height:36px;font-size:22px;vertical-align:4px}
+i.ar{display:inline-block;width:0;height:0;border-left:13px solid #ffcf3d;border-top:8px solid transparent;border-bottom:8px solid transparent;margin:0 8px;vertical-align:1px}
 .art{display:flex;flex-wrap:wrap;gap:8px;padding:14px;background:#f4e7c9;justify-content:center}.art img{height:70px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}`;
-const T = (f, was, c) => `<div class="t"><img src="file://${F}${f}.png">${was ? `<div class="was"><img src="file://${S}${was}.png"><span>지금</span></div>` : ''}<div class="c">${c}</div></div>`;
+const T = (f, was, c) => `<div class="t"><img src="file://${F}${f}.png"><div class="row">${was ? `<div class="was"><img src="file://${S}${was}.png"><span>지금</span></div>` : ''}<div class="c">${c}</div></div></div>`;
+const NUM = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯';
+const fix = (h) => h.replace(/[①-⑯]/g, (m) => `<i class="n">${NUM.indexOf(m) + 1}</i>`).replace(/→/g, '<i class="ar"></i>').replace(/📺/g, 'TV');
 const ic = ['e_maehwa', 'e_phoenix', 'e_fox', 'e_whale', 'e_owl', 'e_wolf', 'e_beaver', 'e_rocket', 'e_tanger', 'e_bunny', 'i_scoreboard', 'i_foodcourt', 'i_teamstore', 'i_cheer', 'i_bullpen', 'i_kidszone', 'i_skybox', 'i_roof', 'i_weight', 'i_cage', 'i_pitchlab', 'i_medical', 'i_agility', 'i_recovery', 'i_dining', 'i_lounge', 'i_video', 'i_dorm', 'i_academy', 'i_rehab', 'i_lights', 'i_scout', 'r_hs', 'r_country', 'r_univ', 'r_indie', 'r_latin', 'r_usaus', 'r_japan', 'c_sun', 'c_suncloud', 'c_cloud', 'c_rain', 'f_kr', 'f_jp', 'f_au', 'f_us', 'i_lock', 's_hanbit', 's_daehan'];
 const boards = [
   ['fix16-1-office', '사무실 화면 ① ④ ⑤ ⑧', '큰 그림이 바뀐 모습, 아래 작은 그림이 지금 모습이에요.', [
@@ -39,7 +45,7 @@ const boards = [
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 1700, height: 800 } });
   for (const [name, title, sub, tiles] of boards) {
-    const html = `<style>${css}</style><h1>${title}</h1><div class="sub">${sub}</div><div class="g">${tiles.join('')}</div>`;
+    const html = fix(`<style>${css}</style><h1>${title}</h1><div class="sub">${sub}</div><div class="g">${tiles.join('')}</div>`);
     require('fs').writeFileSync(F + name + '.html', html);
     await pg.goto('file://' + F + name + '.html'); await pg.waitForTimeout(1800);
     await pg.screenshot({ path: F + name + '.jpg', type: 'jpeg', quality: 80, fullPage: true });
