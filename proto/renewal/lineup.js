@@ -171,10 +171,8 @@ export function install(PLACES, R, X) {
   }
   function close() { ov.classList.remove('on'); X.repaint(); }
 
-  // 클럽하우스 벽 작전판 깃발 (단계마다 벽 칠판·화이트보드 자리)
+  // 클럽하우스 '라커룸' 깃발 → 작전판 (깃발을 더 늘리지 않고, 선수단이 있는 라커룸에서 바로 칠판으로)
   const CH = PLACES.clubhouse;
-  CH.info = { ...(CH.info || {}), board: { ico: '📋', name: ['작전판 · 라인업'], open } };
-  const BOARD_AT = { 1: [47, 34], 2: [62, 34], 3: [30, 36], 4: [62, 36], 5: [62, 36] };
-  const ip = CH.infoPins || {}; CH.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(ip[lv] || ip.all || {}), board: BOARD_AT[lv] }]));
+  CH.info = { ...(CH.info || {}), roster: { ico: '📋', name: ['라커룸 · 작전판'], open } };
   return { open, close };
 }
