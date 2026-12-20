@@ -147,7 +147,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .mgr { left: calc(4px - var(--ox)); bottom: 0; display: flex; align-items: flex-end; cursor: pointer; }
 .mgr img { width: 70px; height: 70px; margin: 0 0 8px 6px; object-fit: cover; object-position: 50% 6%; border-radius: 50%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }   /* 담당자는 둥근 배지 안에 (방 안 사람처럼 보여 잘린 것 같지 않게) */
 @keyframes breathe { 50% { transform: scaleY(1.025) } }
-.mgr .say { margin: 0 0 28px -6px; max-width: 360px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
+.mgr .say { margin: 0 0 28px -6px; max-width: 440px; padding: 7px 14px 6px; border-radius: 16px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 13.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); position: relative; }
 .mgr .say::before { content: ''; position: absolute; left: -10px; bottom: 10px; border: 7px solid transparent; border-right: 10px solid #3a2208; border-left: 0; }
 .mgr .say b { font-weight: normal; color: var(--brick); }
 .emb.crumb { cursor: pointer; } .emb.crumb .rib { background: linear-gradient(#3d5a8a, #24345c); }
@@ -457,7 +457,7 @@ const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => 
 const MG0 = () => (RM() && RM().mgr) || P().mgr;
 const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, who: `${m.who} ${sec().name}` } : m; };   // 비서는 고른 사람(여성·남성)   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
-const TIPZ = [0, 83, 50, 100];   // 아래 담당자 말풍선 자리: 말풍선이 떠 있어도 사람이 가려지지 않게 여기엔 세우지 않아요
+const TIPZ = [0, 72, 60, 100];   // 아래 담당자 말풍선 자리: 말풍선이 떠 있어도 사람이 가려지지 않게 여기엔 세우지 않아요
 const ROOM_SIZE = [62, 18, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
 
