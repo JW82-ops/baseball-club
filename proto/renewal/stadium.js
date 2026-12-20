@@ -30,6 +30,96 @@ function homography(src, dst) {
 }
 
 export const C = { brick: 0xb2423f, navy: 0x24345c, white: 0xf7f3ea, skin: 0xffd9b8, pink: 0xf4a6c0, gold: 0xf2c14e, yellow: 0xffc928, orange: 0xff8a2a, green: 0x3f8e4f, gray: 0x8d93a0, wood: 0xa8743f, mitt: 0x8a5a3a, sky: 0x7cc0e8, teal: 0x2fa39a, black: 0x2a2a2a };
+// ───────── 둥근 선수 몸 (경기 화면 atbat.js 와 같은 계열) ─────────
+// 큰 둥근 머리 + 작은 알 몸통(윗도리·바지) + 떠 있는 동그란 손·큰 신발. 얼굴은 못생겼는데 귀여운 조합을 사람마다 고정(faceFor).
+// 크기를 키울 땐 전체를 같은 비율로(scale) — 몸통만 늘리지 않아요. facility.js 도 이 함수를 같이 써요.
+const FEYE = ['eyeSleepy', 'eyeDots', 'eyeGoggle', 'eyeWink'], FBROW = [null, 'browUni', 'browAngry', 'browThin', 'browBushy'], FNOSE = ['noseButton', 'nosePotato', 'noseLong', 'noseUp'], FMOUTH = ['mouthLips', 'mouthBuck', 'mouthGap', 'mouthO'];
+export function faceFor(n) {
+  const h = (k) => { let x = (Math.imul(n + 11, 2654435761) ^ Math.imul(k + 3, 2246822519)) >>> 0; x ^= x >>> 16; x = Math.imul(x, 2146121005) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2221713035) >>> 0; x ^= x >>> 16; return x >>> 0; };
+  return { eye: FEYE[h(1) % 4], brow: FBROW[h(2) % 5], nose: FNOSE[h(3) % 4], mouth: FMOUTH[h(4) % 4], stache: h(5) % 6 === 0, odd: h(6) % 3 === 0 };
+}
+export const hashStr = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return x >>> 0; };
+const CM = {}, CG = {};
+const cmat = (c) => CM[c] ||= new THREE.MeshLambertMaterial({ color: c });
+const sph = (r, ws = 18, hs = 12) => CG['s' + r + ws] ||= new THREE.SphereGeometry(r, ws, hs);
+export function chibi(o = {}) {
+  const R = 0.48, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const sh = new THREE.Mesh(CG.sh ||= new THREE.CircleGeometry(0.5, 20), CM.shadow ||= new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+  sh.scale.set(1, 0.36, 1); sh.position.set(0, 0.02, -0.6); root.add(sh);
+  const skinC = o.skin || C.skin, add = (par, m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); par.add(m); return m; };
+  // 몸통: 윗도리 알 + 바지 알 (머리 밑으로 조금만 보여요)
+  const pantsC = o.pants ?? (o.hat === 'hair' || o.hat === 'hard' ? (o.shirt === C.white ? 0x3a3f55 : 0x4a4f62) : 0xefe7d4);
+  const pants = add(body, new THREE.Mesh(sph(1, 20, 14), cmat(pantsC)), 0, 0.31, 0); pants.scale.set(0.215, 0.11, 0.185);
+  const torso = add(body, new THREE.Mesh(sph(1, 20, 14), cmat(o.shirt || C.white)), 0, 0.47, 0); torso.scale.set(0.235, 0.17, 0.2);
+  // 손: 동그란 주먹 + 엄지 (몸에 안 붙고 떠 있어요)
+  const fist = (sx) => { const m = add(body, new THREE.Mesh(sph(0.085), cmat(o.hand || skinC)), sx * 0.34, 0.46, 0.05); add(m, new THREE.Mesh(sph(0.035, 10, 8), cmat(o.hand || skinC)), -sx * 0.06, 0.02, 0.03).scale.set(0.9, 1.3, 0.9); return m; };
+  const hL = fist(-1), hR = fist(1);
+  // 발: 큼직한 신발
+  const shoe = (sx) => { const m = add(body, new THREE.Mesh(sph(1, 18, 12), cmat(o.shoe || C.navy)), sx * 0.12, 0.065, 0.04); m.scale.set(0.095, 0.065, 0.16); return m; };
+  const fL = shoe(-1), fR = shoe(1);
+  // 머리
+  const head = new THREE.Group(); head.position.y = 0.99; body.add(head);
+  const skull = add(head, new THREE.Mesh(sph(R, 28, 20), cmat(skinC))); skull.scale.set(1.04, 0.96, 1);
+  const on = (yaw, pitch, lift = 0) => { const n = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); return { p: n.clone().multiplyScalar(R + lift).multiply(new THREE.Vector3(1.04, 0.96, 1)), n }; };
+  const place = (m, yaw, pitch, lift = 0, roll = 0) => { const { p, n } = on(yaw, pitch, lift); m.position.copy(p); m.lookAt(p.clone().add(n)); m.rotateZ(roll); head.add(m); return m; };
+  const disc = (rad, c, sx = 1, sy = 1, depth = 0.35) => { const m = new THREE.Mesh(sph(1, 16, 10), cmat(c)); m.scale.set(rad * sx, rad * sy, rad * depth); return m; };
+  const INK = 0x2a1e1a, WHITE = 0xfaf6ee, LIP = 0x7a2a2a;
+  if (o.ears) {   // 동물(고양이): 세모 귀 + 점 눈 + 분홍 코
+    for (const s of [-1, 1]) add(head, new THREE.Mesh(CG.cone ||= new THREE.ConeGeometry(0.15, 0.26, 10), cmat(skinC)), s * 0.28, R * 0.95, 0);
+    for (const s of [-1, 1]) place(disc(R * 0.08, INK, 0.85, 1.1, 0.45), s * 0.32, -0.08);
+    place(disc(R * 0.08, 0xf28c8c, 1.2, 0.8, 0.5), 0, -0.3);
+  } else {
+    const face = o.face || faceFor(o.faceN ?? (Math.random() * 1e6) | 0), EY = o.hat === 'none' ? -0.05 : -0.17, EX = 0.34;
+    for (const s of [-1, 1]) place(disc(R * 0.24, skinC, 0.75, 1, 0.55), s * 1.55, EY - 0.08, -R * 0.04);   // 귀
+    for (const s of [-1, 1]) place(disc(R * 0.2, 0xf28c8c, 1.25, 0.8, 0.2), s * 0.62, -0.4, -R * 0.01);   // 볼
+    const glasses = face.eye === 'eyeGoggle';
+    for (const s of [-1, 1]) {
+      const ey = EY + (face.odd && s > 0 ? -0.06 : 0), big = face.odd && s < 0 ? 1.25 : 1;   // 짝눈
+      if (face.eye === 'eyeSleepy') { place(disc(R * 0.1 * big, WHITE, 1.2, 1, 0.4), s * EX, ey); place(disc(R * 0.075 * big, INK, 1, 1, 0.5), s * EX, ey - 0.02, R * 0.02); place(disc(R * 0.12 * big, skinC, 1.15, 0.55, 0.5), s * EX, ey + 0.06, R * 0.025); }
+      else if (face.eye === 'eyeWink' && s > 0) place(new THREE.Mesh(CG.wink ||= new THREE.TorusGeometry(R * 0.08, R * 0.022, 6, 14, Math.PI), cmat(INK)), s * EX, ey - 0.03, R * 0.01);
+      else { place(disc(R * (glasses ? 0.07 : 0.085) * big, INK, 0.85, 1.1, 0.45), s * EX, ey); place(disc(R * 0.025, WHITE, 1, 1, 0.5), s * EX + 0.03, ey + 0.04, R * 0.03); }
+    }
+    if (glasses) {
+      for (const s of [-1, 1]) place(new THREE.Mesh(CG.rim ||= new THREE.TorusGeometry(R * 0.17, R * 0.028, 8, 28), cmat(0x3b2b22)), s * EX, EY, R * 0.07);
+      place(new THREE.Mesh(CG.br ||= new THREE.CylinderGeometry(R * 0.022, R * 0.022, R * 0.2, 6), cmat(0x3b2b22)), 0, EY + 0.02, R * 0.08, Math.PI / 2);
+    }
+    if (face.brow) for (const s of [-1, 1]) {
+      const thick = face.brow === 'browBushy' ? 1.6 : face.brow === 'browThin' ? 0.6 : 1, uni = face.brow === 'browUni';
+      const b = new THREE.Mesh(CG['bw' + face.brow] ||= new THREE.CapsuleGeometry(R * 0.03 * thick, R * (uni ? 0.26 : 0.14), 4, 8), cmat(INK));
+      place(b, s * (uni ? 0.17 : EX), EY + (glasses ? 0.3 : 0.24), R * 0.01, Math.PI / 2 + (face.brow === 'browAngry' ? s * 0.35 : -s * 0.12));
+    }
+    const nz = face.nose === 'noseLong' ? 1.7 : face.nose === 'noseUp' ? 0.8 : 1;
+    place(disc(R * (face.nose === 'nosePotato' ? 0.15 : 0.12), 0xeaa98a, 1.1, 0.9, 0.7 * nz), 0, -0.3, -R * 0.02);
+    if (face.stache) place(new THREE.Mesh(CG.st ||= new THREE.CapsuleGeometry(R * 0.05, R * 0.26, 4, 8), cmat(0x3a2618)), 0, -0.4, R * 0.01, Math.PI / 2);
+    const MY = -0.5;
+    if (face.mouth === 'mouthO') place(disc(R * 0.08, LIP, 0.9, 1.1, 0.3), 0, MY);
+    else {
+      const m = new THREE.Mesh(CG.lip ||= new THREE.SphereGeometry(R * 0.2, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), cmat(LIP)); m.scale.set(face.mouth === 'mouthLips' ? 1.35 : 1.2, face.mouth === 'mouthLips' ? 0.95 : 0.75, 0.3);
+      place(m, 0, MY + 0.08, -R * 0.01);
+      if (face.mouth === 'mouthBuck') for (const s of [-1, 1]) place(new THREE.Mesh(CG.tooth ||= new THREE.BoxGeometry(R * 0.075, R * 0.1, R * 0.04), cmat(WHITE)), s * 0.045, MY + 0.03, R * 0.015);
+      if (face.mouth === 'mouthGap') place(new THREE.Mesh(CG.gap ||= new THREE.BoxGeometry(R * 0.22, R * 0.05, R * 0.03), cmat(WHITE)), 0, MY + 0.06, R * 0.012);
+    }
+  }
+  // 머리 위: 야구모자 / 안전모 / 머리카락 / 없음
+  if (o.hat === 'hard') {
+    const d = add(head, new THREE.Mesh(CG.dome ||= new THREE.SphereGeometry(R * 1.06, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), cmat(C.yellow)), 0, R * 0.18, 0); d.scale.set(1.04, 0.9, 1.04);
+    add(head, new THREE.Mesh(CG.hb ||= new THREE.CylinderGeometry(R * 1.18, R * 1.18, R * 0.05, 24), cmat(C.yellow)), 0, R * 0.2, R * 0.04);
+  } else if (o.hat === 'hair') {
+    const hc = o.hairC || 0x3a2a1a;
+    const t = add(head, new THREE.Mesh(CG.hair ||= new THREE.SphereGeometry(R * 1.04, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), cmat(hc))); t.scale.set(1.04, 0.96, 1.02); t.rotation.x = -0.18;
+    const fr = new THREE.Mesh(sph(1, 14, 10), cmat(hc)); fr.scale.set(R * 0.5, R * 0.17, R * 0.22); place(fr, 0.25, 0.42, -R * 0.08, -0.25);   // 앞머리
+    const bk = add(head, new THREE.Mesh(CG.hairB ||= new THREE.SphereGeometry(R * 1.03, 28, 12, Math.PI * 0.82, Math.PI * 1.36, Math.PI * 0.3, Math.PI * 0.34), cmat(hc))); bk.scale.set(1.04, 0.96, 1);
+  } else if (o.hat !== 'none') {
+    const cc = o.cap || C.brick;
+    const d = add(head, new THREE.Mesh(CG.cap ||= new THREE.SphereGeometry(R * 1.05, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), cmat(cc)), 0, R * 0.2, 0); d.scale.set(1.04, 0.86, 1.03);
+    const br = add(head, new THREE.Mesh(CG.brim ||= new THREE.CylinderGeometry(R * 1.1, R * 1.1, R * 0.05, 28, 1, false, -0.85, 1.7), cmat(cc)), 0, R * 0.22, R * 0.12); br.rotation.x = 0.06;
+    add(head, new THREE.Mesh(sph(R * 0.08, 10, 8), cmat(cc)), 0, R * 1.08, 0);
+    const lg = new THREE.Mesh(CG.logo ||= new THREE.CircleGeometry(R * 0.2, 16), cmat(0xf1e2bf)); const lp = on(0, 0.68, R * 0.1); lg.position.copy(lp.p); lg.lookAt(lp.p.clone().add(lp.n)); head.add(lg);
+  }
+  root.userData = { body, head, hL, hR, fL, fR, torso };
+  return root;
+}
+
 const LINES = {
   catch: ['어깨 좀 풀어볼까!', '나이스 볼~!', '오늘 공 잘 오는데?'],
   run: ['한 바퀴 더!', '헉헉… 주루는 기본이죠', '하나 둘! 하나 둘!'],
@@ -85,24 +175,7 @@ export function createLife(host, opts = {}) {
   function block(p, w, h, d, c, x, y, z) { const m = new THREE.Mesh(geo['b' + w + h + d] ||= new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); p.add(m); return m; }
 
   // 둥근 장난감 캐릭터: 큰 머리, 작은 알 몸통, 떠 있는 손·발 (경기 화면과 같은 몸)
-  function toy(o = {}) {
-    const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-    const sh = new THREE.Mesh(geo.sh ||= new THREE.CircleGeometry(0.5, 20), shadowMat); sh.scale.set(1, 0.36, 1); sh.position.set(0, 0.02, -0.6); root.add(sh);
-    const head = new THREE.Group(); head.position.y = 1.05; body.add(head);
-    ball(head, 0.42, o.skin || C.skin, 0, 0, 0);
-    if (o.hat === 'hard') { const h = new THREE.Mesh(new THREE.SphereGeometry(0.47, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(C.yellow)); h.position.y = 0.05; head.add(h); block(head, 1.0, 0.06, 0.9, C.yellow, 0, 0.06, 0.05); }
-    else if (o.hat === 'hair') { const h = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 10, 0, Math.PI * 2, 0, Math.PI / 1.8), mat(o.hairC || 0x3a2a1a)); h.position.set(0, 0.06, -0.04); head.add(h); }
-    else if (o.hat !== 'none') { const h = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(o.cap || C.brick)); h.position.y = 0.07; head.add(h); block(head, 0.5, 0.05, 0.3, o.cap || C.brick, 0, 0.07, 0.38); }
-    if (o.ears) { ball(head, 0.14, o.skin, -0.3, 0.34, 0).scale.set(1, 1.3, 0.6); ball(head, 0.14, o.skin, 0.3, 0.34, 0).scale.set(1, 1.3, 0.6); }
-    for (const ex of [-0.14, 0.14]) ball(head, 0.05, 0x222222, ex, 0, 0.38);
-    ball(head, 0.06, 0xff9a9a, -0.24, -0.1, 0.33).scale.set(1, 0.6, 0.4); ball(head, 0.06, 0xff9a9a, 0.24, -0.1, 0.33).scale.set(1, 0.6, 0.4);
-    const torso = ball(body, 0.27, o.shirt || C.white, 0, 0.48, 0); torso.scale.set(1, 1.15, 0.9);
-    const hL = ball(body, 0.11, o.hand || o.shirt || C.white, -0.42, 0.55, 0.05), hR = ball(body, 0.11, o.hand || o.shirt || C.white, 0.42, 0.55, 0.05);
-    const fL = ball(body, 0.12, o.shoe || C.navy, -0.15, 0.1, 0.05), fR = ball(body, 0.12, o.shoe || C.navy, 0.15, 0.1, 0.05);
-    fL.scale.set(1, 0.7, 1.4); fR.scale.set(1, 0.7, 1.4);
-    root.userData = { body, head, hL, hR, fL, fR, torso };
-    return root;
-  }
+  const toy = (o = {}) => chibi(o);   // 경기 화면과 같은 몸·얼굴
   // 손에 드는 물건
   function prop(t, kind) {
     const u = t.userData;
@@ -110,8 +183,8 @@ export function createLife(host, opts = {}) {
     else if (kind === 'dumb') { for (const h of [u.hL, u.hR]) { const g = new THREE.Group(); stick(g, 0.28, 0.03, 0x555555, 0, 0, 0, Math.PI / 2); for (const x of [-0.14, 0.14]) ball(g, 0.08, 0x2a2a2a, x, 0, 0); h.add(g); } }
     else if (kind === 'bat') { const g = new THREE.Group(); stick(g, 0.95, 0.045, C.wood, 0, 0.45, 0); g.position.set(0.2, 0.68, 0.22); g.rotation.z = -0.5; g.rotation.x = -0.35; u.body.add(g); u.bat = g; }
     else if (kind === 'clip') block(u.body, 0.32, 0.42, 0.05, C.white, 0.4, 0.62, 0.2);
-    else if (kind === 'box') block(u.body, 0.6, 0.45, 0.45, 0xc9a56b, 0, 0.95, 0.28);
-    else if (kind === 'plank') block(u.body, 1.6, 0.12, 0.25, C.wood, 0, 0.95, 0.2);
+    else if (kind === 'box') block(u.body, 0.5, 0.36, 0.36, 0xc9a56b, 0, 0.6, 0.3);
+    else if (kind === 'plank') block(u.body, 1.6, 0.12, 0.25, C.wood, 0, 0.62, 0.3);
     else if (kind === 'hammer') stick(u.hR, 0.5, 0.05, C.gray, 0.08, 0.1, 0.05, 0.6);
     else if (kind === 'tray') { block(u.head, 0.86, 0.06, 0.56, 0xb9894e, 0, 0.6, 0); ball(u.head, 0.13, C.white, -0.18, 0.7, 0); ball(u.head, 0.11, 0xe2577e, 0.2, 0.69, 0.05); }
     else if (kind === 'rake') { stick(u.body, 1.3, 0.04, C.wood, 0.5, 0.7, 0.2, 0.5); block(u.body, 0.5, 0.08, 0.1, C.gray, 0.82, 0.12, 0.25); }
@@ -140,7 +213,7 @@ export function createLife(host, opts = {}) {
   function lookAt(a, b) { face(a, b.sx - a.sx, b.sy - a.sy); }
 
   function make(c) {
-    const t = c.act === 'dance' ? mascot() : toy({ cap: C.brick, ...(c.look || {}) });
+    const t = c.act === 'dance' ? mascot() : toy({ cap: C.brick, faceN: hashStr(JSON.stringify([actors.length, c.act, c.at || c.path || null, c.look || null, spec.floor || null])), ...(c.look || {}) });
     if (c.prop) [].concat(c.prop).forEach((p) => prop(t, p));
     t.rotation.x = 0.32; scene.add(t);
     const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act };
@@ -230,7 +303,7 @@ export function createLife(host, opts = {}) {
         case 'run': case 'walk': case 'carry': case 'rake': case 'vendor': case 'cat': {
           a.d += dt * (a.speed || (a.field ? 0.05 : 2.5)); const ox = a.sx, oy = a.sy; put(a, pt(a, along(a, a.d))); face(a, a.sx - ox, a.sy - oy);
           walkPose(a, t, a.act === 'run' ? 1.4 : 0.6);
-          if (a.act === 'carry' || a.act === 'vendor') u.hL.position.y = u.hR.position.y = a.act === 'vendor' ? 1.2 : 0.95;
+          if (a.act === 'carry' || a.act === 'vendor') u.hL.position.y = u.hR.position.y = a.act === 'vendor' ? 1.25 : 0.6;
           if (a.act === 'rake') u.hR.position.z = 0.25 + Math.sin(t * 4) * 0.15;
           break;
         }

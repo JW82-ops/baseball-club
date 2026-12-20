@@ -5,6 +5,7 @@
 // 공간 이름·잠금 등급은 js/data/club.js 의 SUBS 와 같게 맞춰 뒀어요 (나중에 본 게임에 연결할 때 그대로 씀)
 import * as THREE from '../../lib/three/three.module.min.js';
 import { OrbitControls } from '../../lib/three/OrbitControls.js';
+import { chibi } from './stadium.js';
 
 const C = { brick: 0xb2423f, brickD: 0x7a2a26, cream: 0xf3e6c8, navy: 0x24345c, grass: 0x6fbf5a, grassD: 0x4f9a43, dirt: 0xd9925a, soil: 0x8a5a3a, white: 0xf7f3ea, pink: 0xf4a6c0, gold: 0xf2c14e, glass: 0x9fd3e6, wood: 0xa8743f, gray: 0x9aa0ad, orange: 0xff8a2a, skin: 0xffd9b8 };
 
@@ -250,16 +251,8 @@ export function createFacility(host, opts = {}) {
 
   // ───────── 둥근 장난감 선수 (큰 머리 · 작은 알 몸통 · 떠 있는 손발) ─────────
   const players = [];
-  function toy(cap = C.brick) {
-    const g = new THREE.Group();
-    ball(g, 0.42, C.skin, 0, 1.05, 0);
-    g.add(mesh(new THREE.SphereGeometry(0.45, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(cap), [0, 1.12, 0]));
-    box(g, 0.5, 0.05, 0.3, cap, 0, 1.12, 0.38, 0.02);
-    for (const ex of [-0.14, 0.14]) ball(g, 0.05, 0x222222, ex, 1.05, 0.38);
-    const b = ball(g, 0.27, C.white, 0, 0.48, 0); b.scale.set(1, 1.15, 0.9);
-    const hL = ball(g, 0.11, C.white, -0.42, 0.55, 0.05), hR = ball(g, 0.11, C.white, 0.42, 0.55, 0.05);
-    const fL = ball(g, 0.12, C.navy, -0.15, 0.1, 0.05), fR = ball(g, 0.12, C.navy, 0.15, 0.1, 0.05); fL.scale.set(1, 0.7, 1.4); fR.scale.set(1, 0.7, 1.4);
-    g.userData = { hL, hR, fL, fR }; g.scale.setScalar(0.62);
+  function toy(cap = C.brick) {   // 경기 화면·2.5D 방과 같은 몸·얼굴 (stadium.js chibi)
+    const g = chibi({ cap }); g.children[1].visible = false; g.scale.setScalar(0.62);
     return g;
   }
   const fz = zones.find((z) => z.key === 'field') || { x: 0, z: 2.6 };
