@@ -17,7 +17,7 @@ const CSS = `
 .chalk .tabs span { cursor: pointer; opacity: .55; padding: 0 4px 3px; white-space: nowrap; }
 .chalk .tabs span.on { opacity: 1; border-bottom: 2.5px solid rgba(255,250,225,.85); border-radius: 0 0 40% 30% / 0 0 6px 4px; }
 .chalk .col { position: absolute; top: 20.5%; bottom: 21%; }
-.chalk .cl { left: 18.6%; width: 31.4%; display: flex; flex-direction: column; justify-content: space-between; }
+.chalk .cl { left: 19.8%; width: 30.4%; display: flex; flex-direction: column; justify-content: space-between; }
 .chalk .cr { left: 51.4%; width: 27.6%; }
 .chalk .hd { font-size: 12px; opacity: .8; margin-bottom: 4px; }
 .chalk .rw { position: relative; display: flex; align-items: center; gap: 6px; height: 10.4%; padding: 0 6px 0 2px; border-radius: 14px; cursor: pointer; font-size: 14px; white-space: nowrap; }
@@ -25,7 +25,7 @@ const CSS = `
 .chalk .rw .mg { flex: none; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; color: #fff;
   background: radial-gradient(circle at 35% 30%, #ff8a7a, #c63b2e 60%, #8a2219); box-shadow: 0 2px 2px rgba(0,0,0,.45), inset 0 -2px 2px rgba(0,0,0,.25); text-shadow: none; }
 .chalk .rw:nth-child(even) .mg { background: radial-gradient(circle at 35% 30%, #9be39b, #3e9a4a 60%, #22622b); }
-.chalk .rw .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: normal; }
+.chalk .rw .na { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: normal; }
 .chalk .rw .ps { color: #ffe58a; font-size: 13px; }
 .chalk .rw .ps.off { color: #ff9b8c; }
 .chalk .rw small { font-size: 11px; opacity: .8; width: 34px; text-align: right; }
@@ -84,12 +84,12 @@ export function install(PLACES, R, X) {
 
   function rows(v) {
     if (st.tab === 'xi') {
-      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i><b class="nm">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
+      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i><b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
       const B = v.bench.map((p) => `<div class="pl${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}"><b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
       return `<div class="col cl">${L}</div><div class="col cr"><div class="hd ck">벤치 · 눌러서 타순에 넣기</div><div class="grid">${B || '<div class="ck" style="font-size:12px;opacity:.7">1군 벤치에 타자가 없어요</div>'}</div></div>`;
     }
     const plates = (list, tag) => list.map((p) => `<div class="pl${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}"><b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
-    const line = (p, lb) => `<span class="lb">${lb}</span><b class="nm">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
+    const line = (p, lb) => `<span class="lb">${lb}</span><b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
     if (st.tab === 'rot') {
       const L = v.rotation.map((p, i) => `<div class="rw ck" data-s="R:${i}">${i === v.next ? '<span class="nx">다음▶</span>' : ''}<i class="mg">${i + 1}</i>${line(p, '선발')}</div>`).join('');
       return `<div class="col cl rot">${L}</div><div class="col cr"><div class="hd ck">불펜 투수 · 눌러서 선발로</div><div class="grid">${plates(v.pen)}${v.closer ? plates([v.closer], '마무리') : ''}${plates(v.setup, '셋업')}</div></div>`;
