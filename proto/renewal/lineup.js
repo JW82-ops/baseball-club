@@ -18,7 +18,9 @@ const CSS = `
 .chalk .bd { position: absolute; left: 50%; top: 0; bottom: 0; width: min(100%, calc((390px + 2 * var(--oy)) * 2.05)); transform: translateX(-50%); background: url(${IMG}) center / 100% 100% no-repeat; }
 .chalk .fc { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a) center / 120% no-repeat; background-position: 50% 30%; border: 1.5px solid rgba(255,250,225,.8); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .chalk .pl .fc { position: absolute; left: 3px; top: 50%; margin-top: -12px; width: 25px; height: 25px; border-color: #c9a46a; }
-.chalk .pl.f { padding-left: 32px; min-width: 0; } .chalk .pl span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.chalk .pl.f { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 26px 2px 33px; min-width: 0; }   /* 벤치·불펜 카드: 한 줄에 얼굴·이름·정보 (칠판이 좁아도 안 잘리게) */
+.chalk .pl.f b { flex: none; } .chalk .pl.f span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chalk .pl.f, .chalk .pl.f:nth-child(even) { transform: rotate(-.6deg); } .chalk .pl.f:nth-child(even) { transform: rotate(.7deg); }
 .chalk .bd * { box-sizing: border-box; }
 .chalk .ck { color: #f6f3e8; text-shadow: 0 0 1px rgba(255,255,255,.7), 1px 1px 0 rgba(0,0,0,.18); }
 .chalk .tabs { position: absolute; left: 19%; right: 22%; top: 12.6%; display: flex; justify-content: center; gap: 4%; font-size: 17px; }
@@ -45,7 +47,7 @@ const CSS = `
 .chalk .gr { flex: none; display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; color: #fff; font-size: 11px; font-style: normal; text-shadow: none; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .chalk .sel { outline: 2.5px dashed rgba(255,250,220,.95); outline-offset: 1px; background: rgba(255,255,255,.08); }
 .chalk .lit { animation: fl .6s; } @keyframes fl { 30% { background: rgba(255,240,170,.35) } }
-.chalk .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 8px; max-height: calc(100% - 20px); overflow-y: auto; padding: 7px 3px 6px; scrollbar-width: none; }
+.chalk .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 8px; max-height: calc(100% - 20px); overflow-y: auto; padding: 7px 3px 6px; scrollbar-width: none; }
 .chalk .grid::-webkit-scrollbar { display: none; }
 .chalk .pl { position: relative; background: #fbf5e1; border-radius: 3px; padding: 4px 22px 3px 6px; color: #3a2a16; font-size: 12.5px; line-height: 1.25; cursor: pointer; box-shadow: 1px 2px 3px rgba(0,0,0,.35); transform: rotate(-1.2deg); }
 .chalk .pl:nth-child(even) { transform: rotate(1.4deg); }

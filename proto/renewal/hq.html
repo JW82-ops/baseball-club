@@ -898,9 +898,10 @@ function drawMapRN(KBO) {
     <div class="stat"><span style="width:44px;flex:none">인기도</span><div class="b2"><i style="width:${{ A: 85, B: 66, C: 45, D: 25 }[pop]}%"></i></div><span class="g g${pop}">${pop}</span></div><div style="display:flex;justify-content:space-between"><span>팬</span><span>${Math.round(fans / 1000)}천 명</span></div>
     <div style="display:flex;justify-content:space-between"><span>지금 순위</span><span style="color:var(--brick)">${rankNow()}위 · ${me.w}승 ${me.l}패</span></div></div>`);
   const oc = n && mapTeams.find((x) => x.id === n.opp.id)?.city;
-  $('mapTrip').innerHTML = n ? (n.home ? `이번 주 첫 경기 · <span style="color:#ffd36b">홈</span><br>${n.opp.short}가 ${oc}에서 우리 ${me.city}로 와요 (${tripTxt(oc, me.city)})` : `이번 주 첫 경기 · <span style="color:#ffd36b">원정</span><br>${me.city}에서 ${oc}로 ${tripTxt(me.city, oc)}`) : '지금은 경기가 없는 기간이에요';
+  $('mapTrip').innerHTML = n ? (n.home ? `이번 주 첫 경기 · <span style="color:#ffd36b">홈</span><br>${n.opp.short} 선수단이 ${oc}에서 ${me.city}로 와요 (${tripTxt(oc, me.city)})` : `이번 주 첫 경기 · <span style="color:#ffd36b">원정</span><br>${me.city}에서 ${oc}로 ${tripTxt(me.city, oc)}`) : '지금은 경기가 없는 기간이에요';
   $('mapTrip').style.top = ($('mapHome').offsetTop + $('mapHome').offsetHeight + 8) + 'px';
-  talk('map', [n ? `이번 주 첫 경기는 <b>${n.opp.short}</b>${n.home ? '와 홈에서' : `와 ${oc} 원정`}이에요.` : '지금은 경기가 없는 기간이에요.', '엠블럼을 누르면 그 팀 정보를 볼 수 있어요.']);
+  const wa = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '과' : '와'; };
+  talk('map', [n ? (n.home ? `이번 주 첫 경기는 <b>${n.opp.short}</b>${wa(n.opp.short)} 우리 ${me.city} 홈에서 붙어요.` : `이번 주 첫 경기는 <b>${n.opp.short}</b>${wa(n.opp.short)} ${oc} 원정이에요.`) : '지금은 경기가 없는 기간이에요.', '엠블럼을 누르면 그 팀 정보를 볼 수 있어요.']);
 }
 function drawMapTeam() {
   const t = mapTeams?.find((x) => x.id === mapSel); if (!t) return;

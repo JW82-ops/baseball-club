@@ -196,6 +196,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .fcard .row.b { align-items: center; gap: 12px; margin-top: 10px; }
 .fcard .row.b .cb { height: 40px; font-size: 16px; }
 .fcard .x { right: -10px; top: -12px; }
+.fcard h3 > span:not(.gr):not(.gems) { text-shadow: none !important; color: #f6e2b8 !important; }   /* 판 제목 옆 작은 글씨(나이·포지션)는 나무 위에서 잘 보이게 */
 .fcard { height: auto !important; min-height: 140px; transform-origin: 100% 100%; }   /* 내용이 많으면 위로 늘어나고, 그래도 화면보다 크면 판째로 줄여요(fitCard) — 어떤 높이에서도 버튼까지 보이게 */
 .fcard .maxed { position: absolute; right: 16px; bottom: 18px; font-size: 16px; transform: rotate(-6deg); border: 3px solid #ffe07a; border-radius: 8px; padding: 3px 10px 1px; }
 
