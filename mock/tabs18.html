@@ -39,12 +39,12 @@ h1 { color: #f6e7c4; font-size: 24px; font-weight: normal; margin-bottom: 4px; }
 const M = '../assets/ui/m16/', B = './';
 const ic = (n, s = 22) => `<img class="ic" style="width:${s}px;height:${s}px" src="${M}${n}.webp">`;
 const T = +(new URLSearchParams(location.search).get('t') || 0);
-const top = (back, title, caps = '') => `<div class="top"><div class="back">${ic('u_back', 20)}${back}</div><div class="plank">${title}</div><div class="cap">${caps}</div></div>`;
+const topb = (back, title, caps = '') => `<div class="top"><div class="back">${ic('u_back', 20)}${back}</div><div class="plank">${title}</div><div class="cap">${caps}</div></div>`;
 const S = [];
 
 // 1. 선수단 · 훈련
 S.push({ h: '선수단 · 훈련', sub: '클럽하우스 훈련장 그림 위에서 선수마다 무엇을, 얼마나 세게 할지 정해요', bg: 'bg_train.webp', html: `
-${top('선수단', '훈련장', `<span>${ic('u_cal')}이번 주 훈련</span><span>${ic('u_bandage')}부상 1명</span>`)}
+${topb('선수단', '훈련장', `<span>${ic('u_cal')}이번 주 훈련</span><span>${ic('u_bandage')}부상 1명</span>`)}
 <div class="sign" style="left:40px;top:74px"><span class="bd">${ic('i_cage', 20)}타격<span class="cnt">4</span></span></div>
 <div class="sign on" style="left:200px;top:96px"><span class="bd">${ic('i_bullpen', 20)}투구<span class="cnt">3</span></span></div>
 <div class="sign" style="left:378px;top:82px"><span class="bd">${ic('i_agility', 20)}수비<span class="cnt">5</span></span></div>
@@ -76,7 +76,7 @@ ${top('선수단', '훈련장', `<span>${ic('u_cal')}이번 주 훈련</span><sp
 
 // 2. 경영 · 프런트
 S.push({ h: '경영 · 프런트', sub: '사무실 그림 속 사람을 누르면 그 자리에 누구를 둘지 고르는 판이 열려요', bg: 'bg_front.webp', html: `
-${top('경영', '프런트 사무실', `<span>${ic('u_coin')}인건비 연 4억 2천</span>`)}
+${topb('경영', '프런트 사무실', `<span>${ic('u_coin')}인건비 연 4억 2천</span>`)}
 <div class="dim"></div>
 ${[['단장', '한도윤', 'A', 54, 112], ['수석 코치', '배정호', 'B', 300, 92], ['트레이너', '남궁지수', 'C', 450, 92, 1], ['스카우트 팀장', '이건우', 'B', 650, 104]].map(([r, n, g, x, y, on]) => `<div style="position:absolute;left:${x}px;top:${y}px;z-index:${on ? 4 : 3};text-align:center;${on ? '' : 'opacity:.7'}"><div class="paper" style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px 2px 5px;${on ? 'border-color:#a8343a;box-shadow:0 0 0 4px rgba(255,210,110,.75),0 4px 0 #5a3a1e' : ''}"><span class="gr g${g}">${g}</span><span style="text-align:left;line-height:1.15"><small style="font-size:10px;color:#7a5a3a">${r}</small><br><span style="font-size:13px">${n}</span></span></div></div>`).join('')}
 <div style="position:absolute;left:448px;top:132px;width:96px;height:120px;z-index:3;border-radius:50% 50% 12px 12px;box-shadow:0 0 30px 10px rgba(255,220,130,.55);background:radial-gradient(ellipse at center 40%,rgba(255,235,170,.28),transparent 70%)"></div>
@@ -94,7 +94,7 @@ ${[['단장', '한도윤', 'A', 54, 112], ['수석 코치', '배정호', 'B', 30
 
 // 3. 스카우트 · 드래프트
 S.push({ h: '스카우트 · 드래프트', sub: '회의실에서 우리 차례가 오면 후보 카드 중 한 명을 지명해요. 스카우트 실력이 좋을수록 카드가 잘 보여요', bg: 'bg_draft.webp', html: `
-${top('스카우트', '신인 드래프트 회의실', `<span>${ic('i_scout')}스카우트 팀장 <span class="gr gB" style="width:20px;height:20px;font-size:11px">B</span></span>`)}
+${topb('스카우트', '신인 드래프트 회의실', `<span>${ic('i_scout')}스카우트 팀장 <span class="gr gB" style="width:20px;height:20px;font-size:11px">B</span></span>`)}
 <div style="position:absolute;left:142px;top:54px;width:214px;height:124px;z-index:3;padding:8px 10px;color:#1b2235;text-align:center">
   <div style="font-size:12px;color:#5a4a3a">1라운드</div>
   <div style="font-size:21px;margin-top:2px;color:#a8343a">우리 차례예요!</div>
@@ -115,7 +115,7 @@ ${top('스카우트', '신인 드래프트 회의실', `<span>${ic('i_scout')}�
 
 // 4. 스카우트 · FA
 S.push({ h: '스카우트 · FA', sub: '협상 테이블에서 에이전트와 마주 앉아 금액·기간을 정해요. 다른 구단도 입찰해요', bg: 'bg_fa.webp', html: `
-${top('스카우트', 'FA 협상실', `<span>${ic('u_coin')}쓸 수 있는 돈 12억</span>`)}
+${topb('스카우트', 'FA 협상실', `<span>${ic('u_coin')}쓸 수 있는 돈 12억</span>`)}
 <div style="position:absolute;left:14px;top:58px;width:208px;z-index:3" class="paper">
   <div style="padding:7px 10px"><div style="font-size:11px;color:#7a5a3a">다른 구단 제안</div>
   ${[['e_fox', '산골여우', '8억 · 3년', 1], ['e_owl', '부엉이', '7억 5천 · 2년'], ['e_rocket', '로켓츠', '고민 중']].map(([e, n, b, top1]) => `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:13px">${ic(e, 26)}${n}<span style="margin-left:auto;${top1 ? 'color:#c0392b' : ''}">${b}</span></div>`).join('')}</div></div>
