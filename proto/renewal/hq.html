@@ -110,19 +110,19 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 @keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
 @media (orientation: portrait) { #rotate { display: flex; } }
 /* 비서 고르기 (새 게임 · 톱니 설정) */
-#secPick { position: absolute; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(20,12,6,.62); }
+#secPick { position: absolute; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(20,12,6,.78); }
 #secPick.on { display: flex; }
-#secPick .plank { position: relative; padding: 6px 30px 5px; margin-bottom: 10px; background: linear-gradient(#b8814a, #8a5a32); border: 3px solid #4a2e16; border-radius: 10px; color: #fff6dc; font-size: 21px; box-shadow: 0 5px 0 #4a2e16, 0 8px 14px rgba(0,0,0,.45); text-shadow: 0 2px 0 #4a2e16; text-align: center; }
+#secPick .plank { position: relative; padding: 4px 30px 3px; margin-bottom: 8px; background: linear-gradient(#b8814a, #8a5a32); border: 3px solid #4a2e16; border-radius: 10px; color: #fff6dc; font-size: 21px; box-shadow: 0 5px 0 #4a2e16, 0 8px 14px rgba(0,0,0,.45); text-shadow: 0 2px 0 #4a2e16; text-align: center; }
 #secPick .plank small { display: block; font-size: 12px; color: #ffe7b0; }
 #secPick .row { display: flex; gap: 22px; }
 #secPick .sp { width: 236px; cursor: pointer; text-align: center; transition: transform .15s; }
 #secPick .sp:hover, #secPick .sp.on { transform: translateY(-4px) scale(1.03); }
-#secPick .fr { position: relative; height: 172px; border: 8px solid #8a5a32; border-radius: 12px; background: radial-gradient(circle at 50% 78%, #fff3cf, #e7b96b 62%, #b8763c); box-shadow: inset 0 0 0 2px #5a3a1e, 0 0 0 2px #5a3a1e, 0 6px 0 #4a2e16, 0 9px 14px rgba(0,0,0,.45); overflow: hidden; }
-#secPick .fr img { position: absolute; left: 50%; bottom: 0; height: 160px; transform: translateX(-50%); animation: spBreathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+#secPick .fr { position: relative; height: 140px; border: 8px solid #8a5a32; border-radius: 12px; background: radial-gradient(circle at 50% 78%, #fff3cf, #e7b96b 62%, #b8763c); box-shadow: inset 0 0 0 2px #5a3a1e, 0 0 0 2px #5a3a1e, 0 6px 0 #4a2e16, 0 9px 14px rgba(0,0,0,.45); overflow: hidden; }
+#secPick .fr img { position: absolute; left: 50%; bottom: 0; height: 132px; transform: translateX(-50%); animation: spBreathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
 #secPick .sp.on .fr { border-color: #e0a52a; box-shadow: inset 0 0 0 2px #7a5212, 0 0 0 2px #7a5212, 0 6px 0 #6a4410, 0 0 22px #ffd35a; }
 #secPick .nm { display: inline-block; margin-top: -14px; position: relative; padding: 2px 16px 1px; background: #fffdf5; border: 2.5px solid #3a2208; border-radius: 14px; font-size: 17px; color: var(--navy); box-shadow: 0 3px 0 rgba(58,34,8,.4); }
-#secPick .say { margin: 7px 4px 8px; padding: 6px 10px 5px; background: #fffdf5; border: 2px solid #3a2208; border-radius: 12px; font-size: 12.5px; line-height: 1.35; color: #3a2a18; min-height: 34px; }
-#secPick .btn { margin: 0 auto; height: 36px; }
+#secPick .say { margin: 5px 4px 6px; padding: 4px 10px 3px; background: #fffdf5; border: 2px solid #3a2208; border-radius: 12px; font-size: 12.5px; line-height: 1.35; color: #3a2a18; min-height: 0; }
+#secPick .btn { margin: 0 auto; height: 32px; }
 @keyframes spBreathe { 0%, 100% { transform: translateX(-50%) scaleY(1); } 50% { transform: translateX(-50%) scaleY(1.025); } }
 
 
