@@ -564,7 +564,6 @@ const money = {
     ];
     if (lv === 1) c.push({ act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT });
     if (lv >= 2) c.push({ act: 'phone', at: [lv === 5 ? 76 : 66, 78], yaw: -0.4, look: STAFF, prop: 'phone', say: 'staff' });
-    if (lv >= 4) c.push({ act: 'type', at: [26 + dx, 80], yaw: 0.4, look: { ...ACC, shirt: C.sky }, say: 'acc' });
     if (lv >= 5) c.push({ act: 'talk', at: [62, 84], yaw: 0.5, look: COACH, prop: 'clip', say: 'spon' });
     return c;
   },
