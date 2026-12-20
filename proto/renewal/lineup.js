@@ -16,7 +16,7 @@ const CSS = `
 .chalk .tabs { position: absolute; left: 19%; right: 22%; top: 12.6%; display: flex; justify-content: center; gap: 4%; font-size: 17px; }
 .chalk .tabs span { cursor: pointer; opacity: .55; padding: 0 4px 3px; white-space: nowrap; }
 .chalk .tabs span.on { opacity: 1; border-bottom: 2.5px solid rgba(255,250,225,.85); border-radius: 0 0 40% 30% / 0 0 6px 4px; }
-.chalk .col { position: absolute; top: 20.5%; bottom: 21%; }
+.chalk .col { position: absolute; top: 20.5%; bottom: 26%; }
 .chalk .cl { left: 19.8%; width: 30.4%; display: flex; flex-direction: column; justify-content: space-between; }
 .chalk .cr { left: 51.4%; width: 27.6%; }
 .chalk .hd { font-size: 12px; opacity: .8; margin-bottom: 4px; }
@@ -45,7 +45,7 @@ const CSS = `
 .chalk .pl .gr { width: 16px; height: 16px; font-size: 10px; position: absolute; right: 4px; top: 4px; }
 .chalk .pl.hurt { opacity: .5; filter: grayscale(.6); cursor: default; }
 .chalk .pl.sel { outline-color: #ffe58a; }
-.chalk .ft { position: absolute; left: 19%; right: 21.5%; top: 80.2%; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.chalk .ft { position: absolute; left: 19%; right: 21.5%; top: 81.2%; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .chalk .ft .sw { display: flex; border: 2px solid rgba(255,250,225,.75); border-radius: 14px; overflow: hidden; }
 .chalk .ft .sw span { padding: 3px 9px 2px; cursor: pointer; opacity: .55; white-space: nowrap; }
 .chalk .ft .sw span.on { opacity: 1; background: rgba(255,250,225,.18); }
@@ -54,32 +54,33 @@ const CSS = `
 .chalk .ft .rec::before { content: ''; position: absolute; left: 7px; top: 50%; width: 13px; height: 13px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a7a, #c63b2e 60%); }
 .chalk .ft .rec:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a10; }
 .chalk .x { right: calc(12px + var(--ox)); top: calc(10px + var(--oy)); z-index: 3; }
-.chalk .who { position: absolute; left: calc(6px + var(--ox)); bottom: calc(6px + var(--oy)); display: flex; align-items: flex-end; z-index: 3; pointer-events: none; }
-.chalk .who img { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }
-.chalk .who .say { margin: 0 0 30px -4px; max-width: 330px; padding: 6px 12px 5px; border-radius: 14px; background: #fffdf5; border: 2.5px solid #3a2208; font-size: 12.5px; line-height: 1.4; box-shadow: 0 3px 0 rgba(58,34,8,.35); transition: opacity .35s; position: relative; }
-.chalk .who .say b { font-weight: normal; color: var(--brick); }
-.chalk .who .nm { position: absolute; left: 8px; top: -10px; font-size: 10px; }
-.chalk .who.quiet .say { opacity: 0; }
+.chalk .msg { position: absolute; left: 19.8%; right: 21.5%; top: 74.6%; height: 6.4%; display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.3; }
+.chalk .msg b { font-weight: normal; color: #ffe58a; }
+.chalk .msg .by { flex: none; color: #9fd8ff; }
+.chalk .msg .tx { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.chalk .msg.new .tx { animation: wr .5s steps(8); } @keyframes wr { from { clip-path: inset(0 100% 0 0) } }
+.chalk .who { position: absolute; left: calc(8px + var(--ox)); bottom: calc(8px + var(--oy)); z-index: 3; pointer-events: none; }
+.chalk .who img { flex: none; width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }
 `;
 
 export function install(PLACES, R, X) {
   const st = { tab: 'xi', mode: 'order', sel: null };
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const ov = document.createElement('div'); ov.className = 'chalk'; ov.id = 'chalk'; X.$('stage').appendChild(ov);
-  let quietT = 0, lastSay = '';
+  let lastSay = '';
   const who = () => { const m = R.staffOf('manager'); return m ? { img: 'cond', nm: `감독 ${m.name}` } : { img: R.S.rn.sec === 'm' ? 'sec_m' : 'sec_f', nm: '비서' }; };
-  const paintSay = () => {
-    const w = who(), el = ov.querySelector('.who'); if (!el || !lastSay) return;
-    el.innerHTML = `<img src="../../assets/ui/ch/${w.img}.webp" alt=""><div class="say"><span class="nm">${w.nm}</span>${lastSay}</div>`;
+  // 감독(없으면 비서)은 칠판 왼쪽 아래 벽에 붙은 사진, 한마디는 칠판 아래쪽에 분필로 (선수 줄을 가리지 않게)
+  const paintSay = (fresh) => {
+    const w = who(), el = ov.querySelector('.who'), m = ov.querySelector('.msg'); if (!el || !m) return;
+    el.innerHTML = `<img src="../../assets/ui/ch/${w.img}.webp" alt="">`;
+    m.innerHTML = lastSay ? `<span class="by">${w.nm}:</span><span class="tx">${lastSay}</span>` : '';
+    m.classList.toggle('new', !!fresh); if (fresh) { void m.offsetWidth; }
   };
-  const say = (html) => {
-    lastSay = html; paintSay(); const el = ov.querySelector('.who'); if (!el) return;
-    el.classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => el.classList.add('quiet'), 5200);
-  };
+  const say = (html) => { lastSay = html.replace(/<br>/g, ' '); paintSay(true); };
   const TIP = {
-    xi: () => '두 선수를 차례로 누르면 <b>타순</b>이 바뀌어요. 벤치 선수를 누르고 타순의 선수를 누르면 <b>교체</b>돼요.',
-    rot: () => '선발 다섯 명이 차례로 던져요. <b>다음▶</b>이 다음 경기 선발이에요. 불펜 투수를 눌러 선발로 넣을 수도 있어요.',
-    pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 여기서 정한 투수가 나가요.',
+    xi: () => '두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 타순 선수를 누르면 <b>교체</b>돼요.',
+    rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
+    pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
   };
 
   function rows(v) {
@@ -102,9 +103,10 @@ export function install(PLACES, R, X) {
     ov.innerHTML = `<div class="bd">
       <div class="tabs ck">${TABS.map(([k, t]) => `<span data-t="${k}" class="${st.tab === k ? 'on' : ''}">${t}</span>`).join('')}</div>
       ${rows(v)}
+      <div class="msg ck"></div>
       <div class="ft ck">${st.tab === 'xi' ? `<div class="sw"><span data-m="order" class="${st.mode === 'order' ? 'on' : ''}">타순 바꾸기</span><span data-m="pos" class="${st.mode === 'pos' ? 'on' : ''}">수비 자리 바꾸기</span></div>` : ''}
         <span class="st">${v.mine ? '구단주님이 정한 기용' : `${v.mgr ? '감독' : '자동'} 추천 그대로`}</span><span class="rec" data-a="rec">감독 추천대로</span></div>
-    </div><div class="x" data-a="x">✕</div><div class="who quiet"></div>`;
+    </div><div class="x" data-a="x">✕</div><div class="who"></div>`;
     paintSay();
     if (st.sel) ov.querySelector(`[data-s="${st.sel}"]`)?.classList.add('sel');
     if (flash) flash.forEach((s) => ov.querySelector(`[data-s="${s}"]`)?.classList.add('flash'));
@@ -145,7 +147,7 @@ export function install(PLACES, R, X) {
         if (!A || !Bp) return 'swap'; R.pitchIn(slot(ka, ia), Bp.pid); msg = `<b>${Bp.name}</b>${jo(Bp.name, '과', '와')} <b>${A.name}</b>의 역할을 바꿨어요.`;
       } else return 'swap';
     }
-    const nag = R.takeMgrNag(); say(nag ? `${msg}<br>${nag}` : msg); X.play('mitt', 0.35);
+    const nag = R.takeMgrNag(); say(nag ? '선수 기용은 저한테 맡기시기로 했는데… 이번엔 따르겠습니다. <b>(감독과 관계 -3)</b>' : msg); X.play('mitt', 0.35);
     return true;
   }
   ov.addEventListener('click', (e) => {
@@ -167,7 +169,7 @@ export function install(PLACES, R, X) {
   function open() {
     st.sel = null; lastSay = ''; draw(); ov.classList.add('on'); X.play('mitt', 0.3);
     const m = R.staffOf('manager');
-    say(m ? (m.conds?.includes('power') ? `선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만… 구단주님 뜻이라면요. ${TIP.xi()}` : `${TIP.xi()} 정한 대로 경기에 그대로 나가요.`) : `아직 감독이 없어서 능력대로 자동으로 짜 두었어요. ${TIP.xi()}`);
+    say(m ? (m.conds?.includes('power') ? '선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만, 구단주님 뜻이라면 따를게요.' : `${TIP.xi()} 정한 대로 경기에 나가요.`) : `감독이 없어서 능력대로 자동으로 짜 뒀어요. ${TIP.xi()}`);
   }
   function close() { ov.classList.remove('on'); X.repaint(); }
 
