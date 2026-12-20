@@ -484,17 +484,21 @@ async function loadSound(k) {
   } catch (e) { console.warn('소리 못 받음', k, e); }
 }
 const outLat = () => (ac ? (ac.outputLatency || ac.baseLatency || 0) : 0);
+const sndOff = () => { try { return localStorage.getItem('rn_snd') === '0'; } catch (e) { return false; } };   // 다른 화면에서 끈 소리는 여기서도 꺼져요
 function play(k, vol = 0.8, delay = 0) {
+  if (sndOff()) return;
   if (!ac || ac.state !== 'running' || !BUF[k]) return;
   const s = ac.createBufferSource(); s.buffer = BUF[k]; const g = ac.createGain(); g.gain.value = vol; s.connect(g).connect(ac.destination);
   s.start(ac.currentTime + Math.max(0, delay - outLat()), OFF[k]);
 }
 function crowdLoop() {
+  if (sndOff()) return;
   if (!ac || !BUF.crowd || crowdGain) return;
   const s = ac.createBufferSource(); s.buffer = BUF.crowd; s.loop = true; crowdGain = ac.createGain(); crowdGain.gain.value = 0.22; s.connect(crowdGain).connect(ac.destination); s.start();
 }
 // 블록 목소리: 한 글자마다 삑삑 (캐스터는 조금 높게, 해설은 낮게) + 기분에 따라 짧은 외침
 function syl(f0, dur, when = 0, glide = 1, gain = 0.05, formant = 1000) {
+  if (sndOff()) return;
   if (!ac || ac.state !== 'running') return;
   const t = ac.currentTime + when, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
   o.type = 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(60, f0 * glide), t + dur);

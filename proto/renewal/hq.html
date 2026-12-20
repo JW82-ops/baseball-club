@@ -405,6 +405,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 <div id="rotate"><div class="ph"></div><div>폰을 가로로 돌려 주세요</div><small>구단 사무실은 가로 화면으로 만들었어요</small></div>
 <div id="safe" style="position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"></div>
 
+<script src="sfx.js"></script>
 <script src="cardback.js"></script>
 <script src="icons16.js"></script>
 <script>
@@ -485,8 +486,13 @@ const SECN = { f: { name: '한별', img: 'ch/sec_f' }, m: { name: '민재', img:
 const secG = () => { try { return localStorage.getItem('proto-sec') === 'm' ? 'm' : 'f'; } catch { return 'f'; } };
 const jong = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
 function applySec() { const s = SECN[secG()], u = `../../assets/ui/${s.img}.webp`; $('sec').src = u; $$('[data-secface]').forEach((f) => { f.style.backgroundImage = `url('${u}')`; }); }
+function sndBtn(first) {   // 설정 판 아래: 소리 켜기·끄기 (모든 화면 같이)
+  let b = $('sndT'); if (!b) { b = document.createElement('button'); b.id = 'sndT'; b.className = 'btn'; b.style.cssText = 'position:absolute;right:18px;bottom:14px;z-index:3;font-size:14px;padding:6px 14px'; $('secPick').appendChild(b); b.onclick = (e) => { e.stopPropagation(); const on = window.RSND ? RSND.toggle() : false; b.textContent = on ? '🔊 소리 켜짐' : '🔈 소리 꺼짐'; if (on) RSND.play('cheer', 0.35); }; }
+  b.style.display = first ? 'none' : ''; b.textContent = window.RSND && RSND.on() ? '🔊 소리 켜짐' : '🔈 소리 꺼짐';
+}
 function secPick(first) {
   const o = $('secPick'); $('spT').firstChild.textContent = first ? '비서를 골라 주세요' : '설정 · 비서 바꾸기';
+  sndBtn(first);
   $$('.sp', o).forEach((x) => x.classList.toggle('on', !first && x.dataset.sec === secG())); o.classList.add('on');
   o.onclick = (e) => {
     e.stopPropagation();
@@ -521,6 +527,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.talk') || e.target.id === 'sec') { nextLine(); return; }
   if (onExtraClick(e)) return;
   const b = e.target.closest('[data-go],[data-soon]'); if (!b) return;
+  window.RSND?.play(b.dataset.go === 'next' || b.dataset.go === 'quick' ? 'bat' : 'mitt', b.dataset.go === 'next' || b.dataset.go === 'quick' ? 0.45 : 0.25);
   if (b.hasAttribute('data-soon')) { toast('이건 아직 준비 중이에요'); return; }
   const go = b.dataset.go;
   if (go === 'secpick') { secPick(false); return; }   // 톱니 = 설정: 비서 바꾸기
@@ -668,6 +675,7 @@ function cardOf(i) {
   return { no: 11 + i * 4, img: `ch/pl${i % 6 + 1}`, name: r[2], info: `${r[0]}번 · ${r[1]} · ${r[8]}세 · ${r[9]}`, grade: best, chips: [cond, ...(r[8] <= 24 ? [['🌱 성장기', '#2f7d3a']] : r[8] >= 30 ? [['🔒 베테랑', '#7a6a4a']] : [])], age: r[8], stats: [['타격', r[3]], ['파워', r[4]], ['주루', r[5]], ['수비', r[6]]], traits: r[10] };
 }
 $('pcard').addEventListener('click', (e) => { if (e.target.closest('button')) return; window.openCardBack(cardOf(pick), $('stage'), true); });
+window.cardBackSfx = () => window.RSND?.play('mitt', 0.3);
 $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; pick = +tr.dataset.i; drawSquad(); });
 
 // ── VS 카드 ──

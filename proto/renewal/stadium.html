@@ -391,6 +391,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 </style>
 </head>
 <body>
+<script src="sfx.js"></script>
 <div id="blur"></div>
 <div id="stage">
   <div id="wfill"><div id="world">
@@ -444,7 +445,7 @@ const SUBS = { ...SUBS0, ...EXTRA_SUBS };   // 시험 화면 전용 시설(스�
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
-const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, building: null, snd: false, k2: 1, places: {} };
+const S = { k: PLACES[Q.get('k')] ? Q.get('k') : 'stadium', money: 800000, building: null, snd: window.RSND ? RSND.on() : false, k2: 1, places: {} };
 // 시설 단계는 시험용 'proto-fac' 에 적어 둬요 (경기 화면 전광판·사무실이 같이 읽어요). 본 게임 세이브와는 상관없어요
 const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } })();
 const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} if (R && k !== 'scout') rnSave(); };
@@ -509,10 +510,9 @@ new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterDa
 deEmoji(document.body);
 const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
 
-const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt', 'bat'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
-SFX.crowd.loop = true;
-function play(k, v = 0.6) { if (!S.snd) return; const a = SFX[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
-function ambience() { if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) { SFX.crowd.volume = 0.06 + st().lv * 0.03; SFX.crowd.play().catch(() => {}); } else SFX.crowd.pause(); }
+// 소리는 공통 sfx.js (아이폰에서도 크기가 맞고, 켜기·끄기는 모든 화면이 같이 써요)
+function play(k, v = 0.6) { if (!S.snd || !window.RSND) return; RSND.play(k, v); }
+function ambience() { if (!window.RSND) return; if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) RSND.loop('crowd', 0.06 + st().lv * 0.03); else RSND.stop('crowd'); }
 
 const life = window.LIFE = createLife($('life'), { scale: 2, fieldScale: 1.6, maxS: 84, minS: 50, minF: 24, maxCast: 5, lineMax: 2, onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
 // 실내 장소·방은 캐릭터를 방 높이의 1/4쯤으로, 깃발과 물건을 피해서 세워요. 야외(구장·2군·캠프·훈련장)는 그대로.
@@ -884,7 +884,8 @@ $('bld').onclick = openBp;
 $('bRoad').onclick = openRoad;
 $('bMap').onclick = openMap;
 $('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
-$('bSnd').onclick = () => { S.snd = !S.snd; hud(); ambience(); if (S.snd) play('cheer', 0.4); };
+$('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambience(); if (S.snd) play('cheer', 0.4); };
+window.cardBackSfx = () => play('mitt', 0.3);
 $('mgr').onclick = () => tip();
 $('wNext').onclick = nextWeek;
 $('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };

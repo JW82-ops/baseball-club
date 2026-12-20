@@ -189,6 +189,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
     <div id="set"><div class="pn">
       <div class="round x" id="setX"><img src="../../assets/ui/m16/u_back.webp" alt="닫기"></div>
       <h3>설정</h3><p>게임은 이 폰에 저장돼요. 다른 폰으로 옮기거나 지켜 두려면 백업 파일을 만들어 두세요.</p>
+      <div class="row"><button class="gb" id="bSndT"><img src="../../assets/ui/m16/u_snd_on.webp" alt=""><span id="sndL">소리 켜짐</span></button></div>
       <div class="row"><button class="gb" id="bExp"><img src="../../assets/ui/m16/u_letter.webp" alt="">백업 저장</button><button class="gb" id="bImp"><img src="../../assets/ui/m16/u_env_open.webp" alt="">백업 불러오기</button></div>
     </div></div>
     <input type="file" id="file" accept=".json,.txt,application/json" style="display:none">
@@ -244,6 +245,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
   <div id="toast"></div>
 </div>
 <div id="rotate"><div>폰을 가로로 돌려 주세요</div></div>
+<script src="sfx.js"></script>
 <script type="module">
 import * as RN from './rn.js';
 import { createLife, STAFF_LOOKS, SECS } from './stadium.js';
@@ -298,13 +300,16 @@ if (RN.has() && m) $('saveInfo').textContent = `${m.name} · ${m.season}년 ${m.
 else { $('bCont').setAttribute('disabled', ''); $('saveInfo').textContent = '저장 없음'; }
 $('s-title').addEventListener('click', (e) => {
   if (e.target.closest('#set, #gear, .menu')) return;
-  if (!$('menu').classList.contains('on')) { $('tap').style.display = 'none'; $('menu').classList.add('on'); }
+  if (!$('menu').classList.contains('on')) { $('tap').style.display = 'none'; $('menu').classList.add('on'); window.RSND?.play('cheer', 0.35); }
 });
 $('bCont').onclick = () => { location.href = './hq.html'; };
 let warned = false;
 $('bNew').onclick = () => { if (RN.has() && !warned) { warned = true; toast('새로 만들면 지금 저장이 바뀌어요. 한 번 더 누르면 시작해요'); return; } show('city'); };
 // 설정(톱니): 백업
-$('gear').onclick = () => $('set').classList.add('on');
+$('gear').onclick = () => { sndL(); $('set').classList.add('on'); };
+const sndL = () => { const on = !window.RSND || RSND.on(); $('sndL').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('bSndT').querySelector('img').src = `../../assets/ui/m16/${on ? 'u_snd_on' : 'u_snd_off'}.webp`; };
+$('bSndT').onclick = (e) => { e.stopPropagation(); const on = window.RSND?.toggle(); sndL(); if (on) RSND.play('cheer', 0.35); };
+document.addEventListener('click', (e) => { if (e.target.closest('button, .gb, .round')) window.RSND?.play('mitt', 0.25); }, true);
 $('setX').onclick = () => $('set').classList.remove('on');
 $('set').onclick = (e) => { if (e.target.id === 'set') $('set').classList.remove('on'); };
 $('bExp').onclick = () => {
