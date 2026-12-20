@@ -10,6 +10,8 @@ import {
 import { createGame, simToEnd, boxSummary } from '../../js/engine/match.js';
 import { STAFF_ROLES } from '../../js/data/club.js';
 import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
+import { relLabel, talkMgr } from '../../js/engine/manager.js';
+import { weekAbs, resolveMail } from '../../js/engine/mail.js';
 import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
@@ -189,10 +191,12 @@ export function playWeek(live = null) {
   const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;
   scoutTick();
+  const askNew = mgrTick();
   S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
   // 첫 시즌엔 돈이 바닥나도 게임이 끝나지 않게 스폰서가 한 번 도와줘요
   if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
   S.rn.last.goals = goalCheck();
+  if (askNew) S.rn.last.mgrAsk = askNew;
   save(); return S.rn.last;
 }
 export const seasonOver = () => S.phase === 'offseason' || (S.phase === 'post' && !!S.post?.champion);
@@ -274,7 +278,8 @@ export function gapNag(i = 0) {
   const pick = g[(i >>> 0) % g.length], m = staffOf('manager'), names = g.map((x) => x.ko).join('·');
   const where = pick.role === 'manager' ? '구단 사무실' : pick.role === 'headScout' ? '스카우트 면담실' : '프런트 사무실';
   const WHY = { hitCoach: '타자들 방망이가 크는 게 느려요', pitchCoach: '투수들 공이 좋아지는 게 느려요', fieldCoach: '수비·주루가 늘지를 않아요', trainer: '다치는 선수가 많아지고 늦게 돌아와요', futuresMgr: '2군 유망주들이 크질 않아요', headScout: '드래프트·FA 후보 잠재력이 흐리게만 보여요', manager: '경기 운영을 맡을 사람이 없어요' };
-  return { sec: `구단주님, 아직 <b>${names}</b> 자리가 비어 있어요. ${WHY[pick.role]}. <b>${where}</b>에서 면접을 볼 수 있어요.`,
+  const acting = pick.role === 'manager' && ['regular', 'post'].includes(S.phase) ? ' 지금은 수석코치가 감독대행을 하고 있지만 오래 가면 선수들이 흔들려요.' : '';
+  return { sec: `구단주님, 아직 <b>${names}</b> 자리가 비어 있어요. ${WHY[pick.role]}.${acting} <b>${where}</b>에서 면접을 볼 수 있어요.`,
     mgr: m && pick.role !== 'manager' ? `${m.name} 감독도 "${pick.ko}가 없으니 ${WHY[pick.role].replace(/요$/, '요.')} 빨리 좀 뽑아 주십시오" 하고 부탁하네요.` : null, role: pick.role, where };
 }
 // ── 선수 뽑을 때 회의: 스카우트 팀장·감독·2군 감독이 한마디씩 ──
@@ -327,6 +332,46 @@ function scoutSeen() {
   const hsN = 2 + Math.floor(((pts.hs_metro || 0) + (pts.hs_local || 0)) / 18), colN = 1 + Math.floor((pts.college || 0) / 18);
   return { pre, list: [...all.filter((p) => !isCol(p)).slice(0, hsN), ...all.filter(isCol).slice(0, colN)] };
 }
+// ── 감독과의 관계: 서운한 일이 쌓이면 면담 요청 → 그래도 풀지 않으면 사퇴 ──
+// 관계 숫자·요청·사임은 본 게임 엔진(js/engine/manager.js) 그대로예요. 엔진은 감독 편지(요청·사임·이적 제의·재계약)를
+// 받은편지함에 넣고, 2주 동안 답이 없으면 '거절'로 처리해요. 이 화면에선 편지 대신 감독이 구단 사무실로 직접 찾아와요.
+const MGR_MAIL = ['mgrReq', 'mgrQuit', 'mgrPoach', 'mgrRenew'];
+function mgrTick() {
+  const m = staffOf('manager'), wk = S.rn.weekNo || 0, a = S.rn.mgrAsk;
+  if (!m) return null;
+  const rel = m.rel ?? 55;
+  if (a && !a.done) { if (wk - a.at >= 2 && !a.late) { a.late = 1; addRelMgr(S, -4, '면담 요청을 미룸'); } return null; }
+  if (!['regular', 'post'].includes(S.phase)) return null;
+  if (rel < 42 && (!a || wk - a.at >= 5)) {
+    const neg = (m.relLog || []).filter((x) => x.d < 0).slice(-5).reverse().map((x) => clean(x.why));
+    S.rn.mgrAsk = { at: wk, rel: Math.round(rel), why: [...new Set(neg)].slice(0, 2) };
+    return S.rn.mgrAsk;
+  }
+  return null;
+}
+export function mgrInfo() {
+  const m = staffOf('manager'); if (!m) return null;
+  const rel = Math.round(m.rel ?? 55), [lab, tone] = relLabel(rel), now = weekAbs(S);
+  const mails = (S.inbox || []).filter((x) => MGR_MAIL.includes(x.kind) && !x.resolved).map((x) => ({ id: x.id, kind: x.kind, subject: clean(x.subject).replace(/^\[[^\]]*\]\s*/, ''), body: clean(x.body), choices: (x.choices || []).map((c) => ({ label: clean(c.label), sub: clean(c.sub) })), left: Math.max(0, 2 - (now - x.week)) }));
+  const a = S.rn.mgrAsk && !S.rn.mgrAsk.done ? S.rn.mgrAsk : null;
+  const r = m.req && !m.req.done && m.req.promised != null && m.req.promised < 2 ? { goal: clean(m.req.goal), left: Math.max(0, m.req.due - now), off: !!m.req.off } : null;
+  return { name: m.name, grade: m.grade, rel, lab, tone, mails, ask: a, req: r, power: !!m.conds?.includes('power'), hands: (S.rn.mgrHands || 0) > (S.rn.weekNo || 0),
+    log: (m.relLog || []).slice(-5).reverse().map((x) => ({ d: x.d, why: clean(x.why) })), talkLeft: m.talkAt != null ? Math.max(0, 3 - (now - m.talkAt)) : 0, years: m.years };
+}
+export const mgrWaiting = () => { const i = mgrInfo(); return !!(i && (i.ask || i.mails.length)); };
+export function mgrMeet(i) {
+  const m = staffOf('manager'), a = S.rn.mgrAsk; if (!m || !a || a.done) return null;
+  const bonus = Math.round(annualPay(m) * (m.payMult || 1) * 0.1 / 100) * 100;
+  if (i === 1 && me().cash < bonus) return { ok: false, msg: '돈이 모자라요.' };
+  a.done = 1; let msg;
+  if (i === 0) { addRelMgr(S, 7, '면담에서 믿고 맡긴다고 함'); S.rn.mgrHands = (S.rn.weekNo || 0) + 4; msg = `"…알겠습니다. 한 번 더 믿고 해 보겠습니다." 앞으로 4주는 선수 기용을 감독에게 맡겨요. 그동안 작전판을 바꾸면 크게 서운해해요.`; }
+  else if (i === 1) { me().cash -= bonus; me().ledger.expense = (me().ledger.expense || 0) + bonus; addRelMgr(S, 10, '면담에서 격려금을 줌'); msg = `"이렇게까지 신경 써 주시니… 결과로 보답하겠습니다." 격려금 ${wonKo(bonus)}을 줬어요.`; }
+  else { addRelMgr(S, -6, '면담에서 구단주 방식대로 가자고 함'); msg = `"…알겠습니다. 구단주님 뜻이 그렇다면요." 표정이 굳었어요. 이대로 더 나빠지면 사퇴할 수도 있어요.`; }
+  save(); return { ok: true, msg, rel: Math.round(m.rel), bonus };
+}
+export const mgrBonus = () => { const m = staffOf('manager'); return m ? Math.round(annualPay(m) * (m.payMult || 1) * 0.1 / 100) * 100 : 0; };
+export function mgrMail(id, idx) { const mm = (S.inbox || []).find((x) => x.id === id); if (!mm || mm.resolved) return null; const r = resolveMail(S, id, idx); save(); return clean(r || ''); }
+export function mgrTalk(kind) { const r = talkMgr(S, kind); save(); return { ok: r.ok, msg: clean(r.msg) }; }
 function scoutTick() { const v = scoutSeen(); if (v) for (const p of v.list) p.scoutWeeks = (p.scoutWeeks || 0) + 1; }
 export function scoutReport() {
   const v = scoutSeen(); if (!v) return null;
@@ -464,7 +509,12 @@ let mgrNagWeek = -1;
 function touched() {
   S.rn.myXI = true;
   const m = staffOf('manager');
-  if (m?.conds?.includes('power') && mgrNagWeek !== week()) { mgrNagWeek = week(); addRelMgr(S, -3, '선수 기용 간섭'); S.rn.mgrNag = `${m.name} 감독이 선수 기용은 자기에게 맡겨 달라며 조금 서운해해요 (전권 조건).`; }
+  if (m && mgrNagWeek !== week()) {
+    mgrNagWeek = week();
+    if ((S.rn.mgrHands || 0) > (S.rn.weekNo || 0)) { addRelMgr(S, -5, '맡긴다고 해 놓고 선수 기용 간섭'); S.rn.mgrNag = '4주는 저한테 맡기신다고 하지 않으셨습니까… 이번엔 따르겠습니다. <b>(감독과 관계 -5)</b>'; }
+    else if (m.conds?.includes('power')) { addRelMgr(S, -3, '선수 기용 간섭'); S.rn.mgrNag = '선수 기용은 저한테 맡기시기로 했는데… 이번엔 따르겠습니다. <b>(감독과 관계 -3)</b>'; }
+    else { addRelMgr(S, -1, '구단주의 선수 기용 간섭'); if ((m.rel ?? 55) < 50) S.rn.mgrNag = '구단주님 뜻대로 하겠습니다만… 현장은 제가 제일 잘 압니다. <b>(감독과 관계 -1)</b>'; }
+  }
   save();
 }
 export function takeMgrNag() { const n = S.rn.mgrNag; S.rn.mgrNag = null; return n || null; }
@@ -665,4 +715,4 @@ export function swapText(root, pairs) {
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

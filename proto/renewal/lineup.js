@@ -174,7 +174,7 @@ export function install(PLACES, R, X) {
         if (!A || !Bp) return 'swap'; R.pitchIn(slot(ka, ia), Bp.pid); msg = `<b>${Bp.name}</b>${jo(Bp.name, '과', '와')} <b>${A.name}</b>의 역할을 바꿨어요.`;
       } else return 'swap';
     }
-    const nag = R.takeMgrNag(); say(nag ? '선수 기용은 저한테 맡기시기로 했는데… 이번엔 따르겠습니다. <b>(감독과 관계 -3)</b>' : msg); X.play('mitt', 0.35);
+    const nag = R.takeMgrNag(); say(nag || msg); X.play('mitt', 0.35);
     return true;
   }
   ov.addEventListener('click', (e) => {

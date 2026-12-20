@@ -5,7 +5,7 @@
 // 효과는 본 게임 엔진 그대로: 코치 능력 → 그 분야 성장 속도, 감독 육성 → 1군 성장, 전술 → 작전, 리더십 → 선수 기분,
 // 트레이너 → 부상·회복, 스카우트 팀장 → 잠재력이 보이는 정확도.
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
-import { STAFF_LOOKS, C, headShot } from './stadium.js';
+import { STAFF_LOOKS, C, headShot, bodyShot } from './stadium.js';
 
 const COACHES = ['hitCoach', 'pitchCoach', 'fieldCoach', 'trainer', 'futuresMgr'];
 const EFFECT = {
@@ -88,6 +88,79 @@ export function install(PLACES, R, X) {
       const p = R.fire(role); X.refresh(); X.close(); X.repaint(); X.tip(`${s.name}${jo(s.name, '과', '와')} 헤어졌어요${p ? `. 위약금 ${fmt(p)}이 나갔어요` : ''}. ${R.NEED_ROLES.includes(role) ? '개막 전까지 새로 뽑아야 해요!' : ''}`);
     };
   }
+  // ── 감독과의 관계: 이름표를 누르면 관계 판, 면담 요청이 있으면 면담 판 ──
+  const MLOOK = { ...STAFF_LOOKS.pl1, cap: C.navy, shirt: C.navy };
+  const asMgr = (name) => {   // 판 왼쪽 아래 말하는 사람을 감독으로
+    const b = X.$('sheet').querySelector('.bust'), u = bodyShot(name, MLOOK), nm = X.$('sheet').querySelector('.talk .nm');
+    if (b && u) { b.src = u; b.style.height = '132px'; } if (nm) nm.textContent = `감독 ${name}`;
+  };
+  const TONE = { good: '#2f7d3a', amber: '#b07a10', bad: '#a8343a', '': '#5a4a3a' };
+  const relChip = (i) => `<span class="chip" style="border-color:${TONE[i.tone]};color:${TONE[i.tone]}">관계 ${i.rel} · ${i.lab}</span>`;
+  const OPT_CSS = `<style>.mch{display:grid;gap:5px;margin:6px 0 0 -104px}.mch div{cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:4px 8px;font-size:13.5px;line-height:1.3;color:#3e2414}.mch div small{display:block;font-size:11px;color:#7a5a3a}.mch div.g{border-color:#2f7d3a;background:#eaf6df}.mch div.r{border-color:#c0392b;background:#ffe9e0}.mch div.no{filter:grayscale(.8);opacity:.6}.rlog{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.rlog span{font-size:11.5px;border-radius:8px;padding:1px 7px;background:#fff6dc;border:1.5px solid #c9a46a;color:#3e2414}.rlog span.m{border-color:#c0392b;color:#a8343a}.rlog span.p{border-color:#2f7d3a;color:#2f7d3a}</style>`;
+  const opts = (L) => `<div class="mch" style="grid-template-columns:repeat(${Math.min(3, L.length)},1fr)">${L.map((o, k) => `<div class="${o.cls || ''}" data-o="${k}"><b>${o.label}</b><small>${o.sub || ''}</small></div>`).join('')}</div>`;
+  const after = (x, y, msg, short) => { X.refresh(); X.close(); X.repaint(); if (short) X.bubble(x, y - 52, short); X.tip(msg); };
+  function mgrSheet(x, y) {
+    const i = R.mgrInfo(); if (!i) return;
+    if (i.mails.length || i.ask) { meetSheet(x, y); return; }
+    const talk = i.rel < 28 ? '…요즘 솔직히 힘듭니다. 구단주님과 생각이 많이 다릅니다.' : i.rel < 45 ? '현장 일은 저한테 좀 더 맡겨 주셨으면 합니다.' : i.rel < 62 ? '네, 구단주님. 팀은 제가 잘 챙기고 있습니다.' : '구단주님 덕분에 일할 맛이 납니다!';
+    const L = [
+      { label: '믿는다고 말하기', sub: `관계 +5${i.talkLeft ? ` · ${i.talkLeft}주 뒤에 다시` : ''}`, cls: i.talkLeft ? 'no' : 'g', k: 'trust' },
+      { label: '고민 들어 주기', sub: `관계 +2 · 감독 생각을 들어요`, cls: i.talkLeft ? 'no' : '', k: 'listen' },
+      { label: '성적 압박하기', sub: '선수 컨디션 +3 · 관계 -4', cls: i.talkLeft ? 'no' : 'r', k: 'push' },
+    ];
+    X.sheet('hire', x, y, talk,
+      `${OPT_CSS}<div class="pic" style="${picCss(i.name, 'manager')}"><span class="lvtag">감독</span></div>
+      <h3 class="ol">${gr(i.grade)}${i.name} ${relChip(i)}</h3>
+      <div class="rlog">${i.log.length ? i.log.slice(0, 4).map((l) => `<span class="${l.d < 0 ? 'm' : 'p'}">${l.d > 0 ? '+' : ''}${l.d} ${l.why}</span>`).join('') : '<span>아직 특별한 일은 없었어요</span>'}${i.req ? `<span>약속: ${i.req.goal}${i.req.off ? '' : ` · ${i.req.left}주 남음`}</span>` : ''}${i.hands ? '<span class="m">지금은 선수 기용을 감독에게 맡겼어요</span>' : ''}</div>
+      ${opts(L)}<div class="row b" style="margin:6px 0 0 -104px"><button class="cb or" id="mg_info" style="height:32px;font-size:13px">능력·계약 보기</button></div>`);
+    asMgr(i.name);
+    X.$('sheet').querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => {
+      const o = L[+el.dataset.o]; if (i.talkLeft) { X.tip(`면담은 3주에 한 번만 할 수 있어요. <b>${i.talkLeft}주</b> 뒤에 다시 불러 주세요.`); return; }
+      const r = R.mgrTalk(o.k); X.play('mitt', 0.35); after(x, y, r.msg, o.k === 'push' ? '…알겠습니다' : '감사합니다');
+    }));
+    X.$('mg_info').onclick = () => nowSheet('manager', x, y);
+  }
+  // 면담: 감독 편지(사임·이적 제의·재계약·요청)가 먼저, 없으면 서운한 일이 쌓여서 온 면담 요청
+  const ORDER = { mgrQuit: 0, mgrPoach: 1, mgrRenew: 2, mgrReq: 3 };
+  function meetSheet(x, y) {
+    const i = R.mgrInfo(); if (!i) return;
+    const mm = [...i.mails].sort((a, b) => ORDER[a.kind] - ORDER[b.kind])[0];
+    if (mm) {
+      const last = mm.kind === 'mgrRenew' ? 1 : mm.choices.length - 1;
+      const L = mm.choices.map((c, k) => ({ ...c, cls: k === 0 ? 'g' : k === mm.choices.length - 1 && mm.kind !== 'mgrRenew' ? 'r' : '' }));
+      X.sheet('hire', x, y, mm.body.replace(/\n+/g, ' '),
+        `${OPT_CSS}<div class="pic" style="${picCss(i.name, 'manager')}"><span class="lvtag">${mm.kind === 'mgrQuit' ? '사퇴 의사' : '면담 요청'}</span></div>
+        <h3 class="ol">${mm.subject}</h3>
+        <div class="row">${relChip(i)}<span class="chip" style="color:#a8343a">${mm.left ? `${mm.left}주 안에 답하지 않으면 '${mm.choices[last].label}'로 돼요` : `이번 주에 답하지 않으면 '${mm.choices[last].label}'로 돼요`}</span></div>
+        ${opts(L)}`);
+      asMgr(i.name);
+      X.$('sheet').querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => {
+        const msg = R.mgrMail(mm.id, +el.dataset.o); X.play('mitt', 0.35);
+        const gone = !R.staffOf('manager');
+        after(x, y, gone ? `${msg} 지금은 수석코치가 감독대행을 맡아요. 구단 사무실에서 새 감독 면접을 볼 수 있어요.` : msg, gone ? '떠났어요' : '알겠습니다');
+      }));
+      return;
+    }
+    const a = i.ask; if (!a) { mgrSheet(x, y); return; }
+    const bonus = R.mgrBonus(), cash = R.me().cash;
+    const why = a.why.length ? `${a.why.join(', ')}… 이런 일이 쌓이니` : '요즘 여러 가지로';
+    const L = [
+      { label: '믿고 맡기겠다', sub: '관계 +7 · 4주 동안 선수 기용은 감독이', cls: 'g' },
+      { label: '격려금을 준다', sub: `관계 +10 · ${fmt(bonus)}`, cls: cash >= bonus ? '' : 'no' },
+      { label: '내 방식대로 간다', sub: '관계 -6 · 더 나빠지면 사퇴할 수도', cls: 'r' },
+    ];
+    X.sheet('hire', x, y, `구단주님, 솔직히 말씀드리겠습니다. ${why} 서운합니다. 이대로는 선수단을 끌고 가기 어렵습니다.`,
+      `${OPT_CSS}<div class="pic" style="${picCss(i.name, 'manager')}"><span class="lvtag">면담 요청</span></div>
+      <h3 class="ol">감독 ${i.name}${jo(i.name, '이', '가')} 면담을 요청했어요</h3>
+      <div class="row">${relChip(i)}<span class="chip" style="color:#a8343a">미루면 더 서운해해요</span></div>
+      ${opts(L)}`);
+    asMgr(i.name);
+    X.$('sheet').querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => {
+      const r = R.mgrMeet(+el.dataset.o); if (!r) return;
+      if (!r.ok) { X.tip(r.msg); X.bubble(x, y - 52, '돈이 모자라요'); return; }
+      X.play(+el.dataset.o === 2 ? 'mitt' : 'applause', 0.4); after(x, y, `${i.name} 감독: ${r.msg} <b>(관계 ${r.rel})</b>`, +el.dataset.o === 2 ? '…' : '감사합니다');
+    }));
+  }
   // 우리 코치진 한눈에: 사람마다 작은 얼굴, 빈 자리는 점선 칸('선임 필요', 개막 필수 자리는 빨갛게) — 누르면 그 분야 면접으로
   function boardSheet(x, y) {
     const rows = R.staffBoard(), empty = rows.filter((b) => !b.s), must = empty.filter((b) => b.need);
@@ -145,24 +218,24 @@ export function install(PLACES, R, X) {
     return [...base, { act: 'talk', at: MGR_AT[0], fixed: 1, look: { hat: 'hair', shirt: C.navy, shoe: C.black, hand: C.skin }, yaw: 0.4, say: 'cand' }, { act: 'talk', at: MGR_AT[1], fixed: 1, look: { hat: 'hair', hairC: 0x6a6a6a, shirt: 0x3a3a3a, shoe: C.black }, yaw: -0.4, say: 'cand' }];
   };
   O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'] };
-  Object.defineProperty(O.lines, 'mgr', { get: () => { const g = R.staffGaps().filter((x) => x.role !== 'manager'); return g.length ? [`${g[0].ko} 좀 뽑아 주십시오!`, `${g[0].ko}가 없어서 애들이 안 큽니다`, '이번 주 선발은 제가 정했습니다'] : ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다']; }, enumerable: true });
+  Object.defineProperty(O.lines, 'mgr', { get: () => { if (R.mgrWaiting()) return ['구단주님, 잠깐 시간 좀 내 주십시오', '드릴 말씀이 있습니다']; const rl = R.mgrInfo()?.rel ?? 55; if (rl < 45) return ['요즘 구단주님과 생각이 좀 다릅니다', '현장 일은 저한테 맡겨 주십시오', '…선수들 앞에서 체면이 안 섭니다']; const g = R.staffGaps().filter((x) => x.role !== 'manager'); return g.length ? [`${g[0].ko} 좀 뽑아 주십시오!`, `${g[0].ko}가 없어서 애들이 안 큽니다`, '이번 주 선발은 제가 정했습니다'] : ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다']; }, enumerable: true });
   O.paint = (c) => {
     const m = R.staffOf('manager');
-    if (m) { const h = X.heads('mgr')[0]; return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${Math.round(m.rel ?? 55)}</small>`, 'tag2', 'now') : ''; }
+    if (m) { const h = X.heads('mgr')[0], i = R.mgrInfo(), w = R.mgrWaiting(); return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${i.rel} · ${i.lab}</small>${w ? '<span class="go">면담 요청</span>' : ''}`, 'tag2' + (w ? ' hot' : ''), 'now') : ''; }
     const L = R.staffCands('manager').filter((x) => !x.refused); if (!L.length) return '';
     const a = L[st.mi % L.length], b = L[(st.mi + 1) % L.length];
     const H = X.heads('cand'), tg = (h, p, k) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} ${p.age}세<br><small>${p.willKo} · ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a') + (b && b !== a ? tg(H[1], b, 'b') : '');
   };
   O.tap = (k, c) => {
-    if (k === 'now') { const h = X.heads('mgr')[0] || c.at(63, 60); nowSheet('manager', h[0], h[1] + 20); return null; }
+    if (k === 'now') { const h = X.heads('mgr')[0] || c.at(63, 60); mgrSheet(h[0], h[1] + 20); return null; }
     const L = R.staffCands('manager').filter((x) => !x.refused), p = L[(st.mi + (k === 'b' ? 1 : 0)) % L.length]; if (!p) return null;
     const h = X.heads('cand')[k === 'b' ? 1 : 0] || c.at(50, 60), x = h[0], y = h[1] + 20;
     candSheet('manager', p, x, y, () => { st.mi = (st.mi + 2) % Math.max(1, L.length); X.repaint(); X.tip('다른 감독 후보를 모셨어요.'); });
     return null;
   };
   const oTips = O.tips;
-  O.tips = new Proxy(oTips, { get: (t, k) => { if (!R.staffOf('manager')) return ['구단주님, <b>감독</b>을 먼저 모셔야 해요. 감독 없이는 개막을 못 해요. 면접 온 두 분 이름표를 눌러 보세요.']; const g = R.gapNag((Date.now() / 6e4) | 0); return g ? [g.sec + (g.mgr ? ` ${g.mgr}` : ''), ...(t[k] || [])] : t[k]; } });
+  O.tips = new Proxy(oTips, { get: (t, k) => { if (!R.staffOf('manager')) return [R.S.phase === 'regular' || R.S.phase === 'post' ? '구단주님, 감독 자리가 비어서 지금은 <b>수석코치가 감독대행</b>을 하고 있어요. 면접 온 두 분 이름표를 눌러 새 감독을 모셔 주세요.' : '구단주님, <b>감독</b>을 먼저 모셔야 해요. 감독 없이는 개막을 못 해요. 면접 온 두 분 이름표를 눌러 보세요.']; if (R.mgrWaiting()) return [`구단주님, <b>${R.staffOf('manager').name} 감독님</b>이 면담을 기다리고 있어요. 감독님 이름표를 눌러 보세요. 오래 미루면 더 서운해하세요.`]; const g = R.gapNag((Date.now() / 6e4) | 0); return g ? [g.sec + (g.mgr ? ` ${g.mgr}` : ''), ...(t[k] || [])] : t[k]; } });
 
   // ── 스카우트 면담실: 스카우트 팀장 + 지역 파견 ──
   const SR = O.rooms?.scout;
