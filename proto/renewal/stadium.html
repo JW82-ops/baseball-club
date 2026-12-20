@@ -375,12 +375,12 @@ const M16 = '../../assets/ui/m16/';
 const ICO16 = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore: 'i_teamstore', cheer: 'i_cheer', bullpen: 'i_bullpen', kidszone: 'i_kidszone', skybox: 'i_skybox', roof: 'i_roof',
   weight: 'i_weight', cage: 'i_cage', medical: 'i_medical', dining: 'i_dining', pitchlab: 'i_pitchlab', video: 'i_video', recovery: 'i_recovery', data: 'i_video', lounge: 'i_lounge', mental: 'i_lounge', agility: 'i_agility',
   scout: 'i_scout', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights',
-  desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'i_phone', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore' };
+  desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'u_letter', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore' };
 const icoH = (k, fb) => ICO16[k] ? `<img class="mi" src="${M16}${ICO16[k]}.webp" alt="">` : (fb ?? ICON(k));
 const FLAG16 = { '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us' };
 const flagH = (f) => FLAG16[f] ? `<img class="fl16" src="${M16}${FLAG16[f]}.webp" alt="">` : f;
 const PIC16 = { scoreboard: 'p_scoreboard', cheer: 'p_cheer', roof: 'p_roof', lights: 'p_lights' };
-const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_phone', futures: 'i_academy' };
+const PLC16 = { stadium: 'i_scoreboard', clubhouse: 'i_weight', office: 'i_office', futures: 'i_academy' };
 const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
 
 const SFX = {}; ['cheer', 'applause', 'crowd', 'homerun', 'mitt', 'bat'].forEach((k) => { const a = new Audio(`../../assets/sfx/${k}.mp3`); a.preload = 'none'; SFX[k] = a; });
@@ -722,5 +722,6 @@ if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 �
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };
 </script>
 
+<script src="icons16.js"></script>
 </body>
 </html>
