@@ -55,7 +55,7 @@ export function chibi(o = {}) {
   const fist = (sx) => { const m = add(body, new THREE.Mesh(sph(0.085), cmat(o.hand || skinC)), sx * 0.34, 0.46, 0.05); add(m, new THREE.Mesh(sph(0.035, 10, 8), cmat(o.hand || skinC)), -sx * 0.06, 0.02, 0.03).scale.set(0.9, 1.3, 0.9); return m; };
   const hL = fist(-1), hR = fist(1);
   // 발: 큼직한 신발
-  const shoe = (sx) => { const m = add(body, new THREE.Mesh(sph(1, 18, 12), cmat(o.shoe || C.navy)), sx * 0.12, 0.065, 0.04); m.scale.set(0.095, 0.065, 0.16); return m; };
+  const shoe = (sx) => { const m = add(body, new THREE.Mesh(sph(1, 18, 12), cmat(o.shoe || C.navy)), sx * 0.125, 0.085, 0.05); m.scale.set(0.11, 0.08, 0.18); return m; };
   const fL = shoe(-1), fR = shoe(1);
   // 머리
   const head = new THREE.Group(); head.position.y = 0.99; body.add(head);
