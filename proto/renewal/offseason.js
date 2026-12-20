@@ -36,7 +36,7 @@ export function install(PLACES, R, X) {
     const L = R.meeting(p.pid, ctx), has = L.filter((o) => !o.empty), up = has.filter((o) => o.verdict > 0).length, dn = has.filter((o) => o.verdict < 0).length;
     const sum = !has.length ? '아무도 의견을 못 냈어요. 코치진 자리부터 채워야 해요.' : up && !dn ? '다들 찬성이에요.' : dn && !up ? '다들 고개를 젓네요.' : '의견이 갈려요. 누구 말을 믿을지는 구단주님 몫이에요.';
     const row = (o) => `<div class="mt${o.empty ? ' no' : ''} v${o.verdict}"><i style="${o.empty ? '' : `background-image:url(${faceOf(o.name, o.role)})`}"></i><span><em>${o.ko}${o.empty ? '' : ` ${o.name} ${gr(o.grade)}`}</em><br>${o.say}</span></div>`;
-    X.sheet('hire', x, y, `<b>${p.name}</b>을(를) 두고 회의를 열었어요. ${sum}`,
+    X.sheet('hire', x, y, `<b>${p.name}</b>${jo(p.name, '을', '를')} 두고 회의를 열었어요. ${sum}`,
       `<style>.mts{display:flex;flex-direction:column;gap:4px;margin:-2px 0 0 -104px}.mt{display:flex;align-items:center;gap:7px;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 7px;font-size:12px;line-height:1.3;color:#3e2414}
       .mt i{flex:none;width:34px;height:34px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.mt em{font-style:normal;color:#7a5a3a;font-size:11px}.mt .gr{width:15px;height:15px;font-size:9.5px;vertical-align:-2px}
       .mt.v1{border-color:#2f7d3a;background:#eaf6df}.mt.v-1{border-color:#c0392b;background:#ffe9e0}.mt.no{background:rgba(255,246,220,.55);border-style:dashed;color:#6a5a4a}.mt.no i{background:rgba(0,0,0,.12);border-style:dashed}</style>
