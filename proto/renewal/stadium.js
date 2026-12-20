@@ -344,8 +344,8 @@ export function createLife(host, opts = {}) {
     const ov = (b, z, g = 0) => b[0] < z[2] + g && b[2] > z[0] - g && b[1] < z[3] && b[3] > z[1];
     const GAP = 2.2;   // 사람과 사람 사이 최소 간격(화면 가로 %) — 몸이 겹쳐 한 덩어리로 보이지 않게
     const hit = (b) => zones.some((z) => ov(b, z)) || boxes.some((z) => ov(b, z, GAP));
-    const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
-    C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
+    const C = []; for (const dy of [0, 4, -4, 8, -8, 12, -12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
+    C.sort((p, q) => Math.abs(p[0]) * 1.1 + Math.abs(p[1]) * (p[1] < 0 ? 1.4 : 1) - (Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * (q[1] < 0 ? 1.4 : 1)));   // 앞(아래)이 막히면 조금 뒤(위)로도 비켜 서요
     const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
