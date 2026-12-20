@@ -304,7 +304,7 @@ export function createLife(host, opts = {}) {
   const CH = 0.3054;   // 캐릭터 크기 1 = 그림 높이의 0.3054% (머리 꼭대기까지 약 1.45)
   const I = (px, py, k) => {
     const [x, y] = toStage(px, py), z = spec.size;
-    if (z) { const h = Math.max(10, Math.min(z[3] || 30, z[1] * (py - z[2]) / (z[0] - z[2]))); return [x, y, h / CH * (k ? k / 2 : 1)]; }
+    if (z) { const h = Math.max(z[1] * 0.72, Math.min(z[3] || 30, z[1] * 1.12, z[1] * (py - z[2]) / (z[0] - z[2]))) * (spec.ik || 1); return [x, y, h / CH * (k ? k / 2 : 1)]; }   // 앞으로 와도 기준 키의 1.12배까지만 (앞줄이 너무 커져 잘리지 않게)
     const v = 22 * CS * (k ?? floorK(py)); return [x, y, Math.min(spec.maxS || opts.maxS || 1e9, k == null ? Math.max(opts.minS || 0, v) : v)];
   };
   const pt = (a, q) => (a.field ? P(q[0], q[1]) : I(q[0], q[1], a.k));
@@ -341,7 +341,7 @@ export function createLife(host, opts = {}) {
     const box = (x, y, k) => { const sz = I(x, y, k)[2], h = 1.5 * sz / STAGE.imgH * 100, w = 0.5 * sz / STAGE.w * 100; return [x - w, y - h, x + w, y]; };
     const TOP = 19, out = (b) => b[0] < 2 || b[2] > 98 || b[1] < TOP;   // 화면 밖(왼쪽·오른쪽·위 상태줄 밑)으로 머리·손이 잘리지 않게
     const hit = (b) => zones.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]) || boxes.some((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
-    const C = []; for (const dy of [0, 4, 8, 12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34]) C.push([dx, dy]);
+    const C = []; for (const dy of [0, 4, -4, 8, 12, -8, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + p[1] - (Math.abs(q[0]) * 1.1 + q[1]));
     const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] - 6, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
     const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
@@ -352,7 +352,8 @@ export function createLife(host, opts = {}) {
       if (c.path) {   // 걷는 사람: 지나가는 길이 깃발·물건·다른 사람을 가리면 길을 앞쪽(아래)으로 내리고, 안 되면 빼요
         const pts = []; c.path.forEach((q, i) => { pts.push(q); const n = c.path[i + 1]; if (n) pts.push([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]); });
         for (const dy of [0, 4, 8, 12, 16]) { const bs = pts.map(([x, y]) => box(x, y + dy, c.k)); if (pts.every(([x, y]) => y + dy <= Y) && !bs.some((b) => hit(b) || out(b))) { boxes.push(...bs); return dy ? { ...c, path: c.path.map(([x, y]) => [x, y + dy]) } : c; } }
-        return null;
+        const at = fit(c.path[0], c.k); if (!at) return null;   // 걸을 길이 없으면 빈자리에 서 있게
+        const { path, ...rest } = c; return { ...rest, at, act: c.act === 'cat' ? 'boss' : c.act === 'run' ? 'stretch' : 'talk' };
       }
       return c;
     }).filter(Boolean);
