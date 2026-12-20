@@ -14,7 +14,7 @@ h1{margin:0;padding:22px 30px 8px;font-size:34px;font-weight:normal;color:#ffcf3
 const T = (f, was, c) => `<div class="t"><img src="file://${F}${f}.png">${was ? `<div class="was"><img src="file://${S}${was}.png"><span>지금</span></div>` : ''}<div class="c">${c}</div></div>`;
 const ic = ['e_maehwa', 'e_phoenix', 'e_fox', 'e_whale', 'e_owl', 'e_wolf', 'e_beaver', 'e_rocket', 'e_tanger', 'e_bunny', 'i_scoreboard', 'i_foodcourt', 'i_teamstore', 'i_cheer', 'i_bullpen', 'i_kidszone', 'i_skybox', 'i_roof', 'i_weight', 'i_cage', 'i_pitchlab', 'i_medical', 'i_agility', 'i_recovery', 'i_dining', 'i_lounge', 'i_video', 'i_dorm', 'i_academy', 'i_rehab', 'i_lights', 'i_scout', 'r_hs', 'r_country', 'r_univ', 'r_indie', 'r_latin', 'r_usaus', 'r_japan', 'c_sun', 'c_suncloud', 'c_cloud', 'c_rain', 'f_kr', 'f_jp', 'f_au', 'f_us', 'i_lock', 's_hanbit', 's_daehan'];
 const boards = [
-  ['fix16-1-office', '사무실 화면 ① ④ ⑤ ⑧', '오른쪽 위 작은 그림이 지금 모습이에요.', [
+  ['fix16-1-office', '사무실 화면 ① ④ ⑤ ⑧', '큰 그림이 바뀐 모습, 아래 작은 그림이 지금 모습이에요.', [
     T('a1', 'hq-map', '<b>① 전국 지도</b> · 블록 지도 → 손그림 2.5D 지도, 구단 엠블럼과 순위, 이번 주 원정 버스 길'),
     T('a4', 'hq-home', '<b>④ 위쪽 남색 바</b> → 떠 있는 캡슐 (날짜·순위·돈)'),
     T('a5', 'hq-squad', '<b>⑤ 선수단</b> · 밋밋한 표 → 나무판 줄, 컨디션은 해·구름·비 아이콘'),
