@@ -170,9 +170,9 @@ export function chibi(o = {}) {
       if (st === 'pony') { lump(R * 0.2, Math.PI, 0.05, R * 0.12); lump(R * 0.07, Math.PI, 0.22, R * 0.08, 0xd84a5a); }
       if (st === 'bun') { lump(R * 0.26, Math.PI * 0.92, 0.75, R * 0.08); lump(R * 0.08, Math.PI * 0.92, 0.5, R * 0.1, 0xd84a5a); }
       if (st === 'long' || st === 'bob') {   // 긴 머리·단발: 뒤로 내려오는 머리 + 양옆 머리
-        const lb = add(head, new THREE.Mesh(CG['lng' + st] ||= new THREE.SphereGeometry(R * 1.08, 28, 14, Math.PI * 0.62, Math.PI * 1.76, Math.PI * 0.3, Math.PI * (st === 'long' ? 0.62 : 0.42)), cmat(hc)));
+        const lb = add(head, new THREE.Mesh(CG['lng' + st] ||= new THREE.SphereGeometry(R * 1.08, 28, 14, Math.PI * 0.74, Math.PI * 1.52, Math.PI * 0.3, Math.PI * (st === 'long' ? 0.62 : 0.42)), cmat(hc)));
         lb.scale.set(1.06, st === 'long' ? 1.18 : 1.02, 1.04); lb.position.y = st === 'long' ? -R * 0.12 : -R * 0.02;
-        for (const s of [-1, 1]) { const sl = cap('sl' + st, R * 0.13, R * (st === 'long' ? 0.75 : 0.42), hc); sl.position.set(s * R * 0.9, -R * (st === 'long' ? 0.42 : 0.25), R * 0.22); sl.rotation.z = s * 0.12; head.add(sl); }
+        for (const s of [-1, 1]) { const sl = cap('sl' + st, R * 0.11, R * (st === 'long' ? 0.75 : 0.42), hc); sl.position.set(s * R * 1.02, -R * (st === 'long' ? 0.4 : 0.24), -R * 0.02); sl.rotation.z = s * 0.12; head.add(sl); }
         if (o.clip) lump(R * 0.09, 0.62, 0.55, R * 0.12, o.clip);
       }
     } else if (st === 'buzz') { const t = dome('bz', 0.47); t.scale.set(1.02, 0.97, 1.01); t.rotation.x = -0.12; }
