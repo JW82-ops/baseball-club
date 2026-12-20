@@ -17,11 +17,13 @@ const CSS = `
 .chalk .tabs span { cursor: pointer; opacity: .55; padding: 0 4px 3px; white-space: nowrap; }
 .chalk .tabs span.on { opacity: 1; border-bottom: 2.5px solid rgba(255,250,225,.85); border-radius: 0 0 40% 30% / 0 0 6px 4px; }
 .chalk .col { position: absolute; top: 20.5%; bottom: 26%; }
-.chalk .cl { left: 19.8%; width: 30.4%; display: flex; flex-direction: column; justify-content: space-between; }
+.chalk .cl { left: 19.8%; width: 30.4%; display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); align-items: center; }
+.chalk .cl.rot { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.chalk .cl.pens { grid-template-rows: repeat(3, minmax(0, 1fr)); bottom: 44%; }
 .chalk .cr { left: 51.4%; width: 27.6%; }
 .chalk .hd { font-size: 12px; opacity: .8; margin-bottom: 4px; }
-.chalk .rw { position: relative; display: flex; align-items: center; gap: 6px; height: 10.4%; padding: 0 6px 0 2px; border-radius: 14px; cursor: pointer; font-size: 14px; white-space: nowrap; }
-.chalk .rot .rw, .chalk .pens .rw { height: 18%; }
+.chalk .rw { position: relative; display: flex; align-items: center; gap: 6px; height: 92%; min-height: 0; padding: 0 6px 0 2px; border-radius: 14px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+.chalk .rot .rw, .chalk .pens .rw { height: 78%; }
 .chalk .rw .mg { flex: none; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; color: #fff;
   background: radial-gradient(circle at 35% 30%, #ff8a7a, #c63b2e 60%, #8a2219); box-shadow: 0 2px 2px rgba(0,0,0,.45), inset 0 -2px 2px rgba(0,0,0,.25); text-shadow: none; }
 .chalk .rw:nth-child(even) .mg { background: radial-gradient(circle at 35% 30%, #9be39b, #3e9a4a 60%, #22622b); }
@@ -34,7 +36,7 @@ const CSS = `
 @keyframes nx { 50% { transform: translateX(3px) } }
 .chalk .gr { flex: none; display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; color: #fff; font-size: 11px; font-style: normal; text-shadow: none; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .chalk .sel { outline: 2.5px dashed rgba(255,250,220,.95); outline-offset: 1px; background: rgba(255,255,255,.08); }
-.chalk .flash { animation: fl .6s; } @keyframes fl { 30% { background: rgba(255,240,170,.35) } }
+.chalk .lit { animation: fl .6s; } @keyframes fl { 30% { background: rgba(255,240,170,.35) } }
 .chalk .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 8px; max-height: calc(100% - 20px); overflow-y: auto; padding: 7px 3px 6px; scrollbar-width: none; }
 .chalk .grid::-webkit-scrollbar { display: none; }
 .chalk .pl { position: relative; background: #fbf5e1; border-radius: 3px; padding: 4px 22px 3px 6px; color: #3a2a16; font-size: 12.5px; line-height: 1.25; cursor: pointer; box-shadow: 1px 2px 3px rgba(0,0,0,.35); transform: rotate(-1.2deg); }
@@ -96,7 +98,7 @@ export function install(PLACES, R, X) {
       return `<div class="col cl rot">${L}</div><div class="col cr"><div class="hd ck">불펜 투수 · 눌러서 선발로</div><div class="grid">${plates(v.pen)}${v.closer ? plates([v.closer], '마무리') : ''}${plates(v.setup, '셋업')}</div></div>`;
     }
     const L = `<div class="rw ck" data-s="C"><i class="mg">S</i>${line(v.closer, '마무리')}</div>` + [0, 1].map((i) => `<div class="rw ck" data-s="S:${i}"><i class="mg">${i + 1}</i>${line(v.setup[i], '셋업')}</div>`).join('');
-    return `<div class="col cl pens" style="justify-content:flex-start;gap:6%">${L}</div><div class="col cr"><div class="hd ck">남은 불펜 투수 · 눌러서 바꾸기</div><div class="grid">${plates(v.pen)}</div></div>`;
+    return `<div class="col cl pens">${L}</div><div class="col cr"><div class="hd ck">남은 불펜 투수 · 눌러서 바꾸기</div><div class="grid">${plates(v.pen)}</div></div>`;
   }
   function draw(flash) {
     const v = R.lineupView();
@@ -109,7 +111,7 @@ export function install(PLACES, R, X) {
     </div><div class="x" data-a="x">✕</div><div class="who"></div>`;
     paintSay();
     if (st.sel) ov.querySelector(`[data-s="${st.sel}"]`)?.classList.add('sel');
-    if (flash) flash.forEach((s) => ov.querySelector(`[data-s="${s}"]`)?.classList.add('flash'));
+    if (flash) flash.forEach((s) => ov.querySelector(`[data-s="${s}"]`)?.classList.add('lit'));
   }
   const find = (v, s) => {
     const [k, a] = s.split(':');
