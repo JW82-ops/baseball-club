@@ -19,7 +19,7 @@ export function install(PLACES, R, X) {
   money.stat = (lv, L) => { const s = R.sponsorInfo(L.spon); return { ico: '🤝', txt: `스폰서 ${s.used}/${L.spon}`, label: '경영실' }; };
 
   const sp = money.rooms.sponsor;
-  sp.tip = '간판을 누르면 계약 내용을, <b>제안</b> 봉투를 누르면 조건을 보여 드려요. 한 번 더 누르면 계약해요.';
+  sp.tip = '간판을 누르면 계약 내용을, <b>제안</b> 봉투를 누르면 조건을 보여 드려요. 한 번 더 누르면 계약해요. 계약한 회사는 <b>경기장 광고판</b>에, 메인 스폰서는 <b>유니폼 가슴</b>에도 이름이 들어가요.';
   sp.cap = (c) => { const s = R.sponsorInfo(c.L.spon); return `스폰서 ${s.used} / ${s.limit}`; };
   sp.paint = (c) => {
     const s = R.sponsorInfo(c.L.spon), free = s.limit - s.used;
@@ -43,7 +43,7 @@ export function install(PLACES, R, X) {
   };
   sp.tap = (k, c) => {
     const s = R.sponsorInfo(c.L.spon);
-    if (k === 'empty') return [s.offers.length ? '빈 자리예요. 옆 <b>제안</b> 봉투를 눌러 보세요.' : '빈 자리예요. 이기고 팬이 늘어 <b>브랜드 점수</b>가 오르면 제안이 와요. 경영실을 키우면 진열장 자리도 늘어요.', '빈 자리'];
+    if (k === 'empty') return [s.offers.length ? '빈 자리예요. 옆 <b>제안</b> 봉투를 눌러 보세요.' : '빈 자리예요. 이기고 팬이 늘어 <b>브랜드 점수</b>가 오르면 제안이 와요. 경영실을 키우면 진열장 자리도 늘어요.', '빈 자리'].map((t, i) => (i ? t : t + (s.used ? '' : ' 지금 경기장 광고판은 <b>광고 모집 중</b>이에요.')));
     if (k === 'brand') return [`구단 브랜드 <b>${s.brand}점</b> (${s.tierKo}급). 팬 수, 이번·지난 시즌 순위, 우승, 80점 넘는 스타 선수, 홈 구장 단계가 점수를 올려요. 점수가 높을수록 큰 회사가 제안해요.${s.next ? ` <b>${s.next.need}점</b>이 되면 <b>${s.next.ko}급</b> 회사가 와요.` : ''}`, `${s.tierKo}급`];
     if (k === 'next') return [s.next ? `브랜드가 <b>${s.next.need}점</b>이 되면 <b>${s.next.ko}급</b> 회사들이 훨씬 큰 금액으로 제안해요. 지금 ${s.brand}점이에요.` : '최고 단계예요. 글로벌 기업들이 제안해요.', s.next ? `+${s.next.gap}점` : '최고'];
     if (k === 'chart') return [`스폰서 돈은 계약 금액을 시즌 주 수로 나눠 <b>매주</b> 들어와요. 이번 시즌 지금까지 <b>${man(s.season)}</b>, 계약 ${s.used}곳 한 해 합계 <b>${man(s.perSum)}</b>이에요. 계약이 끝나면 시즌 끝에 진열장에서 빠져요.`, man(s.season)];

@@ -635,6 +635,7 @@ function drawHomeRN() {
   else if (R.S.phase === 'post') L.push('우리는 가을야구에 못 나갔어요. 다른 팀 경기 결과만 보고 넘어가요.');
   { const n = (R.letters?.() || []).filter((x) => x.need).length; if (n) L.splice(0, 0, `구단주님, 편지가 <b>${n}통</b> 와 있어요. <b>구단 사무실</b> 책상 위에 올려 뒀어요. 2주 안에 답장 안 하면 거절한 걸로 알아요.`); }
   { const g = R.gapNag(R.S.day || 0); if (g) { L.splice(Math.min(1, L.length), 0, g.sec); if (g.mgr) L.push(g.mgr); } }
+  { const sp = R.sponsorInfo?.(2); if (sp && !sp.used && !done && !R.locked('money') && R.S.phase === 'regular') L.push(sp.offers.length ? `경기장 광고판이 아직 <b>광고 모집 중</b>이에요. <b>경영실 → 스폰서 진열장</b>에서 계약하면 광고판에 회사 이름이 걸리고, 메인 스폰서는 유니폼 가슴에도 들어가요.` : `경기장 광고판이 아직 <b>광고 모집 중</b>이에요. 이기고 팬이 늘면 스폰서 제안이 와요. 계약하면 광고판과 유니폼에 이름이 걸려요.`); }
   if (R.mgrWaiting?.()) L.splice(0, 0, R.mgrInfo().mails.some((x) => x.kind === 'mgrQuit') ? `구단주님, 큰일이에요. <b>${R.staffOf('manager').name} 감독님</b>이 <b>사퇴하겠다고</b> 구단 사무실에 와 계세요. 2주 안에 답하지 않으면 그대로 떠나세요.` : `구단주님, <b>${R.staffOf('manager').name} 감독님</b>이 면담을 요청했어요. <b>구단 사무실</b>에서 기다리고 계세요. 오래 미루면 더 서운해하세요.`);   // 감독 면담 요청은 맨 먼저   // 빈 자리는 비서·감독이 매주 계속 말해요
   talk('home', L);
 }
