@@ -437,7 +437,7 @@ const HEADX = +QS.get('hx') || 1.7, BODYS = +QS.get('bs') || 0.7, LEGC = +QS.get
 const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
 // 이어 하는 게임: 우리 구단 줄임 이름·상대 이름·메인 스폰서(유니폼 가슴 패치)를 바꿔 끼워요 (match.html 이 경기 전에 불러요)
 export function setUniform({ home, away } = {}) { if (home) Object.assign(UNI.home, home); if (away) Object.assign(UNI.away, away); }
-function jerseyTex(kind, num) {
+export function jerseyTex(kind, num) {
   const u = UNI[kind] || UNI.away, c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = u.body; g.fillRect(0, 0, 512, 256);
   g.fillStyle = u.trim; g.fillRect(0, 0, 512, 14);                 // 목둘레 띠
