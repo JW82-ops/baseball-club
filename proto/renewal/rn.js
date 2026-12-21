@@ -768,7 +768,7 @@ export function promoBoard() {
   const fseen = (p) => calcOvr(p) + (f ? (100 - eyeOf(f, ['develop'])) / 6 * noise(f.name + p.id + 'pr' + (S.rn.weekNo || 0)) : 6 * noise('x' + p.id));
   const line = (p) => { const b = p.cur?.fut; if (!b) return ''; if (p.type === 'B' && b.ab) return `2군 타율 ${f3((b.h || 0) / b.ab)} · 홈런 ${b.hr || 0}`; if (p.type === 'P' && b.outs) return `2군 평균자책 ${f2(b.er * 27 / b.outs)}`; return ''; };
   const cands = fut.map((p) => ({ p, e: fseen(p) - regOf(p.type) })).sort((a, b) => b.e - a.e).slice(0, 5).map(({ p, e }) => ({ ...pcard(p), line: line(p), wait: downLeft(p),
-    say: !f ? '' : e >= 2 ? '1군 주전감이에요' : e >= -2 ? '1군 백업은 돼요' : e >= -6 ? '한두 달 더 키울게요' : '아직 일러요' }));
+    say: !f ? '' : e >= 4 ? '지금 1군에서 써도 돼요' : e >= 0 ? '1군 엔트리감이에요' : e >= -4 ? '한두 달 더 키울게요' : '아직 일러요' }));
   const mseen = (p) => calcOvr(p) + (m ? (100 - eyeOf(m, ['tactics', 'develop'])) / 6 * noise(m.name + p.id + 'dn' + (S.rn.weekNo || 0)) : 0);
   const lows = (ty) => first.filter((p) => p.type === ty && canDemote(S, t, p)).map((p) => ({ p, v: mseen(p) })).sort((a, b) => a.v - b.v).slice(0, 3).map(({ p }) => ({ ...pcard(p), line: p.type === 'B' ? (p.cur?.bat?.ab ? `타율 ${f3((p.cur.bat.h || 0) / p.cur.bat.ab)}` : '') : (p.cur?.pit?.outs ? `평균자책 ${f2(p.cur.pit.er * 27 / p.cur.pit.outs)}` : '') }));
   return { n1: first.length, max: ROSTER.FIRST_MAX, room: canPromote(S, t), fm: f ? { name: f.name, grade: f.grade } : null, mg: m ? { name: m.name, grade: m.grade } : null, cands, lowB: lows('B'), lowP: lows('P') };

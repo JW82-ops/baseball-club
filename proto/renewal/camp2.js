@@ -70,7 +70,7 @@ export function install(PLACES, R, X) {
       const last = run.notes[run.notes.length - 1], n = run.weeks.length;
       const fc = (role, ko) => { const L = R.campFocusList(role), p = L.find((x) => x.pid === run.focus[role]) || L[0], who = R.S.teams[R.S.userTeamId].staff?.[role];
         if (!p || !who) return `<div class="fc"><i></i><span><em>${ko}</em><br>${who ? '지도할 선수가 없어요' : `${ko} 자리가 비었어요`}</span></div>`;
-        return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} 특별 지도</em> <b>${p.name}</b> ${p.pos} ${p.age}세 · 지금 ${p.grade} · 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
+        return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} 특별 지도</em> <b>${p.name}</b> ${p.age}세 · 지금 ${p.grade} · 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
       const body = done
         ? `<div class="sub">6주 캠프가 끝났어요. 마치면 결과를 정리하고 시범경기로 가요.</div>${last ? `<div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>` : ''}`
         : last ? `<div class="sub">${last.w}주차 보고</div><div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>`
