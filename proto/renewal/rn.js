@@ -9,7 +9,7 @@ import {
 } from '../../js/engine/season.js';
 import { createGame, simToEnd, boxSummary } from '../../js/engine/match.js';
 import { STAFF_ROLES, SPONSOR_SLOTS, SPONSOR_TIERS } from '../../js/data/club.js';
-import { brandValue, tierFor, signSponsor } from '../../js/engine/sponsor.js';
+import { brandValue, tierFor, signSponsor, cancelSponsor } from '../../js/engine/sponsor.js';
 import { setPromo, activePromo } from '../../js/engine/biz.js';
 import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
 import { relLabel, talkMgr } from '../../js/engine/manager.js';
@@ -967,6 +967,15 @@ export function sponsorSign(id, limit = 2) {
   if (Object.keys(t.sponsors).length >= limit) return { ok: false, msg: '진열장 자리가 꽉 찼어요. 경영실을 키우면 자리가 늘어요.' };
   const r = signSponsor(S, id); if (r.ok) save(); return { ok: r.ok, msg: clean(r.msg) };
 }
+// 진열장이 꽉 찼을 때: 계약 하나를 끝내고(위약금 = 그 계약 1년 금액의 30%, 엔진 그대로) 온 제안을 받아요
+export function sponsorSwap(slot, id) {
+  const t = me(), d = (t.sponsors || {})[slot], o = (S.sponsorOffers || []).find((x) => x.id === id);
+  if (!d || !o) return { ok: false, msg: '계약 정보를 찾지 못했어요. 진열장을 다시 열어 주세요.' };
+  const fee = Math.round(d.perSeason * 0.3);
+  if (t.cash < fee) return { ok: false, fee, msg: `위약금 ${fee.toLocaleString()}만 원이 모자라요. 돈이 모이면 다시 해 주세요.` };
+  cancelSponsor(S, slot); const r = signSponsor(S, id); save();
+  return { ok: r.ok, fee, out: d.name, msg: clean(r.msg) };
+}
 export function ledgerInfo() {
   const t = me(), g = t.ledger || {}, wk = (S.rn.wkLog || []).filter((w) => w.s === S.season), lw = wk[wk.length - 1] || null, b = brandValue(S);
   return { cash: Math.round(t.cash), week: lw ? lw.inc - lw.exp : null, weeks: wk.slice(-8).map((w) => ({ n: w.n, inc: w.inc, exp: w.exp })),
@@ -975,4 +984,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
