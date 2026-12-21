@@ -560,7 +560,7 @@ function finishGame(r, sc) {
 
 // 이어 하는 게임: 사무실 홈 (이번 주 일정·지난주 결과는 진짜 상태에서)
 // 개막 전 (KBO 루틴): 감독·코치 선임 → 스프링캠프 → 시범경기 → 개막. 감독·타격코치·투수코치가 없으면 캠프로 못 가요
-const PRE_BTN = { resign: '재계약하러 가기 ▶', draft: '드래프트 방으로 ▶', fa: 'FA 협상실로 ▶', hire: '스프링캠프 출발 ▶', exhib: '시범경기 ▶', open: '개막! ▶' };
+const PRE_BTN = { resign: '재계약하러 가기 ▶', draft: '드래프트 방으로 ▶', fa: 'FA 협상실로 ▶', hire: '스프링캠프 준비 ▶', camp: '스프링캠프 보기 ▶', exhib: '시범경기 ▶', open: '개막! ▶' };
 const OFF_GO = { resign: ['fa', '재계약은 <b>FA 협상실</b>에서 해요. 지금 가 볼게요.'], draft: ['draft', '신인 드래프트 날이에요! <b>드래프트 방</b>으로 가요.'], fa: ['fa', 'FA 시장이 열렸어요. <b>FA 협상실</b>로 가요.'] };
 function preStep() {
   const pr = R.pre();
@@ -568,16 +568,10 @@ function preStep() {
   if (pr === 'hire') {
     const need = R.staffNeed();
     if (need.length) { const m = need.includes('manager'); talk('home', [`개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독 없이 시즌을 시작할 순 없어요!`, m ? '감독은 <b>구단 사무실</b>에서 면접을 봐요. 지금 모셔 올게요.' : '코치는 <b>프런트 사무실</b>에서 면접을 봐요. 지금 가 볼게요.']); setTimeout(() => { location.href = `./stadium.html?k=${m ? 'office' : 'front'}`; }, 2600); return; }
-    $('bNext').disabled = true; talk('home', ['스프링캠프 출발! 선수들이 몸을 만들고 있어요…']);
-    setTimeout(() => {
-      const c = R.startCamp(); $('bNext').disabled = false;
-      const L = [`스프링캠프${c.loc ? `(${c.loc} · ${c.theme})` : ''} 끝! 팀 전체가 평균 <b>+${c.avg}</b> 컸어요.${c.mvp ? ` 캠프 MVP는 <b>${c.mvp}</b>예요.` : ''}`];
-      for (const x of c.top || []) L.push(`<b>${x.name}</b> 능력 <b>+${x.d}</b>${x.by ? ` — ${x.by.ko} ${x.by.name}(${x.by.grade}) 덕분이에요.` : ''}`);
-      L.push('이제 <b>시범경기</b>로 실전 감각을 찾아요. 순위엔 안 들어가요.');
-      drawHome(); talk('home', L);
-    }, 700);
+    talk('home', ['스프링캠프 회의를 열어요. <b>캠프지</b>에서 장소와 훈련 방향을 정하고 출발해요.']); setTimeout(() => { location.href = './stadium.html?k=camp'; }, 1200);
     return;
   }
+  if (pr === 'camp') { talk('home', ['선수들이 <b>스프링캠프</b>에서 훈련 중이에요. 캠프지로 가 볼게요.']); setTimeout(() => { location.href = './stadium.html?k=camp'; }, 1000); return; }
   if (pr === 'exhib') {
     const e = R.runExhibition(); if (!e) return;
     const L = [`시범경기 <b>${e.w}승 ${e.l}패${e.d ? ` ${e.d}무` : ''}</b>! 순위와 기록엔 안 들어가요.`];
@@ -607,8 +601,9 @@ function drawPreRN() {
   else if (pr === 'draft') L.push(`재계약 끝! ${off ? `${off.resigned}명이 남았어요. ` : ''}이제 <b>신인 드래프트</b>예요. 하위 팀부터 지명해요.`);
   else if (pr === 'fa') L.push(`드래프트 끝! ${off?.drafted?.length ? `신인 <b>${off.drafted.join(', ')}</b>${off.drafted.length > 3 ? '' : ''}. ` : ''}이제 <b>FA 시장</b>이에요. 다른 구단에서 나온 선수를 데려올 수 있어요.`);
   if (pr === 'hire' && off && !R.S.rn.offShown) { R.S.rn.offShown = 1; R.save(); L.push(`오프시즌 정리: 재계약 <b>${off.resigned}명</b>, 신인 <b>${off.drafted.length}명</b>, FA 영입 <b>${off.signed.length}명</b>${off.traded.length ? `, 트레이드로 보낸 선수 ${off.traded.join('·')}` : ''}${off.left.length ? `. 떠난 선수: ${off.left.slice(0, 5).join(', ')}` : ''}.`); }
-  if (pr === 'hire') L.push(need.length ? `개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독은 <b>구단 사무실</b>, 코치는 <b>프런트 사무실</b>에서 면접을 봐요.` : '감독과 코치진이 다 모였어요! <b>스프링캠프 출발</b>을 눌러 주세요.');
-  else if (pr === 'exhib') L.push('캠프가 끝났어요. 개막 전에 <b>시범경기</b>로 주전을 점검해요.');
+  if (pr === 'hire') L.push(need.length ? `개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독은 <b>구단 사무실</b>, 코치는 <b>프런트 사무실</b>에서 면접을 봐요.` : '감독과 코치진이 다 모였어요! <b>스프링캠프 준비</b>를 누르면 캠프지에서 코치진과 장소·훈련 방향을 정해요.');
+  else if (pr === 'camp') L.push('선수들이 <b>스프링캠프</b>에서 훈련 중이에요. 캠프지에서 한 주씩 코치 보고를 듣고 특별 지도할 선수를 정해요.');
+  else if (pr === 'exhib') { const c = R.S.rn.camp; L.push(c ? `스프링캠프 끝! 팀 평균 <b>+${c.avg}</b>${c.mvp ? `, 캠프 MVP <b>${c.mvp}</b>` : ''}${c.focus?.length ? `. 특별 지도: ${c.focus.map((x) => `${x.name} +${x.d}`).join(', ')}` : ''}. 이제 <b>시범경기</b>로 주전을 점검해요.` : '캠프가 끝났어요. 개막 전에 <b>시범경기</b>로 주전을 점검해요.'); }
   else if (pr === 'open') L.push('시범경기까지 끝! <b>개막!</b>을 누르면 정규시즌이 시작돼요.');
   const gl = R.goals(); if (gl.length) L.push(`첫 시즌 작은 목표: ${gl.map((g) => `${g.done ? '✔' : '○'} ${g.ko}`).join(' · ')}`);
   talk('home', L);

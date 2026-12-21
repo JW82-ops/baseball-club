@@ -603,7 +603,7 @@ const ICO16 = { scoreboard: 'i_scoreboard', foodcourt: 'i_foodcourt', teamstore:
   scout: 'i_scout', dorm: 'i_dorm', academy: 'i_academy', rehab: 'i_rehab', lights: 'i_lights',
   ledger: 'u_ledger', board: 'u_pin', cabinet: 'i_trophy', safe: 'u_coin',
   gm: 'i_office', coach: 'u_check', trainer: 'i_medical', scoutc: 'u_scout', order: 'u_check', picked: 'u_camera', rival: 'u_letter', frontdoor: 'i_office',
-  desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'u_letter', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore' };
+  desk: 'i_scout', shelf: 'i_trophy', window: 'i_video', phone: 'u_letter', field: 'i_cage', pen: 'i_bullpen', track: 'i_agility', interview: 'i_scout', goods: 'i_teamstore', meet: 'u_check', entry: 'u_check' };
 const icoH = (k, fb) => ICO16[k] ? `<img class="mi" src="${M16}${ICO16[k]}.webp" alt="">` : (fb ?? ICON(k));
 const FLAG16 = { '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us' };
 const flagH = (f) => FLAG16[f] ? `<img class="fl16" src="${M16}${FLAG16[f]}.webp" alt="">` : f;
@@ -955,8 +955,8 @@ function openCamp() {
   $('pk').classList.add('on'); $('pk_x').onclick = () => $('pk').classList.remove('on');
   document.querySelectorAll('.post').forEach((el) => (el.onclick = () => {
     const i = +el.dataset.i; $('pk').classList.remove('on'); if (i + 1 === s.lv) return;
-    spend(CAMPS[i].cost); const pl = document.createElement('div'); pl.className = 'plane'; pl.textContent = '✈️'; stage.appendChild(pl); setTimeout(() => pl.remove(), 1700);
-    setTimeout(() => { s.lv = i + 1; setBg(); scene(); pins(); hud(); tipI = 0; tip(`${flagH(CAMPS[i].flag)} <b>${CAMPS[i].title}</b>에 도착했어요! ${CAMPS[i].desc}.`); play('cheer', 0.4); }, 900);
+    if (R) { if (R.S.rn.campRun) { tip('캠프 중에는 장소를 못 바꿔요.'); return; } R.campSet({ loc: CAMPS[i].id }); } else spend(CAMPS[i].cost); const pl = document.createElement('div'); pl.className = 'plane'; pl.textContent = '✈️'; stage.appendChild(pl); setTimeout(() => pl.remove(), 1700);
+    setTimeout(() => { s.lv = i + 1; setBg(); scene(); pins(); hud(); paint(); tipI = 0; tip(R ? `${flagH(CAMPS[i].flag)} 캠프지를 <b>${CAMPS[i].title}</b>(으)로 정했어요. ${CAMPS[i].desc}. 비용은 출발할 때 내요.` : `${flagH(CAMPS[i].flag)} <b>${CAMPS[i].title}</b>에 도착했어요! ${CAMPS[i].desc}.`); play('cheer', 0.4); }, 900);
   }));
 }
 
@@ -1060,6 +1060,8 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
 if (R) (await import('./letters.js')).install(PLACES, R, { tip, play, repaint: () => paint(), bubble });
 if (R) (await import('./reports.js')).install(PLACES, R, { play, repaint: () => paint() });
 if (R) (await import('./finance.js')).install(PLACES, R, { fmt: fmtMoney, tip, confetti, play, repaint: () => paint(), hud });
+if (R) (await import('./camp2.js')).install(PLACES, R, { play, tip, confetti, openCamp, closeFac, go: (h) => { location.href = h; }, repaint: () => { hud(); pins(); paint(); tip(); },
+  setLoc: (k) => { const i = CAMPS.findIndex((c) => c.id === k); if (i >= 0 && S.k === 'camp') { S.places.camp.lv = i + 1; setBg(); scene(); pins(); hud(); } paint(); } });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
 setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience(); try { window.RNAV?.set(navName()); } catch (e) {}

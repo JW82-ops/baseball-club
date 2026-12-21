@@ -31,11 +31,12 @@ export function install(PLACES, R, X) {
       <div class="who">${who}</div>
       <span class="ttl">${sec.ko}${sec.name ? ` ${sec.name}${gr(sec.grade)}` : ''}${sec.empty ? '' : ` <span class="eye">· 보는 눈 ${sec.eye}${sec.eye < 58 ? ' (틀릴 수 있어요)' : ''}</span>`}</span>
       <ul>${sec.lines.map((t) => `<li>${t}</li>`).join('')}</ul>
-      <span class="lx tap" data-tap="rx">내려놓기</span><span class="ln tap" data-tap="rn">다음 사람 ▸</span></div>`;
+      ${sec.role === 'futuresMgr' && !sec.empty && !R.pre() ? '<span class="ln tap" data-tap="rmeet" style="right:auto;left:16px">2군 구장 승격 회의 ▸</span>' : ''}<span class="lx tap" data-tap="rx">내려놓기</span><span class="ln tap" data-tap="rn">다음 사람 ▸</span></div>`;
   };
   O.tap = (k, c) => {
     if (k === 'rp') { st.open = true; st.i = 0; R.reportSeen(); X.play && X.play('mitt', 0.35); X.repaint(); return null; }
     if (k === 'rx') { st.open = false; X.repaint(); return null; }
+    if (k === 'rmeet') { location.href = './stadium.html?k=futures&meet=1'; return null; }
     if (k === 'rn') { const r = R.staffReport(); st.i = (st.i + 1) % (r ? r.secs.length : 1); X.repaint(); return null; }
     if (k.startsWith('rs:')) { st.i = +k.slice(3); X.repaint(); return null; }
     return oTap ? oTap(k, c) : null;
