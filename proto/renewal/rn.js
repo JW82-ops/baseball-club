@@ -19,7 +19,7 @@ import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
 import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
-import { potentialEstimate, potOvr } from '../../js/engine/player.js';
+import { potentialEstimate, potOvr, unpackBat, unpackPit, emptyBat, emptyPit } from '../../js/engine/player.js';
 import { TRAITS } from '../../js/data/traits.js';
 import { releasePlayer } from '../../js/engine/season.js';
 import { regCount, canPromote, canDemote, autoAssignLevels } from '../../js/engine/roster.js';
@@ -191,6 +191,7 @@ export function playWeek(live = null) {
     if (v > best) { best = v; pow = p.type === 'P' && pit >= bat ? { name: p.name, pos: '투수', line: `${Math.floor((x.outs - y.outs) / 3)}이닝 삼진 ${x.so - y.so}개 ${x.er - y.er}실점` } : { name: p.name, pos: POS_KO[p.pos] || '타자', line: `안타 ${x.h - y.h}개 · 홈런 ${x.hr - y.hr}개 · ${x.rbi - y.rbi}타점` }; }
   }
   const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
+  { S.rn.ih = S.rn.ih || {}; for (const id of t.roster) { const p = S.players[id]; if (p && p.injury && !b.stats[id]?.inj && !['camp', 'leave'].includes(p.injury.cause)) S.rn.ih[id] = [...(S.rn.ih[id] || []), { n: clean(p.injury.name), s: S.season, w: p.injury.weeks }].slice(-8); } }   // 카드 이력 탭 부상 기록
   const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;
   { const lg1 = ledgerSnap(), fresh = lg1.inc < lg0.inc, d = Object.fromEntries(Object.keys(lg1).map((k) => [k, Math.max(0, fresh ? lg1[k] : lg1[k] - lg0[k])]));   // 이번 주 장부 (경영실 장부·스폰서 진열장 그래프)
@@ -386,6 +387,34 @@ const CARD_P = [['velo', '구위'], ['control', '제구'], ['breaking', '변화�
 const L6 = (v) => (v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : v >= 45 ? 'D' : 'E');
 const FOCUS_KO = { balanced: '균형 훈련', contact: '컨택 훈련', power: '파워 훈련', eye: '선구 훈련', speed: '주루 훈련', fielding: '수비 훈련', velo: '구위 훈련', control: '제구 훈련', breaking: '변화구 훈련', stamina: '체력 훈련', rest: '휴식' };
 const PERS_KO = { leader: '리더형', diligent: '성실형', hothead: '다혈질', timid: '소심형', free: '자유분방', ambitious: '야심가' };
+// ── 선수 카드 뒷면 '이력' 탭: 시즌별 기록·통산·입단 경로·연봉 변화·수상·부상 (엔진에 남는 것 그대로) ──
+function histOf(p) {
+  const isP = p.type === 'P', me_ = S.userTeamId;
+  const f3 = (v) => v.toFixed(3).replace(/^0/, ''), ipS = (o) => `${Math.floor(o / 3)}${o % 3 ? `.${o % 3}` : ''}`;
+  const bCells = (b) => { const ab = b.ab || 0, obp = b.pa ? (b.h + b.bb + b.hbp) / Math.max(1, ab + b.bb + b.hbp + b.sf) : 0, slg = ab ? (b.h + b.d + 2 * b.t + 3 * b.hr) / ab : 0;
+    return [b.g, ab ? f3(b.h / ab) : '-', b.hr, b.rbi, b.h, b.sb, ab ? f3(obp + slg) : '-']; };
+  const pCells = (q) => [q.g, `${q.w}-${q.l}`, q.sv || q.hld ? `${q.sv}/${q.hld}` : '0', ipS(q.outs), q.outs ? (q.er * 27 / q.outs).toFixed(2) : '-', q.so];
+  const add = (A, B) => { for (const k in A) A[k] += B[k] || 0; return A; };
+  const H = (p.history || []).slice(), tb = emptyBat(), tp = emptyPit();
+  const rows = H.map((h) => { const b = unpackBat(h), q = unpackPit(h); add(tb, b); add(tp, q); return { s: `${h.s}`, t: h.ts || S.teams[h.t]?.short || '', us: h.t === me_, a: h.a, o: h.o, w: h.w ?? null, cells: isP ? pCells(q) : bCells(b) }; });
+  const cb = p.cur?.bat || emptyBat(), cq = p.cur?.pit || emptyPit(), playedNow = isP ? cq.g > 0 : cb.pa > 0;
+  // 시즌 끝난 뒤(오프시즌)엔 올해 기록이 이미 지난 시즌 칸에 들어가 있어요
+  if ((playedNow || !rows.length) && !H.some((h) => h.s === S.season)) { add(tb, cb); add(tp, cq); rows.push({ s: `${S.season}`, now: true, t: S.teams[p.team]?.short || '', us: p.team === me_, a: p.age, o: calcOvr(p), w: p.salary, cells: isP ? pCells(cq) : bCells(cb) }); }
+  const tot = isP ? pCells(tp) : bCells(tb);
+  // 입단 경로
+  const via = (S.rn.via || {})[p.id], dr = p.draft, first = S.rn.firstSeason || S.season, earlier = H.find((h) => h.t !== me_);
+  const join = via ? (via.how === 'fa' ? { k: 'FA', t: `${via.s} FA 영입`, sub: via.from ? `전 소속 ${via.from}` : '자유계약' } : { k: '트레이드', t: `${via.s} 트레이드`, sub: via.from ? `${via.from}에서 왔어요` : '' })
+    : dr && dr.team === me_ ? { k: '드래프트', t: `${dr.year} 드래프트`, sub: `${dr.priority || dr.round === 0 ? '1차 지명' : `${dr.round}라운드 ${dr.pick}순위`}${p.origin ? ` · ${p.origin}` : ''}` }
+    : p.foreign ? { k: '외국인', t: '외국인 선수 계약', sub: p.origin || '' }
+    : earlier ? { k: '이적', t: `${(H.find((h) => h.t === me_) || {}).s || S.season} 합류`, sub: `${earlier.ts || ''}에서 왔어요` }
+    : { k: '창단', t: `${first} 창단 멤버`, sub: p.origin ? `${p.origin} 출신` : '구단과 함께 시작' };
+  if (dr && dr.team !== me_ && !via && join.k !== '드래프트') join.sub = `${join.sub ? join.sub + ' · ' : ''}${dr.year} ${S.teams[dr.team]?.short || ''} 지명`;
+  const pay = rows.filter((r) => r.w != null).map((r) => ({ s: r.s.slice(-2), w: r.w, now: !!r.now }));
+  if (!pay.some((x) => x.now)) pay.push({ s: '지금', w: p.salary, now: true });
+  const awards = (p.awards || []).map((a) => `${a.season} ${clean(a.award)}`);
+  const ih = (S.rn.ih || {})[p.id] || [], inj = ih.length ? ih.map((x) => `${x.s} ${x.n} ${x.w}주`) : (p.injHist || []).map((x) => `${x.s} ${x.part} ${x.w}주`);
+  return { isP, head: isP ? ['경기', '승-패', '세/홀', '이닝', 'ERA', '삼진'] : ['경기', '타율', '홈런', '타점', '안타', '도루', 'OPS'], rows: rows.slice(-6), more: Math.max(0, rows.length - 6), tot, seasons: rows.length, join, pay, salary: p.salary, contract: p.contract || null, awards: awards.slice(-6), inj: inj.slice(-6) };
+}
 export function cardOf(pid) {
   const p = S.players[pid]; if (!p) return null;
   const isP = p.type === 'P', K = isP ? CARD_P : CARD_B, e = potentialEstimate(p, scoutLevelOf(S, p)), spread = (1 - e.acc) * 26, ovr = calcOvr(p), pot = potOvr(p);
@@ -425,7 +454,8 @@ export function cardOf(pid) {
   const c = p.cond ?? 90, cond = c >= 92 ? ['😆 컨디션 최고', '#e08a1e'] : c >= 78 ? ['🙂 컨디션 좋음', '#3b5a9a'] : c >= 62 ? ['😐 그저 그래요', '#7a6a4a'] : ['😣 컨디션 난조', '#a8343a'];
   const chips = [cond, [line, '#1f2c4a'], ...(p.injury ? [[`🩹 ${p.injury.name}`, '#a8343a']] : []), ...(p.age <= 24 && !stalled ? [['🌱 성장기', '#2f7d3a']] : stalled ? [['🔒 다 컸어요', '#7a6a4a']] : [])];
   const traits = [p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
-  return { pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
+  const story = histOf(p);
+  return { hist: story, pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
     grade: L6(ovr), chips, age: p.age, stats: rows.map((x) => [x.n, x.g, x.v]), traits: traits.length ? traits : ['특별한 점 없음'], real, role };
 }
 function scoutTick() { const v = scoutSeen(); if (v) for (const p of v.list) p.scoutWeeks = (p.scoutWeeks || 0) + 1; }

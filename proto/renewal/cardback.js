@@ -95,13 +95,45 @@
   #cbk .ch{position:absolute;left:14px;right:14px;bottom:10px;height:44px;display:flex;align-items:center;gap:8px}
   #cbk .ch .fc{width:44px;height:44px;border-radius:50%;border:3px solid #a8343a;background:#f3dfc0 url(../../assets/ui/ch/camp.webp) center 8%/130% auto no-repeat;flex:none;box-shadow:0 3px 4px rgba(0,0,0,.3)}
   #cbk .ch .bub{flex:1;background:#fff;border:2.5px solid #3a2208;border-radius:14px;padding:6px 12px 4px;font-size:13.5px;box-shadow:0 3px 0 rgba(58,34,8,.3)}
+  #cbk .tabs{display:flex;gap:4px;margin-left:auto}#cbk .tabs b{font-weight:normal;font-size:13px;padding:4px 12px 2px;border-radius:10px;background:rgba(0,0,0,.22);color:#ffe9e0;cursor:pointer}#cbk .tabs b.on{background:#fff6e0;color:#a8343a;box-shadow:0 2px 0 #6b2a24}
+  #cbk .hd .sm2{font-size:11px;opacity:.8}
+  #cbk .HS{position:absolute;left:14px;right:14px;top:50px;bottom:10px;display:none}#cbk .bk.his .HS{display:block}#cbk .bk.his .L,#cbk .bk.his .R,#cbk .bk.his .ch{display:none}
+  #cbk .jn{position:absolute;left:0;top:0;width:214px;height:58px;border:2.5px solid #a8343a;border-radius:10px;background:#fff8e6;padding:5px 10px 0 60px;line-height:1.25;color:#3a2a18;transform:rotate(-1deg)}
+  #cbk .jn i{position:absolute;left:7px;top:6px;width:44px;height:44px;border-radius:50%;border:2.5px dashed #a8343a;display:grid;place-items:center;font-style:normal;font-size:11px;color:#a8343a;transform:rotate(-12deg);background:rgba(255,255,255,.6)}
+  #cbk .jn small{display:block;font-size:10.5px;color:#7a6a4a}#cbk .jn b{font-weight:normal;font-size:15px;display:block}
+  #cbk .py{position:absolute;left:228px;right:0;top:0;height:58px;border:2px solid #d9a77f;border-radius:10px;background:#fffaf0;display:flex;align-items:flex-end;gap:10px;padding:4px 10px 4px}
+  #cbk .py .pv{flex:none;line-height:1.2;align-self:center}#cbk .py .pv small{display:block;font-size:10.5px;color:#7a6a4a}#cbk .py .pv b{font-weight:normal;font-size:16px;color:#1f2c4a}
+  #cbk .py .pbs{flex:1;display:flex;align-items:flex-end;gap:5px;height:46px}#cbk .py .pbs span{flex:1;max-width:38px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:9.5px;color:#7a6a4a}
+  #cbk .py .pbs i{display:block;width:100%;border-radius:4px 4px 0 0;background:linear-gradient(#f3b35f,#c98f4d);min-height:3px}#cbk .py .pbs span.now i{background:linear-gradient(#e0574e,#a8343a)}
+  #cbk .tbl{position:absolute;left:0;right:0;top:66px;font-size:12px;color:#3a2a18;border:2px solid #d9a77f;border-radius:10px;background:#fffaf0;overflow:hidden}
+  #cbk .tbl .r{display:grid;align-items:center;height:20px;padding:0 8px;border-bottom:1px solid rgba(168,52,58,.12)}#cbk .tbl .r span{text-align:right;white-space:nowrap}#cbk .tbl .r span:nth-child(-n+2){text-align:left}
+  #cbk .tbl .r.h{height:20px;background:#a8343a;color:#fff6e0;font-size:11px}#cbk .tbl .r.now{background:#fff1d2}#cbk .tbl .r.now span:first-child::after{content:' 진행 중';font-size:9.5px;color:#a8343a}
+  #cbk .tbl .r.tot{border-bottom:0;background:#1f2c4a;color:#f6ecd4;height:22px}#cbk .tbl .r.away span:nth-child(2){color:#7a6a4a}#cbk .tbl .more{font-size:10px;color:#7a6a4a;padding:1px 8px}
+  #cbk .chs{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:4px}#cbk .chs div{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;font-size:11px}
+  #cbk .chs em{flex:none;font-style:normal;color:#a8343a;width:34px}#cbk .chs span{flex:none;border-radius:9px;padding:3px 8px 1px;color:#fff;background:#c98f4d;white-space:nowrap}#cbk .chs .aw span{background:linear-gradient(#e8b23a,#b87d12)}#cbk .chs .ij span{background:#7a5a4a}#cbk .chs span.no{background:none;color:#9a8a70;padding-left:0}
   #cbk .ch .bub em{font-style:normal;background:#1f2c4a;color:#f6ecd4;border-radius:6px;font-size:11px;padding:2px 6px 1px;margin-right:6px}
   `;
 
   // p: { no, img, name, info, grade, chips:[[txt,color]], age, stats:[[이름, 등급]...], traits:[...] }
+  const man = (n) => { const e = Math.floor(n / 10000), m = Math.round(n % 10000); return e ? `${e}억${m ? ` ${m.toLocaleString()}만` : ''}` : `${m.toLocaleString()}만`; };
+  // 이력 탭: 입단 경로 도장 · 연봉 막대 · 시즌별 기록 장부 · 수상·부상
+  function histPane(h) {
+    const cols = `46px 52px repeat(${h.head.length}, 1fr)`, mx = Math.max(1, ...h.pay.map((x) => x.w));
+    const row = (r, cls) => `<div class="r ${cls}" style="grid-template-columns:${cols}"><span>${r.s}</span><span>${r.t}</span>${r.cells.map((c) => `<span>${c}</span>`).join('')}</div>`;
+    const ct = h.contract ? (h.contract.years > 0 ? `계약 ${h.contract.years}년 남음` : '올해 계약 끝') : '';
+    return `<div class="HS">
+      <div class="jn"><i>입단</i><small>${h.join.k}</small><b>${h.join.t}</b><small>${h.join.sub || ''}</small></div>
+      <div class="py"><div class="pv"><small>지금 연봉</small><b>${man(h.salary)}</b><small>${ct}</small></div>
+        <div class="pbs">${h.pay.slice(-7).map((x) => `<span class="${x.now ? 'now' : ''}" title="${man(x.w)}"><i style="height:${Math.max(3, Math.round((x.w / mx) * 34))}px"></i>${x.s}</span>`).join('')}</div></div>
+      <div class="tbl"><div class="r h" style="grid-template-columns:${cols}"><span>시즌</span><span>팀</span>${h.head.map((c) => `<span>${c}</span>`).join('')}</div>
+        ${h.more ? `<div class="more">그 전 ${h.more}시즌은 통산에 들어 있어요</div>` : ''}${h.rows.map((r) => row(r, `${r.now ? 'now' : ''}${r.us ? '' : ' away'}`)).join('')}
+        ${row({ s: '통산', t: `${h.seasons}시즌`, cells: h.tot }, 'tot')}</div>
+      <div class="chs"><div class="aw"><em>수상</em>${h.awards.length ? h.awards.map((a) => `<span>${a}</span>`).join('') : '<span class="no">아직 없어요</span>'}</div>
+        <div class="ij"><em>부상</em>${h.inj.length ? h.inj.map((a) => `<span>${a}</span>`).join('') : '<span class="no">크게 다친 적 없어요</span>'}</div></div></div>`;
+  }
   window.openCardBack = (p, host, startBack) => {
     if (!document.getElementById('cbkcss')) { const s = document.createElement('style'); s.id = 'cbkcss'; s.textContent = css; document.head.appendChild(s); }
-    const D = p.real || build(p);
+    const D = p.real || build(p); if (p.hist && !D.hist) D.hist = p.hist;
     const front = `<div class="fc2"><div class="fl"><img src="${p.imgUrl || `../../assets/ui/${p.img}.webp`}" alt=""${p.imgUrl ? ' style="height:236px;bottom:4px"' : ''}><div class="gbig G${p.grade}">${p.grade}</div><div class="no">#${p.no}</div></div>
      <div class="fr"><div class="nm">${p.name}</div><div class="inf">${p.info}</div>${p.chips.map(([t, c]) => `<span class="pill" style="background:${c}">${t}</span>`).join('')}
      ${p.stats.map(([n, g, v]) => `<div class="st"><span>${n}</span><div class="bar"><i style="width:${v ?? PCT[g]}%"></i></div><span class="gs G${g}">${g}</span></div>`).join('')}
@@ -117,14 +149,14 @@
     const note = D.note ? D.note : D.stalled
       ? (D.once ? `입단 땐 잠재력 <b>${D.once}</b>라고 봤는데…<br>실제로는 <b>${D.sealGrade}에서 멈췄어요</b>. 잠재력은 약속이 아니에요.` : `성장이 멈췄어요. 진짜 한계는 <b>${D.sealGrade}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`)
       : `스카우트 눈썰미 <b>${D.eye.g}</b> · ${D.eye.txt}<br>${D.eyeLv < 3 ? '면담실을 키우면 <b>범위가 좁아져요</b>.' : '데이터 라운지 덕분에 <b>거의 정확해요</b>.'}`;
-    const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span><span class="sm">↻ 다시 누르면 앞면</span></div>
+    const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span>${D.hist ? '<span class="tabs"><b class="tb on" data-tab="rep">리포트</b><b class="tb" data-tab="his">이력</b></span><span class="sm2">↻ 빈 곳 누르면 앞면</span>' : '<span class="sm">↻ 다시 누르면 앞면</span>'}</div>
      <div class="L"><div class="t">능력과 가능성 <small>진한 막대 = 지금 · 빗금 = 스카우트가 본 가능성</small></div>
       ${D.rows.map((x) => `<div class="pr"><span>${x.n}</span><div class="pb"><i data-w="${x.v}"></i>${x.stop ? `<b style="left:calc(${x.v}% - 2px)"></b>` : `<u style="left:${x.a}%;width:${x.b - x.a}%"></u>`}</div><span class="gs G${x.g}">${x.g}</span><span class="rg ${x.stop ? 'stop' : ''}">${x.stop ? '🔒 멈춤' : `→ ${GR(x.a)}~${GR(x.b)}${D.eyeLv < 3 ? '?' : ''}`}</span></div>`).join('')}
       <div class="sc"><span style="font-size:20px">🔍</span><span>${note}</span></div></div>
      <div class="R"><div class="t">${D.gTitle || '입단 후 성장'} <small>${D.stalled ? '그래프가 평평해졌어요' : '점선 = 앞으로 갈 수 있는 길'}</small></div><div class="gph">${graph}</div>
       <div class="seal ${D.stalled ? 'open' : 'lock'}"><span class="env">${D.stalled ? '📭' : '✉️'}</span><span>${D.stalled ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : `<b>진짜 한계</b>는 봉인돼 있어요<br>${D.potHi === D.potLo ? `${D.potHi} 정도까지는 클 것 같아요` : `${D.potHi}까지 클지, ${D.potLo}에서 멈출지 몰라요`}`}</span>${D.stalled ? `<span class="stamp2">한계 ${D.sealGrade}</span>` : ''}</div>
       <div class="fx">${D.f.map(([t, u]) => `<span class="${u ? 'up' : 'dn'}">${u ? '▲' : '▼'} ${t}</span>`).join('')}</div></div>
-     <div class="ch"><div class="fc"${D.coachImg ? ` style="background-image:url(${D.coachImg});background-size:118%;background-position:50% 30%"` : ''}></div><div class="bub"><em>${D.coachWho}</em>${D.coach}</div></div></div>`;
+     <div class="ch"><div class="fc"${D.coachImg ? ` style="background-image:url(${D.coachImg});background-size:118%;background-position:50% 30%"` : ''}></div><div class="bub"><em>${D.coachWho}</em>${D.coach}</div></div>${D.hist ? histPane(D.hist) : ''}</div>`;
     document.getElementById('cbk')?.remove();
     const d = document.createElement('div'); d.id = 'cbk';
     d.innerHTML = `<div class="wrap"><div class="flip">${front}${back}</div><div class="x">✕</div></div>`;
@@ -134,6 +166,8 @@
     requestAnimationFrame(() => d.classList.add('on'));
     if (startBack) setTimeout(() => turn(true), 350);
     flip.addEventListener('click', () => turn(!flip.classList.contains('b')));
+    d.querySelectorAll('.tabs b').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const his = b.dataset.tab === 'his'; d.querySelector('.bk').classList.toggle('his', his); d.querySelectorAll('.tabs b').forEach((x) => x.classList.toggle('on', x === b)); window.cardBackSfx?.(); }));
+    d.querySelector('.HS .tbl')?.addEventListener('click', (e) => e.stopPropagation());
     const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); };
     d.querySelector('.x').addEventListener('click', close);
     d.addEventListener('click', (e) => { if (e.target === d) close(); });

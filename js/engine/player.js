@@ -213,7 +213,7 @@ export const PIT_KEYS = Object.keys(emptyPit());
 export function packHistory(p, season, teamShort, teamId) {
   const b = p.cur.bat, q = p.cur.pit;
   return {
-    s: season, t: teamId, ts: teamShort, o: calcOvr(p), a: p.age,
+    s: season, t: teamId, ts: teamShort, o: calcOvr(p), a: p.age, w: p.salary,   // w = 그 시즌 연봉(만 원) — 예전 세이브엔 없어요
     b: b.pa > 0 ? BAT_KEYS.map((k) => b[k]) : null,
     p: q.bf > 0 || q.g > 0 ? PIT_KEYS.map((k) => q[k]) : null,
   };
