@@ -783,7 +783,7 @@ export function sponsorInfo(limit = 2) {
   const offers = Object.values(best).sort((p, q) => q.perSeason - p.perSeason).map((o) => spOf(o, o.slot));
   const titles = (S.history || []).filter((h) => h.champion === t.id).length;
   return { limit, used: deals.length, deals, offers, brand, tier, tierKo: SPONSOR_TIERS[tier].ko, next: nx ? { ko: nx.ko, need: nx.brand, gap: nx.brand - brand, from: SPONSOR_TIERS[tier].brand } : null,
-    log: (S.rn.wkLog || []).map((w) => ({ n: w.n, v: w.sp || 0 })), season: (t.ledger || {}).sponsorPay || 0, perSum: deals.reduce((a, d) => a + d.per, 0), titles, fans: t.fans };
+    log: (S.rn.wkLog || []).filter((w) => w.s === S.season).map((w) => ({ n: w.n, v: w.sp || 0 })), season: (t.ledger || {}).sponsorPay || 0, perSum: deals.reduce((a, d) => a + d.per, 0), titles, fans: t.fans };
 }
 export function sponsorSign(id, limit = 2) {
   const t = me(); t.sponsors = t.sponsors || {};
@@ -791,7 +791,7 @@ export function sponsorSign(id, limit = 2) {
   const r = signSponsor(S, id); if (r.ok) save(); return { ok: r.ok, msg: clean(r.msg) };
 }
 export function ledgerInfo() {
-  const t = me(), g = t.ledger || {}, wk = S.rn.wkLog || [], lw = wk[wk.length - 1] || null, b = brandValue(S);
+  const t = me(), g = t.ledger || {}, wk = (S.rn.wkLog || []).filter((w) => w.s === S.season), lw = wk[wk.length - 1] || null, b = brandValue(S);
   return { cash: Math.round(t.cash), week: lw ? lw.inc - lw.exp : null, weeks: wk.slice(-8).map((w) => ({ n: w.n, inc: w.inc, exp: w.exp })),
     season: { ticket: g.ticket || 0, merch: g.merch || 0, sp: g.sponsorPay || 0, sal: g.salary || 0, inc: g.income || 0, exp: g.expense || 0 }, fans: t.fans, brand: b, tierKo: SPONSOR_TIERS[tierFor(b)].ko };
 }
