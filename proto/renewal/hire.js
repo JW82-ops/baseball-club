@@ -88,7 +88,7 @@ export function install(PLACES, R, X) {
     const fr = R.fireRisk(role), mg = role === 'manager', neg = fr.after < 0;
     const riskTalk = mg ? ` 해임하면 <b>위약금 ${fmt(fr.pen)}</b>이 나가고, 1군 선수들 사기가 조금 떨어져요.${fr.live ? ' 시즌 중이라 새 감독을 뽑을 때까지 수석코치가 감독대행을 맡아요.' : ''}`
       : ` 내보내면 <b>위약금 ${fmt(fr.pen)}</b>이 나가요.${fr.need ? ' 개막에 꼭 필요한 자리라 새로 뽑아야 해요.' : ''}`;
-    X.sheet('hire', x, y, (mg ? `우리 감독 <b>${s.name}</b>이에요. 구단과의 관계 <b>${Math.round(s.rel ?? 55)}</b>, 계약 ${s.years}년 남았어요.` : `우리 ${R.roleKo(role)} <b>${s.name}</b>이에요. 계약 ${s.years}년 남았어요. ${EFFECT[role]}.`) + riskTalk + (neg ? ` 지금 돈은 <b>${fmt(fr.cash)}</b>이라 내보내면 <b>${fmt(-fr.after)}</b> 빚이 생겨요.` : ''),
+    X.sheet('hire', x, y, (mg ? `우리 감독 <b>${s.name}</b>${jo(s.name, '이에요', '예요')}. 구단과의 관계 <b>${Math.round(s.rel ?? 55)}</b>, 계약 ${s.years}년 남았어요.` : `우리 ${R.roleKo(role)} <b>${s.name}</b>${jo(s.name, '이에요', '예요')}. 계약 ${s.years}년 남았어요. ${EFFECT[role]}.`) + riskTalk + (neg ? ` 지금 돈은 <b>${fmt(fr.cash)}</b>이라 내보내면 <b>${fmt(-fr.after)}</b> 빚이 생겨요.` : ''),
       `<div class="pic" style="${picCss(s.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(s.grade)}${s.name} <span style="font-size:12px;color:#7a6a4a">${s.age}세</span></h3>
       <div class="row">${chips(b.stats)}</div>
