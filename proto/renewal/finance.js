@@ -11,6 +11,7 @@ export function install(PLACES, R, X) {
   let sel = null;   // 한 번 누른 제안 (한 번 더 누르면 계약)
   let kick = null;  // 진열장이 꽉 찼을 때 내보내려고 한 번 누른 간판 (한 번 더 누르면 바꿔요)
   const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 71.5], [50, 71.5], [70, 71.5]];   // 가운데 선반 · 아래 선반
+  const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };   // 받침 따라 과/와, 을/를
   const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
   const fans = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만 명` : `${Math.round(n).toLocaleString()}명`);
   const pt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}${key ? ' tap' : ''}"${key ? ` data-tap="${key}"` : ''} style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
@@ -67,10 +68,10 @@ export function install(PLACES, R, X) {
     if (k.startsWith('d:') && s.used >= s.limit && sel) {   // 꽉 찬 진열장: 제안을 받으려고 내보낼 간판 고르기
       const d = s.deals.find((x) => x.slot === k.slice(2)), o = s.offers.find((x) => x.id === sel); if (!d || !o) return null;
       const fee = Math.round(d.per * 0.3);
-      if (kick !== d.slot) { kick = d.slot; X.repaint(); return [`<b>${d.name}</b>(${d.slotKo}) 계약을 끝내고 <b>${o.name}</b>(${o.slotKo}, 연 ${man(o.per)} × ${o.years}년)을 받을까요? 계약을 중간에 끝내면 위약금 <b>${man(fee)}</b>이 나가요. <b>한 번 더 누르면 바꿔요.</b>`, '한 번 더!']; }
+      if (kick !== d.slot) { kick = d.slot; X.repaint(); return [`<b>${d.name}</b>(${d.slotKo}) 계약을 끝내고 <b>${jo(o.name, '과', '와')}</b>(${o.slotKo}, 연 ${man(o.per)} × ${o.years}년) 새로 계약할까요? 계약을 중간에 끝내면 위약금 <b>${man(fee)}</b>이 나가요. <b>한 번 더 누르면 바꿔요.</b>`, '한 번 더!']; }
       const r = R.sponsorSwap(d.slot, sel); sel = null; kick = null;
       if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); }
-      X.repaint(); X.hud(); return [r.ok ? `<b>${d.name}</b> 간판을 내리고 <b>${o.name}</b>와 계약했어요! 위약금 ${man(r.fee)}이 나갔어요.` : r.msg, r.ok ? '바꿨어요!' : '못 바꿨어요'];
+      X.repaint(); X.hud(); return [r.ok ? `<b>${d.name}</b> 간판을 내리고 <b>${o.name}</b>${jo(o.name, '과', '와').slice(-1)} 계약했어요! 위약금 ${man(r.fee)}이 나갔어요.` : r.msg, r.ok ? '바꿨어요!' : '못 바꿨어요'];
     }
     if (k.startsWith('d:')) {
       const d = s.deals.find((x) => x.slot === k.slice(2)); if (!d) return null;
