@@ -745,8 +745,10 @@ export function phoneList() {
   }
   save();
   const ago = (w) => (now - w <= 0 ? '이번 주' : `${now - w}주 전`), nm = (id) => S.players[id]?.name || '떠난 선수';
-  return S.rn.calls.slice(0, 10).map((c) => c.kind === 'trade'
-    ? { id: c.id, kind: 'trade', ico: 'call', team: teamOf(c.o.otherId), who: `${S.teams[c.o.otherId]?.name || '다른 구단'} 단장`, line: `${c.o.give.map(nm).join('·')} ↔ ${c.o.get.map(nm).join('·')}`, st: c.st,
+  const rank = (c) => (c.st === 'new' ? 0 : 2) + (c.kind === 'trade' ? 0 : 1);
+  const tr = S.rn.calls.filter((c) => c.kind === 'trade'), sp2 = S.rn.calls.filter((c) => c.kind === 'sponsor').slice(0, 3);   // 문자(스폰서 제안)는 최근 3통만
+  return [...tr, ...sp2].sort((a, b) => rank(a) - rank(b) || b.w - a.w).slice(0, 8).map((c) => c.kind === 'trade'
+    ? { id: c.id, kind: 'trade', ico: 'call', team: teamOf(c.o.otherId), who: `${S.teams[c.o.otherId]?.short || S.teams[c.o.otherId]?.name || '다른 구단'} 단장`, line: `${c.o.give.map(nm).join('·')} ↔ ${c.o.get.map(nm).join('·')}`, st: c.st,
       stKo: { new: '새 전화', ok: '통화 완료 · 트레이드', no: '통화 완료 · 거절', missed: '부재중' }[c.st], when: ago(c.w) }
     : { id: c.id, kind: 'sponsor', ico: 'text', who: c.name, line: `${SP_SHORT[c.slot] || '스폰서'} 제안 · 연 ${wonKo(c.per)}`, st: c.st,
       stKo: { new: '새 문자', seen: '읽음', ok: '계약 완료', missed: '지나감', no: '읽음' }[c.st], when: ago(c.w) });
