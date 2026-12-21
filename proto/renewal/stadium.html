@@ -981,7 +981,7 @@ function pctx() {
 }
 // 이름표가 사람 머리 위에 붙는 곳은 사람이 자리 잡은 뒤 한 번 더 그려요 (느린 폰에서 처음엔 사람이 아직 없을 수 있어요)
 function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
-function paint() { const f = RM() ? RM().paint : P().paint; $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; }
+function paint() { document.body.classList.remove('reading'); const f = RM() ? RM().paint : P().paint; $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; }
 $('paint').addEventListener('click', (e) => {
   const el = e.target.closest('.tap'); if (!el) return; e.stopPropagation();
   const h = (RM() || P()).tap, r = h && h(el.dataset.tap, pctx()); play('mitt', 0.35);
