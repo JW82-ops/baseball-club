@@ -17,7 +17,8 @@ export function install(PLACES, R, X) {
   const oPaint = O.paint, oTap = O.tap;
   O.paint = (c) => {
     let s = oPaint ? oPaint(c) : '';
-    const L = R.letters(); if (!L.length) { st.open = null; return s; }
+    const L = R.letters(); if (!L.length) st.open = null;
+    document.body.classList.toggle('reading', !!(st.open && L.length)); if (!L.length) return s;
     const n = L.filter((l) => l.need).length, lv = c.lv || 1, [sx, sy] = c.at(...(STACK[lv] || STACK[1]));
     if (!st.open) {
       const soon = L.filter((l) => l.need && l.left <= 1).length;
