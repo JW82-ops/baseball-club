@@ -196,6 +196,7 @@ export function playWeek(live = null) {
   { const lg1 = ledgerSnap(), fresh = lg1.inc < lg0.inc, d = Object.fromEntries(Object.keys(lg1).map((k) => [k, Math.max(0, fresh ? lg1[k] : lg1[k] - lg0[k])]));   // 이번 주 장부 (경영실 장부·스폰서 진열장 그래프)
     S.rn.wkLog = [...(S.rn.wkLog || []), { n: S.rn.weekNo, s: S.season, ...d, cash: Math.round(t.cash) }].slice(-12); }
   scoutTick();
+  try { ringCalls(); } catch (e) {}
   const askNew = mgrTick();
   S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
   // 첫 시즌엔 돈이 바닥나도 게임이 끝나지 않게 스폰서가 한 번 도와줘요
@@ -676,7 +677,7 @@ export function faList() {
 export function faPeek(pid, salary, years) { try { const v = negoPreview(S, pid, 'fa', salary, years); return { score: v.score, need: v.need, counter: v.counter, left: v.left }; } catch { return null; } }
 export function faSign(pid, salary, years) {
   const p = S.players[pid], t = me(), r = faMarketOffer(S, pid, salary, years);
-  if (r.ok) { S.faPool = S.faPool.filter((x) => x !== pid); p.team = t.id; p.market = null; p.level = 2; t.roster.push(pid); assignNumber(S, t, p); S.rn.off.signed.push(p.name); }
+  if (r.ok) { S.faPool = S.faPool.filter((x) => x !== pid); p.team = t.id; p.market = null; p.level = 2; t.roster.push(pid); assignNumber(S, t, p); S.rn.off.signed.push(p.name); S.rn.via = S.rn.via || {}; S.rn.via[pid] = { how: 'fa', s: S.season, from: (p.history || []).slice(-1)[0]?.ts || '' }; }
   else if (r.gone) {
     const ai = S.teamOrder.filter((id) => id !== S.userTeamId), tid = ai[Math.floor(Math.random() * ai.length)];
     S.faPool = S.faPool.filter((x) => x !== pid); p.team = tid; p.market = null; p.salary = p.askSalary || p.salary; p.contract = { years: p.askYears || 1, type: 'fa' };
@@ -695,26 +696,82 @@ export function faDone() {
 const tcard = (id, team) => { const p = S.players[id]; return p ? { ...pcard(p), val: Math.round(playerValue(p, team)) } : null; };
 export function tradeCall(opts = {}) {
   if (!tradeOpen(S)) return { closed: true };
-  if (opts.keep && S.rn.trade) { const o = S.rn.trade, other = S.teams[o.otherId]; return { team: teamOf(o.otherId), give: o.give.map((id) => tcard(id, me())), get: o.get.map((id) => tcard(id, other)), cash: o.cash || 0 }; }   // 회의 보고 돌아올 때: 같은 제안 그대로
-  for (let i = 0; i < 6; i++) {
-    const o = aiTradeOffer(S, opts); if (!o) continue;
-    const other = S.teams[o.otherId], ev = evaluateTrade(S, o.otherId, o.give, o.get, o.cash || 0);
-    if (ev && ev.ok === false) continue;
-    S.rn.trade = o; save();
-    return { team: teamOf(o.otherId), give: o.give.map((id) => tcard(id, me())), get: o.get.map((id) => tcard(id, other)), cash: o.cash || 0 };
+  if (opts.keep && S.rn.trade) { const o = S.rn.trade, other = S.teams[o.otherId]; return { team: teamOf(o.otherId), give: o.give.map((id) => tcard(id, me())), get: o.get.map((id) => tcard(id, other)), cash: o.cash || 0, call: S.rn.callNow || null }; }   // 회의 보고 돌아올 때: 같은 제안 그대로
+  const o = freshOffer(opts.avoid); if (!o) return null;
+  const c = addCall(o); S.rn.trade = o; S.rn.callNow = c.id; save();
+  const other = S.teams[o.otherId];
+  return { team: teamOf(o.otherId), give: o.give.map((id) => tcard(id, me())), get: o.get.map((id) => tcard(id, other)), cash: o.cash || 0, call: c.id };
+}
+// 새 트레이드 제안: '다른 제안'이면 방금 구단은 빼고 다른 구단에서 (같은 제안이 다시 뜨지 않게)
+function freshOffer(avoid) {
+  const ai = S.teamOrder.filter((id) => id !== S.userTeamId && id !== avoid);
+  for (let i = 0; i < 8; i++) {
+    const o = aiTradeOffer(S, { otherId: ai[Math.floor(Math.random() * ai.length)] }); if (!o) continue;
+    if (S.rn.trade && o.otherId === S.rn.trade.otherId && o.get.join() === S.rn.trade.get.join()) continue;
+    const ev = evaluateTrade(S, o.otherId, o.give, o.get, o.cash || 0); if (ev && ev.ok === false) continue;
+    return o;
   }
   return null;
+}
+// ── 휴대폰 통화 목록: 다른 구단 단장 전화(트레이드)·스폰서 회사 제안 문자. 처리한 건 상태가 남아요 ──
+//   S.rn.calls = [{ id, w(주), s(시즌), kind:'trade'|'sponsor', o(트레이드 제안) | sp(스폰서 제안 id), st:'new'|'ok'|'no'|'missed'|'seen' }]
+function addCall(o) {
+  const c = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 999), w: weekAbs(S), s: S.season, kind: 'trade', o, st: 'new' };
+  S.rn.calls = [c, ...(S.rn.calls || [])].slice(0, 16); return c;
+}
+const callOf = (id) => (S.rn.calls || []).find((c) => c.id === id);
+function setCall(id, st) { const c = callOf(id); if (c && c.st === 'new') c.st = st; }
+// 한 주에 한 번쯤 전화가 와요 (경기 주가 지날 때) · 스폰서 새 제안은 문자로
+function ringCalls() {
+  const L = (S.rn.calls = S.rn.calls || []), now = weekAbs(S);
+  if (tradeOpen(S) && !L.some((c) => c.kind === 'trade' && c.st === 'new' && c.w === now) && Math.random() < 0.6) { const o = freshOffer(); if (o) addCall(o); }
+  const seen = new Set(L.filter((c) => c.kind === 'sponsor').map((c) => c.sp)), sp = me().sponsors || {};
+  for (const o of S.sponsorOffers || []) if (!seen.has(o.id) && !sp[o.slot]) L.unshift({ id: 'c' + o.id, w: now, s: S.season, kind: 'sponsor', sp: o.id, name: o.name, slot: o.slot, per: o.perSeason, st: 'new' });
+  S.rn.calls = L.slice(0, 16);
+}
+export function phoneList() {
+  const now = weekAbs(S), t = me(), sp = t.sponsors || {};
+  if (!(S.rn.calls || []).some((c) => c.kind === 'trade') && tradeOpen(S)) { const o = freshOffer(); if (o) addCall(o); }   // 처음 휴대폰을 열면 한 통은 와 있어요
+  ringCalls();
+  for (const c of S.rn.calls) {
+    if (c.kind === 'trade' && c.st === 'new') {
+      const o = c.o, other = S.teams[o.otherId], okP = o.give.every((id) => S.players[id]?.team === t.id) && o.get.every((id) => S.players[id]?.team === o.otherId);
+      if (!okP || !other || now - c.w >= 2 || !tradeOpen(S)) c.st = 'missed';
+    }
+    if (c.kind === 'sponsor') {
+      const live = (S.sponsorOffers || []).some((o) => o.id === c.sp), mine = Object.values(sp).some((d) => d && d.name === c.name && d.slot === c.slot);
+      if (mine) c.st = 'ok'; else if (!live && c.st !== 'ok') c.st = 'missed';
+    }
+  }
+  save();
+  const ago = (w) => (now - w <= 0 ? '이번 주' : `${now - w}주 전`), nm = (id) => S.players[id]?.name || '떠난 선수';
+  return S.rn.calls.slice(0, 10).map((c) => c.kind === 'trade'
+    ? { id: c.id, kind: 'trade', ico: 'call', team: teamOf(c.o.otherId), who: `${S.teams[c.o.otherId]?.name || '다른 구단'} 단장`, line: `${c.o.give.map(nm).join('·')} ↔ ${c.o.get.map(nm).join('·')}`, st: c.st,
+      stKo: { new: '새 전화', ok: '통화 완료 · 트레이드', no: '통화 완료 · 거절', missed: '부재중' }[c.st], when: ago(c.w) }
+    : { id: c.id, kind: 'sponsor', ico: 'text', who: c.name, line: `${SP_SHORT[c.slot] || '스폰서'} 제안 · 연 ${wonKo(c.per)}`, st: c.st,
+      stKo: { new: '새 문자', seen: '읽음', ok: '계약 완료', missed: '지나감', no: '읽음' }[c.st], when: ago(c.w) });
+}
+export const phoneNew = () => (S.rn.calls || []).filter((c) => c.st === 'new').length;
+// 통화 목록에서 전화 하나를 골라요: 트레이드는 그 제안을 다시 띄우고, 문자는 '읽음'
+export function callOpen(id) {
+  const c = callOf(id); if (!c) return null;
+  if (c.kind === 'sponsor') { if (c.st === 'new') c.st = 'seen'; save(); return { kind: 'sponsor' }; }
+  if (c.st !== 'new') return { kind: 'trade', done: c.st };
+  S.rn.trade = c.o; S.rn.callNow = c.id; save();
+  const r = tradeCall({ keep: 1 }); return r && !r.closed ? { kind: 'trade', ...r } : null;
 }
 export function tradeAccept() {
   const o = S.rn.trade; if (!o) return null;
   const names = o.give.map((id) => S.players[id]?.name), got = o.get.map((id) => S.players[id]?.name);
   const r = executeTrade(S, o.otherId, o.give, o.get, o.cash || 0); S.rn.trade = null;
-  if (r && r.ok === false) { save(); return { ok: false, msg: clean(r.msg || '트레이드가 안 됐어요') }; }
+  if (r && r.ok === false) { setCall(S.rn.callNow, 'missed'); save(); return { ok: false, msg: clean(r.msg || '트레이드가 안 됐어요') }; }
+  setCall(S.rn.callNow, 'ok');
+  for (const id of o.get) { S.rn.via = S.rn.via || {}; S.rn.via[id] = { how: 'trade', s: S.season, from: S.teams[o.otherId]?.short || '' }; }
   if (S.rn.off) S.rn.off.traded.push(...names.filter(Boolean));
   ensureLineupValid(S, me()); save();
   return { ok: true, gave: names, got };
 }
-export function tradeDecline() { S.rn.trade = null; save(); }
+export function tradeDecline() { setCall(S.rn.callNow, 'no'); S.rn.trade = null; save(); }
 export const offInfo = () => S.rn.off || null;
 // 구단 정원(등록 65명): 꽉 차면 드래프트·FA를 못 해요 → 정리할 선수(나이 많고 앞으로 클 여지가 적은 순)
 export const roomLeft = () => ROSTER.TOTAL_MAX - regCount(S, me());
@@ -768,7 +825,7 @@ export function swapText(root, pairs) {
   return () => mo.disconnect();
 }
 export const myPairs = () => { const t = me(); return [['한강 매화', t.name], ['매화', t.short]]; };
-const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
+const wonKo = (m) => { if (m < 0) return '−' + wonKo(-m); m = Math.round(m); const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
 
 // ── 선수 편지 (출전·연봉·포지션·휴가·사고·트레이드 제안 등): 비서가 구단 사무실 책상에 올려 둬요. 답은 본 게임 엔진 resolveMail 그대로
@@ -780,6 +837,16 @@ export function letters() {
     return { id: m.id, kind: m.kind, need: !m.resolved, pid: p ? p.id : null, who: p ? p.name : clean(m.fromName || '구단 프런트'), pos: p ? (POS_KO[p.pos] || (p.type === 'P' ? '투수' : '')) : '', age: p ? p.age : null,
       subject: clean(m.subject).replace(/^\[[^\]]*\]\s*/, ''), body: clean(m.body), choices: (m.choices || []).map((c) => ({ label: clean(c.label), sub: clean(c.sub || '') })), left: Math.max(0, 2 - (now - m.week)), week: m.week };
   }).sort((a, b) => (b.need - a.need) || (b.week - a.week)).slice(0, 8);
+}
+// 편지 목록(이번 시즌): 답장한 편지도 '답장 완료'로 남아요
+export function letterLog() {
+  const now = weekAbs(S);
+  return (S.inbox || []).filter((m) => !MGR_MAIL.includes(m.kind) && m.season === S.season).map((m) => {
+    const p = m.from && S.players[m.from], ch = (m.choices || []).map((c) => ({ label: clean(c.label), sub: clean(c.sub || '') }));
+    const st = !m.resolved ? 'need' : m.auto ? 'auto' : ch.length && m.answer >= 0 ? 'done' : 'read';
+    return { id: m.id, kind: m.kind, need: !m.resolved, st, ans: st === 'done' ? ch[m.answer]?.label || '' : '', pid: p ? p.id : null, who: p ? p.name : clean(m.fromName || '구단 프런트'), pos: p ? (POS_KO[p.pos] || (p.type === 'P' ? '투수' : '')) : '', age: p ? p.age : null,
+      subject: clean(m.subject).replace(/^\[[^\]]*\]\s*/, ''), body: clean(m.body), choices: ch, left: Math.max(0, 2 - (now - m.week)), week: m.week, ago: now - m.week <= 0 ? '이번 주' : `${now - m.week}주 전` };
+  }).sort((a, b) => (b.need - a.need) || (b.week - a.week)).slice(0, 10);
 }
 export function letterAnswer(id, idx) {
   const m = (S.inbox || []).find((x) => x.id === id); if (!m) return null;
@@ -813,4 +880,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, letters, letterAnswer, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

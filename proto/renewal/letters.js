@@ -7,48 +7,56 @@ import { headShot, C } from './stadium.js';
 
 export function install(PLACES, R, X) {
   const O = PLACES.office; if (!O) return;
-  const st = { open: null, i: 0 };
+  const st = { open: null, list: false };
   // 책상 위 편지 묶음 자리 (단계별 그림의 책상 윗면, 그림 %)
   const STACK = { 1: [44, 84], 2: [38, 73.5], 3: [40, 81], 4: [47, 86], 5: [38, 84] };
   const need = () => R.letters().filter((l) => l.need);
   const face = (l) => (l.pid ? headShot(l.who, { cap: C.brick }) : null);
   const esc = (s) => String(s || '').replace(/</g, '&lt;');
 
+  const ST = { need: ['답장 기다림', 'nd'], done: ['답장 완료', 'dn'], auto: ['기한 지남', 'au'], read: ['읽음', 'rd'] };
   const oPaint = O.paint, oTap = O.tap;
   O.paint = (c) => {
     let s = oPaint ? oPaint(c) : '';
-    const L = R.letters(); if (!L.length) st.open = null;
-    document.body.classList.toggle('reading', !!(st.open && L.length)); if (!L.length) return s;
+    const L = R.letterLog(); if (!L.length) { st.open = null; st.list = false; }
+    document.body.classList.toggle('reading', !!((st.open || st.list) && L.length)); if (!L.length) return s;
     const n = L.filter((l) => l.need).length, lv = c.lv || 1, [sx, sy] = c.at(...(STACK[lv] || STACK[1]));
-    if (!st.open) {
+    if (!st.open && !st.list) {
       const soon = L.filter((l) => l.need && l.left <= 1).length;
-      s += `<div class="pt envs tap" data-tap="lt" style="left:${sx}px;top:${sy}px">${L.slice(0, 3).map((_, i) => `<i style="--k:${i}"></i>`).join('')}<b>편지 ${L.length}통</b>${n ? `<small>${soon ? `답장 기한 ${soon}통 이번 주까지` : `답장 기다리는 편지 ${n}통`}</small>` : '<small>새 소식</small>'}</div>`;
+      s += `<div class="pt envs tap${n ? '' : ' calm'}" data-tap="lt" style="left:${sx}px;top:${sy}px">${L.slice(0, 3).map((_, i) => `<i style="--k:${i}"></i>`).join('')}<b>편지 ${n ? `${n}통` : '함'}</b>${n ? `<small>${soon ? `답장 기한 ${soon}통 이번 주까지` : `답장 기다리는 편지 ${n}통`}</small>` : `<small>지난 편지 ${L.length}통</small>`}</div>`;
       return s;
     }
-    const l = L.find((x) => x.id === st.open) || L[0]; st.open = l.id;
-    const f = face(l), k = L.indexOf(l);
+    if (!st.open) {   // 책상 위에 편지를 쭉 펼쳐요: 보낸 사람 사진 · 제목 · 상태 도장
+      s += `<div class="pt lspread"><div class="lsh"><b>편지 ${L.length}통</b>${n ? `<small>답장 기다림 ${n}통</small>` : '<small>모두 처리했어요</small>'}</div>
+        <div class="lsg">${L.map((l) => { const f = face(l), [t, k] = ST[l.st]; return `<div class="ev tap ${k}" data-tap="lo:${l.id}">${f ? `<img src="${f}" alt="">` : '<i class="sl"></i>'}<span><b>${esc(l.who)}</b><small>${esc(l.subject)}</small></span><em>${t}${l.st === 'done' && l.ans ? `<br><small>${esc(l.ans)}</small>` : l.st === 'need' ? `<br><small>${l.left <= 1 ? '이번 주까지' : `${l.left}주 남음`}</small>` : ''}</em></div>`; }).join('')}</div>
+        <span class="lx tap" data-tap="lx">내려놓기</span></div>`;
+      return s;
+    }
+    const l = L.find((x) => x.id === st.open); if (!l) { st.open = null; return O.paint(c); }
+    const f = face(l);
     s += `<div class="pt letter">
       <div class="lh">${f ? `<span class="ph"><img src="${f}" alt=""><i class="clip"></i></span>` : ''}<div><small>보낸 사람</small><b>${esc(l.who)}</b>${l.pos ? `<small>${l.pos}${l.age ? ` · ${l.age}살` : ''}</small>` : ''}</div>
         <span class="ttl">${esc(l.subject)}</span></div>
       <p>${esc(l.body)}</p>
-      ${l.need ? `<div class="stamps">${l.choices.map((ch, i) => `<div class="stp tap" data-tap="la:${i}" style="--r:${[-3, 2, -1.5][i] || 0}deg"><b>${esc(ch.label)}</b>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</div>`).join('')}</div>
-        <span class="due">${l.left <= 1 ? '이번 주 안에 답장해야 해요' : `답장 기한 ${l.left}주`}</span>`
-        : '<div class="stamps"><div class="stp tap" data-tap="la:-1"><b>잘 읽었어요</b></div></div>'}
-      <span class="lx tap" data-tap="lx">내려놓기</span>${L.length > 1 ? `<span class="ln tap" data-tap="ln">다음 편지 ▸ <small>${k + 1}/${L.length}</small></span>` : ''}
+      ${l.need ? `<div class="stamps">${l.choices.map((ch, i) => `<div class="stp tap" data-tap="la:${i}" style="--r:${[-3, 2, -1.5][i] || 0}deg"><b>${esc(ch.label)}</b>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</div>`).join('')}${l.choices.length ? '' : '<div class="stp tap" data-tap="la:-1"><b>잘 읽었어요</b></div>'}</div>
+        ${l.choices.length ? `<span class="due">${l.left <= 1 ? '이번 주 안에 답장해야 해요' : `답장 기한 ${l.left}주`}</span>` : ''}`
+        : `<div class="stamps"><div class="stp done ${ST[l.st][1]}"><b>${ST[l.st][0]}</b>${l.ans ? `<small>${esc(l.ans)}</small>` : l.st === 'auto' ? '<small>2주 안에 답이 없어 거절로 처리됐어요</small>' : ''}</div></div>`}
+      <span class="lx tap" data-tap="lx">내려놓기</span><span class="ln tap" data-tap="ln">◂ 편지 목록</span>
     </div>`;
     return s;
   };
   O.tap = (k, c) => {
-    if (k === 'lt') { const L = R.letters(); st.open = (L.find((x) => x.need) || L[0])?.id || null; X.play && X.play('mitt', 0.35); X.repaint(); return null; }
-    if (k === 'lx') { st.open = null; X.repaint(); return null; }
-    if (k === 'ln') { const L = R.letters(), i = L.findIndex((x) => x.id === st.open); st.open = L[(i + 1) % L.length].id; X.repaint(); return null; }
+    if (k === 'lt') { st.list = true; st.open = null; X.play && X.play('mitt', 0.35); X.repaint(); return null; }
+    if (k === 'lx') { st.open = null; st.list = false; X.repaint(); return null; }
+    if (k === 'ln') { st.open = null; st.list = true; X.repaint(); return null; }
+    if (k.startsWith('lo:')) { st.open = k.slice(3); X.play && X.play('mitt', 0.35); X.repaint(); return null; }
     if (k.startsWith('la:')) {
-      const L = R.letters(), l = L.find((x) => x.id === st.open); if (!l) return null;
-      const idx = +k.slice(3), msg = R.letterAnswer(l.id, idx), left = R.letters();
-      st.open = left.find((x) => x.need)?.id || null;
+      const L = R.letterLog(), l = L.find((x) => x.id === st.open); if (!l) return null;
+      const idx = +k.slice(3), msg = R.letterAnswer(l.id, idx), left = R.letters().filter((x) => x.need).length;
+      st.open = null; st.list = true;
       X.play && X.play('mitt', 0.6); X.repaint();
-      if (idx < 0) return [left.length ? '다음 편지도 있어요.' : '편지를 다 읽었어요.', '읽음'];
-      return [`${msg || '답장을 보냈어요.'}${left.some((x) => x.need) ? ' 다음 편지를 펼쳐 둘게요.' : ' 답장할 편지는 다 처리했어요!'}`, `${l.choices[idx]?.label || '답장'}`];
+      if (idx < 0) return ['읽음 도장을 찍었어요.', '읽음'];
+      return [`${msg || '답장을 보냈어요.'} 편지에 <b>답장 완료</b> 도장을 찍어 뒀어요.${left ? ` 답장 기다리는 편지가 ${left}통 더 있어요.` : ' 답장할 편지는 다 처리했어요!'}`, `${l.choices[idx]?.label || '답장'}`];
     }
     return oTap ? oTap(k, c) : null;
   };

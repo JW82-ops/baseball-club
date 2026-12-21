@@ -223,20 +223,45 @@ export function install(PLACES, R, X) {
     return null;
   };
 
-  // ── 구단 사무실 전화: 트레이드 ──
+  // ── 구단 사무실 휴대폰: 먼저 통화 목록(받은 전화·문자)을 보고 골라 들어가요. 처리한 건 '통화 완료'처럼 상태가 남아요 ──
   const O = PLACES.office, phone = O.info?.phone;
-  if (phone) O.info.phone = { ...phone, quick: false, open: (x, y) => tradeSheet(x, y) };
-  function tradeSheet(x, y, keep) {
-    const o = R.tradeCall(keep ? { keep: 1 } : {});
-    if (!o || o.closed) { X.tip(o?.closed ? '지금은 트레이드 기간이 아니에요. 시즌 앞쪽(70%)과 오프시즌에만 전화가 와요.' : '지금은 트레이드 제안이 없어요. 조금 뒤에 다시 받아 봐요.'); X.bubble(x, y - 40, '조용하네요'); return; }
-    const row = (L) => L.map((p) => `<div class="chip" style="margin:3px 0 0;height:30px;max-width:100%"><span class="ico" style="background:url(${pface(p.name)}) center/120% no-repeat;background-position:50% 30%"></span>${gr(p.grade)}${p.name} <small style="color:#7a6a4a">${p.pos} ${p.age}세 · ${fmt(p.salary)}</small></div>`).join('');
+  if (phone) {
+    const base = phone.name;
+    O.info.phone = { ...phone, quick: false, open: (x, y) => phoneSheet(x, y) };
+    Object.defineProperty(O.info.phone, 'name', { get: () => { const n = R.phoneNew(); return base.map((t) => (n ? `${t} · 새 ${n}` : t)); } });
+  }
+  const STC = { new: '#c0392b', ok: '#2c6aa0', no: '#6a5a4a', missed: '#9a8a70', seen: '#6a5a4a' };
+  function phoneSheet(x, y) {
+    const L = R.phoneList(), n = L.filter((c) => c.st === 'new').length;
+    const row = (c) => `<div class="cl${c.st === 'new' ? ' nw' : ''}" data-call="${c.id}"><i style="background-image:url(${c.kind === 'trade' ? `${M16}e_${c.team.emblem}.webp` : `${M16}u_money.webp`})"></i>
+      <span><b>${c.who}</b><small>${c.line}</small></span><em style="--c:${STC[c.st] || '#6a5a4a'}">${c.stKo}<br><small>${c.when}</small></em></div>`;
+    X.sheet('hire', x, y, !L.length ? '아직 온 전화가 없어요. 트레이드 전화는 시즌 앞쪽(70%)과 오프시즌에 와요.'
+      : n ? `새로 온 전화·문자가 <b>${n}통</b> 있어요. 골라서 받아 보세요. 받은 건 '통화 완료'로 남아요.` : '새로 온 건 없어요. 지난 통화 기록이에요.',
+      `<style>.cls{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin:-2px 0 0 -104px}.cl{display:flex;align-items:center;gap:6px;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 6px;font-size:12px;line-height:1.25;color:#3e2414;cursor:pointer;min-width:0}
+      .cl i{flex:none;width:30px;height:30px;border-radius:50%;background:#e9cc90 center/contain no-repeat;border:2px solid #8a5a2c}.cl span{flex:1;min-width:0}.cl b{font-weight:normal;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .cl small{display:block;color:#7a6a4a;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cl em{flex:none;font-style:normal;text-align:right;font-size:10.5px;color:var(--c);border:2px solid var(--c);border-radius:7px;padding:1px 5px;transform:rotate(-4deg);line-height:1.2}
+      .cl em small{color:#8a7a60;font-size:9.5px}.cl.nw{border-color:#c0392b;background:#fff0e4;box-shadow:0 0 0 2px rgba(192,57,43,.18)}.cl:active{transform:translateY(1px)}</style>
+      <div class="ol" style="margin:-4px 0 5px -104px;font-size:13px">휴대폰 · 받은 전화와 문자</div>
+      <div class="cls">${L.slice(0, 8).map(row).join('') || '<div class="cl" style="grid-column:1/3;cursor:default"><span><small>조용하네요.</small></span></div>'}</div>`);
+    X.$('sheet').querySelectorAll('[data-call]').forEach((el) => (el.onclick = () => {
+      const r = R.callOpen(el.dataset.call); if (!r) { phoneSheet(x, y); X.tip('그 제안은 이제 없어요. 선수가 팀을 옮겼거나 기간이 지났어요.'); return; }
+      if (r.kind === 'sponsor') { X.go('./stadium.html?k=money&room=sponsor'); return; }
+      if (r.done) { X.tip(r.done === 'ok' ? '이미 받아들인 트레이드예요. 작전판에서 새 선수를 볼 수 있어요.' : r.done === 'no' ? '이미 정중히 거절한 전화예요.' : '받지 못한 전화예요. 2주가 지나 제안이 끝났어요.'); return; }
+      tradeSheet(x, y, r);
+    }));
+  }
+  function tradeSheet(x, y, given) {
+    const o = given || R.tradeCall({ keep: 1 });
+    if (!o || o.closed) { X.tip(o?.closed ? '지금은 트레이드 기간이 아니에요. 시즌 앞쪽(70%)과 오프시즌에만 전화가 와요.' : '지금은 다른 제안이 없어요. 조금 뒤에 다시 와요.'); phoneSheet(x, y); return; }
+    const row = (L) => L.map((p) => `<div class="chip" style="margin:3px 0 0;height:30px;max-width:100%;overflow:hidden"><span class="ico" style="background:url(${pface(p.name)}) center/120% no-repeat;background-position:50% 30%"></span>${gr(p.grade)}${p.name} <small style="color:#7a6a4a;white-space:nowrap">${p.pos} ${p.age}세 · ${fmt(p.salary)}</small></div>`).join('');
     X.sheet('hire', x, y, `<b>${o.team.name}</b> 단장 전화예요. 우리 <b>${o.give.map((p) => p.name).join('·')}</b>${jo(o.give.at(-1).name, '을', '를')} 원하고, 대신 <b>${o.get.map((p) => p.name).join('·')}</b>${jo(o.get.at(-1).name, '을', '를')} 주겠대요.`,
-      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;line-height:1.5"><div><div class="ol" style="font-size:12.5px">보내는 선수</div>${row(o.give)}</div><div><div class="ol" style="font-size:12.5px">받는 선수 <img src="${M16}e_${o.team.emblem}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px"></div>${row(o.get)}</div></div>
-      <div class="row b"><button class="cb" id="tr_ok" style="height:34px;font-size:14px">받아들이기</button><button class="cb or" id="tr_no" style="height:34px;font-size:14px">거절</button><button class="cb or" id="tr_more" style="height:34px;font-size:14px">다른 제안</button><button class="cb or" id="tr_mt" style="height:34px;font-size:14px">코치진 회의</button></div>`);
-    X.$('sheet').querySelector('.fcard').style.height = '150px';
-    X.$('tr_ok').onclick = () => { const r = R.tradeAccept(); X.close(); X.repaint(); if (!r) return; if (!r.ok) { X.tip(r.msg); return; } X.refresh(); X.confetti(); X.play('applause', 0.5); X.tip(`트레이드 성사! <b>${r.gave.join('·')}</b>${jo(r.gave.at(-1), '을', '를')} 보내고 <b>${r.got.join('·')}</b>${jo(r.got.at(-1), '을', '를')} 데려왔어요. 작전판에서 기용을 다시 볼 수 있어요.`); };
-    X.$('tr_no').onclick = () => { R.tradeDecline(); X.close(); X.tip('정중히 거절했어요.'); };
-    X.$('tr_mt').onclick = () => { const g = [...o.get].sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; meetingSheet(g, 'trade', x, y, () => tradeSheet(x, y, 1)); };
-    X.$('tr_more').onclick = () => { R.tradeDecline(); X.close(); setTimeout(() => tradeSheet(x, y), 250); };
+      `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:12.5px;line-height:1.5;margin-left:-104px"><div style="min-width:0"><div class="ol" style="font-size:12.5px">보내는 선수</div>${row(o.give)}</div><div style="min-width:0"><div class="ol" style="font-size:12.5px">받는 선수 <img src="${M16}e_${o.team.emblem}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px"></div>${row(o.get)}</div></div>
+      <div class="row b" style="margin-left:-104px;flex-wrap:nowrap;gap:8px"><button class="cb" id="tr_ok" style="height:34px;font-size:14px">받아들이기</button><button class="cb or" id="tr_no" style="height:34px;font-size:14px">거절</button><button class="cb or" id="tr_more" style="height:34px;font-size:14px">다른 구단</button><button class="cb or" id="tr_mt" style="height:34px;font-size:14px">코치진 회의</button><button class="cb or" id="tr_ls" style="height:34px;font-size:13px">목록</button></div>`);
+    const done = (msg) => { X.repaint(); setTimeout(() => { phoneSheet(x, y); X.tip(msg); }, 280); };
+    X.$('tr_ok').onclick = () => { const r = R.tradeAccept(); if (!r) { done('그 제안은 이제 없어요.'); return; } if (!r.ok) { done(r.msg); return; } X.refresh(); X.confetti(); X.play('applause', 0.5); done(`트레이드 성사! <b>${r.gave.join('·')}</b>${jo(r.gave.at(-1), '을', '를')} 보내고 <b>${r.got.join('·')}</b>${jo(r.got.at(-1), '을', '를')} 데려왔어요. 작전판에서 기용을 다시 볼 수 있어요.`); };
+    X.$('tr_no').onclick = () => { R.tradeDecline(); X.play('mitt', 0.3); done('정중히 거절했어요. 통화 목록에 남겨 둘게요.'); };
+    X.$('tr_mt').onclick = () => { const g = [...o.get].sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; meetingSheet(g, 'trade', x, y, () => tradeSheet(x, y)); };
+    X.$('tr_more').onclick = () => { R.tradeDecline(); X.play('mitt', 0.3); const n = R.tradeCall({ avoid: o.team.id }); if (!n || n.closed) { done('다른 구단은 지금 제안이 없대요. 거절한 전화는 목록에 남겨 둘게요.'); return; } X.tip(`<b>${n.team.name}</b> 단장에게 전화를 걸었어요.`); tradeSheet(x, y, n); };
+    X.$('tr_ls').onclick = () => phoneSheet(x, y);
   }
 }

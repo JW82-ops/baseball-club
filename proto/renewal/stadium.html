@@ -82,6 +82,22 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .pt.letter .stp b { font-weight: normal; font-size: 12.5px; display: block; } .pt.letter .stp small { font-size: 9.5px; opacity: .85; }
 .pt.letter .due { position: absolute; left: 16px; bottom: 9px; font-size: 10.5px; color: #c0392b; }
 .pt.letter .lx { position: absolute; right: 12px; bottom: 7px; font-size: 11px; color: #6a5338; background: #efe2c4; border-radius: 9px; padding: 3px 10px 1px; }
+.pt.envs.calm { animation: none; } .pt.envs.calm b { background: #6a5338; }
+.pt.lspread { left: 422px !important; top: 200px !important; transform: translate(-50%, -50%); width: 600px; padding: 8px 10px 30px; background: rgba(62,36,20,.34); border-radius: 14px; pointer-events: auto; }
+.pt.lspread .lsh { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px 4px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; } .pt.lspread .lsh b { font-weight: normal; font-size: 15px; } .pt.lspread .lsh small { font-size: 11px; }
+.pt.lspread .lsg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 8px; }
+.pt.lspread .ev { position: relative; display: flex; align-items: center; gap: 6px; height: 52px; padding: 4px 6px; background: linear-gradient(160deg, #fffaf0, #efe2c4); border: 1px solid #b89a62; border-radius: 4px; box-shadow: 0 2px 3px rgba(0,0,0,.35); color: #3e2414; transform: rotate(var(--r, 0deg)); min-width: 0; }
+.pt.lspread .ev:nth-child(3n+1) { --r: -1.2deg; } .pt.lspread .ev:nth-child(3n+2) { --r: .8deg; } .pt.lspread .ev:nth-child(3n) { --r: -.4deg; }
+.pt.lspread .ev img, .pt.lspread .ev .sl { flex: none; width: 36px; height: 36px; border-radius: 3px; background: #d9e6f0; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.pt.lspread .ev .sl { border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff7a6a, #b0261a); width: 26px; height: 26px; margin: 0 5px; }
+.pt.lspread .ev span { flex: 1; min-width: 0; line-height: 1.2; } .pt.lspread .ev b { font-weight: normal; font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt.lspread .ev span small { display: block; font-size: 10.5px; color: #6a5338; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt.lspread .ev em { flex: none; font-style: normal; font-size: 10px; line-height: 1.15; text-align: center; padding: 2px 4px; border: 2px solid; border-radius: 6px; transform: rotate(-6deg); background: rgba(255,255,255,.55); max-width: 62px; }
+.pt.lspread .ev em small { font-size: 9px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt.lspread .ev.nd { box-shadow: 0 0 0 2px #e0462e, 0 2px 3px rgba(0,0,0,.35); } .pt.lspread .ev.nd em { color: #c0392b; } .pt.lspread .ev.dn em { color: #2a5aa8; } .pt.lspread .ev.au em, .pt.lspread .ev.rd em { color: #7a6a4a; }
+.pt.lspread .ev.dn, .pt.lspread .ev.au, .pt.lspread .ev.rd { filter: saturate(.75); }
+.pt.lspread .lx { position: absolute; right: 12px; bottom: 6px; font-size: 11px; color: #6a5338; background: #efe2c4; border-radius: 9px; padding: 3px 10px 1px; }
+.pt.letter .stp.done { flex: none; max-width: 220px; transform: rotate(-4deg); } .pt.letter .stp.done.dn { border-color: #2a5aa8; color: #2a5aa8; } .pt.letter .stp.done.au, .pt.letter .stp.done.rd { border-color: #7a6a4a; color: #7a6a4a; }
 .pt.letter .ln { position: absolute; right: 86px; bottom: 7px; font-size: 11px; color: #fff; background: #3d5a8a; border-radius: 9px; padding: 3px 10px 1px; } .pt.letter .ln small { opacity: .8; }
 
 .pt.doorp { transform: translate(-50%, 0) rotate(-2deg); width: 84px; padding: 9px 5px 6px; background: #fffaf0; box-shadow: 0 3px 4px rgba(0,0,0,.4); color: #4a3216; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.12; }
@@ -572,7 +588,10 @@ function deEmoji(root) {
 new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') { if (m.target.parentNode) deEmoji(m.target.parentNode); } else m.addedNodes.forEach((n) => (n.nodeType === 3 ? n.parentNode && deEmoji(n.parentNode) : n.nodeType === 1 && deEmoji(n))); } })
   .observe(document.body, { childList: true, subtree: true, characterData: true });
 deEmoji(document.body);
-const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`; };
+const fmtMoney = (n) => { const neg = n < 0, a = Math.abs(Math.round(n)), e = Math.floor(a / 10000), m = a % 10000; return (neg ? '−' : '') + (e ? `${e}억${m ? ' ' + m.toLocaleString() + '만' : ''}` : `${m.toLocaleString()}만`); };   // 0 아래면 '−3,042만'
+// 화면에 오류가 나면 조용히 멈추지 않고 비서 말풍선에 짧게 남겨요 (캡처로 원인을 찾을 수 있게)
+function showErr(e) { try { console.error(e); const t = document.getElementById('tip'); if (t) t.innerHTML = `앗, 화면에 작은 문제가 생겼어요. 이 화면을 캡처해 주세요.<br><small style="opacity:.7">${String(e && (e.message || e)).replace(/</g, '&lt;').slice(0, 90)}</small>`; const m = document.getElementById('mgr'); if (m) m.classList.remove('quiet'); } catch (x) {} }
+addEventListener('error', (e) => showErr(e.error || e.message)); addEventListener('unhandledrejection', (e) => showErr(e.reason));
 
 // 소리는 공통 sfx.js (아이폰에서도 크기가 맞고, 켜기·끄기는 모든 화면이 같이 써요)
 function play(k, v = 0.6) { if (!S.snd || !window.RSND) return; RSND.play(k, v); }
@@ -938,9 +957,9 @@ function go(k) {
 
 function zoom(x, y, cb, out) {
   const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
-  setTimeout(() => { cb(); w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
+  setTimeout(() => { try { cb(); } catch (e) { showErr(e); } w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
 }
-function roomRender() { closeFac(); tipI = 0; setBg(true); scene(); deco(); pins(); paint(); repaintSoon(); hud(); tip(); ambience(); history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`); }
+function roomRender() { closeFac(); tipI = 0; setBg(true); for (const f of [scene, deco, pins, paint, repaintSoon, hud, tip, ambience]) { try { f(); } catch (e) { showErr(e); } } try { history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`);  } catch (e) {} }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
 function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return S2W((e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2); }
@@ -981,7 +1000,7 @@ function pctx() {
 }
 // 이름표가 사람 머리 위에 붙는 곳은 사람이 자리 잡은 뒤 한 번 더 그려요 (느린 폰에서 처음엔 사람이 아직 없을 수 있어요)
 function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
-function paint() { document.body.classList.remove('reading'); const f = RM() ? RM().paint : P().paint; $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; }
+function paint() { document.body.classList.remove('reading'); const f = RM() ? RM().paint : P().paint; try { $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; } catch (e) { showErr(e); } }
 $('paint').addEventListener('click', (e) => {
   const el = e.target.closest('.tap'); if (!el) return; e.stopPropagation();
   const h = (RM() || P()).tap, r = h && h(el.dataset.tap, pctx()); play('mitt', 0.35);
