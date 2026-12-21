@@ -435,6 +435,8 @@ const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search
 const MAINPS = +QS.get('pz') || 0.38, MAINHS = +QS.get('hz') || 0.76;
 const HEADX = +QS.get('hx') || 1.7, BODYS = +QS.get('bs') || 0.7, LEGC = +QS.get('lc') || 0.72;
 const UNI = { home: { body: '#f3ecdb', trim: '#b2343d', text: '매화', pants: '#efe7d4' }, away: { body: '#24335c', trim: '#e9dcc0', text: '갈매기', pants: '#9aa1ad' }, ump: { body: '#1d1f25', trim: '#6b6f7a', text: '', pants: '#3a3d45' } };
+// 이어 하는 게임: 우리 구단 줄임 이름·상대 이름·메인 스폰서(유니폼 가슴 패치)를 바꿔 끼워요 (match.html 이 경기 전에 불러요)
+export function setUniform({ home, away } = {}) { if (home) Object.assign(UNI.home, home); if (away) Object.assign(UNI.away, away); }
 function jerseyTex(kind, num) {
   const u = UNI[kind] || UNI.away, c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = u.body; g.fillRect(0, 0, 512, 256);
@@ -442,6 +444,12 @@ function jerseyTex(kind, num) {
   g.fillRect(124, 120, 8, 136);                                     // 앞 단추줄
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (u.text) { g.font = 'bold 34px sans-serif'; g.fillStyle = u.trim; g.fillText(u.text, 128, 88); }
+  if (u.sponsor) {   // 가슴 스폰서 패치: 구단 이름 아래 둥근 띠에 회사 이름
+    let px = 24; g.font = `bold ${px}px sans-serif`; while (g.measureText(u.sponsor).width > 150 && px > 12) { px -= 2; g.font = `bold ${px}px sans-serif`; }
+    const w = Math.min(176, g.measureText(u.sponsor).width + 26);
+    g.fillStyle = u.trim; g.beginPath(); g.roundRect ? g.roundRect(128 - w / 2, 120, w, 36, 10) : g.rect(128 - w / 2, 120, w, 36); g.fill();
+    g.fillStyle = u.body; g.fillText(u.sponsor, 128, 139);
+  }
   if (num) { g.font = 'bold 64px sans-serif'; g.fillStyle = u.trim; g.fillText(String(num), 384, 120); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }

@@ -362,7 +362,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 </script>
 <script type="module">
 // 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
-import { createAtBat, PITCHES, GRADE } from './atbat.js';
+import { createAtBat, PITCHES, GRADE, setUniform } from './atbat.js';
 // 이어 하는 게임(rn.js): ?rn=1 이면 엔진의 진짜 이번 주 경기를 치르고, 결과가 순위·돈·성장·부상에 반영돼요
 const RM = new URLSearchParams(location.search).get('rn') ? await import('./rn.js') : null;
 if (RM && !RM.load()) { location.replace('./play.html'); await new Promise(() => {}); }
@@ -370,6 +370,9 @@ const RG = RM ? RM.liveGame() : null;   // 엔진 경기 (오늘 우리 경기�
 if (RM && !RG) { RM.playWeek(); location.replace('./news.html?rn=1'); await new Promise(() => {}); }
 const RUS = RG ? (RG.homeId === RM.S.userTeamId ? 'home' : 'away') : 'home', RTH = RUS === 'home' ? 'away' : 'home';
 const ROPP = RG ? RM.teamOf(RUS === 'home' ? RG.awayId : RG.homeId) : null, RME = RM ? RM.me() : null;
+// 스폰서: 메인 스폰서는 우리 유니폼 가슴 패치, 계약한 회사들은 구장 광고판에 (경영실 스폰서 진열장과 같은 계약)
+const RSP = RM && RM.sponsorInfo ? RM.sponsorInfo(6).deals : [];
+if (RME) setUniform({ home: { text: RME.short || RME.name, sponsor: (RSP.find((d) => d.slot === 'main') || RSP[0] || {}).name || '' }, ...(ROPP ? { away: { text: ROPP.short || ROPP.name } } : {}) });
 const $ = (id) => document.getElementById(id);
 const st = $('stage');
 
@@ -549,8 +552,19 @@ const PLATE_SIGN = {
   plateA: [{ r: [1112, 186, 316, 66], bg: '#6d2027', fg: '#f1e0bb', t: (n) => n + ' 구장', px: 48 }, { r: [112, 448, 236, 128], bg: '#ecdcb8', fg: '#8b2431', t: (n) => n, px: 54, sub: '프로야구단', dy: -16 }],
   plate5: [{ r: [1075, 190, 370, 84], bg: '#2d3f75', fg: '#fff4e0', stroke: '#a8343a', t: (n) => n + ' 돔', px: 62 }],
 };
+// 구장 광고판 자리 (그림 픽셀 [왼쪽, 위, 너비, 높이]) — 계약한 스폰서 이름을 칠해요. 스폰서가 없으면 그림 그대로
+const PLATE_AD = {
+  plate1: [[1130, 384, 220, 52]],
+  plate2: [[200, 514, 420, 44], [1430, 514, 420, 44]],
+  plate3: [[222, 541, 176, 46], [563, 541, 142, 46], [1500, 541, 212, 46], [1715, 541, 140, 46]],
+  plateA: [[352, 459, 306, 117], [1708, 459, 336, 120]],
+  plate5: [[250, 376, 400, 30], [1400, 376, 400, 30]],
+};
+const TIER_C = [['#2a7a47', '#ffffff'], ['#2a5aa8', '#ffffff'], ['#1b2a52', '#f3d98a'], ['#111111', '#ffd86a']];
 async function patchPlate(img) {
-  const spec = RG && RME.name !== '한강 매화' ? PLATE_SIGN[window.PLATE] : null; if (!spec) return img;
+  const sign = RG && RME.name !== '한강 매화' ? PLATE_SIGN[window.PLATE] || [] : [];
+  const ads = RSP.length ? (PLATE_AD[window.PLATE] || []).map((r, i) => { const d = RSP[i % RSP.length], [bg, fg] = TIER_C[d.tier] || TIER_C[0]; return { r, bg, fg, t: () => d.name, px: Math.round(r[3] * (r[3] > 80 ? 0.42 : 0.62)), sub: r[3] > 80 ? '공식 후원사' : '', dy: r[3] > 80 ? -14 : 0 }; }) : [];
+  const spec = [...sign, ...ads]; if (!spec.length) return img;
   try {
     await document.fonts.load("60px Jua");
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
