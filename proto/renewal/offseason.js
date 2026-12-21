@@ -13,6 +13,12 @@ const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const HRT = '<i class="hrt"></i>';
 const r100 = (v) => Math.round(v / 100) * 100;
+// 오프시즌 길잡이 판: 지금 몇 번째 단계인지 + 다음 단계로 가는 버튼 (오른쪽 위 '옮기기' 간판 밑, 화면 어디서나 보여요)
+const STEPS = [['resign', '재계약'], ['draft', '드래프트'], ['fa', 'FA 시장'], ['hire', '감독·코치']];
+function navH(cur, btns = [], note = '') {
+  const ci = STEPS.findIndex((x) => x[0] === cur);
+  return `<div class="pt offnav"><div class="st">${STEPS.map(([k, t], i) => `<i class="${i === ci ? 'on' : i < ci ? 'ok' : ''}">${i < ci ? '✓' : i + 1} ${t}</i>`).join('')}</div>${btns.map(([label, key, cls]) => `<b class="tap${cls ? ' ' + cls : ''}" data-tap="${key}">${label} ▸</b>`).join('')}${note ? `<small>${note}</small>` : ''}</div>`;
+}
 
 export function install(PLACES, R, X) {
   const fmt = X.fmt, M16 = '../../assets/ui/m16/';
@@ -105,19 +111,24 @@ export function install(PLACES, R, X) {
   FA.info = {}; FA.infoPins = {};
   FA.tips = new Proxy({}, { get: () => {
     const m = mode();
-    if (m === 'nego') { const { L } = negoNow(); return [L.length ? `재계약할 선수가 <b>${L.length}명</b> 남았어요. 계약서의 <b>연봉·기간</b>을 고르고 <b>도장</b>을 눌러 제안해요. 마음 막대가 차면 사인해요.` : '재계약은 다 끝났어요! 위 <b>드래프트로</b>를 눌러 주세요.']; }
-    if (m === 'fa') return ['FA 시장이 열렸어요! 다른 구단에서 나온 선수예요. 마음에 들면 <b>도장</b>으로 제안하고, 다 되면 위 <b>선임으로</b>를 눌러요.'];
+    if (m === 'nego') { const { L } = negoNow(); return L.length ? [`오프시즌 1단계 <b>재계약</b>이에요. 남은 선수 <b>${L.length}명</b>. 선수 이름표를 누르면 계약서가 나와요. <b>연봉·기간</b>을 고르고 <b>도장</b>을 찍어요.`, '연봉 협상 선수가 많으면 오른쪽 아래 봉투 <b>기준액으로 한 번에</b>를 눌러요. FA 자격 선수만 남아요.', '다 못 해도 괜찮아요. 오른쪽 <b>재계약 마치고 드래프트로</b>를 누르면 남은 선수는 규칙대로 정리돼요.'] : ['재계약은 다 끝났어요! 오른쪽 <b>드래프트로 가기</b>를 눌러 주세요.']; }
+    if (R.pre() === 'draft') return ['지금은 <b>신인 드래프트</b> 차례예요. 오른쪽 <b>드래프트 방으로</b>를 눌러요.'];
+    if (R.pre() === 'hire') return ['FA까지 끝났어요. 오른쪽 <b>사무실로</b>를 눌러 감독·코치를 확인하고 스프링캠프로 가요.'];
+    if (m === 'fa') return ['오프시즌 3단계 <b>FA 시장</b>이에요. 리그 전체에서 나온 선수예요. 왼쪽 <b>FA 시장 소식</b> 종이에서 대어와 다른 구단 움직임을 보고, 마음에 드는 선수에게 <b>도장</b>으로 제안해요.', '다른 구단도 입찰해요. 오래 고민하면 대어를 뺏길 수 있어요. 다 되면 오른쪽 <b>FA 마치고 감독·코치로</b>를 눌러요.'];
     return ['재계약과 FA는 <b>시즌이 끝나면</b> 이 방에서 해요. 지금은 에이전트가 커피만 마시고 있어요.'];
   } });
   FA.paint = (c) => {
     const m = mode();
+    if (!m && R.pre() === 'draft') return navH('draft', [['드래프트 방으로', 'godr', 'hot']], '재계약은 끝났어요. 지금은 신인 드래프트 차례예요.');
+    if (!m && R.pre() === 'hire') return navH('hire', [['사무실로', 'gohq', 'hot']], 'FA까지 끝났어요. 사무실에서 감독·코치를 확인하고 캠프로 가요.');
     if (!m) {   // 시즌 중: 에이전트 혼자. 시즌이 끝나면 계약이 끝나는 우리 선수를 미리 알려 줘요
       const L = R.faSoon(4), A = X.heads('ag')[0];
       if (!A || !L.length) return '';
       return X.tapPx(A[0], A[1], `시즌 끝나고 계약 끝나는 우리 선수<br><small>${L.map((p) => `${gr(p.grade)}${p.name}${p.fa ? '(FA)' : p.foreign ? '(외국인)' : ''}`).join(' · ')}</small>`, 'tag2', 'soon');
     }
     const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
-    let s = tapAt(c, 50, 25, m === 'nego' ? `${L.length ? `재계약 ${L.length}명 남음 · ` : ''}<b>드래프트로 ▶</b>` : '<b>FA 마치고 감독·코치 선임으로 ▶</b>', 'tag2 hot', 'next');
+    let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot']], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
+      : navH('fa', [['FA 마치고 감독·코치로', 'next']], `시장에 ${L.length}명 · 다른 구단도 입찰해요`);
     s += tapAt(c, 17, 35, `정원 <b>${65 - R.roomLeft()}/65</b> · 정리`, 'tag2', 'room');   // 위 구단 이름 띠에 안 가리게
     if (!p) return s;
     const o = offerOf(p, m), h = heartOf(p, m, o), H = X.heads('fa')[0], A = X.heads('ag')[0];
@@ -161,6 +172,8 @@ export function install(PLACES, R, X) {
     };
   }
   FA.tap = (k, c) => {
+    if (k === 'godr') { X.go('./stadium.html?k=draft'); return null; }
+    if (k === 'gohq') { back(); return null; }
     const m = mode();
     if (!m) return k === 'soon' ? ['이 선수들은 시즌이 끝나면 계약이 끝나요. <b>(FA)</b> 표시는 다른 구단으로 갈 수도 있는 선수예요. 기분과 대우를 미리 챙겨 두면 남을 확률이 올라가요.', '미리 챙겨요'] : null;
     if (k === 'next') {
@@ -183,19 +196,18 @@ export function install(PLACES, R, X) {
   D.info = { order: { ico: '📋', name: ['구단 정원'], open: (x, y) => releaseSheet(x, y, () => X.repaint()) } };
   D.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { order: [9, 46] }]));
   D.tips = new Proxy({}, { get: () => {
-    const v = dOn(); if (!v) return [R.pre() === 'fa' ? '드래프트는 끝났어요. 이제 <b>FA 협상실</b>로 가요.' : '드래프트는 <b>시즌이 끝나고</b> 재계약을 마친 뒤 이 방에서 해요.'];
-    return [`${v.round ? `${v.round}라운드` : '창단 우선지명'} 우리 차례예요! 앞에 선 후보 이름표를 눌러 지명해요. 회색 이름표는 아직 잘 못 본 선수예요.`];
+    const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 오른쪽 <b>FA 협상실로</b>를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. 오른쪽 <b>재계약하러 가기</b>를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. 오른쪽 <b>사무실로</b>를 눌러요.' : '드래프트는 <b>시즌이 끝나고</b> 재계약을 마친 뒤 이 방에서 해요.']; }
+    return [`오프시즌 2단계 <b>신인 드래프트</b>! ${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'} 우리 차례예요. 화이트보드에 지명 순서가 있어요.`, '앞에 선 세 사람이 후보예요. <b>이름표</b>를 누르면 가능성·코치진 회의를 보고 <b>지명</b>해요. 회색 이름표는 아직 잘 못 본 선수예요.', '오른쪽 <b>다른 후보 보기</b>로 다음 세 명을 불러요. 고르기 어려우면 <b>스카우트 팀장에게</b> 맡겨도 돼요.'];
   } });
   D.paint = (c) => {
     const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
-    if (!v) return R.pre() === 'fa' ? tapAt(c, 50, 25, '<b>FA 협상실로 ▶</b>', 'tag2 hot', 'gofa') : '';
+    if (!v) { const pr = R.pre(); return pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot']]) : ''; }
     const ord = v.round ? v.order.slice(Math.max(0, v.idx - 1), v.idx + 3) : v.order.slice(0, 3);
     let s = at2(c, S2.x, S2.y, `<div class="t">${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'}</div><div class="b">우리 차례예요!</div><div class="ord">${ord.map((t) => `<div class="${t.id === R.S.userTeamId ? 'on' : ''}"><img src="${M16}e_${t.emblem}.webp" alt="">${t.short}</div>`).join('')}</div>`, 'scr' + (S2.tv ? ' tv' : ''), `--s:${S2.s}`);
     v.picks.slice(-2).forEach((pk, i) => { s += at2(c, (c.lv === 1 ? 59.5 : 57) + i * (c.lv === 1 ? 6 : 8), c.lv === 1 ? 40 : 38, `<b>${pk.name}</b>${pk.pos}<br><span class="x">${pk.team.short} 지명</span>`, 'mini', `--r:${i ? 3 : -3}deg;--s:${cs}`); });
     const H = X.heads('hs'), page = v.cand.slice(st.ci * 3, st.ci * 3 + 3);
     page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.watched ? HRT : ''}${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
-    s += tapAt(c, 29, 27, `다른 후보 보기 ▸ <small>${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}</small>`, 'tag2', 'more');
-    s += tapAt(c, 13, 33, '나머지는 <b>스카우트 팀장에게</b>', 'tag2', 'auto');   // 위 나무 현판 밑에 깔리지 않게
+    s += navH('draft', [[`다른 후보 보기 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}`, 'more'], ['나머지는 스카우트 팀장에게', 'auto']], `① 앞 세 사람 이름표 눌러 보기 ② 지명하기 ③ 다른 구단이 뽑으면 다시 우리 차례 · 우리 지명 ${v.mine.length}명`);
     return s;
   };
   function candSheet(p, x, y) {
@@ -216,6 +228,7 @@ export function install(PLACES, R, X) {
   }
   D.tap = (k, c) => {
     if (k === 'gofa') { X.go('./stadium.html?k=fa'); return null; }
+    if (k === 'gohq') { back(); return null; }
     const v = dOn(); if (!v) return null;
     if (k === 'more') { st.ci = (st.ci + 1) % Math.ceil(Math.min(v.cand.length, 15) / 3); X.repaint(); return ['다음 후보들을 불렀어요.', null]; }
     if (k === 'auto') { const L = R.draftAuto(); X.repaint(); X.confetti(); return [`스카우트 팀장이 나머지를 뽑았어요. 이번 신인: <b>${L.join(', ') || '없음'}</b>. 이제 <b>FA 협상실</b>로 가요.`, '맡겨 주세요!']; }
