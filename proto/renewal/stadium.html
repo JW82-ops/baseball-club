@@ -45,10 +45,12 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .pt.sq .env { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10px; color: #fff; background: #e0462e; border-radius: 9px; padding: 1px 7px 0; white-space: nowrap; box-shadow: 0 2px 2px rgba(0,0,0,.3); }
 .pt.sq .sign { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; color: #fff; background: #2f7d3a; border-radius: 9px; padding: 2px 8px 1px; white-space: nowrap; animation: signP 1s ease-in-out infinite; }
 /* 스폰서 명판: 회사 로고 + 이름 + 오른쪽 위 광고 자리 그림(유니폼 가슴·소매·중계 카메라… 금색으로 자리 표시) */
-.pt.sq.spx { width: 150px; height: 62px; flex-direction: row; justify-content: flex-start; gap: 6px; padding: 0 26px 0 6px; text-align: left; }
-.pt.sq.spx .lg { width: 44px; height: 44px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.pt.sq.spx { width: 156px; height: 56px; flex-direction: row; justify-content: flex-start; gap: 6px; padding: 0 26px 0 6px; text-align: left; }
+.pt.sq.spx .lg { width: 42px; height: 42px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 .pt.sq.spx .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pt.sq.spx .tx b { font-size: 13.5px; white-space: normal; word-break: keep-all; line-height: 1.05; }
+.pt.sq.spx .tx b.long { font-size: 11.5px; }
+.pt.sq.spx .tx .ofr { font-style: normal; font-size: 9px; color: #fff; background: #e0462e; border-radius: 7px; padding: 1px 6px 0; align-self: flex-start; white-space: nowrap; }
+.pt.sq.spx .tx b { font-size: 13px; white-space: normal; word-break: keep-all; line-height: 1.05; }
 .pt.sq.spx .tx small { font-size: 9.5px; }
 .pt.sq.spx .si { position: absolute; right: -13px; top: -15px; width: 40px; height: 40px; object-fit: contain; box-sizing: border-box; padding: 3px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffdf6, #efe0ba); border: 2px solid #c9a24a; box-shadow: 0 2px 3px rgba(0,0,0,.45); }
 .pt.sq.spx .sign { top: -36px; }

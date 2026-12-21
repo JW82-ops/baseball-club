@@ -10,7 +10,7 @@ export function install(PLACES, R, X) {
   const fmt = X.fmt, TIER = ['t0', 't1', 't2', 't3'];
   let sel = null;   // 한 번 누른 제안 (한 번 더 누르면 계약)
   let kick = null;  // 진열장이 꽉 찼을 때 내보내려고 한 번 누른 간판 (한 번 더 누르면 바꿔요)
-  const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 66.5], [50, 66.5], [70, 66.5]];
+  const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 71.5], [50, 71.5], [70, 71.5]];   // 가운데 선반 · 아래 선반
   const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
   const fans = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만 명` : `${Math.round(n).toLocaleString()}명`);
   const pt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}${key ? ' tap' : ''}"${key ? ` data-tap="${key}"` : ''} style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
@@ -24,7 +24,7 @@ export function install(PLACES, R, X) {
   sp.tip = '간판을 누르면 계약 내용을, <b>제안</b> 봉투를 누르면 조건을 보여 드려요. 한 번 더 누르면 계약해요. 계약한 회사는 <b>경기장 광고판</b>에, 메인 스폰서는 <b>유니폼 가슴</b>에도 이름이 들어가요.';
   sp.cap = (c) => { const s = R.sponsorInfo(c.L.spon); return `스폰서 ${s.used} / ${s.limit}`; };
   // 명판 한 장: 회사 로고 + 이름 + 광고 자리 그림(유니폼 가슴·소매·중계 카메라 등, 금색으로 자리 표시)
-  const face = (d) => `<img class="lg" src="${spLogo(d.name)}" alt=""><span class="tx"><b>${d.name.replace(' ', '<br>')}</b><small>${d.slotKo}</small></span><img class="si" src="${spSlotImg(d.slot)}" alt="">`;
+  const face = (d, ofr) => `<img class="lg" src="${spLogo(d.name)}" alt=""><span class="tx">${ofr ? `<i class="ofr">${ofr}</i>` : ''}<b${d.name.replace(' ', '').length > 5 && !d.name.includes(' ') ? ' class="long"' : ''}>${d.name.replace(' ', '<br>')}</b><small>${d.slotKo}</small></span><img class="si" src="${spSlotImg(d.slot)}" alt="">`;
   sp.paint = (c) => {
     money._lim = c.L.spon;
     const s = R.sponsorInfo(c.L.spon), full = s.used >= s.limit;
@@ -43,7 +43,7 @@ export function install(PLACES, R, X) {
         const tag = swap ? `<em class="sign${kick === d.slot ? '' : ' out'}">${kick === d.slot ? '한 번 더 누르면 바꿔요' : '이 간판 내보내기'}</em>` : risk ? `<em class="sign" style="background:#c0392b;color:#fff;border-color:#7a1a12">${d.condV}위 안 조건 · 지금 ${R.rank()}위</em>` : '';
         return pt(c, x, y, `${face(d)}<span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>${tag}`, `sq spx ${TIER[d.tier] || 't0'}${swap ? ' swap' : ''}${kick === d.slot ? ' on' : ''}`, `d:${d.slot}`);
       }
-      if (it.k === 'o') return pt(c, x, y, `<i class="env">${full ? '제안 · 바꿀 수 있어요' : '제안 왔어요'}</i>${face(d)}<span class="brass">연 ${man(d.per)} · ${d.years}년</span>${sel === d.id ? `<em class="sign">${full ? '내보낼 간판을 골라요' : '한 번 더 누르면 계약'}</em>` : ''}`, `sq spx offer${sel === d.id ? ' on' : ''}`, `o:${d.id}`);
+      if (it.k === 'o') return pt(c, x, y, `${face(d, full ? '제안 · 바꾸기' : '제안 왔어요')}<span class="brass">연 ${man(d.per)} · ${d.years}년</span>${sel === d.id && !full ? '<em class="sign">한 번 더 누르면 계약</em>' : ''}`, `sq spx offer${sel === d.id ? ' on' : ''}`, `o:${d.id}`);
       return pt(c, x, y, '<span>빈 자리</span>', 'spq empty', 'empty');
     }).join('') + (more > 0 ? pt(c, 89.4, 70, `<i style="--k:0"></i><i style="--k:1"></i><b>제안 ${more}곳 더</b>`, 'envs calm', 'more') : '');
     // 진열장 양쪽 유리문 안쪽에 붙인 종이: 왼쪽 = 이번 시즌 쌓인 스폰서 돈(한 해 계약 합계까지 차오르는 막대), 오른쪽 = 구단 브랜드·다음 단계 게이지
@@ -78,7 +78,7 @@ export function install(PLACES, R, X) {
     }
     if (k.startsWith('o:')) {
       const id = k.slice(2), d = s.offers.find((x) => x.id === id); if (!d) return null;
-      const full = s.used >= s.limit, info = `<b>${d.name}</b> (${d.tierKo}급)이 <b>${d.slotKo}</b> 자리를 원해요. ${SP_WHERE[d.slot] || ''}. 해마다 <b>${man(d.per)}</b> × ${d.years}년, 가을야구 +${man(d.post)}, 우승 +${man(d.title)}.${d.cond ? ` 조건: ${d.cond}.` : ''}${d.hype ? ' 창단 기대감 덕에 온 큰 회사라 짧게 계약해요.' : ''}`;
+      const full = s.used >= s.limit, info = `<b>${d.name}</b> (${d.tierKo}급)이 <b>${d.slotKo}</b> 자리를 원해요. ${SP_WHERE[d.slot] || ''}. 해마다 <b>${man(d.per)}</b> × ${d.years}년${d.post ? `, 가을야구 +${man(d.post)}` : ''}${d.title ? `, 우승 +${man(d.title)}` : ''}.${d.cond ? ` 조건: ${d.cond}.` : ''}${d.hype ? ' 창단 기대감 덕에 온 큰 회사라 짧게 계약해요.' : ''}`;
       if (full) {   // 꽉 찬 진열장: 받으려면 간판 하나를 내보내야 해요
         if (sel === id) { sel = null; kick = null; X.repaint(); return ['바꾸지 않을게요. 제안 봉투는 그대로 두었어요.', '그대로']; }
         sel = id; kick = null; X.repaint(); return [`${info} 진열장이 꽉 찼어요(${s.used}/${s.limit}). 받으려면 <b>내보낼 간판</b>을 하나 누르세요. 계약을 중간에 끝내면 그 계약 1년 금액의 30%가 위약금으로 나가요.`, '간판 고르기'];
