@@ -744,7 +744,13 @@ const FD = { busy: false, run: new Map(), fld: [] };
 const UV = { P: [.5, .5], C: [-.13, -.13], '1B': [1, .28], '2B': [1.12, .68], SS: [.68, 1.12], '3B': [.28, 1], LF: [.72, 1.75], CF: [1.5, 1.5], RF: [1.75, .72] };
 const uvPt = (u, v) => { const B = MFI[2], H = B[0], A = B[1], T = B[3]; return [H[0] + u * (A[0] - H[0]) + v * (T[0] - H[0]), H[1] + u * (A[1] - H[1]) + v * (T[1] - H[1])]; };
 const baseUV = [[0, 0], [1, 0], [1, 1], [0, 1]];   // 홈·1루·2루·3루
-const COL = (() => { const me = (RME && RME.color) || '#c8283c'; let op = (ROPP && ROPP.color) || '#1f5fae'; if (op.toLowerCase() === me.toLowerCase()) op = '#1f5fae'; return { home: me, away: op }; })();
+const COL = (() => {   // 우리 색 vs 상대 색: 비슷하면 상대를 가장 다른 색으로 바꿔 한눈에 구분돼요
+  const rgb = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const me = rgb(RME && RME.color) ? RME.color : '#c8283c'; let op = rgb(ROPP && ROPP.color) ? ROPP.color : '#1f5fae';
+  if (dist(rgb(me), rgb(op)) < 150) op = ['#1f5fae', '#f4f1e8', '#2a8a4a', '#f2b51a'].sort((a, b) => dist(rgb(b), rgb(me)) - dist(rgb(a), rgb(me)))[0];
+  return { home: me, away: op };
+})();
 function dot(cls, c) { const e = document.createElement('i'); e.className = cls; e.style.setProperty('--c', c); $('fdots').appendChild(e); return e; }
 function put(e, [u, v], t = 0) { const [x, y] = uvPt(u, v); e.style.setProperty('--t', t + 's'); e.style.left = x + '%'; e.style.top = y + '%'; }
 function dotsSet() {
@@ -768,7 +774,7 @@ async function miniPlay(ev, usB) {
   const bt = FD.run.get('bat'); if (bt) { FD.run.delete('bat'); FD.run.set(ev.batter, bt); bt.classList.remove('on'); }
   const ball = dot('bl', '#fff'), P = UV.P;
   // 공: 투수 → 홈
-  put(ball, P); ball.style.opacity = 1; await waitMs(30); put(ball, [0, 0], .16); await waitMs(170);
+  put(ball, P); ball.style.opacity = 1; await waitMs(30); put(ball, [0, 0], .12); await waitMs(130);
   const inplay = ['hit', 'hr', 'out', 'err'].includes(ev.type) && ev.dir;
   if (inplay) {
     const th = (45 - ev.dir.angle) * Math.PI / 180, d = Math.min(1.25, ev.dir.dist || .5) * (ev.type === 'hr' ? 3.1 : 2.6);
@@ -780,19 +786,19 @@ async function miniPlay(ev, usB) {
   }
   // 주자: 지금 루 → 새 루 (득점은 홈까지, 아웃은 사라짐)
   let scored = ev.runs || 0; const moves = [];
-  const route = (e, from, to) => moves.push((async () => { for (let b = from + 1; b <= to; b++) { put(e, baseUV[b % 4], .17); await waitMs(175); } })());
+  const route = (e, from, to) => moves.push((async () => { for (let b = from + 1; b <= to; b++) { put(e, baseUV[b % 4], .13); await waitMs(135); } })());
   for (let i = 2; i >= -1; i--) {
     const pid = i < 0 ? ev.batter : before[i], from = i < 0 ? 0 : i + 1; if (pid == null) continue;
     const e = FD.run.get(pid); if (!e) continue;
     const j = after.indexOf(pid);
     if (j >= 0) { if (j + 1 > from) route(e, from, j + 1); }
-    else if (scored > 0 && (i >= 0 || ev.type === 'hr')) { scored--; route(e, from, 4); moves.push(waitMs(from === 0 ? 720 : 0).then(() => { e.classList.add('gone'); })); }
+    else if (scored > 0 && (i >= 0 || ev.type === 'hr')) { scored--; route(e, from, 4); moves.push(waitMs(from === 0 ? 560 : (4 - from) * 140).then(() => { e.classList.add('gone'); })); }
     else { e.classList.add('gone'); }
   }
   const H = { 1: '안타', 2: '2루타', 3: '3루타' };
   const lab = ev.type === 'so' ? ['삼진', goodFor(false)] : ev.type === 'bb' ? ['볼넷', goodFor(true)] : ev.type === 'hr' ? ['홈런!', goodFor(true)] : ev.type === 'err' ? ['실책', goodFor(true)] : ev.type === 'hit' ? [H[ev.hit] || '안타', goodFor(true)] : [ev.dp ? '병살' : '아웃', goodFor(false)];
   fLab(lab[0] + (ev.runs ? ` +${ev.runs}` : ''), lab[1]);
-  await Promise.all(moves); await waitMs(ev.type === 'hr' ? 420 : 260);
+  await Promise.all(moves); await waitMs(ev.type === 'hr' ? 380 : 180);
   ball.remove(); $('flab').className = '';
   FD.busy = false; dotsSet();
 }
@@ -814,7 +820,7 @@ function drawInn() { if (RG) { const usBat = batKey() === 'home'; $('inn').textC
 const embT = (id) => `<img src="../../assets/ui/m16/e_${id}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px">`;
 function drawLine() {
   if (RG) {   // 이어 하는 게임: 위 줄 = 상대, 아래 줄 = 우리 (엔진 이닝 점수 그대로, 연장이면 칸이 늘어요)
-    const n = Math.max(9, RG.inning), cell = (side, i) => { const v = RG[side].line[i]; const now = i + 1 === RG.inning && !RG.over && (RG.top === (side === 'away')); return `<td class="${now ? 'now' : ''}">${v == null ? '' : v}</td>`; };
+    const n = Math.max(9, RG.inning), cell = (side, i) => { const v = RG.top && !RG.over && side === 'home' && i + 1 === RG.inning ? null : RG[side].line[i]; const now = i + 1 === GS.inning && !RG.over && ((GS.half === 'top') === (side === 'away')); return `<td class="${now ? 'now' : ''}">${v == null ? '' : v}</td>`; };
     const row = (side, us) => `<tr class="${us ? 'us' : ''}"><td class="team">${embT(us ? RM.S.rn.emblem : ROPP.emblem)} ${us ? RME.short : ROPP.short}</td>${Array.from({ length: n }, (_, i) => cell(side, i)).join('')}<td class="r">${RG[side].runs}</td></tr>`;
     $('board').innerHTML = `<h3>${TYPES[GS.type] || '경기'} · ${RG.homeId === RM.S.userTeamId ? RME.name : ROPP.name} 홈</h3><table><tr><th></th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th></tr>${row(RTH, false)}${row(RUS, true)}</table>`;
     S.home = GS.score.home; S.away = GS.score.away; drawBoard(); drawLed(); return;
@@ -922,7 +928,7 @@ async function keyMoment(I, half) {
 }
 
 // ══════════ 이어 하는 게임: 엔진 경기를 한 타석씩, 승부처만 3D ══════════
-const sync = () => { GS.score.home = RG[RUS].runs; GS.score.away = RG[RTH].runs; GS.inning = RG.inning; GS.half = RG.top ? 'top' : 'bot'; GS.hits.home = RG[RUS].hits || 0; GS.hits.away = RG[RTH].hits || 0; GS.errs.home = RG[RUS].errors || 0; GS.errs.away = RG[RTH].errors || 0; const ln = (a) => (a || []).map((v) => (v == null ? '' : v)); GS.line.home = ln(RG[RUS].line); GS.line.away = ln(RG[RTH].line); };
+const sync = () => { GS.score.home = RG[RUS].runs; GS.score.away = RG[RTH].runs; GS.inning = RG.inning; GS.half = RG.top ? 'top' : 'bot'; GS.hits.home = RG[RUS].hits || 0; GS.hits.away = RG[RTH].hits || 0; GS.errs.home = RG[RUS].errors || 0; GS.errs.away = RG[RTH].errors || 0; const ln = (a) => (a || []).map((v) => (v == null ? '' : v)); GS.line.home = ln(RG[RUS].line); GS.line.away = ln(RG[RTH].line); if (RG.top && !RG.over) { const hk = RUS === 'home' ? 'home' : 'away'; if (GS.line[hk].length >= RG.inning) GS.line[hk][RG.inning - 1] = ''; } };
 const usBatting = () => (RG.top ? 'away' : 'home') === RUS;
 // 한 타석: 엔진 그대로 + 작은 구장 점 움직이기 (건너뛰기면 바로)
 async function paRN() {
