@@ -105,11 +105,11 @@
   #cbk .py .pv{flex:none;line-height:1.2;align-self:center}#cbk .py .pv small{display:block;font-size:10.5px;color:#7a6a4a}#cbk .py .pv b{font-weight:normal;font-size:16px;color:#1f2c4a}
   #cbk .py .pbs{flex:1;display:flex;align-items:flex-end;gap:5px;height:46px}#cbk .py .pbs span{flex:1;max-width:38px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:9.5px;color:#7a6a4a}
   #cbk .py .pbs i{display:block;width:100%;border-radius:4px 4px 0 0;background:linear-gradient(#f3b35f,#c98f4d);min-height:3px}#cbk .py .pbs span.now i{background:linear-gradient(#e0574e,#a8343a)}
-  #cbk .tbl{position:absolute;left:0;right:0;top:66px;font-size:12px;color:#3a2a18;border:2px solid #d9a77f;border-radius:10px;background:#fffaf0;overflow:hidden}
-  #cbk .tbl .r{display:grid;align-items:center;height:20px;padding:0 8px;border-bottom:1px solid rgba(168,52,58,.12)}#cbk .tbl .r span{text-align:right;white-space:nowrap}#cbk .tbl .r span:nth-child(-n+2){text-align:left}
-  #cbk .tbl .r.h{height:20px;background:#a8343a;color:#fff6e0;font-size:11px}#cbk .tbl .r.now{background:#fff1d2}#cbk .tbl .r.now span:first-child::after{content:' 진행 중';font-size:9.5px;color:#a8343a}
-  #cbk .tbl .r.tot{border-bottom:0;background:#1f2c4a;color:#f6ecd4;height:22px}#cbk .tbl .r.away span:nth-child(2){color:#7a6a4a}#cbk .tbl .more{font-size:10px;color:#7a6a4a;padding:1px 8px}
-  #cbk .chs{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:4px}#cbk .chs div{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;font-size:11px}
+  #cbk .tbl{position:relative;margin-top:68px;font-size:13px;color:#3a2a18;border:2px solid #d9a77f;border-radius:10px;background:#fffaf0;overflow:hidden}
+  #cbk .tbl .r{display:grid;align-items:center;height:24px;padding:0 8px;border-bottom:1px solid rgba(168,52,58,.12)}#cbk .tbl .r span{text-align:right;white-space:nowrap}#cbk .tbl .r span:nth-child(-n+2){text-align:left}
+  #cbk .tbl .r.h{height:22px;background:#a8343a;color:#fff6e0;font-size:11.5px}#cbk .tbl .r.now{background:#fff1d2}#cbk .tbl .r.now span:first-child::after{content:' 진행 중';font-size:10px;color:#a8343a}
+  #cbk .tbl .r.tot{border-bottom:0;background:#1f2c4a;color:#f6ecd4;height:26px}#cbk .tbl .r.away span:nth-child(2){color:#7a6a4a}#cbk .tbl .more{font-size:10px;color:#7a6a4a;padding:1px 8px}
+  #cbk .chs{margin-top:10px;display:flex;flex-direction:column;gap:6px}#cbk .chs div{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow:hidden;font-size:12px}
   #cbk .chs em{flex:none;font-style:normal;color:#a8343a;width:34px}#cbk .chs span{flex:none;border-radius:9px;padding:3px 8px 1px;color:#fff;background:#c98f4d;white-space:nowrap}#cbk .chs .aw span{background:linear-gradient(#e8b23a,#b87d12)}#cbk .chs .ij span{background:#7a5a4a}#cbk .chs span.no{background:none;color:#9a8a70;padding-left:0}
   #cbk .ch .bub em{font-style:normal;background:#1f2c4a;color:#f6ecd4;border-radius:6px;font-size:11px;padding:2px 6px 1px;margin-right:6px}
   `;
@@ -118,7 +118,7 @@
   const man = (n) => { const e = Math.floor(n / 10000), m = Math.round(n % 10000); return e ? `${e}억${m ? ` ${m.toLocaleString()}만` : ''}` : `${m.toLocaleString()}만`; };
   // 이력 탭: 입단 경로 도장 · 연봉 막대 · 시즌별 기록 장부 · 수상·부상
   function histPane(h) {
-    const cols = `46px 52px repeat(${h.head.length}, 1fr)`, mx = Math.max(1, ...h.pay.map((x) => x.w));
+    const cols = `84px 58px repeat(${h.head.length}, 1fr)`, mx = Math.max(1, ...h.pay.map((x) => x.w));
     const row = (r, cls) => `<div class="r ${cls}" style="grid-template-columns:${cols}"><span>${r.s}</span><span>${r.t}</span>${r.cells.map((c) => `<span>${c}</span>`).join('')}</div>`;
     const ct = h.contract ? (h.contract.years > 0 ? `계약 ${h.contract.years}년 남음` : '올해 계약 끝') : '';
     return `<div class="HS">
