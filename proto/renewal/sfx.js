@@ -67,3 +67,19 @@
   function musToggle() { const n = !musOn(); try { localStorage.setItem('rn_bgm', n ? '1' : '0'); } catch (e) {} const k = curBgm; if (!n && k) { fadeStop(k); } else if (n && k) { curBgm = null; bgm(k); } return n; }
   window.RSND = { play, loop, stop, set, on: isOn, bgm, musOn, musToggle, toggle: () => { const n = !isOn(); set(n); return n; }, preload: (...ks) => ks.forEach(load) };
 })();
+// 화면 이동 표시: 어디서 어디로 가는지 잠깐 보여 줘요 (문으로 들어갈 때·옆으로 밀어 뒤로 갈 때·버튼으로 옮겨 갈 때 모두)
+// 화면마다 RNAV.set('이름') 을 불러 두면, 떠날 때 이름을 기억했다가 다음 화면에서 '○○ ▸ △△' 띠를 띄워요
+(() => {
+  let here = '', pend = null;
+  const take = () => { try { const v = sessionStorage.getItem('rn_last'); sessionStorage.removeItem('rn_last'); return v; } catch (e) { return null; } };
+  function show(from, to) {
+    if (!from || !to || from === to) return;
+    if (!document.getElementById('rnav-css')) { const c = document.createElement('style'); c.id = 'rnav-css'; c.textContent = `.rnav{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);z-index:9999;display:flex;align-items:center;gap:8px;padding:7px 16px 6px;border-radius:22px;background:linear-gradient(#6b4426,#4a2c16);border:2px solid #d9a85a;box-shadow:0 6px 14px rgba(0,0,0,.5);color:#f3dcb0;font:15px 'Cafe24Ssurround','Jua',sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}.rnav.on{opacity:1;transform:translate(-50%,0)}.rnav b{font-weight:normal;color:#ffd36a}.rnav .to{color:#fff}`; document.head.appendChild(c); }
+    const d = document.createElement('div'); d.className = 'rnav'; d.innerHTML = `<span>${from}</span><b>▸</b><span class="to">${to}</span>`; document.body.appendChild(d);
+    requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1500); setTimeout(() => d.remove(), 1900);
+  }
+  function set(name, inner) { if (!name) return; if (inner && here && here !== name) show(here, name); else if (pend) { show(pend, name); pend = null; } here = name; }
+  addEventListener('pageshow', () => { const v = take(); if (!v) return; if (here) show(v, here); else pend = v; });
+  addEventListener('pagehide', () => { try { if (here) sessionStorage.setItem('rn_last', here); } catch (e) {} });
+  window.RNAV = { set, show };
+})();

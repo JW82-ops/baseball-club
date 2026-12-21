@@ -83,7 +83,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .pt.envs i::after { content: ''; position: absolute; left: 50%; top: 42%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff7a6a, #b0261a); box-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .pt.envs b { position: relative; z-index: 2; font-weight: normal; font-size: 13px; color: #fff; background: #e0462e; border-radius: 10px; padding: 2px 9px 0; box-shadow: 0 2px 2px rgba(0,0,0,.3); }
 .pt.envs small { position: relative; z-index: 2; margin-top: 2px; font-size: 10px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; }
-.pt.letter { left: 422px !important; top: 196px !important; transform: translate(-50%, -50%) rotate(-1deg); width: 392px; max-height: 286px; padding: 12px 16px 34px; background: repeating-linear-gradient(#fffaf0 0 21px, #e6dcc4 21px 22px); border: 1px solid #c9b48a; border-radius: 4px; box-shadow: 0 10px 18px rgba(0,0,0,.45); color: #3e2a14; z-index: 5; pointer-events: auto !important; }
+.pt.letter { left: 422px !important; top: 206px !important; transform: translate(-50%, -50%) rotate(-1deg); width: 392px; max-height: 278px; padding: 12px 16px 34px; background: repeating-linear-gradient(#fffaf0 0 21px, #e6dcc4 21px 22px); border: 1px solid #c9b48a; border-radius: 4px; box-shadow: 0 10px 18px rgba(0,0,0,.45); color: #3e2a14; z-index: 5; pointer-events: auto !important; }
 .pt.letter .lh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .pt.letter .lh div { display: flex; flex-direction: column; line-height: 1.1; } .pt.letter .lh small { font-size: 10px; color: #8a6a3a; } .pt.letter .lh b { font-weight: normal; font-size: 16px; }
 .pt.letter .ph { position: relative; width: 52px; height: 52px; background: #fff; padding: 3px; box-shadow: 0 2px 3px rgba(0,0,0,.35); transform: rotate(-4deg); } .pt.letter .ph img { width: 100%; height: 100%; object-fit: cover; background: #d9e6f0; }
@@ -414,6 +414,25 @@ body.reading #pins { display: none; }   /* 편지를 펼치면 깃발은 잠시 
 #paint { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 #paint .pt { position: absolute; pointer-events: none; }
 #paint .tap { pointer-events: auto; cursor: pointer; }
+/* 오프시즌 길잡이 판 (offseason.js): 오른쪽 위 '옮기기' 간판 밑에 걸린 작은 나무 판 — 단계 표시 + 다음 단계 버튼 */
+#paint .pt.offnav { right: 8px; top: 128px; width: 184px; padding: 6px 7px 7px; border-radius: 10px; background: linear-gradient(#8a5a32, #5e3a1e); border: 2px solid #c99a5a; box-shadow: 0 4px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,230,180,.35); display: flex; flex-direction: column; gap: 4px; z-index: 3; }
+#paint .offnav .st { display: flex; gap: 2px; }
+#paint .offnav .st i { flex: 1; font-style: normal; font-size: 9.5px; text-align: center; white-space: nowrap; color: #d9c4a0; background: rgba(0,0,0,.25); border-radius: 5px; padding: 2px 0 1px; }
+#paint .offnav .st i.on { background: #e0462e; color: #fff; box-shadow: 0 0 0 1.5px #ffd38a; }
+#paint .offnav .st i.ok { color: #a8e0a0; }
+#paint .offnav b { font-weight: normal; font-size: 13px; color: #3e2414; background: linear-gradient(#fff3d0, #f0d8a0); border: 2px solid #c9a24a; border-radius: 8px; padding: 4px 6px 3px; text-align: center; white-space: nowrap; box-shadow: 0 2px 0 #8a6a2a; }
+#paint .offnav b.hot { background: linear-gradient(#ffd86a, #f0a830); animation: navP 1.2s ease-in-out infinite; }
+#paint .offnav b:active { transform: translateY(1px); box-shadow: none; }
+#paint .offnav small { font-size: 9.5px; line-height: 1.3; color: #f3dcb0; text-align: center; }
+/* FA 시장 소식 종이 (offseason.js): 왼쪽 벽에 테이프로 붙인 신문 쪽지 */
+#paint .pt.fanews { left: 10px; top: 150px; width: 168px; padding: 9px 7px 6px; background: #fffaf0; color: #3e2414; transform: rotate(-1.5deg); box-shadow: 0 3px 5px rgba(0,0,0,.45); font-size: 10px; line-height: 1.3; z-index: 3; }
+#paint .fanews .tape { position: absolute; top: -7px; left: 50%; width: 46px; height: 13px; margin-left: -23px; background: rgba(240,220,160,.85); transform: rotate(-4deg); }
+#paint .fanews .h { display: block; font-weight: normal; font-size: 12.5px; color: #8b2431; text-align: center; border-bottom: 1.5px solid #c9a46a; margin-bottom: 3px; }
+#paint .fanews p { margin: 0 0 2px; } #paint .fanews p b { font-weight: normal; color: #2c4a8a; } #paint .fanews p.sign b { color: #8b2431; } #paint .fanews p.mine { color: #2f7d3a; }
+#paint .fanews .big { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; } #paint .fanews .big span { white-space: nowrap; } #paint .fanews .big .gr { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; color: #fff; font-size: 8.5px; margin-right: 2px; vertical-align: -2px; }
+#paint .fanews .big em { font-style: normal; font-size: 8.5px; color: #fff; background: #c0392b; border-radius: 6px; padding: 0 3px; margin-left: 1px; }
+#paint .fanews u { display: block; text-decoration: none; text-align: right; color: #2c6aa0; margin-top: 2px; }
+@keyframes navP { 0%, 100% { box-shadow: 0 2px 0 #8a6a2a, 0 0 0 0 rgba(255,210,90,.0); } 50% { box-shadow: 0 2px 0 #8a6a2a, 0 0 0 4px rgba(255,210,90,.45); } }
 .pt.pg { color: #24356a; font-size: 13px; white-space: nowrap; transform: rotate(-.6deg); }
 .pt.pg.sm { font-size: 11.5px; color: #6a5338; }
 .pt.pg.big { font-size: 25px; color: #1b2a52; display: flex; align-items: center; gap: 5px; } .pt.pg.big img { width: 30px; height: 30px; }
@@ -979,7 +998,8 @@ function zoom(x, y, cb, out) {
   const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
   setTimeout(() => { try { cb(); } catch (e) { showErr(e); } w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
 }
-function roomRender() { closeFac(); tipI = 0; setBg(true); for (const f of [scene, deco, pins, paint, repaintSoon, hud, tip, ambience]) { try { f(); } catch (e) { showErr(e); } } try { history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`);  } catch (e) {} }
+function navName() { return P().ko + (RM() ? ` · ${RM().ko}` : ''); }
+function roomRender() { try { window.RNAV?.set(navName(), true); } catch (e) {} closeFac(); tipI = 0; setBg(true); for (const f of [scene, deco, pins, paint, repaintSoon, hud, tip, ambience]) { try { f(); } catch (e) { showErr(e); } } try { history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`);  } catch (e) {} }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
 function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return S2W((e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2); }
@@ -1038,10 +1058,11 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
 // 선수 기용(타순·수비 자리·선발 로테이션·마무리·셋업)은 클럽하우스 벽 작전판에서: 칠판에 분필로 적고 두 사람을 눌러 바꿔요
 // 오프시즌(재계약·드래프트·FA·트레이드 전화)도 그림 방 안에서 엔진 그대로
 if (R) (await import('./letters.js')).install(PLACES, R, { tip, play, repaint: () => paint(), bubble });
+if (R) (await import('./reports.js')).install(PLACES, R, { play, repaint: () => paint() });
 if (R) (await import('./finance.js')).install(PLACES, R, { fmt: fmtMoney, tip, confetti, play, repaint: () => paint(), hud });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
-setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience();
+setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience(); try { window.RNAV?.set(navName()); } catch (e) {}
 if (BOARD && Q.has('board') && ['clubhouse', 'futures'].includes(S.k)) setTimeout(() => BOARD.open(Q.get('board')), 400);   // 사무실 선수단 화면 '작전판에서 바꾸기' → 바로 칠판
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };

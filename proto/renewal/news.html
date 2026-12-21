@@ -439,7 +439,7 @@ function start() {
   i = -1; go(0);
 }
 document.addEventListener('click', (e) => { if (e.target.closest('button, .btn')) window.RSND?.play('mitt', 0.2); }, true);
-window.RSND?.bgm('bgm_news', 0.16);   // 뉴스 느낌 배경음악 (주간 브리핑·계약실)
+window.RSND?.bgm('bgm_news', 0.16); window.RNAV?.set('주간 브리핑');   // 뉴스 느낌 배경음악 (주간 브리핑·계약실)
 $('tv').onclick = () => { if ($('endbox').classList.contains('on') || $('ct').classList.contains('on')) return; go(i + 1); };
 $('skip').onclick = (e) => { e.stopPropagation(); end(); };
 $('toHq').onclick = () => { location.href = hqUrl(); };
