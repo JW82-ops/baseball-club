@@ -51,7 +51,7 @@
   #cbk .wrap{position:relative;transform:scale(.78);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}#cbk.on .wrap{transform:scale(.86)}
   #cbk .flip{position:relative;width:660px;height:346px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
   #cbk .flip.b{transform:rotateY(180deg)}
-  #cbk .fc2{transition:visibility 0s linear .3s}#cbk .flip:not(.b) .bk,#cbk .flip.b .fc2:not(.bk){visibility:hidden}   /* 사파리: 뒷면 숨기기가 안 먹을 때도 반쯤 돌았을 때 앞뒤가 바뀌어요 */
+  #cbk .fc2{transition:visibility 0s linear .3s}#cbk .flip:not(.b) .bk,#cbk .flip.b .fc2:not(.bk){visibility:hidden}#cbk .flip:not(.b) .bk,#cbk .flip.b .fc2:not(.bk){pointer-events:none}   /* 사파리: 뒷면 숨기기가 안 먹을 때도 반쯤 돌았을 때 앞뒤가 바뀌어요 */
   #cbk .fr .nm{position:static;inset:auto;transform:none;background:none;box-shadow:none;border:0;padding:0;margin:0;width:auto;height:auto;display:block;font-size:30px;color:#1f2c4a;line-height:1;text-shadow:none}
   #cbk .ch .bub{position:static;transform:none;z-index:auto;white-space:normal;animation:none}#cbk .ch .bub::after{display:none}
   #cbk .fc2{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;background:linear-gradient(#fdf7e8,#f2e2bf);border:3px solid #a8343a;box-shadow:0 7px 0 #6b2a24,0 14px 26px rgba(0,0,0,.55),inset 0 0 0 4px #fbf1da,inset 0 0 0 5.5px #d9a77f;overflow:hidden;color:#1b2235}
