@@ -1,7 +1,7 @@
 // 시험 화면 공통 소리 — 아이폰에서도 크기가 맞게(Web Audio), 처음 화면을 누를 때 소리를 깨워요.
 // 켜기·끄기는 모든 화면이 같이 써요 (저장 'rn_snd' = '1' | '0', 처음엔 켜짐).
 // 쓰는 곳: play.html · hq.html · stadium.html · news.html (match.html 은 자기 소리를 쓰되 이 켜기·끄기를 따라요)
-// 아이폰은 옆의 무음 스위치를 켜 두면 게임 소리가 나지 않아요.
+// 아이폰 무음 스위치를 켜 둬도 소리가 나요 (ringer).
 (() => {
   const base = (document.currentScript ? document.currentScript.src.replace(/[^/]*$/, '') : './') + '../../assets/sfx/';
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -18,8 +18,14 @@
     LOAD[k] = fetch(base + k + '.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((b) => { BUF[k] = b; return b; }).catch(() => null);
     return LOAD[k];
   }
+  // 아이폰 무음 스위치를 켜 둬도 게임 소리가 나게: 사파리 17+ 는 audioSession 'playback', 그 전 버전은 소리 없는 오디오를 함께 틀어 미디어 소리로 바꿔요
+  const ringer = (() => { let el = null, on = false; const silent = () => { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer); const w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+    const go = () => { if (on) return; on = true; try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {} if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return; try { el = new Audio(silent()); el.loop = true; el.setAttribute('playsinline', ''); el.play().catch(() => { on = false; }); } catch (e) {} };
+    addEventListener('pagehide', () => { try { el && el.pause(); } catch (e) {} on = false; });
+    return go; })();
   // 처음 누를 때 깨우기 (아이폰은 사람 손길이 있어야 소리가 나요)
   function wake() {
+    if (isOn()) ringer();
     if (!ctx()) return;
     if (ac.state !== 'running') ac.resume().catch(() => {});
     try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}

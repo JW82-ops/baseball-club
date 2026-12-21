@@ -49,6 +49,7 @@ export function install(PLACES, R, X) {
   const picCss = (name, role) => { const f = faceOf(name, role); return f ? `background-image:url(${f});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/ch/${pic(role)}.webp);background-size:150%;background-position:50% 18%`; };
   const pic = (role) => (role === 'manager' ? 'cond' : role === 'trainer' ? 'clerk' : role === 'headScout' ? 'scout' : 'pcoach');
 
+  const swCss = () => { if (!document.getElementById('swcss')) { const t = document.createElement('style'); t.id = 'swcss'; t.textContent = `.swm{display:flex;align-items:center;gap:7px;margin-top:6px;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 8px;font-size:12.5px;line-height:1.3;color:#3e2414}.swm i{flex:none;width:32px;height:32px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.swm em{font-style:normal;color:#7a5a3a;font-size:11px}.swm .gr{width:15px;height:15px;font-size:9.5px}.swm.v1{border-color:#2f7d3a;background:#eaf6df}.swm.v-1{border-color:#c0392b;background:#ffe9e0}.fcard.swc .row .chip{height:24px;font-size:11.5px}.fcard.swc .row{gap:4px;margin-top:4px}.fcard.swc h3{font-size:16px}.swr .chip.bad{border-color:#c0392b;color:#c0392b}.swr .chip.warn{border-color:#b07a10;color:#8a5a10}.swr .chip.good{border-color:#2f7d3a;color:#2f7d3a}`; document.head.appendChild(t); } };
   // 후보 한 사람 판
   function candSheet(role, c, x, y, onNext) {
     const mgr = role === 'manager';
@@ -69,7 +70,7 @@ export function install(PLACES, R, X) {
         <div class="row swr"><span class="chip ${short ? 'bad' : ''}">돈 · ${short ? `${fmt(short)} 모자라요` : `계약 뒤 ${fmt(sw.after)} 남아요`}</span>${sw.fans.length ? `<span class="chip warn">분위기 · 따르던 선수 ${sw.fans.length}명 2주 시무룩</span>` : ''}${sw.mgr && sw.mgr.verdict ? `<span class="chip ${sw.mgr.verdict < 0 ? 'bad' : 'good'}">감독 관계 · ${sw.mgr.verdict < 0 ? (sw.mgr.power ? '반대라 많이 서운' : '반대라 서운') : '찬성이라 좋아짐'}</span>` : ''}</div>` : ''}
       <div class="row b"><button class="cb ${short ? 'no' : ''}" id="hr_ok">${short ? '돈이 모자라요' : mgr ? '감독 제안' : sw ? '바꾸기' : '계약하기'}</button>${mgr && c.counter ? '<button class="cb" id="hr_up">연봉 25% 더 주고 제안</button>' : ''}<button class="cb or" id="hr_next">다른 후보</button></div>`);
     X.$('sheet').querySelector('.fcard').style.height = '158px'; if (sw) X.$('sheet').querySelector('.fcard').classList.add('swc');
-    if (!document.getElementById('swcss')) { const t = document.createElement('style'); t.id = 'swcss'; t.textContent = `.swm{display:flex;align-items:center;gap:7px;margin-top:6px;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 8px;font-size:12.5px;line-height:1.3;color:#3e2414}.swm i{flex:none;width:32px;height:32px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.swm em{font-style:normal;color:#7a5a3a;font-size:11px}.swm .gr{width:15px;height:15px;font-size:9.5px}.swm.v1{border-color:#2f7d3a;background:#eaf6df}.swm.v-1{border-color:#c0392b;background:#ffe9e0}.fcard.swc .row .chip{height:24px;font-size:11.5px}.fcard.swc .row{gap:4px;margin-top:4px}.fcard.swc h3{font-size:16px}.swr .chip.bad{border-color:#c0392b;color:#c0392b}.swr .chip.warn{border-color:#b07a10;color:#8a5a10}.swr .chip.good{border-color:#2f7d3a;color:#2f7d3a}`; document.head.appendChild(t); }
+    swCss();
     const offer = (raise) => {
       if (short) { const t = X.$('sheet').querySelector('.talk'); if (t) t.innerHTML = `<span class="nm">비서</span>지금 돈으로는 계약할 수 없어요.${shortLine} 경영실에서 스폰서 계약을 맺거나 다른 후보를 보세요.${sw ? ' 지금 코치를 그대로 두는 것도 방법이에요.' : ''}`; X.bubble(x, y - 52, '돈이 모자라요'); return; }
       const r = R.hire(role, c.id, { raise });
@@ -84,17 +85,22 @@ export function install(PLACES, R, X) {
   // 지금 있는 사람 판 (해고·해임)
   function nowSheet(role, x, y) {
     const b = R.staffBoard().find((z) => z.role === role), s = b && b.s; if (!s) return;
-    X.sheet('hire', x, y, role === 'manager' ? `우리 감독 <b>${s.name}</b>이에요. 구단과의 관계 <b>${Math.round(s.rel ?? 55)}</b>, 계약 ${s.years}년 남았어요. ${EFFECT.manager}.` : `우리 ${R.roleKo(role)} <b>${s.name}</b>이에요. 계약 ${s.years}년 남았어요. ${EFFECT[role]}.`,
+    const fr = R.fireRisk(role), mg = role === 'manager', neg = fr.after < 0;
+    const riskTalk = mg ? ` 해임하면 <b>위약금 ${fmt(fr.pen)}</b>이 나가고, 1군 선수들 사기가 조금 떨어져요.${fr.live ? ' 시즌 중이라 새 감독을 뽑을 때까지 수석코치가 감독대행을 맡아요.' : ''}`
+      : ` 내보내면 <b>위약금 ${fmt(fr.pen)}</b>이 나가요.${fr.need ? ' 개막에 꼭 필요한 자리라 새로 뽑아야 해요.' : ''}`;
+    X.sheet('hire', x, y, (mg ? `우리 감독 <b>${s.name}</b>이에요. 구단과의 관계 <b>${Math.round(s.rel ?? 55)}</b>, 계약 ${s.years}년 남았어요.` : `우리 ${R.roleKo(role)} <b>${s.name}</b>이에요. 계약 ${s.years}년 남았어요. ${EFFECT[role]}.`) + riskTalk + (neg ? ` 지금 돈은 <b>${fmt(fr.cash)}</b>이라 내보내면 <b>${fmt(-fr.after)}</b> 빚이 생겨요.` : ''),
       `<div class="pic" style="${picCss(s.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(s.grade)}${s.name} <span style="font-size:12px;color:#7a6a4a">${s.age}세</span></h3>
       <div class="row">${chips(b.stats)}</div>
       <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, s)}</span><span class="chip"><span class="i coin"></span>주급 ${fmt(b.weekly)}</span></div>
+      ${!mg ? (fr.mgr ? `<div class="swm v${fr.mgr.verdict}"><i style="background-image:url(${faceOf(fr.mgr.name, 'manager')})"></i><span><em>감독 ${fr.mgr.name} ${gr(fr.mgr.grade)}</em> ${fr.mgr.say}</span></div>` : '<div class="swm"><span><em>감독 자리 비어 있음</em> 같이 판단해 줄 감독이 없어요.</span></div>') : ''}
+      <div class="row swr"><span class="chip ${neg ? 'bad' : 'warn'}">돈 · 위약금 ${fmt(fr.pen)}${neg ? ', 빚 생겨요' : `, ${fmt(fr.after)} 남아요`}</span>${mg ? `<span class="chip warn">분위기 · 1군 사기 −${fr.morale}</span>${fr.rep ? '<span class="chip bad">평판 · 다음 감독 구하기 조금 어려워요</span>' : ''}` : `${fr.fans.length ? `<span class="chip warn">분위기 · 따르던 선수 ${fr.fans.length}명 2주 시무룩</span>` : ''}${fr.mgr && fr.mgr.verdict ? `<span class="chip ${fr.mgr.verdict < 0 ? 'bad' : 'good'}">감독 관계 · ${fr.mgr.verdict < 0 ? '반대라 서운' : '찬성이라 좋아짐'}</span>` : ''}`}${fr.need ? '<span class="chip bad">자리 · 비면 새로 뽑아야 해요</span>' : ''}</div>
       <div class="row b"><button class="cb or" id="hr_fire">${role === 'manager' ? '해임하기' : '내보내기'}</button></div>`);
-    X.$('sheet').querySelector('.fcard').style.height = '150px';
+    swCss(); X.$('sheet').querySelector('.fcard').style.height = mg ? '176px' : '196px'; X.$('sheet').querySelector('.fcard').classList.add('swc');
     X.$('hr_fire').onclick = () => {
       const bt = X.$('hr_fire');
       if (!bt.dataset.sure) { bt.dataset.sure = 1; bt.textContent = '한 번 더 누르면 내보내요 (위약금 있어요)'; return; }
-      const p = R.fire(role); X.refresh(); X.close(); X.repaint(); X.tip(`${s.name}${jo(s.name, '과', '와')} 헤어졌어요${p ? `. 위약금 ${fmt(p)}이 나갔어요` : ''}. ${R.NEED_ROLES.includes(role) ? '개막 전까지 새로 뽑아야 해요!' : ''}`);
+      const p = R.fire(role); X.refresh(); X.close(); X.repaint(); X.tip(`${s.name}${jo(s.name, '과', '와')} 헤어졌어요${p ? `. 위약금 ${fmt(p)}이 나갔어요` : ''}. ${!mg && fr.mgr && fr.mgr.verdict < 0 ? '감독이 반대했던 일이라 조금 서운해해요. ' : ''}${!mg && fr.fans.length ? `따르던 선수 ${fr.fans.length}명은 2주쯤 기분이 가라앉아요. ` : ''}${R.NEED_ROLES.includes(role) ? (mg && fr.live ? '수석코치가 감독대행을 맡아요. 빨리 새 감독을 뽑아요!' : '새로 뽑아야 해요!') : ''}`);
     };
   }
   // ── 감독과의 관계: 이름표를 누르면 관계 판, 면담 요청이 있으면 면담 판 ──

@@ -308,6 +308,10 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #rbSkip { right: 2cqh; top: 2cqh; }
 #rb3d { right: 2.8cqh; top: 19cqh; }
 #rb3d i { width: 8.6cqh; height: 8.6cqh; }
+#rbSpd { right: 2.8cqh; top: 34cqh; display: none !important; }
+#stage.textmode.rn #rbSpd { display: flex !important; }
+#rbSpd i { width: 8.6cqh; height: 8.6cqh; }
+#rbSpd.fast i { background: radial-gradient(circle at 35% 30%, #ffe9a0, #ffc23a 60%, #e08a10); }
 #stage.textmode #sub { right: var(--subR, 3.2cqh); height: auto; min-height: 14.6cqh; padding-top: 1.2cqh; padding-bottom: 1.2cqh; font-size: 4.5cqh; line-height: 1.18; }
 /* 중계석 테두리도 구장 단계에 맞춰요 */
 #booth.s1 { border-color: #7a5230; box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45), inset 0 0 0 .3cqh #a8784a; }
@@ -356,6 +360,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
   <div id="mini"><div id="cnt"><div class="inn" id="minn">1회초</div><div class="row"><em>B</em><span id="mb"></span></div><div class="row"><em>S</em><span id="ms"></span></div><div class="row"><em>O</em><span id="mo"></span></div></div><div id="fld"><div id="fad"></div><div id="fdots"></div><div id="flab"></div><div id="mtag">경기 전</div></div></div>
   <a id="rbHome" class="rb" href="./index.html"><i><svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12h-6v-6h-4v6z" fill="#a8343a"/></svg></i><span>사무실</span></a>
   <button id="rbSkip" class="rb" type="button"><i><svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" fill="#7a3a10"/></svg></i><span>승부처로</span></button>
+  <button id="rbSpd" class="rb" type="button"><i><svg viewBox="0 0 24 24"><path d="M3 17a9 9 0 0 1 18 0" fill="none" stroke="#a8343a" stroke-width="2.2" stroke-linecap="round"/><path d="M12 17l4.5-6" stroke="#3a2410" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.8" fill="#3a2410"/></svg></i><span>속도 보통</span></button>
   <a id="rb3d" class="rb" href="./atbat.html"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#fff" stroke="#a8343a" stroke-width="1.5"/><path d="M7.5 7.5q4.5 4.5 0 9M16.5 7.5q-4.5 4.5 0 9" stroke="#d8301f" stroke-width="1.3" fill="none"/></svg></i><span>3D 타석</span></a>
   <a id="back" class="tkt" href="./index.html">🏢 사무실로</a>
   <div id="note" class="abs">시제품 · 한 경기 (승부처만 3D)</div>
@@ -382,10 +387,11 @@ const RG = RM ? RM.liveGame() : null;   // 엔진 경기 (오늘 우리 경기�
 if (RM && !RG) { RM.playWeek(); location.replace('./news.html?rn=1'); await new Promise(() => {}); }
 const RUS = RG ? (RG.homeId === RM.S.userTeamId ? 'home' : 'away') : 'home', RTH = RUS === 'home' ? 'away' : 'home';
 const ROPP = RG ? RM.teamOf(RUS === 'home' ? RG.awayId : RG.homeId) : null, RME = RM ? RM.me() : null;
+const AWAY = !!(RG && RUS === 'away');   // 원정: 상대 구장 (단계는 hq가 slv로 넘겨요)
 // 스폰서: 메인 스폰서는 우리 유니폼 가슴 패치, 계약한 회사들은 구장 광고판에 (경영실 스폰서 진열장과 같은 계약)
 const RSP = RM && RM.sponsorInfo ? RM.sponsorInfo(6).deals : [];
 const SPN = RSP.map((d) => d.name);   // 계약한 스폰서 이름 → 작은 구장 외야 광고판·전광판 아래 줄에도
-{ const fa = document.getElementById('fad'); if (fa) { if (RG) { fa.textContent = SPN.length ? SPN.slice(0, 2).join(' · ') : '광고 모집 중'; fa.classList.toggle('empty', !SPN.length); } else fa.style.display = 'none'; } }
+{ const fa = document.getElementById('fad'); if (fa) { if (RG && RUS === 'away') { fa.textContent = `${ROPP.short} 홈 구장`; fa.classList.add('empty'); } else if (RG) { fa.textContent = SPN.length ? SPN.slice(0, 2).join(' · ') : '광고 모집 중'; fa.classList.toggle('empty', !SPN.length); } else fa.style.display = 'none'; } }
 if (RME) setUniform({ home: { text: RME.short || RME.name, sponsor: (RSP.find((d) => d.slot === 'main') || RSP[0] || {}).name || '' }, ...(ROPP ? { away: { text: ROPP.short || ROPP.name } } : {}) });
 const $ = (id) => document.getElementById(id);
 const st = $('stage');
@@ -468,9 +474,9 @@ function typeLine(who, t, fast, done) {
   $('who').textContent = WHO[who]; $('who').className = who === 1 ? 'b' : ''; $('say').textContent = '';
   booth()?.speak(who);
   typeT = setInterval(() => {
-    i++; $('say').textContent = t.slice(0, i);
+    i += FAST ? 2 : 1; $('say').textContent = t.slice(0, i);
     if (i % 2 === 0 && t[i - 1] && t[i - 1] !== ' ') blip(who);
-    if (i >= t.length) { clearInterval(typeT); booth()?.speak(-1); lineT = setTimeout(done, fast ? 500 : 900 + Math.min(900, t.length * 15)); }
+    if (i >= t.length) { clearInterval(typeT); booth()?.speak(-1); lineT = setTimeout(done, (fast ? 500 : 900 + Math.min(900, t.length * 15)) * (FAST ? 0.5 : 1)); }
   }, 40);
 }
 // 여러 줄을 차례로 말해요. 끝나면 풀려요 (새 대사가 오면 앞 대사는 끊어요)
@@ -485,6 +491,12 @@ function speak(lines, fast = false) {
 const boothFull = (on) => { $('booth').classList.toggle('full', on); st.classList.toggle('boothfull', on); };
 
 // ── 소리: Web Audio로 미리 받아 두고, 동작 시각에 맞춰 '예약'해서 틀어요 (한 박자 늦게 나는 소리 방지) ──
+// 아이폰 무음 스위치를 켜 둬도 게임 소리가 나게: 사파리 17+ 는 audioSession 'playback', 그 전 버전은 소리 없는 오디오를 함께 틀어 미디어 소리로 바꿔요
+const ringer = (() => { let el = null, on = false; const silent = () => { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer); const w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+  const go = () => { if (on) return; on = true; try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {} if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return; try { el = new Audio(silent()); el.loop = true; el.setAttribute('playsinline', ''); el.play().catch(() => { on = false; }); } catch (e) {} };
+  addEventListener('pagehide', () => { try { el && el.pause(); } catch (e) {} on = false; });
+  return go; })();
+['pointerdown', 'touchend'].forEach((ev) => addEventListener(ev, () => { if (!sndOff()) ringer(); }, { capture: true, passive: true }));
 const AC = window.AudioContext || window.webkitAudioContext;
 const ac = AC ? new AC({ latencyHint: 'interactive' }) : null;
 const BUF = {}, OFF = {};
@@ -501,6 +513,9 @@ async function loadSound(k) {
   } catch (e) { console.warn('소리 못 받음', k, e); }
 }
 const outLat = () => (ac ? (ac.outputLatency || ac.baseLatency || 0) : 0);
+// 경기 속도: 보통 / 빠르게 (점 움직임·말 빨리, 점수 없는 반 이닝 말은 건너뛰어요). 저장 'rn_mspd'
+let FAST = (() => { try { return localStorage.getItem('rn_mspd') === 'fast'; } catch (e) { return false; } })();
+const SPF = () => (FAST ? 0.45 : 1);
 const sndOff = () => { try { return localStorage.getItem('rn_snd') === '0'; } catch (e) { return false; } };   // 다른 화면에서 끈 소리는 여기서도 꺼져요
 function play(k, vol = 0.8, delay = 0) {
   if (sndOff()) return;
@@ -576,15 +591,16 @@ const PLATE_AD = {
 };
 const TIER_C = [['#2a7a47', '#ffffff'], ['#2a5aa8', '#ffffff'], ['#1b2a52', '#f3d98a'], ['#111111', '#ffd86a']];
 async function patchPlate(img) {
-  const sign = RG && RME.name !== '한강 매화' ? PLATE_SIGN[window.PLATE] || [] : [];
-  const ads = RSP.length ? (PLATE_AD[window.PLATE] || []).map((r, i) => { const d = RSP[i % RSP.length], [bg, fg] = TIER_C[d.tier] || TIER_C[0]; return { r, bg, fg, t: () => d.name, px: Math.round(r[3] * (r[3] > 80 ? 0.42 : 0.62)), sub: r[3] > 80 ? '공식 후원사' : '', dy: r[3] > 80 ? -14 : 0 }; })
+  const sign = RG && (AWAY || RME.name !== '한강 매화') ? PLATE_SIGN[window.PLATE] || [] : [];
+  const ads = AWAY ? (PLATE_AD[window.PLATE] || []).map((r, i) => ({ r, bg: i % 2 ? '#f3ecdc' : (ROPP.color || '#1f4a8a'), fg: i % 2 ? '#3a2a18' : '#ffffff', t: () => (i % 2 ? `${ROPP.short} 파이팅!` : ROPP.name), px: Math.round(r[3] * (r[3] > 80 ? 0.4 : 0.6)), sub: r[3] > 80 ? '홈 구장' : '', dy: r[3] > 80 ? -14 : 0 }))   // 원정: 상대 구단 광고판
+    : RSP.length ? (PLATE_AD[window.PLATE] || []).map((r, i) => { const d = RSP[i % RSP.length], [bg, fg] = TIER_C[d.tier] || TIER_C[0]; return { r, bg, fg, t: () => d.name, px: Math.round(r[3] * (r[3] > 80 ? 0.42 : 0.62)), sub: r[3] > 80 ? '공식 후원사' : '', dy: r[3] > 80 ? -14 : 0 }; })
     : RG ? (PLATE_AD[window.PLATE] || []).map((r) => ({ r, bg: '#f3ecdc', fg: '#8a6f45', t: () => '광고 모집 중', px: Math.round(r[3] * (r[3] > 80 ? 0.36 : 0.56)), sub: r[3] > 80 ? '스폰서를 찾아요' : '', dy: r[3] > 80 ? -14 : 0 })) : [];   // 계약 0곳이면 빈 광고판
   const spec = [...sign, ...ads]; if (!spec.length) return img;
   try {
     await document.fonts.load("60px Jua");
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     for (const s of spec) {
-      const [x, y, w, h] = s.r, txt = s.t(RME.name); g.fillStyle = s.bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 8) : g.rect(x, y, w, h); g.fill();
+      const [x, y, w, h] = s.r, txt = s.t(AWAY ? ROPP.name : RME.name); g.fillStyle = s.bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 8) : g.rect(x, y, w, h); g.fill();
       let px = s.px; g.font = `${px}px Jua, sans-serif`; while (g.measureText(txt).width > w * 0.94 && px > 14) { px -= 2; g.font = `${px}px Jua, sans-serif`; }
       g.textAlign = 'center'; g.textBaseline = 'middle';
       if (s.glow) { g.shadowColor = s.glow; g.shadowBlur = 14; }
@@ -617,7 +633,7 @@ const FROM_HQ = QS.get('from') === 'hq', HQ = { wk: +QS.get('wk') || 0, w: +QS.g
 const QS0 = new URLSearchParams(location.search);
 const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac')) || {}; } catch { return {}; } })();
 const SLV = Math.min(5, Math.max(1, Math.round(+QS0.get('slv') || +FACS.stadium || 2)));
-const STAD = ['구립 야구장', '시민 야구장', '프로 볼파크', '메가 스타디움', '스카이 돔구장'][SLV - 1];
+const STAD = (AWAY ? `${ROPP.short} 홈 · ` : '') + ['구립 야구장', '시민 야구장', '프로 볼파크', '메가 스타디움', '스카이 돔구장'][SLV - 1];
 const CAP = [12000, 17000, 23000, 30000, 38000][SLV - 1];
 // 그림 속 점수판 칸 [왼쪽, 위, 너비, 높이] 과 이름판 칸 (그림 크기에 대한 비율)
 const JB = {
@@ -707,7 +723,7 @@ function tickNow() {
   const att = batKey() === 'away' ? '바닷갈매기' : '한강 매화', inn = `${GS.inning}회${GS.half === 'top' ? '초' : '말'}`;
   if (SLV === 1) { setTick(`<b>${inn}</b> ${att} 공격`); return; }
   if (SLV === 2) { setTick(`<b>${inn}</b> ${att} 공격 · ${GS.score.home} : ${GS.score.away}`); return; }
-  setTick(`<b>${inn}</b> ${att} 공격 &nbsp;·&nbsp; 한강 매화 ${GS.score.home} : ${GS.score.away} 바닷갈매기 &nbsp;·&nbsp; ${STAD} 관중 ${GS.crowd.toLocaleString()}명${RG ? ` &nbsp;·&nbsp; ${SPN.length ? '공식 후원 ' + SPN.join(' · ') : '광고 모집 중'}` : ''}`);
+  setTick(`<b>${inn}</b> ${att} 공격 &nbsp;·&nbsp; 한강 매화 ${GS.score.home} : ${GS.score.away} 바닷갈매기 &nbsp;·&nbsp; ${STAD} 관중 ${GS.crowd.toLocaleString()}명${RG && !AWAY ? ` &nbsp;·&nbsp; ${SPN.length ? '공식 후원 ' + SPN.join(' · ') : '광고 모집 중'}` : ''}`);
 }
 // 득점·홈런 연출 (기다리지 않아요)
 let boomT = null;
@@ -774,31 +790,31 @@ async function miniPlay(ev, usB) {
   const bt = FD.run.get('bat'); if (bt) { FD.run.delete('bat'); FD.run.set(ev.batter, bt); bt.classList.remove('on'); }
   const ball = dot('bl', '#fff'), P = UV.P;
   // 공: 투수 → 홈
-  put(ball, P); ball.style.opacity = 1; await waitMs(30); put(ball, [0, 0], .12); await waitMs(130);
+  const f = SPF(); put(ball, P); ball.style.opacity = 1; await waitMs(30); put(ball, [0, 0], .12 * f); await waitMs(130 * f);
   const inplay = ['hit', 'hr', 'out', 'err'].includes(ev.type) && ev.dir;
   if (inplay) {
     const th = (45 - ev.dir.angle) * Math.PI / 180, d = Math.min(1.25, ev.dir.dist || .5) * (ev.type === 'hr' ? 3.1 : 2.6);
     const land = [Math.cos(th) * d, Math.sin(th) * d];
-    put(ball, land, ev.type === 'hr' ? .55 : .38);
+    put(ball, land, (ev.type === 'hr' ? .55 : .38) * f);
     // 가까운 수비가 공 쪽으로
     let best = null, bd = 9; FD.fld.forEach((e) => { const [u, v] = UV[e.dataset.k]; const q = (u - land[0]) ** 2 + (v - land[1]) ** 2; if (q < bd && e.dataset.k !== 'C') { bd = q; best = e; } });
-    if (best && ev.type !== 'hr') put(best, [land[0] * .92, land[1] * .92], .38);
+    if (best && ev.type !== 'hr') put(best, [land[0] * .92, land[1] * .92], .38 * f);
   }
   // 주자: 지금 루 → 새 루 (득점은 홈까지, 아웃은 사라짐)
   let scored = ev.runs || 0; const moves = [];
-  const route = (e, from, to) => moves.push((async () => { for (let b = from + 1; b <= to; b++) { put(e, baseUV[b % 4], .13); await waitMs(135); } })());
+  const route = (e, from, to) => moves.push((async () => { for (let b = from + 1; b <= to; b++) { put(e, baseUV[b % 4], .13 * f); await waitMs(135 * f); } })());
   for (let i = 2; i >= -1; i--) {
     const pid = i < 0 ? ev.batter : before[i], from = i < 0 ? 0 : i + 1; if (pid == null) continue;
     const e = FD.run.get(pid); if (!e) continue;
     const j = after.indexOf(pid);
     if (j >= 0) { if (j + 1 > from) route(e, from, j + 1); }
-    else if (scored > 0 && (i >= 0 || ev.type === 'hr')) { scored--; route(e, from, 4); moves.push(waitMs(from === 0 ? 560 : (4 - from) * 140).then(() => { e.classList.add('gone'); })); }
+    else if (scored > 0 && (i >= 0 || ev.type === 'hr')) { scored--; route(e, from, 4); moves.push(waitMs((from === 0 ? 560 : (4 - from) * 140) * f).then(() => { e.classList.add('gone'); })); }
     else { e.classList.add('gone'); }
   }
   const H = { 1: '안타', 2: '2루타', 3: '3루타' };
   const lab = ev.type === 'so' ? ['삼진', goodFor(false)] : ev.type === 'bb' ? ['볼넷', goodFor(true)] : ev.type === 'hr' ? ['홈런!', goodFor(true)] : ev.type === 'err' ? ['실책', goodFor(true)] : ev.type === 'hit' ? [H[ev.hit] || '안타', goodFor(true)] : [ev.dp ? '병살' : '아웃', goodFor(false)];
   fLab(lab[0] + (ev.runs ? ` +${ev.runs}` : ''), lab[1]);
-  await Promise.all(moves); await waitMs(ev.type === 'hr' ? 380 : 180);
+  await Promise.all(moves); await waitMs((ev.type === 'hr' ? 380 : 180) * f);
   ball.remove(); $('flab').className = '';
   FD.busy = false; dotsSet();
 }
@@ -810,6 +826,9 @@ window.JUMBO = { ledBoom, setTick, tickNow, drawLed, drawMini, layJumbo, miniTag
 if (FROM_HQ) $('back').href = RM ? './hq.html' : `./hq.html?wk=${HQ.wk}&w=${HQ.w}&l=${HQ.l}`;
 $('rbHome').href = $('back').href;
 $('rbSkip').addEventListener('click', () => $('skip').click());
+{ const b = $('rbSpd'), show = () => { b.classList.toggle('fast', FAST); b.querySelector('span').textContent = FAST ? '속도 빠름' : '속도 보통'; };
+  if (RG) st.classList.add('rn'); show();
+  b.addEventListener('click', () => { FAST = !FAST; try { localStorage.setItem('rn_mspd', FAST ? 'fast' : 'normal'); } catch (e) {} show(); setTick(FAST ? '경기 속도 <b>빠르게</b> · 점수 없는 이닝은 말없이 넘어가요' : '경기 속도 <b>보통</b>'); }); }
 let GS = null, momentOn = false, momentAtt = 'home';
 function say(t, key) {   // 3D 장면 안에서 일어나는 일 → 공격·수비에 맞는 편파 멘트
   if (!momentOn || !key) return;
@@ -1041,6 +1060,7 @@ async function runGameRN(type) {
       if (!RG.over) { GS.inning = inn; GS.half = top ? 'top' : 'bot'; }   // 말하는 동안은 방금 끝난 반 이닝을 보여 줘요
       S.b = 0; S.s = 0; S.o = 0; S.bases = [0, 0, 0]; drawInn(); drawLine();
       if (GS.skip) { await waitMs(40); continue; }
+      if (FAST && !r) { await waitMs(350); continue; }   // 빠르게: 점수 없는 반 이닝은 말 없이 넘어가요
       if (r) ledBoom('run', r, us);
       await speak(us ? (r ? LINES.usRun(r) : LINES.usZero()) : (r ? LINES.themRun(r) : LINES.themZero()));
     }

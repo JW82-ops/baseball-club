@@ -27,7 +27,7 @@ export function install(PLACES, R, X) {
     while (items.length < s.limit) items.push({ k: 'e' });
     const plaques = items.slice(0, 6).map((it, i) => {
       const [x, y] = SL[i], d = it.d;
-      if (it.k === 'd') return pt(c, x, y, `<b>${d.name}</b><small>${d.slotKo}</small><span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>`, `sq ${TIER[d.tier] || 't0'}`, `d:${d.slot}`);
+      if (it.k === 'd') return pt(c, x, y, `<b>${d.name}</b><small>${d.slotKo}</small><span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>${d.condV && R.rank() > d.condV ? `<em class="sign">${d.condV}위 안 조건 · 지금 ${R.rank()}위</em>` : ''}`, `sq ${TIER[d.tier] || 't0'}`, `d:${d.slot}`);
       if (it.k === 'o') return pt(c, x, y, `<i class="env">제안 왔어요</i><b>${d.name}</b><small>${d.slotKo} · ${d.tierKo}</small><span class="brass">연 ${man(d.per)} · ${d.years}년</span>${sel === d.id ? '<em class="sign">한 번 더 누르면 계약</em>' : ''}`, `sq offer${sel === d.id ? ' on' : ''}`, `o:${d.id}`);
       return pt(c, x, y, '<span>빈 자리</span>', 'spq empty', 'empty');
     }).join('');
@@ -50,7 +50,7 @@ export function install(PLACES, R, X) {
     if (k === 'sum') return [`계약한 회사 ${s.used}곳, 한 해 합계 <b>${man(s.perSum)}</b>이에요. 계약이 끝나면 시즌 끝에 진열장에서 빠져요.`, `연 ${man(s.perSum)}`];
     if (k.startsWith('d:')) {
       const d = s.deals.find((x) => x.slot === k.slice(2)); if (!d) return null;
-      return [`<b>${d.name}</b> (${d.tierKo}급) · ${d.slotKo}. 해마다 <b>${man(d.per)}</b>, 계약 ${d.left}년 남았어요. 가을야구 가면 +${man(d.post)}, 우승하면 +${man(d.title)} 더 줘요.${d.cond ? ` 조건: ${d.cond}, 못 하면 시즌 끝에 계약이 끝나요.` : ''}`, `연 ${man(d.per)}`];
+      return [`<b>${d.name}</b> (${d.tierKo}급) · ${d.slotKo}. 해마다 <b>${man(d.per)}</b>, 계약 ${d.left}년 남았어요. 가을야구 가면 +${man(d.post)}, 우승하면 +${man(d.title)} 더 줘요.${d.cond ? ` 조건: ${d.cond}, 못 하면 시즌 끝에 계약이 끝나요.${d.condV ? ` 지금 <b>${R.rank()}위</b>${R.rank() > d.condV ? '라 이대로면 계약이 끝나요.' : '라 지금은 괜찮아요.'}` : ''}` : ''}`, `연 ${man(d.per)}`];
     }
     if (k.startsWith('o:')) {
       const id = k.slice(2), d = s.offers.find((x) => x.id === id); if (!d) return null;

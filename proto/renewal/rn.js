@@ -15,7 +15,7 @@ import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout
 import { relLabel, talkMgr } from '../../js/engine/manager.js';
 import { weekAbs, resolveMail } from '../../js/engine/mail.js';
 import { addMoodEvent } from '../../js/engine/mood.js';
-import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
+import { addRelMgr, managerCandidates, offerManager, fireManager, buyout as mgrBuyout, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
@@ -169,6 +169,8 @@ export function teamMvp() {
 export function pitcherNames(tid = S.userTeamId) { const t = S.teams[tid]; ensureLineupValid(S, t); return (t.rotation || []).map((id) => S.players[id]?.name).filter(Boolean); }
 
 // ── 한 주 진행: 우리 경기 하나는 직접(라이브), 나머지는 자동으로 ──
+// 원정 구장 단계: 상대가 지은 구장이 있으면 그 단계, 없으면 오래된 프로 구단답게 3~4단계(팀 힘으로)
+export function stadLvOf(tid) { const t = S.teams[tid]; if (!t) return 3; const b = t.buildings?.stadium?.lv || 0; if (b > 1) return Math.min(5, b); return (t.strength || 70) >= 71 ? 4 : 3; }
 export function liveGame() { const g = prepareUserLiveGame(S); return g; }
 function snap() { const t = me(); return { w: t.w, l: t.l, cash: t.cash, day: S.day, phase: S.phase, rank: rank(), stats: Object.fromEntries(t.roster.map((id) => { const p = S.players[id]; return [id, { h: p.cur?.bat?.h || 0, hr: p.cur?.bat?.hr || 0, rbi: p.cur?.bat?.rbi || 0, so: p.cur?.pit?.so || 0, outs: p.cur?.pit?.outs || 0, er: p.cur?.pit?.er || 0, inj: !!p.injury }]; })) }; }
 export function playWeek(live = null) {
@@ -531,11 +533,34 @@ export function hire(role, id, opts = {}) {
   }
   return r;
 }
+// 내보내기 전에 보여 줄 위험: 위약금·남은 돈·감독 반응·따르던 선수·팀 분위기·자리 비는 것
+function fireJudge(role, cur) {   // 코치를 내보낼 때 감독 생각 (감독 눈이 나쁘면 틀릴 수 있어요)
+  const m = staffOf('manager'); if (!m || role === 'manager') return null;
+  const eye = eyeOf(m, ['develop', 'leadership']), est = coachVal(role, cur) - 58 + (100 - eye) / 5 * noise(m.name + cur.id + 'f');
+  const verdict = est >= 6 ? -1 : est >= -4 ? 0 : 1;   // -1 반대(좋은 코치), 1 찬성(약한 코치)
+  const sure = eye >= 72 ? '' : eye < 55 ? ' 제 판단이 틀릴 수도 있습니다.' : '';
+  return { name: m.name, grade: m.grade, verdict, power: (m.conds || []).includes('power'),
+    say: (verdict < 0 ? `${cur.name} 코치는 잘하고 있습니다. 내보내는 건 반대입니다.` : verdict > 0 ? `솔직히 ${cur.name} 코치는 아쉬웠습니다. 바꾸는 데 찬성입니다.` : `${cur.name} 코치는 그럭저럭입니다. 위약금까지 낼 일인지는 모르겠습니다.`) + sure };
+}
+export function fireRisk(role) {
+  const s = staffOf(role); if (!s) return null;
+  const t = me(), pen = role === 'manager' ? mgrBuyout(s) : staffBuyout(s), cash = Math.round(t.cash), live = S.phase === 'regular' || S.phase === 'post';
+  const r = { name: s.name, grade: s.grade, years: s.years || 0, pen, cash, after: cash - pen, need: NEED_ROLES.includes(role), live };
+  if (role === 'manager') {
+    r.morale = (s.rel ?? 55) >= 60 ? 6 : 2; r.rep = (s.years || 0) > 0;
+  } else { r.mgr = fireJudge(role, s); r.fans = swapFans(role).map((p) => p.name); }
+  return r;
+}
 export function fire(role) {
   const s = staffOf(role); if (!s) return 0;
   let pen;
   if (role === 'manager') pen = fireManager(S) || 0;
-  else { pen = staffBuyout(s); const t = me(); t.cash -= pen; t.ledger.expense = (t.ledger.expense || 0) + pen; fireStaff(t, role); }
+  else {
+    const j = fireJudge(role, s), fans = swapFans(role);
+    pen = staffBuyout(s); const t = me(); t.cash -= pen; t.ledger.expense = (t.ledger.expense || 0) + pen; fireStaff(t, role);
+    if (j) addRelMgr(S, j.verdict < 0 ? -4 : j.verdict > 0 ? 2 : 0, j.verdict < 0 ? `${s.name} 코치 해고에 반대` : '코치 해고에 찬성');
+    for (const p of fans) addMoodEvent(p, `${s.name} 코치와 이별`, -3, 2);
+  }
   save(); return pen;
 }
 // 코치 덕분에 큰 선수: 투수는 투수코치, 타자는 타격코치(수비 능력이 오른 선수는 수비코치)가 키운 걸로 보여 줘요
@@ -927,7 +952,7 @@ export function letterAnswer(id, idx) {
 const SP_ORDER = ['main', 'sleeve', 'broadcast', 'equipment', 'naming', 'digital'];
 const SP_SHORT = { main: '유니폼 가슴', sleeve: '소매 패치', broadcast: '중계 파트너', equipment: '용품', naming: '구장 이름', digital: '디지털' };
 function ledgerSnap() { const g = me().ledger || {}; return { inc: g.income || 0, exp: g.expense || 0, ticket: g.ticket || 0, merch: g.merch || 0, sp: g.sponsorPay || 0, sal: g.salary || 0 }; }
-const spOf = (o, slot) => ({ id: o.id, slot, slotKo: SP_SHORT[slot], name: o.name, per: o.perSeason, years: o.years, left: o.left, tier: o.tier, tierKo: SPONSOR_TIERS[o.tier]?.ko, cond: o.cond ? `${o.cond.v}위 안에 들어야 해요` : '', hype: !!o.hype, post: o.postBonus || 0, title: o.titleBonus || 0 });
+const spOf = (o, slot) => ({ id: o.id, slot, slotKo: SP_SHORT[slot], name: o.name, per: o.perSeason, years: o.years, left: o.left, tier: o.tier, tierKo: SPONSOR_TIERS[o.tier]?.ko, cond: o.cond ? `${o.cond.v}위 안에 들어야 해요` : '', condV: o.cond?.kind === 'rank' ? o.cond.v : 0, hype: !!o.hype, post: o.postBonus || 0, title: o.titleBonus || 0 });
 export function sponsorInfo(limit = 2) {
   const t = me(), sp = t.sponsors || {}, brand = brandValue(S), tier = tierFor(brand), nx = SPONSOR_TIERS[tier + 1];
   const deals = SP_ORDER.filter((k) => sp[k]).map((k) => spOf(sp[k], k));
@@ -950,4 +975,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
