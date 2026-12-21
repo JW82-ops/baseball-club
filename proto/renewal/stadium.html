@@ -574,7 +574,8 @@ const fmtMoney = (n) => { const e = Math.floor(n / 10000), m = n % 10000; return
 
 // 소리는 공통 sfx.js (아이폰에서도 크기가 맞고, 켜기·끄기는 모든 화면이 같이 써요)
 function play(k, v = 0.6) { if (!S.snd || !window.RSND) return; RSND.play(k, v); }
-function ambience() { if (!window.RSND) return; if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) RSND.loop('crowd', 0.06 + st().lv * 0.03); else RSND.stop('crowd'); }
+const BGM = { office: 'bgm_office', money: 'bgm_lounge', front: 'bgm_lounge', draft: 'bgm_lounge', fa: 'bgm_lounge', clubhouse: 'bgm_gym', train: 'bgm_gym', stadium: 'bgm_park', futures: 'bgm_park', camp: 'bgm_park' };   // 장소별 배경음악
+function ambience() { if (!window.RSND) return; RSND.bgm(BGM[S.k] || 'bgm_office', S.k === 'stadium' ? 0.14 : 0.18); if (S.snd && S.k === 'stadium' && st().lv >= 2 && !S.building && !S.room) RSND.loop('crowd', 0.06 + st().lv * 0.03); else RSND.stop('crowd'); }
 
 const life = window.LIFE = createLife($('life'), { scale: 2, fieldScale: 1.6, maxS: 84, minS: 50, minF: 24, maxCast: 5, lineMax: 2, onSpark: (x, y) => spark(x, y), onPing: () => play('bat', 0.25) });
 // 실내 장소·방은 캐릭터를 방 높이의 1/4쯤으로, 깃발과 물건을 피해서 세워요. 야외(구장·2군·캠프·훈련장)는 그대로.
@@ -999,7 +1000,7 @@ if (R) (await import('./letters.js')).install(PLACES, R, { tip, play, repaint: (
 if (R) (await import('./finance.js')).install(PLACES, R, { fmt: fmtMoney, tip, confetti, play, repaint: () => paint(), hud });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
-setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon();
+setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience();
 if (BOARD && Q.has('board') && ['clubhouse', 'futures'].includes(S.k)) setTimeout(() => BOARD.open(Q.get('board')), 400);   // 사무실 선수단 화면 '작전판에서 바꾸기' → 바로 칠판
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };

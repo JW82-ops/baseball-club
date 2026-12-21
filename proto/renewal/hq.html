@@ -489,6 +489,8 @@ function applySec() { const s = SECN[secG()], u = `../../assets/ui/${s.img}.webp
 function sndBtn(first) {   // 설정 판 아래: 소리 켜기·끄기 (모든 화면 같이)
   let b = $('sndT'); if (!b) { b = document.createElement('button'); b.id = 'sndT'; b.className = 'btn'; b.style.cssText = 'position:absolute;right:18px;bottom:14px;z-index:3;font-size:14px;padding:6px 14px'; $('secPick').appendChild(b); b.onclick = (e) => { e.stopPropagation(); const on = window.RSND ? RSND.toggle() : false; b.textContent = on ? '🔊 소리 켜짐' : '🔈 소리 꺼짐'; if (on) RSND.play('cheer', 0.35); }; }
   b.style.display = first ? 'none' : ''; b.textContent = window.RSND && RSND.on() ? '🔊 소리 켜짐' : '🔈 소리 꺼짐';
+  let mb = $('musT'); if (!mb) { mb = document.createElement('button'); mb.id = 'musT'; mb.className = 'btn'; mb.style.cssText = 'position:absolute;right:150px;bottom:14px;z-index:3;font-size:14px;padding:6px 14px'; $('secPick').appendChild(mb); mb.onclick = (e) => { e.stopPropagation(); const on = window.RSND ? RSND.musToggle() : false; mb.textContent = on ? '음악 켜짐' : '음악 꺼짐'; }; }
+  mb.style.display = first ? 'none' : ''; mb.textContent = window.RSND && RSND.musOn() ? '음악 켜짐' : '음악 꺼짐';
 }
 function secPick(first) {
   const o = $('secPick'); $('spT').firstChild.textContent = first ? '비서를 골라 주세요' : '설정 · 비서 바꾸기';
@@ -677,6 +679,7 @@ function cardOf(i) {
 }
 $('pcard').addEventListener('click', (e) => { if (e.target.closest('button')) return; window.openCardBack(cardOf(pick), $('stage'), true); });
 window.cardBackSfx = () => window.RSND?.play('mitt', 0.3);
+window.RSND?.bgm('bgm_office', 0.18);   // 사무실 배경음악
 $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; pick = +tr.dataset.i; drawSquad(); });
 
 // ── VS 카드 ──

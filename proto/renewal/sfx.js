@@ -48,5 +48,16 @@
   }
   addEventListener('pagehide', () => { try { ac && ac.suspend(); } catch (e) {} });
   addEventListener('pageshow', () => { try { ac && isOn() && ac.resume(); } catch (e) {} });
-  window.RSND = { play, loop, stop, set, on: isOn, toggle: () => { const n = !isOn(); set(n); return n; }, preload: (...ks) => ks.forEach(load) };
+  // 배경음악: 장소마다 한 곡(assets/sfx/bgm_*.mp3, Higgsfield로 만든 45초 반복 곡). 소리 끄기를 따르고, 음악만 따로 끌 수도 있어요 ('rn_bgm' = '0')
+  let curBgm = null;
+  const musOn = () => { try { return localStorage.getItem('rn_bgm') !== '0'; } catch (e) { return true; } };
+  function fadeStop(k) { const L = LOOP[k]; if (!L) return; L.want = false; if (L.g && ac) { L.g.gain.setTargetAtTime(0, ac.currentTime, 0.25); const s = L.src; setTimeout(() => { try { s && s.stop(); } catch (e) {} }, 1200); L.src = null; L.g = null; } else stop(k); }
+  function bgm(k, vol = 0.2) {
+    if (k === curBgm && LOOP[k] && LOOP[k].want) return;
+    if (curBgm) fadeStop(curBgm);
+    curBgm = k || null;
+    if (k && musOn()) loop(k, vol);
+  }
+  function musToggle() { const n = !musOn(); try { localStorage.setItem('rn_bgm', n ? '1' : '0'); } catch (e) {} const k = curBgm; if (!n && k) { fadeStop(k); } else if (n && k) { curBgm = null; bgm(k); } return n; }
+  window.RSND = { play, loop, stop, set, on: isOn, bgm, musOn, musToggle, toggle: () => { const n = !isOn(); set(n); return n; }, preload: (...ks) => ks.forEach(load) };
 })();
