@@ -7,7 +7,7 @@ import { headShot, C } from './stadium.js';
 
 export function install(PLACES, R, X) {
   const O = PLACES.office; if (!O) return;
-  const st = { open: null, list: false };
+  const st = { open: null, list: false, pg: 0 };
   // 책상 위 편지 묶음 자리 (단계별 그림의 책상 윗면, 그림 %)
   const STACK = { 1: [44, 84], 2: [38, 73.5], 3: [40, 81], 4: [47, 86], 5: [38, 84] };
   const need = () => R.letters().filter((l) => l.need);
@@ -28,8 +28,8 @@ export function install(PLACES, R, X) {
     }
     if (!st.open) {   // 책상 위에 편지를 쭉 펼쳐요: 보낸 사람 사진 · 제목 · 상태 도장
       s += `<div class="pt lspread"><div class="lsh"><b>편지 ${L.length}통</b>${n ? `<small>답장 기다림 ${n}통</small>` : '<small>모두 처리했어요</small>'}</div>
-        <div class="lsg">${L.map((l) => { const f = face(l), [t, k] = ST[l.st]; return `<div class="ev tap ${k}" data-tap="lo:${l.id}">${f ? `<img src="${f}" alt="">` : '<i class="sl"></i>'}<span><b>${esc(l.who)}</b><small>${l.st === 'done' && l.ans ? esc(l.ans) : l.st === 'need' && l.choices.length ? (l.left <= 1 ? '이번 주까지 답장' : `${l.left}주 안에 답장`) : esc(l.subject)}</small></span><em>${t}</em></div>`; }).join('')}</div>
-        <span class="lx tap" data-tap="lx">내려놓기</span></div>`;
+        <div class="lsg">${L.slice(st.pg * 6, st.pg * 6 + 6).map((l) => { const f = face(l), [t, k] = ST[l.st]; return `<div class="ev tap ${k}" data-tap="lo:${l.id}">${f ? `<img src="${f}" alt="">` : '<i class="sl"></i>'}<span><b>${esc(l.who)}</b><small>${l.st === 'done' && l.ans ? esc(l.ans) : l.st === 'need' && l.choices.length ? (l.left <= 1 ? '이번 주까지 답장' : `${l.left}주 안에 답장`) : esc(l.subject)}</small></span><em>${t}</em></div>`; }).join('')}</div>
+        ${L.length > 6 ? `<span class="lp tap" data-tap="lp">${st.pg + 1} / ${Math.ceil(L.length / 6)} · 다음 장 ▸</span>` : ''}<span class="lx tap" data-tap="lx">내려놓기</span></div>`;
       return s;
     }
     const l = L.find((x) => x.id === st.open); if (!l) { st.open = null; return O.paint(c); }
@@ -46,7 +46,8 @@ export function install(PLACES, R, X) {
     return s;
   };
   O.tap = (k, c) => {
-    if (k === 'lt') { st.list = true; st.open = null; X.play && X.play('mitt', 0.35); X.repaint(); return null; }
+    if (k === 'lp') { st.pg = (st.pg + 1) % Math.ceil(R.letterLog().length / 6); X.repaint(); return null; }
+    if (k === 'lt') { st.list = true; st.open = null; st.pg = 0; X.play && X.play('mitt', 0.35); X.repaint(); return null; }
     if (k === 'lx') { st.open = null; st.list = false; X.repaint(); return null; }
     if (k === 'ln') { st.open = null; st.list = true; X.repaint(); return null; }
     if (k.startsWith('lo:')) { st.open = k.slice(3); X.play && X.play('mitt', 0.35); X.repaint(); return null; }
