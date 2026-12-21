@@ -771,6 +771,21 @@ export const myPairs = () => { const t = me(); return [['한강 매화', t.name]
 const wonKo = (m) => { const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
 export const clean = (s) => String(s || '').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/(\d{1,3}(?:,\d{3})+|\d{5,})만/g, (_, n) => wonKo(+n.replace(/,/g, ''))).replace(/([가-힣])(와\(과\)|과\(와\)|을\(를\)|를\(을\)|이\(가\)|가\(이\)|은\(는\)|는\(은\))/g, (_, ch, j) => { const b = (ch.charCodeAt(0) - 0xac00) % 28 > 0, k = j[0] + j[2]; const pair = { 와과: ['과', '와'], 과와: ['과', '와'], 을를: ['을', '를'], 를을: ['을', '를'], 이가: ['이', '가'], 가이: ['이', '가'], 은는: ['은', '는'], 는은: ['은', '는'] }[k]; return ch + (b ? pair[0] : pair[1]); }).replace(/\s{2,}/g, ' ').trim();
 
+// ── 선수 편지 (출전·연봉·포지션·휴가·사고·트레이드 제안 등): 비서가 구단 사무실 책상에 올려 둬요. 답은 본 게임 엔진 resolveMail 그대로
+//    2주 안에 답하지 않으면 엔진이 거절로 처리해요(선수 기분 -4). 감독 편지는 감독이 직접 찾아와요(mgrInfo).
+export function letters() {
+  const now = weekAbs(S);
+  return (S.inbox || []).filter((m) => !MGR_MAIL.includes(m.kind) && !m.auto && (!m.resolved || !m.read) && m.season === S.season).map((m) => {
+    const p = m.from && S.players[m.from];
+    return { id: m.id, kind: m.kind, need: !m.resolved, pid: p ? p.id : null, who: p ? p.name : clean(m.fromName || '구단 프런트'), pos: p ? (POS_KO[p.pos] || (p.type === 'P' ? '투수' : '')) : '', age: p ? p.age : null,
+      subject: clean(m.subject).replace(/^\[[^\]]*\]\s*/, ''), body: clean(m.body), choices: (m.choices || []).map((c) => ({ label: clean(c.label), sub: clean(c.sub || '') })), left: Math.max(0, 2 - (now - m.week)), week: m.week };
+  }).sort((a, b) => (b.need - a.need) || (b.week - a.week)).slice(0, 8);
+}
+export function letterAnswer(id, idx) {
+  const m = (S.inbox || []).find((x) => x.id === id); if (!m) return null;
+  if (m.resolved) { m.read = true; save(); return ''; }
+  const r = resolveMail(S, id, idx); save(); return clean(r || '');
+}
 // ── 경영실: 스폰서 진열장 · 장부 (본 게임 엔진의 스폰서 제안·계약·주간 지급을 그대로) ──
 const SP_ORDER = ['main', 'sleeve', 'broadcast', 'equipment', 'naming', 'digital'];
 const SP_SHORT = { main: '유니폼 가슴', sleeve: '소매 패치', broadcast: '중계 파트너', equipment: '용품', naming: '구장 이름', digital: '디지털' };
@@ -798,4 +813,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, letters, letterAnswer, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
