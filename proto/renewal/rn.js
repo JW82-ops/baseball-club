@@ -17,7 +17,7 @@ import { weekAbs, resolveMail } from '../../js/engine/mail.js';
 import { addMoodEvent } from '../../js/engine/mood.js';
 import { tradeOpinions } from '../../js/engine/clubhouse.js';
 import { addRelMgr, managerCandidates, offerManager, fireManager, buyout as mgrBuyout, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
-import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
+import { payCamp, finishCampPlan, campPlan, campCost, CAMP_LOCS, CAMP_THEMES } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
 import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
@@ -80,7 +80,7 @@ export function newGame(o) {
 
 // ── 예전 시험 칸과 맞추기 ──
 const ENGINE_BLD = ['stadium', 'clubhouse', 'futures'];
-export function facLv(k) { const t = me(); if (ENGINE_BLD.includes(k)) return t.buildings?.[k]?.lv || 1; return S.rn.fac[k] || 1; }
+export function facLv(k) { const t = me(); if (k === 'camp') return Math.max(1, CAMP_KEYS.indexOf(campPlan(S).loc) + 1); if (ENGINE_BLD.includes(k)) return t.buildings?.[k]?.lv || 1; return S.rn.fac[k] || 1; }
 export function setFac(k, lv) {
   const t = me(); if (k === 'camp') return;
   if (ENGINE_BLD.includes(k)) { t.buildings = t.buildings || {}; t.buildings[k] = { ...(t.buildings[k] || {}), lv }; if (k === 'stadium') t.capacity = [12000, 17000, 23000, 30000, 38000][lv - 1] || t.capacity; }
@@ -645,25 +645,151 @@ export function coachCredit(pid) {
   const role = p.type === 'P' ? 'pitchCoach' : 'hitCoach', s = staffOf(role), m = staffOf('manager');
   return s ? { ko: roleKo(role), name: s.name, grade: s.grade } : m ? { ko: '감독', name: m.name, grade: m.grade } : null;
 }
-function camp1(before) {   // 창단 첫해: 오프시즌이 없으니 캠프만 따로 돌려요
-  campPlan(S); const paid = payCamp(S);
-  for (let w = 0; w < CAMP_WEEKS; w++) weeklyCycle(S, { camp: true });
-  const cr = finishCampPlan(S, before);
-  for (const id of me().roster) { const p = S.players[id]; if (p) p.cond = 100; }
-  return { paid, mvp: cr.mvp ? cr.mvp.p.name : null, star: cr.star ? cr.star.p.name : null, loc: cr.loc?.ko, theme: cr.theme?.ko };
+// ── 스프링캠프 (코치진·육성): 장소·훈련 방향 회의 → 6주 캠프를 한 주씩 (코치 보고·특별 지도) → 시범경기 ──
+// 엔진 그대로 캠프를 한 번에 돌려 두고(주차별 일지 기록), 화면에선 한 주씩 넘기며 보여 줘요. 특별 지도는 넘길 때마다 그 선수에게 더해져요.
+const CAMP_KEYS = ['home', 'okinawa', 'australia', 'arizona'];
+const FOCUS_K = { B: ['contact', 'power', 'eye'], P: ['velo', 'control', 'breaking'] };
+const ovr1 = (v) => Math.round(v * 10) / 10;
+function campCostOf(k) { const pl = campPlan(S), o = pl.loc; pl.loc = k; const c = campCost(S); pl.loc = o; return c; }
+const avgR = (ps, ks) => (ps.length ? ps.reduce((a, p) => a + ks.reduce((b, k) => b + (p.r?.[k] ?? 50), 0) / ks.length, 0) / ps.length : 50);
+export function campInfo() {
+  const pl = campPlan(S), t = me();
+  return { loc: pl.loc, theme: pl.theme, cash: t.cash, need: staffNeed().map(roleKo), run: S.rn.campRun || null, pre: pre(),
+    locs: CAMP_KEYS.map((k) => ({ k, ko: CAMP_LOCS[k].ko, cost: campCostOf(k), grow: CAMP_LOCS[k].grow, desc: CAMP_LOCS[k].desc })),
+    themes: Object.entries(CAMP_THEMES).map(([k, v]) => ({ k, ko: v.ko, desc: v.desc })) };
 }
-export function startCamp() {
+export function campSet(o = {}) { if (S.rn.campRun) return; const pl = campPlan(S); if (o.loc && CAMP_LOCS[o.loc]) pl.loc = o.loc; if (o.theme && CAMP_THEMES[o.theme]) pl.theme = o.theme; save(); }
+// 코치진 회의: 사람마다 장소·훈련 방향을 권해요. 팀의 진짜 약점을 얼마나 맞히는지는 그 사람 눈(능력) 따라
+export function campOps() {
+  const t = me(), ps = t.roster.map((id) => S.players[id]).filter(Boolean), f1 = ps.filter((p) => p.level === 1);
+  const B = f1.filter((p) => p.type === 'B'), P = f1.filter((p) => p.type === 'P');
+  const lg = Object.values(S.players).filter((p) => p.team && p.team !== t.id && p.level === 1);
+  const gap = { bat: avgR(B, ['contact', 'power', 'eye']) - avgR(lg.filter((p) => p.type === 'B'), ['contact', 'power', 'eye']),
+    pit: avgR(P, ['velo', 'control', 'breaking']) - avgR(lg.filter((p) => p.type === 'P'), ['velo', 'control', 'breaking']),
+    def: avgR(B, ['fielding', 'arm']) - avgR(lg.filter((p) => p.type === 'B'), ['fielding', 'arm']) };
+  const young = ps.filter((p) => p.age <= 23).length, hurt = ps.filter((p) => p.injury).length, cash = t.cash;
+  const afford = (k) => campCostOf(k) * 3 < cash;
+  const out = [], yr = S.season;
+  const op = (role, keys, fn) => { const s = staffOf(role); if (!s) { out.push({ role, ko: roleKo(role), empty: true, say: `${roleKo(role)} 자리가 비어 있어서 의견이 없어요.` }); return; }
+    const eye = eyeOf(s, keys), n = (100 - eye) / 7 * noise(s.name + 'camp' + yr), r = fn(n, eye);
+    out.push({ role, ko: roleKo(role), name: s.name, grade: s.grade, eye: Math.round(eye), loc: r.loc, theme: r.theme, say: r.say }); };
+  op('manager', ['tactics', 'develop'], (n) => {
+    const w = [['bat', gap.bat + n], ['pit', gap.pit - n], ['def', gap.def + n / 2]].sort((a, b) => a[1] - b[1])[0][0];
+    const theme = w === 'def' ? 'defense' : 'skill', loc = afford('australia') ? 'australia' : afford('okinawa') ? 'okinawa' : 'home';
+    return { loc, theme, say: `${w === 'bat' ? '타선' : w === 'pit' ? '마운드' : '수비'}가 제일 약합니다. ${theme === 'defense' ? '수비 조직력' : '기술 훈련'}에 집중하고, ${CAMP_LOCS[loc].ko}${loc === 'home' ? '에서 돈을 아끼죠.' : '로 가서 몸을 빨리 만들죠.'}` };
+  });
+  op('hitCoach', ['contact', 'power', 'eye'], (n) => { const g = gap.bat + n; return g < 0
+    ? { loc: afford('okinawa') ? 'okinawa' : 'home', theme: 'skill', say: `방망이가 리그보다 처져요(${g < -3 ? '꽤 많이' : '조금'}). 오키나와에서 연습 경기를 많이 치르며 기술 훈련을 하고 싶습니다.` }
+    : { loc: afford('australia') ? 'australia' : 'home', theme: 'fitness', say: '타선은 괜찮습니다. 올해는 체력을 길러 여름에 안 지치게 하죠.' }; });
+  op('pitchCoach', ['velo', 'control', 'breaking'], (n) => { const g = gap.pit - n; return g < 0
+    ? { loc: afford('australia') ? 'australia' : 'home', theme: 'skill', say: `투수들 제구와 변화구가 아직이에요. 따뜻한 호주에서 공을 많이 던지게 하겠습니다.` }
+    : { loc: afford('okinawa') ? 'okinawa' : 'home', theme: 'team', say: '마운드는 준비가 됐어요. 오히려 선수들끼리 손발을 맞추는 게 필요합니다.' }; });
+  op('trainer', ['prevention', 'recovery'], (n, eye) => ({ loc: 'home', theme: 'fitness', say: `${hurt ? `지금도 다친 선수가 ${hurt}명이에요. ` : ''}몸부터 만들어야 시즌 내내 안 다칩니다. 애리조나는 멀어서 개막 때 컨디션이 떨어져요.${eye < 55 ? ' (제 걱정이 좀 많을 수 있어요.)' : ''}` }));
+  op('futuresMgr', ['develop'], (n) => { const ok = afford('arizona'); return young >= 8 && ok
+    ? { loc: 'arizona', theme: 'skill', say: `23세 이하가 ${young}명이에요. 애리조나에서 MLB 구단과 교류하면 유망주 잠재력이 오를 기회가 있습니다.` }
+    : { loc: afford('okinawa') ? 'okinawa' : 'home', theme: 'skill', say: young >= 8 ? `어린 선수가 많은데 애리조나는 돈이 부담이에요. 오키나와도 좋습니다.` : '어린 선수가 많지 않아요. 감독님 뜻대로 가시죠.' }; });
+  return out;
+}
+function campLog(before) {   // 창단 첫해 캠프: 엔진 주간 훈련 6번, 주마다 일지 (타자·투수 가장 큰 선수 · 새 부상)
+  campPlan(S); const paid = payCamp(S), weeks = [], t = me(); let prev = { ...before };
+  for (let w = 0; w < CAMP_WEEKS; w++) {
+    const inj0 = new Set(t.roster.filter((id) => S.players[id]?.injury).map(String));
+    weeklyCycle(S, { camp: true });
+    const ids = t.roster.filter((id) => S.players[id] && prev[id] != null), now = Object.fromEntries(ids.map((id) => [id, calcOvr(S.players[id])]));
+    const best = (ty) => ids.filter((id) => S.players[id].type === ty).map((id) => ({ pid: id, d: now[id] - prev[id] })).sort((a, b) => b.d - a.d)[0];
+    const inj = ids.filter((id) => S.players[id].injury && !inj0.has(String(id))).map((id) => ({ pid: id, n: S.players[id].injury.name || '부상', w: S.players[id].injury.weeks || 0 }));
+    const avg = (m) => { const v = Object.values(m); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+    weeks.push({ w: w + 1, gain: ovr1(avg(now) - avg(before)), topB: best('B'), topP: best('P'), inj: inj.slice(0, 2) });
+    prev = { ...prev, ...now };
+  }
+  const cr = finishCampPlan(S, before);
+  for (const id of t.roster) { const p = S.players[id]; if (p) p.cond = 100; }
+  return { paid, weeks, mvp: cr.mvp ? cr.mvp.p.name : null, star: cr.star ? cr.star.p.name : null, mlb: cr.mlb || [] };
+}
+const focusList = (role) => {   // 코치가 이번 캠프에 붙잡고 가르치고 싶은 선수 (어리고 클 여지가 커 보이는 순, 코치 눈 따라 흔들려요)
+  const s = staffOf(role), ty = role === 'pitchCoach' ? 'P' : 'B';
+  return me().roster.map((id) => S.players[id]).filter((p) => p && p.type === ty && !p.injury && p.age <= 27)
+    .map((p) => ({ p, v: potOvr(p) - calcOvr(p) + (27 - p.age) * 0.6 + (s ? (100 - eyeOf(s, ['develop'])) / 6 * noise(s.name + p.id + 'fc') : 0) }))
+    .sort((a, b) => b.v - a.v).slice(0, 6).map((x) => x.p.id);
+};
+export function campBegin() {
   if (pre() !== 'hire' && pre() !== 'camp') return { ok: false };
+  if (S.rn.campRun) return { ok: true, run: S.rn.campRun };
   const need = staffNeed(); if (need.length) return { ok: false, need: need.map(roleKo) };
-  const t = me(), before = Object.fromEntries(t.roster.map((id) => [id, calcOvr(S.players[id])]));
-  let info;
-  if (S.phase === 'camp') { runCampAndStartSeason(S); const c = S.campResult || {}; info = { paid: c.paid || 0, mvp: null, star: null, loc: null, theme: null }; }
-  else info = camp1(before);
-  const ups = me().roster.map((id) => ({ id, d: calcOvr(S.players[id]) - (before[id] ?? calcOvr(S.players[id])) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
-  const avg = ups.length ? Math.round((ups.reduce((a, x) => a + x.d, 0) / me().roster.length) * 10) / 10 : 0;
-  info.avg = avg;
-  info.top = ups.slice(0, 3).map((x) => ({ name: S.players[x.id].name, d: Math.round(x.d * 10) / 10, by: coachCredit(x.id) }));
-  S.rn.pre = 'exhib'; S.rn.camp = info; S.rn.weekNo = 0; save(); return { ok: true, ...info };
+  const t = me(), before = Object.fromEntries(t.roster.map((id) => [id, calcOvr(S.players[id])])), plan = { ...campPlan(S) };
+  let r;
+  if (S.phase === 'camp') { runCampAndStartSeason(S); const c = S.campResult || {}; r = { paid: c.paid || 0, weeks: (c.weeks || []).map((w) => { const tp = w.top && S.players[w.top.pid]; return { ...w, topB: tp && tp.type === 'B' ? w.top : null, topP: tp && tp.type === 'P' ? w.top : null }; }), mvp: null, star: null, mlb: [] }; }
+  else r = campLog(before);
+  S.rn.campRun = { w: 0, loc: plan.loc, theme: plan.theme, before, ...r, focus: { hitCoach: focusList('hitCoach')[0] ?? null, pitchCoach: focusList('pitchCoach')[0] ?? null }, fx: {}, notes: [] };
+  S.rn.pre = 'camp'; save(); return { ok: true, run: S.rn.campRun };
+}
+export function campFocusList(role) { return focusList(role).map((id) => { const p = S.players[id], s = staffOf(role); const pe = s ? potOvr(p) + (100 - eyeOf(s, ['develop'])) / 4.6 * noise(s.name + id) : null; return { pid: id, name: p.name, age: p.age, pos: POS_KO[p.pos] || p.pos, grade: G5(calcOvr(p)).replace('E', 'D'), pot: pe ? G5(pe).replace('E', 'D') : '?' }; }); }
+export function campFocus(role, pid) { const c = S.rn.campRun; if (!c || c.w >= c.weeks.length) return; c.focus[role] = pid; save(); }
+// 한 주 넘기기: 특별 지도 효과 + 코치들 한마디 (능력 낮은 코치는 엉뚱한 선수를 짚기도 해요)
+export function campWeek() {
+  const c = S.rn.campRun; if (!c || c.w >= c.weeks.length) return null;
+  const wk = c.weeks[c.w], lines = [], t = me();
+  for (const role of ['hitCoach', 'pitchCoach']) {
+    const s = staffOf(role), p = S.players[c.focus[role]]; if (!s || !p || p.team !== t.id) continue;
+    const dev = eyeOf(s, ['develop']), ks = FOCUS_K[p.type].filter((k) => p.r[k] != null); let sum = 0;
+    for (const k of ks) { const v0 = p.r[k]; p.r[k] = Math.min(p.cap?.[k] ?? 99, v0 + (0.25 + dev / 200) * (0.7 + Math.random() * 0.6)); sum += p.r[k] - v0; }
+    const d = ks.length ? sum / ks.length : 0; c.fx[p.id] = (c.fx[p.id] || 0) + d;
+    let hurt = false; if (dev < 55 && Math.random() < 0.22) { p.cond = Math.max(70, (p.cond ?? 100) - 6); hurt = true; }
+    lines.push({ who: role, t: `특별 지도한 <b>${p.name}</b>: ${p.type === 'P' ? '구속·제구·변화구' : '컨택·파워·선구안'} <b>+${ovr1(d)}</b>${hurt ? '. 조금 무리했는지 몸이 무거워 보여요.' : '.'}`, v: hurt ? -1 : 1 });
+  }
+  const pick = (role, top, ty) => { const s = staffOf(role); if (!s) return; const eye = eyeOf(s, ty === 'B' ? ['contact', 'power', 'eye'] : ['velo', 'control', 'breaking']);
+    const tp = top && S.players[top.pid];
+    if (tp && (eye >= 62 || noise(s.name + c.w) > -0.4)) lines.push({ who: role, t: `이번 주 제일 좋아진 ${ty === 'B' ? '타자' : '투수'}: <b>${tp.name}</b>${top.d > 0 ? ` (능력 +${ovr1(top.d)})` : ''}.`, v: 1 });
+    else { const L = t.roster.map((id) => S.players[id]).filter((p) => p && p.type === ty && p.level === 1); const q = L[Math.floor(Math.abs(noise(s.name + c.w + 'x')) * 997) % Math.max(1, L.length)];
+      if (q) lines.push({ who: role, t: `제 눈엔 <b>${q.name}</b>${jo2(q.name)} 좋아 보여요. 확실하진 않습니다.`, v: 0 }); } };
+  pick('hitCoach', wk.topB, 'B'); pick('pitchCoach', wk.topP, 'P');
+  if (staffOf('trainer')) lines.push({ who: 'trainer', t: wk.inj?.length ? `다친 선수: ${wk.inj.map((x) => `<b>${S.players[x.pid]?.name}</b> ${x.n} ${x.w}주`).join(', ')}.` : '이번 주는 다친 선수 없이 잘 지나갔어요.', v: wk.inj?.length ? -1 : 1 });
+  if (staffOf('manager')) lines.push({ who: 'manager', t: `팀 전체가 캠프 전보다 평균 <b>+${wk.gain}</b> 올라왔습니다.${c.w === c.weeks.length - 1 ? ' 시범경기에서 개막 엔트리를 정하겠습니다.' : ''}`, v: wk.gain > 0 ? 1 : 0 });
+  c.notes.push({ w: wk.w, lines: lines.map((x) => ({ ...x, ko: roleKo(x.who), name: staffOf(x.who)?.name || '' })) }); c.w++; save();
+  return c.notes[c.notes.length - 1];
+}
+const jo2 = (n) => (((n || '').charCodeAt((n || '').length - 1) - 0xac00) % 28 > 0 ? '이' : '가');
+export function campEnd() {
+  const c = S.rn.campRun; if (!c) return null;
+  while (c.w < c.weeks.length) campWeek();
+  const t = me(), ups = t.roster.map((id) => ({ id, d: calcOvr(S.players[id]) - (c.before[id] ?? calcOvr(S.players[id])) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
+  const info = { paid: c.paid, loc: CAMP_LOCS[c.loc]?.ko, theme: CAMP_THEMES[c.theme]?.ko, mvp: c.mvp, star: c.star, mlb: c.mlb,
+    avg: ups.length ? ovr1(ups.reduce((a, x) => a + x.d, 0) / t.roster.length) : 0,
+    top: ups.slice(0, 3).map((x) => ({ name: S.players[x.id].name, d: ovr1(x.d), by: coachCredit(x.id) })),
+    focus: Object.entries(c.fx).map(([id, d]) => ({ name: S.players[id]?.name, d: ovr1(d) })) };
+  S.rn.campRun = null; S.rn.pre = 'exhib'; S.rn.camp = info; S.rn.weekNo = 0; save(); return info;
+}
+export function startCamp() { const b = campBegin(); if (!b.ok) return b; return { ok: true, ...campEnd() }; }
+// ── 승격 회의 (2군 → 1군): 2군 감독이 후보를 올리고, 감독이 내릴 선수를 짚고, 코치가 한마디. 결정은 구단주가 ──
+export function promoBoard() {
+  const t = me(), all = t.roster.map((id) => S.players[id]).filter(Boolean), f = staffOf('futuresMgr'), m = staffOf('manager');
+  const first = all.filter((p) => p.level === 1), fut = all.filter((p) => p.level !== 1 && !p.devContract && !p.injury);
+  const regOf = (ty) => first.filter((p) => p.type === ty).map(calcOvr).sort((a, b) => b - a)[ty === 'P' ? 9 : 8] ?? 55;
+  const fseen = (p) => calcOvr(p) + (f ? (100 - eyeOf(f, ['develop'])) / 6 * noise(f.name + p.id + 'pr' + (S.rn.weekNo || 0)) : 6 * noise('x' + p.id));
+  const line = (p) => { const b = p.cur?.fut; if (!b) return ''; if (p.type === 'B' && b.ab) return `2군 타율 ${f3((b.h || 0) / b.ab)} · 홈런 ${b.hr || 0}`; if (p.type === 'P' && b.outs) return `2군 평균자책 ${f2(b.er * 27 / b.outs)}`; return ''; };
+  const cands = fut.map((p) => ({ p, e: fseen(p) - regOf(p.type) })).sort((a, b) => b.e - a.e).slice(0, 5).map(({ p, e }) => ({ ...pcard(p), line: line(p), wait: downLeft(p),
+    say: !f ? '' : e >= 4 ? '지금 1군에서 써도 돼요' : e >= 0 ? '1군 엔트리감이에요' : e >= -4 ? '한두 달 더 키울게요' : '아직 일러요' }));
+  const mseen = (p) => calcOvr(p) + (m ? (100 - eyeOf(m, ['tactics', 'develop'])) / 6 * noise(m.name + p.id + 'dn' + (S.rn.weekNo || 0)) : 0);
+  const lows = (ty) => first.filter((p) => p.type === ty && canDemote(S, t, p)).map((p) => ({ p, v: mseen(p) })).sort((a, b) => a.v - b.v).slice(0, 3).map(({ p }) => ({ ...pcard(p), line: p.type === 'B' ? (p.cur?.bat?.ab ? `타율 ${f3((p.cur.bat.h || 0) / p.cur.bat.ab)}` : '') : (p.cur?.pit?.outs ? `평균자책 ${f2(p.cur.pit.er * 27 / p.cur.pit.outs)}` : '') }));
+  return { n1: first.length, max: ROSTER.FIRST_MAX, room: canPromote(S, t), fm: f ? { name: f.name, grade: f.grade } : null, mg: m ? { name: m.name, grade: m.grade } : null, cands, lowB: lows('B'), lowP: lows('P') };
+}
+export function promoTalk(upPid, downPid) {
+  const u = S.players[upPid], d = downPid ? S.players[downPid] : null; if (!u) return [];
+  const out = [], du = calcOvr(u) - (d ? calcOvr(d) : (me().roster.map((id) => S.players[id]).filter((p) => p && p.level === 1 && p.type === u.type).map(calcOvr).sort((a, b) => a - b)[0] ?? 55));
+  const add = (role, keys, fn) => { const s = staffOf(role); if (!s) { out.push({ role, ko: roleKo(role), empty: true, verdict: 0, say: `${roleKo(role)} 자리가 비어 있어요.` }); return; }
+    const v = du + (100 - eyeOf(s, keys)) / 6 * noise(s.name + upPid + (downPid || '')), r = fn(v); out.push({ role, ko: roleKo(role), name: s.name, grade: s.grade, verdict: r[0], say: r[1] }); };
+  add('manager', ['tactics', 'develop'], (v) => v >= 2 ? [1, d ? `${u.name}${jo2(u.name)} 지금 ${d.name}보다 낫습니다. 바꾸죠.` : `${u.name}, 1군에서 쓰겠습니다.`] : v >= -2 ? [0, '비슷합니다. 구단주님 뜻대로 하세요.'] : [-1, d ? `${d.name}${jo2(d.name)} 아직 낫습니다. 저라면 안 바꿉니다.` : '아직 1군에서 쓸 실력은 아닙니다.']);
+  add('futuresMgr', ['develop'], (v) => u.age <= 23 && v < -3 ? [-1, '1군 벤치에만 앉아 있으면 오히려 안 큽니다. 2군에서 매일 뛰게 해 주세요.'] : v >= -1 ? [1, '준비됐습니다. 제가 보증합니다.'] : [0, '조금 이르지만 경험 삼아 올려 봐도 됩니다.']);
+  const cr = u.type === 'P' ? 'pitchCoach' : 'hitCoach';
+  add(cr, u.type === 'P' ? ['velo', 'control', 'breaking'] : ['contact', 'power', 'eye'], (v) => v >= 1 ? [1, u.type === 'P' ? '공 끝이 좋아졌어요. 불펜에서 바로 쓸 만합니다.' : '스윙이 많이 좋아졌어요. 대타로라도 써 보죠.'] : v >= -3 ? [0, '반반입니다.'] : [-1, u.type === 'P' ? '제구가 아직 불안해요.' : '1군 공에는 아직 늦어요.']);
+  return out;
+}
+export function promoDo(upPid, downPid) {
+  const ops = promoTalk(upPid, downPid), mg = ops.find((o) => o.role === 'manager' && !o.empty);
+  const r = downPid ? entrySwap(downPid, upPid) : entryMove(upPid); if (!r.ok) return r;
+  if (mg) addRelMgr(S, mg.verdict < 0 ? -2 : mg.verdict > 0 ? 1 : 0, mg.verdict < 0 ? '반대한 승격을 밀어붙임' : '승격 회의 의견을 들어 줌');
+  S.rn.promoLog = [...(S.rn.promoLog || []).slice(-9), { wk: S.rn.weekNo || 0, up: S.players[upPid].name, down: downPid ? S.players[downPid].name : null, mgr: mg?.verdict ?? 0 }];
+  save(); return { ...r, mgr: mg?.verdict ?? 0 };
 }
 // 시범경기 10경기: 순위·기록엔 안 들어가요 (복사본에서 치러요). 잘 친·잘 던진 선수는 기분이 오르고, 감독이 개막 엔트리를 정해요
 export function runExhibition() {
@@ -1131,4 +1257,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
