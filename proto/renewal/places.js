@@ -126,13 +126,13 @@ const clubhouse = {
   // 사람은 그림 속 물건을 써요 (use: 그 물건 바로 앞이 자리): 벤치·소파에 앉아 쉬기, 기구 앞에서 운동, 라커 앞에서 옷 갈아입기, 작전판 보기
   cast: (lv) => ({
     1: [
-      { act: 'lift', at: [60, 80], use: 1, look: GYM, prop: 'bar' },
+      { act: 'lift', at: [60, 80], use: 1, k: 2.4, look: GYM, prop: 'bar' },
       { act: 'rest', at: [24, 86], use: 1, yaw: 0.6, look: { ...GYM, shirt: C.navy }, prop: 'towel' },
       { act: 'swing', at: [42, 88], use: 1, look: { cap: C.navy, shirt: C.white }, prop: 'bat', yaw: 0.5 },
       { act: 'stretch', at: [80, 88], use: 1, look: GYM2 },
     ],
     2: [
-      { act: 'curl', at: [67, 84], use: 1, look: GYM, prop: 'dumb', yaw: -0.7 },
+      { act: 'curl', at: [67, 84], use: 1, k: 2.4, look: GYM, prop: 'dumb', yaw: -0.5 },
       { act: 'rest', at: [14, 86], use: 1, yaw: 0.6, look: { ...GYM2, shirt: C.navy }, prop: 'towel' },
       { act: 'sit', at: [43, 77], use: 1, yaw: 0.2, look: GYM },
       { act: 'read', at: [58, 74], use: 1, yaw: -0.8, look: COACH, prop: 'clip', say: 'coach' },
@@ -152,7 +152,7 @@ const clubhouse = {
     5: [
       { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: { ...GYM, shirt: C.navy }, prop: 'towel' },
       { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: GYM2 },
-      { act: 'squat', at: [38, 87], use: 1, look: GYM },
+      { act: 'squat', at: [38, 87], use: 1, k: 2.4, look: GYM },
       { act: 'coach', at: [60, 81], use: 1, look: COACH, prop: 'clip' },
     ],
   })[lv],
@@ -637,7 +637,7 @@ money.rooms = {
       const pol = MONEY_FAC.map(([k, n], i) => {
         const [x, y] = c.at(19 + (i % 3) * 11, 25 + Math.floor(i / 3) * 27);
         return `<div class="pt pol tap" data-tap="fac:${k}" style="left:${x}px;top:${y}px;--r:${RT[i]}deg"><div class="ph" style="background-image:url(${c.url(k, c.facImg(k))})"></div><b>${n}</b><small class="dots">${k === 'camp' ? '캠프지' : [1, 2, 3, 4, 5].map((v) => `<i class="${v <= c.facLv(k) ? 'on' : ''}"></i>`).join('')}</small></div>`;
-      }).join('') + (() => { const [x, y] = c.at(41, 52); return `<div class="pt pol soon tap" data-tap="new" style="left:${x}px;top:${y}px;--r:2deg"><div class="ph"><img src="${c.M16}u_crane.webp" alt=""></div><b>새 시설</b><small>준비 중</small></div>`; })();
+      }).join('');   // '새 시설 준비 중' 사진은 뺐어요 (준비 중 표시 금지)
       const evs = MONEY_EV.map(([img, n, cost, eff], i) => {
         const [x, y] = c.at(55 + (i % 2) * 14, 28 + Math.floor(i / 2) * 26);
         return `<div class="pt evp tap${ev.pick === i ? ' on' : ''}" data-tap="ev:${i}" style="left:${x}px;top:${y}px;--r:${[-2, 2, 1.5, -1.5][i]}deg"><i class="tape"></i><div class="ph" style="background-image:url(${c.M16}${img}.webp)"></div><b>${n}</b><small>${c.fmt(cost)} · ${eff}</small>${ev.pick === i ? '<span class="stamp sm">이번 주!</span>' : ''}</div>`;

@@ -62,6 +62,16 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .pt.clipb .sbars em { font-style: normal; font-size: 10px; color: #a08a62; margin: auto; }
 .pt.pg.dn { color: #c0392b; font-size: 12.5px; }
 #capSeat { cursor: pointer; }
+.pt.doorp { transform: translate(-50%, 0) rotate(-2deg); width: 84px; padding: 9px 5px 6px; background: #fffaf0; box-shadow: 0 3px 4px rgba(0,0,0,.4); color: #4a3216; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.12; }
+.pt.doorp.r { transform: translate(-50%, 0) rotate(2deg); }
+.pt.doorp .tape { position: absolute; top: -7px; left: 50%; width: 40px; height: 13px; margin-left: -20px; background: rgba(240,220,160,.85); transform: rotate(-4deg); box-shadow: 0 1px 1px rgba(0,0,0,.2); }
+.pt.doorp small { font-size: 9.5px; color: #7a5a2a; } .pt.doorp span { font-size: 9.5px; } .pt.doorp span b { font-weight: normal; font-size: 12px; color: #2f7d3a; }
+.pt.doorp .sbars { display: flex; align-items: flex-end; gap: 1.5px; width: 74px; height: 44px; border-bottom: 1.5px solid #6a5338; }
+.pt.doorp .sbars i { flex: 1; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(-45deg, #c9a24a 0 3px, #e8c86a 3px 5px); }
+.pt.doorp .sbars em { font-style: normal; font-size: 9px; color: #a08a62; margin: auto; }
+.pt.doorp b.tier { font-weight: normal; font-size: 16px; } .pt.doorp b.t0 { color: #2a7a47; } .pt.doorp b.t1 { color: #2a5aa8; } .pt.doorp b.t2 { color: #1b2a52; } .pt.doorp b.t3 { color: #8a6a10; }
+.pt.doorp .gauge { display: block; width: 70px; height: 8px; border-radius: 4px; background: #5a4218; overflow: hidden; } .pt.doorp .gauge i { display: block; height: 100%; background: linear-gradient(#ffe68a, #f0a830); }
+
 #bgB { opacity: 0; }
 #sky { position: absolute; left: 0; right: 0; top: 0; height: 150px; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .cloud { position: absolute; left: 0; width: 150px; height: 46px; border-radius: 50px; background: rgba(255,250,240,.5); filter: blur(6px); animation: drift linear infinite; }

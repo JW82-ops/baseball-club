@@ -33,19 +33,18 @@ export function install(PLACES, R, X) {
     }).join('');
     // 위 칸: 브랜드 인증서 · 우승 트로피 · 다음 단계 게이지
     const nx = s.next, g = nx ? Math.max(0.04, Math.min(1, (s.brand - nx.from) / Math.max(1, nx.need - nx.from))) : 1;
-    const log = s.log.slice(-12), mx = Math.max(1, ...log.map((w) => w.v)), H = 30;
+    const log = s.log.slice(-12), mx = Math.max(1, ...log.map((w) => w.v)), H = 44;
     const bars = log.length ? log.map((w) => `<i style="height:${Math.max(2, Math.round(w.v / mx * H))}px"></i>`).join('') : '<em>첫 주가 지나면 그려져요</em>';
-    // 위 칸(화면에 늘 보이는 칸): 브랜드 인증서 · 주간 스폰서 수입 클립보드 · 다음 단계 게이지. 우승 트로피는 맨 아래 칸에
-    const top = pt(c, 27.5, 33, `<small>구단 브랜드</small><b class="${TIER[s.tier]}">${s.tierKo}급</b><span>${s.brand}점</span>`, 'cert', 'brand')
-      + pt(c, 49.5, 33, `<i class="clipc"></i><small>주마다 들어온 스폰서 돈</small><div class="sbars">${bars}</div><span>이번 시즌 <b>${man(s.season)}</b> · 계약 합계 연 <b>${man(s.perSum)}</b></span>`, 'clipb', 'chart')
-      + pt(c, 71, 33, nx ? `<small>다음: ${nx.ko}급 스폰서</small><i class="gauge"><i style="width:${Math.round(g * 100)}%"></i></i><span>브랜드 <b>+${nx.gap}점</b> 더</span>` : '<small>최고 단계</small><span><b>글로벌</b> 기업이 줄을 서요</span>', 'plate', 'next');
-    const clip = Array.from({ length: Math.min(5, s.titles) }, (_, i) => pt(c, 30 + i * 9, 84, `<img src="${c.M16}i_trophy.webp" alt="">`, 'tro')).join('');
+    // 진열장 양쪽 유리문 안쪽에 붙인 종이(화면 어느 높이에서도 보여요): 왼쪽 = 주간 스폰서 수입 그래프, 오른쪽 = 구단 브랜드·다음 단계 게이지
+    const top = pt(c, 10.6, 30, `<i class="tape"></i><small>주마다 들어온<br>스폰서 돈</small><div class="sbars">${bars}</div><span>이번 시즌<br><b>${man(s.season)}</b></span><span>계약 합계<br><b>연 ${man(s.perSum)}</b></span>`, 'doorp', 'chart')
+      + pt(c, 89.4, 30, `<i class="tape"></i><small>구단 브랜드</small><b class="tier ${TIER[s.tier]}">${s.tierKo}급</b><span>${s.brand}점</span>${nx ? `<i class="gauge"><i style="width:${Math.round(g * 100)}%"></i></i><span>다음 ${nx.ko}급까지<br><b>+${nx.gap}점</b></span>` : '<span>최고 단계</span>'}`, 'doorp r', 'brand');
+    const clip = Array.from({ length: Math.min(5, s.titles) }, (_, i) => pt(c, 30 + i * 9, 33, `<img src="${c.M16}i_trophy.webp" alt="">`, 'tro')).join('');
     return top + plaques + clip;
   };
   sp.tap = (k, c) => {
     const s = R.sponsorInfo(c.L.spon);
     if (k === 'empty') return [s.offers.length ? '빈 자리예요. 옆 <b>제안</b> 봉투를 눌러 보세요.' : '빈 자리예요. 이기고 팬이 늘어 <b>브랜드 점수</b>가 오르면 제안이 와요. 경영실을 키우면 진열장 자리도 늘어요.', '빈 자리'];
-    if (k === 'brand') return [`구단 브랜드 <b>${s.brand}점</b> (${s.tierKo}급). 팬 수, 이번·지난 시즌 순위, 우승, 80점 넘는 스타 선수, 홈 구장 단계가 점수를 올려요. 점수가 높을수록 큰 회사가 제안해요.`, `${s.tierKo}급`];
+    if (k === 'brand') return [`구단 브랜드 <b>${s.brand}점</b> (${s.tierKo}급). 팬 수, 이번·지난 시즌 순위, 우승, 80점 넘는 스타 선수, 홈 구장 단계가 점수를 올려요. 점수가 높을수록 큰 회사가 제안해요.${s.next ? ` <b>${s.next.need}점</b>이 되면 <b>${s.next.ko}급</b> 회사가 와요.` : ''}`, `${s.tierKo}급`];
     if (k === 'next') return [s.next ? `브랜드가 <b>${s.next.need}점</b>이 되면 <b>${s.next.ko}급</b> 회사들이 훨씬 큰 금액으로 제안해요. 지금 ${s.brand}점이에요.` : '최고 단계예요. 글로벌 기업들이 제안해요.', s.next ? `+${s.next.gap}점` : '최고'];
     if (k === 'chart') return [`스폰서 돈은 계약 금액을 시즌 주 수로 나눠 <b>매주</b> 들어와요. 이번 시즌 지금까지 <b>${man(s.season)}</b>, 계약 ${s.used}곳 한 해 합계 <b>${man(s.perSum)}</b>이에요. 계약이 끝나면 시즌 끝에 진열장에서 빠져요.`, man(s.season)];
     if (k === 'sum') return [`계약한 회사 ${s.used}곳, 한 해 합계 <b>${man(s.perSum)}</b>이에요. 계약이 끝나면 시즌 끝에 진열장에서 빠져요.`, `연 ${man(s.perSum)}`];
