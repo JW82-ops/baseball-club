@@ -28,7 +28,7 @@ export function install(PLACES, R, X) {
     }
     if (!st.open) {   // 책상 위에 편지를 쭉 펼쳐요: 보낸 사람 사진 · 제목 · 상태 도장
       s += `<div class="pt lspread"><div class="lsh"><b>편지 ${L.length}통</b>${n ? `<small>답장 기다림 ${n}통</small>` : '<small>모두 처리했어요</small>'}</div>
-        <div class="lsg">${L.map((l) => { const f = face(l), [t, k] = ST[l.st]; return `<div class="ev tap ${k}" data-tap="lo:${l.id}">${f ? `<img src="${f}" alt="">` : '<i class="sl"></i>'}<span><b>${esc(l.who)}</b><small>${esc(l.subject)}</small></span><em>${t}${l.st === 'done' && l.ans ? `<br><small>${esc(l.ans)}</small>` : l.st === 'need' ? `<br><small>${l.left <= 1 ? '이번 주까지' : `${l.left}주 남음`}</small>` : ''}</em></div>`; }).join('')}</div>
+        <div class="lsg">${L.map((l) => { const f = face(l), [t, k] = ST[l.st]; return `<div class="ev tap ${k}" data-tap="lo:${l.id}">${f ? `<img src="${f}" alt="">` : '<i class="sl"></i>'}<span><b>${esc(l.who)}</b><small>${l.st === 'done' && l.ans ? esc(l.ans) : l.st === 'need' && l.choices.length ? (l.left <= 1 ? '이번 주까지 답장' : `${l.left}주 안에 답장`) : esc(l.subject)}</small></span><em>${t}</em></div>`; }).join('')}</div>
         <span class="lx tap" data-tap="lx">내려놓기</span></div>`;
       return s;
     }
@@ -40,7 +40,7 @@ export function install(PLACES, R, X) {
       <p>${esc(l.body)}</p>
       ${l.need ? `<div class="stamps">${l.choices.map((ch, i) => `<div class="stp tap" data-tap="la:${i}" style="--r:${[-3, 2, -1.5][i] || 0}deg"><b>${esc(ch.label)}</b>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</div>`).join('')}${l.choices.length ? '' : '<div class="stp tap" data-tap="la:-1"><b>잘 읽었어요</b></div>'}</div>
         ${l.choices.length ? `<span class="due">${l.left <= 1 ? '이번 주 안에 답장해야 해요' : `답장 기한 ${l.left}주`}</span>` : ''}`
-        : `<div class="stamps"><div class="stp done ${ST[l.st][1]}"><b>${ST[l.st][0]}</b>${l.ans ? `<small>${esc(l.ans)}</small>` : l.st === 'auto' ? '<small>2주 안에 답이 없어 거절로 처리됐어요</small>' : ''}</div></div>`}
+        : `<div class="stamps"><div class="stp sealed ${ST[l.st][1]}"><b>${ST[l.st][0]}</b>${l.ans ? `<small>${esc(l.ans)}</small>` : l.st === 'auto' ? '<small>2주 안에 답이 없어 거절로 처리됐어요</small>' : ''}</div></div>`}
       <span class="lx tap" data-tap="lx">내려놓기</span><span class="ln tap" data-tap="ln">◂ 편지 목록</span>
     </div>`;
     return s;
