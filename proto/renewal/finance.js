@@ -27,7 +27,7 @@ export function install(PLACES, R, X) {
     while (items.length < s.limit) items.push({ k: 'e' });
     const plaques = items.slice(0, 6).map((it, i) => {
       const [x, y] = SL[i], d = it.d;
-      if (it.k === 'd') return pt(c, x, y, `<b>${d.name}</b><small>${d.slotKo}</small><span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>${d.condV && R.rank() > d.condV ? `<em class="sign">${d.condV}위 안 조건 · 지금 ${R.rank()}위</em>` : ''}`, `sq ${TIER[d.tier] || 't0'}`, `d:${d.slot}`);
+      if (it.k === 'd') return pt(c, x, y, `<b>${d.name}</b><small>${d.slotKo}</small><span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>${d.condV && R.rank() > d.condV ? `<em class="sign" style="background:#c0392b;color:#fff;border-color:#7a1a12">${d.condV}위 안 조건 · 지금 ${R.rank()}위</em>` : ''}`, `sq ${TIER[d.tier] || 't0'}`, `d:${d.slot}`);
       if (it.k === 'o') return pt(c, x, y, `<i class="env">제안 왔어요</i><b>${d.name}</b><small>${d.slotKo} · ${d.tierKo}</small><span class="brass">연 ${man(d.per)} · ${d.years}년</span>${sel === d.id ? '<em class="sign">한 번 더 누르면 계약</em>' : ''}`, `sq offer${sel === d.id ? ' on' : ''}`, `o:${d.id}`);
       return pt(c, x, y, '<span>빈 자리</span>', 'spq empty', 'empty');
     }).join('');
