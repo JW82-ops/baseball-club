@@ -515,6 +515,7 @@ function show(s) {
   if (s !== 'map' && mapView) { mapView.dispose(); mapView = null; }
   if (s !== 'fac' && facView) { facView.dispose(); facView = null; }
   $$('.scr').forEach((x) => x.classList.toggle('on', x.id === `s-${s}`)); cur = s; drawBars();
+  try { window.RNAV?.set({ home: '사무실 홈', squad: '선수단', vs: '경기 전 VS', settle: '시즌 결산', map: '전국 지도' }[s] || '사무실', true); } catch (e) {}
   if (s === 'money') drawMoney();
   if (s === 'scout') drawScout();
   if (s === 'map') drawMap();
@@ -636,6 +637,7 @@ function drawHomeRN() {
   { const n = (R.letters?.() || []).filter((x) => x.need).length; if (n) L.splice(0, 0, `구단주님, 편지가 <b>${n}통</b> 와 있어요. <b>구단 사무실</b> 책상 위에 올려 뒀어요. 2주 안에 답장 안 하면 거절한 걸로 알아요.`); }
   { const g = R.gapNag(R.S.day || 0); if (g) { L.splice(Math.min(1, L.length), 0, g.sec); if (g.mgr) L.push(g.mgr); } }
   { const sp = R.sponsorInfo?.(6), rk = rankNow(), wk = R.week ? R.week() : 0; if (sp && R.S.phase === 'regular' && !done && wk >= 4) for (const d of sp.deals.filter((x) => x.condV && rk > x.condV)) L.splice(Math.min(1, L.length), 0, `구단주님, <b>${d.name}</b> 계약은 시즌이 끝날 때 <b>${d.condV}위 안</b>이어야 이어져요. 지금 <b>${rk}위</b>라 이대로 끝나면 계약이 끝나고, 해마다 들어오던 <b>${won(d.per / 10000)}</b>도 끊겨요.`); }
+  if (R.reportNew?.() && !done) L.splice(Math.min(1, L.length), 0, '구단주님, 이번 달 <b>감독·코치진 보고서</b>가 올라왔어요. <b>구단 사무실</b> 책상 위 파일을 눌러 보세요. 2군 감독이 2군을 어떻게 돌리는지도 적혀 있어요.');
   { const sp = R.sponsorInfo?.(2); if (sp && !sp.used && !done && !R.locked('money') && R.S.phase === 'regular') L.push(sp.offers.length ? `경기장 광고판이 아직 <b>광고 모집 중</b>이에요. <b>경영실 → 스폰서 진열장</b>에서 계약하면 광고판에 회사 이름이 걸리고, 메인 스폰서는 유니폼 가슴에도 들어가요.` : `경기장 광고판이 아직 <b>광고 모집 중</b>이에요. 이기고 팬이 늘면 스폰서 제안이 와요. 계약하면 광고판과 유니폼에 이름이 걸려요.`); }
   if (R.mgrWaiting?.()) L.splice(0, 0, R.mgrInfo().mails.some((x) => x.kind === 'mgrQuit') ? `구단주님, 큰일이에요. <b>${R.staffOf('manager').name} 감독님</b>이 <b>사퇴하겠다고</b> 구단 사무실에 와 계세요. 2주 안에 답하지 않으면 그대로 떠나세요.` : `구단주님, <b>${R.staffOf('manager').name} 감독님</b>이 면담을 요청했어요. <b>구단 사무실</b>에서 기다리고 계세요. 오래 미루면 더 서운해하세요.`);   // 감독 면담 요청은 맨 먼저   // 빈 자리는 비서·감독이 매주 계속 말해요
   talk('home', L);

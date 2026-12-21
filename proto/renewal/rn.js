@@ -21,7 +21,7 @@ import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
 import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
-import { potentialEstimate, potOvr, unpackBat, unpackPit, emptyBat, emptyPit } from '../../js/engine/player.js';
+import { potentialEstimate, potOvr, unpackBat, unpackPit, emptyBat, emptyPit, batLine, pitLine } from '../../js/engine/player.js';
 import { TRAITS } from '../../js/data/traits.js';
 import { releasePlayer } from '../../js/engine/season.js';
 import { regCount, canPromote, canDemote, autoAssignLevels } from '../../js/engine/roster.js';
@@ -201,6 +201,7 @@ export function playWeek(live = null) {
   { const lg1 = ledgerSnap(), fresh = lg1.inc < lg0.inc, d = Object.fromEntries(Object.keys(lg1).map((k) => [k, Math.max(0, fresh ? lg1[k] : lg1[k] - lg0[k])]));   // 이번 주 장부 (경영실 장부·스폰서 진열장 그래프)
     S.rn.wkLog = [...(S.rn.wkLog || []), { n: S.rn.weekNo, s: S.season, ...d, cash: Math.round(t.cash) }].slice(-12); }
   scoutTick();
+  try { monthTick(); } catch (e) { console.warn('report', e); }
   try { ringCalls(); } catch (e) {}
   const askNew = mgrTick();
   S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
@@ -210,6 +211,80 @@ export function playWeek(live = null) {
   if (askNew) S.rn.last.mgrAsk = askNew;
   save(); return S.rn.last;
 }
+// ── 한 달(4주)에 한 번 감독·코치진 보고서: 감독(성적·문제), 타격·투수코치(우리 타선·마운드, 잘하는·부진한·크는 선수),
+//    2군 감독(2군을 어떻게 돌리는지, 올릴 만한 선수), 트레이너(부상), 스카우트 팀장(드래프트 후보). 코치 눈이 나쁘면 고르는 선수가 틀릴 수 있어요
+function moSnap() { const t = me(); return { w: t.w, l: t.l, rank: rank(), wk: S.rn.weekNo || 0, ovr: Object.fromEntries(t.roster.map((id) => [id, calcOvr(S.players[id])])) }; }
+function monthTick() {
+  if (S.phase !== 'regular' && !(S.phase === 'post' && S.rn.mo)) return;
+  if (!S.rn.mo || S.rn.mo.s !== S.season) { S.rn.mo = { ...moSnap(), s: S.season }; return; }
+  if ((S.rn.weekNo || 0) - S.rn.mo.wk < 4) return;
+  S.rn.report = buildReport(S.rn.mo); S.rn.repNew = true; S.rn.mo = { ...moSnap(), s: S.season };
+}
+const f3 = (v) => v.toFixed(3).replace(/^0/, ''), f2 = (v) => v.toFixed(2);
+function lgLines() {   // 리그 평균 (모든 구단 1군 기록 합)
+  let ab = 0, h = 0, hr = 0, outs = 0, er = 0;
+  for (const p of Object.values(S.players)) { if (!p.team) continue; const b = p.cur?.bat, q = p.cur?.pit; if (b) { ab += b.ab || 0; h += b.h || 0; hr += b.hr || 0; } if (q) { outs += q.outs || 0; er += q.er || 0; } }
+  return { avg: ab ? h / ab : 0.26, era: outs ? er * 27 / outs : 4.5, hrPer: S.teamOrder.length ? hr / S.teamOrder.length : 0 };
+}
+function buildReport(mo) {
+  const t = me(), lg = lgLines(), roster = t.roster.map((id) => S.players[id]).filter(Boolean), dw = t.w - mo.w, dl = t.l - mo.l, rk = rank();
+  const first = roster.filter((p) => p.level === 1), fut = roster.filter((p) => p.level !== 1);
+  let ab = 0, h = 0, hr = 0, outs = 0, er = 0; for (const p of first) { const b = p.cur?.bat, q = p.cur?.pit; if (b) { ab += b.ab || 0; h += b.h || 0; hr += b.hr || 0; } if (q) { outs += q.outs || 0; er += q.er || 0; } }
+  const avg = ab ? h / ab : 0, era = outs ? er * 27 / outs : 0;
+  const grow = (p) => calcOvr(p) - (mo.ovr[p.id] ?? calcOvr(p));
+  const seen = (s, p, v, k) => v + (s ? (100 - eyeOf(s, k)) / 9 * noise(s.name + p.id + S.rn.weekNo) : 0);   // 코치 눈으로 본 값 (흔들려요)
+  const nm = (p) => `<b>${p.name}</b>`, out = [], month = Math.max(1, Math.round((S.rn.weekNo || 0) / 4));
+  const sec = (role, fn) => { const s = staffOf(role); if (!s) { out.push({ role, ko: roleKo(role), empty: true, lines: [`${roleKo(role)} 자리가 비어 있어서 이번 달 보고서가 없어요.`] }); return; } const L = fn(s).filter(Boolean); out.push({ role, ko: roleKo(role), name: s.name, grade: s.grade, eye: Math.round(eyeOf(s, ROLE_EYE[role] || ['develop'])), lines: L.map((x) => x.t || x), tone: L.reduce((a, x) => a + (x.v || 0), 0) }); };
+  sec('manager', (m) => {
+    const L = [{ t: `이번 달 <b>${dw}승 ${dl}패</b>, 지금 <b>${rk}위</b>예요${mo.rank && mo.rank !== rk ? ` (한 달 전 ${mo.rank}위)` : ''}. ${dw > dl ? '분위기가 좋습니다.' : dw < dl ? '솔직히 실망스러운 한 달이었습니다.' : '반반이었어요.'}`, v: dw - dl }];
+    const bat = avg - lg.avg, pit = lg.era - era;
+    L.push({ t: bat < -0.01 && pit < -0.3 ? '타선도 마운드도 리그 평균보다 처져요. 전력 보강이 필요합니다.' : bat < pit ? `제일 걱정은 <b>타선</b>이에요. 팀 타율 ${f3(avg)} (리그 ${f3(lg.avg)}).` : `제일 걱정은 <b>마운드</b>예요. 팀 평균자책 ${f2(era)} (리그 ${f2(lg.era)}).`, v: bat < -0.01 && pit < -0.3 ? -1 : 0 });
+    const tired = first.filter((p) => (p.morale ?? 60) < 40).length;
+    if (tired) L.push({ t: `기분이 처진 선수가 <b>${tired}명</b> 있어요. 출전·연봉 편지를 챙겨 주세요.`, v: -1 });
+    const req = m.req && !m.req.done ? clean(m.req.ko || m.req.text || '') : '';
+    if (req) L.push(`구단주님께 부탁드린 건: ${req}`);
+    const rel = Math.round(m.rel ?? 55); L.push({ t: rel >= 65 ? '구단주님과 호흡은 좋습니다. 믿고 맡겨 주셔서 감사합니다.' : rel < 40 ? '요즘 제 방식에 간섭이 많다고 느낍니다. 한번 이야기 나누고 싶습니다.' : '앞으로도 잘 맞춰 가 보겠습니다.', v: rel < 40 ? -1 : 0 });
+    return L;
+  });
+  for (const [role, type] of [['hitCoach', 'B'], ['pitchCoach', 'P']]) sec(role, (c) => {
+    const ps = first.filter((p) => p.type === type), K = type === 'P' ? ['velo', 'control', 'breaking'] : ['contact', 'power', 'eye'];
+    const val = (p) => { if (type === 'B') { const b = p.cur?.bat; return b && b.ab >= 20 ? batLine(b).ops : null; } const q = p.cur?.pit; return q && q.outs >= 15 ? -pitLine(q).era : null; };
+    const rated = ps.map((p) => ({ p, v: val(p) })).filter((x) => x.v != null);
+    const hot = rated.slice().sort((a, b) => seen(c, b.p, b.v * 40, K) - seen(c, a.p, a.v * 40, K))[0], cold = rated.slice().sort((a, b) => seen(c, a.p, a.v * 40, K) - seen(c, b.p, b.v * 40, K))[0];
+    const gr = roster.filter((p) => p.type === type).sort((a, b) => seen(c, b, grow(b) * 3, K) - seen(c, a, grow(a) * 3, K))[0];
+    const L = [type === 'B' ? { t: `팀 타율 <b>${f3(avg)}</b>, 홈런 ${hr}개예요. 리그 평균 ${f3(lg.avg)}보다 ${avg >= lg.avg ? '<b>높아요</b>' : '<b>낮아요</b>'}.`, v: avg >= lg.avg ? 1 : -1 } : { t: `팀 평균자책 <b>${f2(era)}</b>예요. 리그 평균 ${f2(lg.era)}보다 ${era <= lg.era ? '<b>좋아요</b>' : '<b>나빠요</b>'}.`, v: era <= lg.era ? 1 : -1 }];
+    if (hot) L.push(`요즘 제일 좋은 선수는 ${nm(hot.p)}${type === 'B' ? ` (OPS ${f3(hot.p.cur.bat ? batLine(hot.p.cur.bat).ops : 0)})` : ` (평균자책 ${f2(pitLine(hot.p.cur.pit).era)})`}예요.`);
+    if (cold && cold !== hot) L.push({ t: `${nm(cold.p)}${type === 'B' ? '는 방망이가 안 맞아요' : '는 공이 몰려요'}. ${type === 'B' ? '타순을 내리거나 쉬게 하는 것도 방법이에요.' : '선발 순서를 바꾸거나 불펜으로 돌리는 것도 생각해 보세요.'}`, v: -1 });
+    if (gr) L.push({ t: `이번 달 가장 많이 큰 선수는 ${nm(gr)}${grow(gr) > 0 ? ` (능력 +${grow(gr)})` : ''}로 보고 있어요.`, v: grow(gr) > 0 ? 1 : 0 });
+    return L;
+  });
+  sec('futuresMgr', (f) => {
+    const dev = eyeOf(f, ['develop']), young = fut.filter((p) => p.age <= 23);
+    const L = [{ t: `2군에 <b>${fut.length}명</b>이 있어요. ${dev >= 70 ? '젊은 선수는 매주 빠짐없이 경기에 내보내고, 훈련은 한 사람씩 약점부터 잡고 있어요.' : dev >= 55 ? '주전 9명과 선발 6명을 정해 매주 돌리고 있어요.' : '경기는 나이 많은 선수 위주로 돌리고 있어요. 어린 선수 기회가 적은 편이에요.'}`, v: dev >= 70 ? 1 : dev < 55 ? -1 : 0 }];
+    const perf = fut.map((p) => { const b = p.cur?.fut; if (!b) return null; if (p.type === 'B' && b.ab >= 20) return { p, v: (b.h || 0) / b.ab, t: `타율 ${f3((b.h || 0) / b.ab)}, 홈런 ${b.hr || 0}개` }; if (p.type === 'P' && b.outs >= 15) { const e = b.er * 27 / b.outs; return { p, v: 0.5 - e / 20, t: `평균자책 ${f2(e)}` }; } return null; }).filter(Boolean).sort((a, b) => b.v - a.v);
+    if (perf[0]) L.push(`2군 성적이 제일 좋은 선수는 ${nm(perf[0].p)} (${perf[0].t})예요.`);
+    const gy = young.slice().sort((a, b) => seen(f, b, grow(b) * 3, ['develop']) - seen(f, a, grow(a) * 3, ['develop']))[0];
+    if (gy) L.push({ t: `제일 빨리 크는 어린 선수는 ${nm(gy)}(${gy.age}세)예요${grow(gy) > 0 ? `. 한 달 새 +${grow(gy)}` : ''}.`, v: grow(gy) > 0 ? 1 : 0 });
+    const reg = (type) => first.filter((p) => p.type === type).map(calcOvr).sort((a, b) => b - a)[type === 'P' ? 9 : 8] ?? 55;
+    const ready = fut.map((p) => ({ p, e: seen(f, p, calcOvr(p), ['develop']) - reg(p.type) })).sort((a, b) => b.e - a.e)[0];
+    if (ready && ready.e >= -2) L.push({ t: `1군에 올려 볼 만한 선수: ${nm(ready.p)} (${POS_KO[ready.p.pos] || ''}, ${G5(calcOvr(ready.p)).replace('E', 'D')}). 지금 1군 주전과 비슷해요.`, v: 1 });
+    else L.push('지금 당장 1군에 올릴 만한 선수는 없어요. 조금 더 키울게요.');
+    return L;
+  });
+  sec('trainer', () => {
+    const hurt = roster.filter((p) => p.injury).sort((a, b) => b.injury.weeks - a.injury.weeks);
+    return hurt.length ? [{ t: `지금 다친 선수 <b>${hurt.length}명</b>이에요.`, v: -1 }, hurt.slice(0, 3).map((p) => `${nm(p)} ${clean(p.injury.name)} ${p.injury.weeks}주`).join(' · ')] : [{ t: '이번 달은 크게 다친 선수가 없어요. 몸 관리 잘 되고 있습니다.', v: 1 }];
+  });
+  sec('headScout', () => {
+    const r = scoutReport(); if (!r) return ['지금은 드래프트 후보를 볼 시기가 아니에요.'];
+    const top = r.list.filter((p) => !p.fog).sort((a, b) => (b.mid || 0) - (a.mid || 0))[0];
+    return [`${r.year} 드래프트 후보를 <b>${r.list.length}명</b> 봤어요.`, top ? `지금까지 눈에 띄는 선수는 <b>${top.name}</b>(${top.origin}, ${top.pos})예요. 크면 ${top.lo}~${top.hi}까지 봅니다.` : '아직 확실히 눈에 띄는 선수는 없어요. 고교·대학에 더 보내 주세요.'];
+  });
+  return { month, season: S.season, wk: S.rn.weekNo, w: dw, l: dl, rank: rk, secs: out };
+}
+export function staffReport() { const r = S.rn?.report || null; return r && r.season === S.season ? r : r; }
+export function reportSeen() { if (S.rn.repNew) { S.rn.repNew = false; save(); } }
+export const reportNew = () => !!S.rn?.repNew;
 export const seasonOver = () => S.phase === 'offseason' || (S.phase === 'post' && !!S.post?.champion);
 export const userInPost = () => !!(S.phase === 'post' && S.post && !S.post.champion && nextGame());
 
@@ -981,6 +1056,7 @@ export function letters() {
 }
 // 편지 목록(이번 시즌): 답장한 편지도 '답장 완료'로 남아요
 // 트레이드 편지·전화: 오가는 선수 카드(등급·포지션·나이·연봉·제일 좋은 능력·우리 팀이면 몇 번째)와 코치진 의견
+const ROLE_EYE = { manager: ['tactics', 'develop'], hitCoach: ['contact', 'power', 'eye'], pitchCoach: ['velo', 'control', 'breaking'], futuresMgr: ['develop'], trainer: ['prevention', 'recovery'], headScout: ['highschool', 'college', 'pitcherEye', 'batterEye'] };
 const keyAb = (p) => { const K = p.type === 'P' ? CARD_P : CARD_B, b = K.map(([k, ko]) => [ko, Math.round(p.r[k] ?? 50)]).sort((x, y) => y[1] - x[1])[0]; return `${b[0]} ${L6(b[1])}`; };
 function tradeCard(id, out = []) {
   const p = S.players[id]; if (!p) return null; const o = calcOvr(p);
@@ -993,7 +1069,7 @@ export function tradeTalk(give, get) {
     if (o.info) return { role: o.role, ko: '운영팀', name: '', grade: null, verdict: 0, say: clean(o.text), info: true };
     const s = staffOf(o.role);
     if (!s) return { role: o.role, ko: roleKo(o.role), name: '', grade: null, verdict: 0, say: `${roleKo(o.role)} 자리가 비어 있어서 의견을 낼 사람이 없어요.`, empty: true };
-    const eye = eyeOf(s, ['tactics', 'develop']), sc = o.sc + (100 - eye) / 5 * noise(s.name + give.join() + get.join());   // 눈이 나쁠수록 판단이 흔들려요
+    const eye = eyeOf(s, ROLE_EYE[o.role] || ['develop']), sc = o.sc + (100 - eye) / 5 * noise(s.name + give.join() + get.join());   // 눈이 나쁠수록 판단이 흔들려요
     const v = sc >= 4 ? 1 : sc <= -4 ? -1 : 0, tv = o.stance === 'pro' ? 1 : o.stance === 'con' ? -1 : 0;
     let say = clean(o.text);
     if (v !== tv) say = (v > 0 ? '제가 보기엔 남는 거래입니다. ' : v < 0 ? '제가 보기엔 손해 보는 거래예요. ' : '솔직히 큰 차이는 모르겠습니다. ') + ((say.match(/핵심은[^.]*\./) || [''])[0]);
@@ -1055,4 +1131,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

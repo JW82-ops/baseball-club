@@ -998,7 +998,8 @@ function zoom(x, y, cb, out) {
   const w = $('world'); w.style.transformOrigin = `${x}px ${y}px`; w.style.transition = 'transform .36s ease-in, opacity .36s'; w.style.transform = out ? 'scale(.7)' : 'scale(2.4)'; w.style.opacity = '0';
   setTimeout(() => { try { cb(); } catch (e) { showErr(e); } w.style.transition = 'none'; w.style.transformOrigin = '50% 50%'; w.style.transform = out ? 'scale(1.25)' : 'scale(1.12)'; void w.offsetWidth; w.style.transition = 'transform .42s ease-out, opacity .42s'; w.style.transform = ''; w.style.opacity = ''; }, 360);
 }
-function roomRender() { closeFac(); tipI = 0; setBg(true); for (const f of [scene, deco, pins, paint, repaintSoon, hud, tip, ambience]) { try { f(); } catch (e) { showErr(e); } } try { history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`);  } catch (e) {} }
+function navName() { return P().ko + (RM() ? ` · ${RM().ko}` : ''); }
+function roomRender() { try { window.RNAV?.set(navName(), true); } catch (e) {} closeFac(); tipI = 0; setBg(true); for (const f of [scene, deco, pins, paint, repaintSoon, hud, tip, ambience]) { try { f(); } catch (e) { showErr(e); } } try { history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`);  } catch (e) {} }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
 function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return S2W((e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2); }
@@ -1057,10 +1058,11 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
 // 선수 기용(타순·수비 자리·선발 로테이션·마무리·셋업)은 클럽하우스 벽 작전판에서: 칠판에 분필로 적고 두 사람을 눌러 바꿔요
 // 오프시즌(재계약·드래프트·FA·트레이드 전화)도 그림 방 안에서 엔진 그대로
 if (R) (await import('./letters.js')).install(PLACES, R, { tip, play, repaint: () => paint(), bubble });
+if (R) (await import('./reports.js')).install(PLACES, R, { play, repaint: () => paint() });
 if (R) (await import('./finance.js')).install(PLACES, R, { fmt: fmtMoney, tip, confetti, play, repaint: () => paint(), hud });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
-setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience();
+setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience(); try { window.RNAV?.set(navName()); } catch (e) {}
 if (BOARD && Q.has('board') && ['clubhouse', 'futures'].includes(S.k)) setTimeout(() => BOARD.open(Q.get('board')), 400);   // 사무실 선수단 화면 '작전판에서 바꾸기' → 바로 칠판
 if (Q.has('map')) setTimeout(openMap, 300);   // 사무실 '시설' → 바로 장소 지도
 window.__st = { S, life, enterRoom, exitRoom, openBp, openRoad, openFac, openMap, openCamp, nextWeek, finish, startBuild, closeFac, go };

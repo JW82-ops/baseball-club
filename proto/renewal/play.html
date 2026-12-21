@@ -310,7 +310,7 @@ $('gear').onclick = () => { sndL(); $('set').classList.add('on'); };
 const sndL = () => { const on = !window.RSND || RSND.on(); $('sndL').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('bSndT').querySelector('img').src = `../../assets/ui/m16/${on ? 'u_snd_on' : 'u_snd_off'}.webp`; };
 $('bSndT').onclick = (e) => { e.stopPropagation(); const on = window.RSND?.toggle(); sndL(); if (on) RSND.play('cheer', 0.35); };
 document.addEventListener('click', (e) => { if (e.target.closest('button, .gb, .round')) window.RSND?.play('mitt', 0.25); }, true);
-window.RSND?.bgm('bgm_title', 0.22);   // 타이틀 음악 (처음 화면을 누르면 시작돼요)
+window.RSND?.bgm('bgm_title', 0.22); window.RNAV?.set('첫 화면');   // 타이틀 음악 (처음 화면을 누르면 시작돼요)
 $('setX').onclick = () => $('set').classList.remove('on');
 $('set').onclick = (e) => { if (e.target.id === 'set') $('set').classList.remove('on'); };
 $('bExp').onclick = () => {
