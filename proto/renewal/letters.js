@@ -4,10 +4,26 @@
 //   답은 본 게임 엔진(resolveMail) 그대로라 선수 기분·관계·팬·돈에 실제로 반영돼요. 2주 안에 답이 없으면 엔진이 거절로 처리해요.
 // 호출: stadium.html install(PLACES, R, X)  X = { tip, play, repaint, bubble }
 import { headShot, C } from './stadium.js';
+import { faceOf } from './hire.js';
 
 export function install(PLACES, R, X) {
   const O = PLACES.office; if (!O) return;
-  const st = { open: null, list: false, pg: 0 };
+  if (!document.getElementById('lt-css')) { const css = document.createElement('style'); css.id = 'lt-css'; css.textContent = `
+.pt.letter .gr{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;margin-right:4px;vertical-align:-3px;flex:none}
+.pt.letter .vw{position:absolute;right:14px;top:12px;font-size:11px;color:#2c6aa0;border:1.5px solid #2c6aa0;border-radius:9px;padding:2px 8px 1px;background:#fff;z-index:2}
+.pt.letter .tcmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 4px}.pt.letter .tcmp small{display:block;font-size:10px;color:#8a6a3a;margin-bottom:1px}
+.pt.letter .tc{display:flex;align-items:flex-start;gap:3px;background:rgba(255,255,255,.75);border:1.5px solid #c9b48a;border-radius:7px;padding:3px 5px;margin-bottom:3px;font-size:12px;line-height:1.3}.pt.letter .tc b{font-weight:normal}.pt.letter .tc small{font-size:10px;color:#7a6a4a}.pt.letter .tc i{font-style:normal;font-size:9.5px;color:#5a4a3a}
+.pt.letter .ops{max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:3px;margin:6px 0}
+.pt.letter .op{display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.3;background:rgba(255,255,255,.8);border:1.5px solid #c9b48a;border-radius:8px;padding:3px 6px}.pt.letter .op img,.pt.letter .op .nf{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 30%;background:#e9cc90;border:1.5px solid #8a5a2c}.pt.letter .op .nf{background:rgba(0,0,0,.1);border-style:dashed}
+.pt.letter .op em{font-style:normal;color:#7a5a3a;font-size:10px}.pt.letter .op em b{font-weight:normal}.pt.letter .op.v1{border-color:#2f7d3a}.pt.letter .op.v1 em b{color:#2f7d3a}.pt.letter .op.v-1{border-color:#c0392b}.pt.letter .op.v-1 em b{color:#c0392b}.pt.letter .op.no{opacity:.7;border-style:dashed}
+.pt.letter .op1{margin:0 0 6px}`; document.head.appendChild(css); }
+  const st = { open: null, list: false, pg: 0, view: '' };
+  const gr = (g) => (g ? `<span class="gr g${g}">${g}</span>` : '');
+  const won = (m) => { m = Math.round(m || 0); const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : `${r.toLocaleString()}만`; };
+  // 트레이드 편지: 오가는 선수 카드 / 선수·트레이드 편지: 코치진 의견 (능력 따라 맞을 수도 틀릴 수도)
+  const tcard = (p) => `<div class="tc">${gr(p.grade)}<span><b>${esc(p.name)}</b> <small>${p.pos} ${p.age}세${p.inj ? ` · 부상 ${p.inj}주` : ''}</small><br><i>연봉 ${won(p.salary)} · ${p.key} · 우리 ${p.typeKo} 중 ${p.rank}번째</i></span></div>`;
+  const VK = { 1: '찬성', 0: '글쎄요', '-1': '반대' };
+  const opRow = (o) => `<div class="op v${o.verdict}${o.empty ? ' no' : ''}">${(() => { const f = o.empty || o.info ? null : faceOf(o.name, o.role); return f ? `<img src="${f}" alt="">` : '<i class="nf"></i>'; })()}<span><em>${o.ko}${o.name ? ` ${esc(o.name)}` : ''}${o.grade ? ' ' + gr(o.grade) : ''}${o.empty || o.info ? '' : ` · <b>${VK[o.verdict]}</b>`}</em><br>${esc(o.say)}</span></div>`;
   // 책상 위 편지 묶음 자리 (단계별 그림의 책상 윗면, 그림 %)
   const STACK = { 1: [44, 84], 2: [38, 73.5], 3: [40, 81], 4: [47, 86], 5: [38, 84] };
   const need = () => R.letters().filter((l) => l.need);
@@ -37,7 +53,10 @@ export function install(PLACES, R, X) {
     s += `<div class="pt letter">
       <div class="lh">${f ? `<span class="ph"><img src="${f}" alt=""><i class="clip"></i></span>` : ''}<div><small>보낸 사람</small><b>${esc(l.who)}</b>${l.pos ? `<small>${l.pos}${l.age ? ` · ${l.age}살` : ''}</small>` : ''}</div>
         <span class="ttl">${esc(l.subject)}</span></div>
-      <p>${esc(l.body)}</p>
+      ${l.ops && l.ops.length ? `<span class="vw tap" data-tap="lv">${st.view === 'ops' ? '◂ 편지로' : `코치진 의견 ${l.ops.filter((o) => !o.empty && !o.info).length}명 ▸`}</span>` : ''}
+      ${st.view === 'ops' && l.ops ? `<div class="ops">${l.ops.map(opRow).join('')}</div>`
+        : l.trade ? `<div class="tcmp"><div><small>우리가 보내는 선수</small>${l.trade.give.map(tcard).join('')}</div><div><small>${l.trade.team ? esc(l.trade.team.short) + '에서 ' : ''}받는 선수</small>${l.trade.get.map(tcard).join('')}</div></div>${(() => { const m = l.ops.find((o) => o.role === 'manager' && !o.empty); return m ? `<div class="op1 v${m.verdict}">${opRow(m)}</div>` : ''; })()}`
+        : `<p>${esc(l.body)}</p>${l.ops ? (() => { const m = l.ops.find((o) => o.role === 'manager' && !o.empty) || l.ops.find((o) => !o.empty); return m ? `<div class="op1 v${m.verdict}">${opRow(m)}</div>` : ''; })() : ''}`}
       ${l.need ? `<div class="stamps">${l.choices.map((ch, i) => `<div class="stp tap" data-tap="la:${i}" style="--r:${[-3, 2, -1.5][i] || 0}deg"><b>${esc(ch.label)}</b>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</div>`).join('')}${l.choices.length ? '' : '<div class="stp tap" data-tap="la:-1"><b>잘 읽었어요</b></div>'}</div>
         ${l.choices.length ? `<span class="due">${l.left <= 1 ? '이번 주 안에 답장해야 해요' : `답장 기한 ${l.left}주`}</span>` : ''}`
         : `<div class="stamps"><div class="stp sealed ${ST[l.st][1]}"><b>${ST[l.st][0]}</b>${l.ans ? `<small>${esc(l.ans)}</small>` : l.st === 'auto' ? '<small>2주 안에 답이 없어 거절로 처리됐어요</small>' : ''}</div></div>`}
@@ -48,9 +67,10 @@ export function install(PLACES, R, X) {
   O.tap = (k, c) => {
     if (k === 'lp') { st.pg = (st.pg + 1) % Math.ceil(R.letterLog().length / 6); X.repaint(); return null; }
     if (k === 'lt') { st.list = true; st.open = null; st.pg = 0; X.play && X.play('mitt', 0.35); X.repaint(); return null; }
-    if (k === 'lx') { st.open = null; st.list = false; X.repaint(); return null; }
-    if (k === 'ln') { st.open = null; st.list = true; X.repaint(); return null; }
-    if (k.startsWith('lo:')) { st.open = k.slice(3); X.play && X.play('mitt', 0.35); X.repaint(); return null; }
+    if (k === 'lx') { st.open = null; st.list = false; st.view = ''; X.repaint(); return null; }
+    if (k === 'lv') { st.view = st.view === 'ops' ? '' : 'ops'; X.repaint(); return null; }
+    if (k === 'ln') { st.open = null; st.list = true; st.view = ''; X.repaint(); return null; }
+    if (k.startsWith('lo:')) { st.open = k.slice(3); st.view = ''; X.play && X.play('mitt', 0.35); X.repaint(); return null; }
     if (k.startsWith('la:')) {
       const L = R.letterLog(), l = L.find((x) => x.id === st.open); if (!l) return null;
       const idx = +k.slice(3), msg = R.letterAnswer(l.id, idx), left = R.letters().filter((x) => x.need).length;
