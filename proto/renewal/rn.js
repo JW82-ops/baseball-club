@@ -731,11 +731,11 @@ export function campWeek() {
   const wk = c.weeks[c.w], lines = [], t = me();
   for (const role of ['hitCoach', 'pitchCoach']) {
     const s = staffOf(role), p = S.players[c.focus[role]]; if (!s || !p || p.team !== t.id) continue;
-    const dev = eyeOf(s, ['develop']), o0 = calcOvr(p);
-    for (const k of FOCUS_K[p.type]) if (p.r[k] != null) p.r[k] = Math.min(p.cap?.[k] ?? 99, p.r[k] + (0.15 + dev / 260) * (0.7 + Math.random() * 0.6));
-    const d = calcOvr(p) - o0; c.fx[p.id] = (c.fx[p.id] || 0) + d;
+    const dev = eyeOf(s, ['develop']), ks = FOCUS_K[p.type].filter((k) => p.r[k] != null); let sum = 0;
+    for (const k of ks) { const v0 = p.r[k]; p.r[k] = Math.min(p.cap?.[k] ?? 99, v0 + (0.25 + dev / 200) * (0.7 + Math.random() * 0.6)); sum += p.r[k] - v0; }
+    const d = ks.length ? sum / ks.length : 0; c.fx[p.id] = (c.fx[p.id] || 0) + d;
     let hurt = false; if (dev < 55 && Math.random() < 0.22) { p.cond = Math.max(70, (p.cond ?? 100) - 6); hurt = true; }
-    lines.push({ who: role, t: `특별 지도한 <b>${p.name}</b>: 능력 <b>+${ovr1(d)}</b>${hurt ? '. 조금 무리했는지 몸이 무거워 보여요.' : '.'}`, v: hurt ? -1 : 1 });
+    lines.push({ who: role, t: `특별 지도한 <b>${p.name}</b>: ${p.type === 'P' ? '구속·제구·변화구' : '컨택·파워·선구안'} <b>+${ovr1(d)}</b>${hurt ? '. 조금 무리했는지 몸이 무거워 보여요.' : '.'}`, v: hurt ? -1 : 1 });
   }
   const pick = (role, top, ty) => { const s = staffOf(role); if (!s) return; const eye = eyeOf(s, ty === 'B' ? ['contact', 'power', 'eye'] : ['velo', 'control', 'breaking']);
     const tp = top && S.players[top.pid];

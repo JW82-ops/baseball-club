@@ -22,9 +22,9 @@ export function install(PLACES, R, X) {
 #paint .pt.cpclip:before{content:'';position:absolute;top:-6px;left:50%;width:34px;height:12px;margin-left:-17px;border-radius:4px;background:linear-gradient(#cfcfcf,#8a8a8a)}
 #paint .pt.cpclip b{display:block;font-weight:normal;font-size:12.5px;color:#1b2a52}
 .pt.letter.cp{top:208px!important;max-height:238px!important;padding-bottom:10px!important}.pt.letter.cp .ttl{display:flex;align-items:baseline;gap:8px}.pt.letter.cp .ttl small{font-size:10.5px;color:#8a6a3a}
-.pt.letter.cp .ops{max-height:136px}.pt.letter.cp .op .pk{flex:none;align-self:center;font-size:10.5px;color:#2c6aa0;border:1.5px solid #2c6aa0;border-radius:8px;padding:2px 6px 1px;background:#fff;white-space:nowrap}
+.pt.letter.cp .ops{max-height:136px}.pt.letter.cp.wk .ops{max-height:98px}.pt.letter.cp .op .pk{flex:none;align-self:center;font-size:10.5px;color:#2c6aa0;border:1.5px solid #2c6aa0;border-radius:8px;padding:2px 6px 1px;background:#fff;white-space:nowrap}
 .pt.letter.cp .op .tg{display:inline-flex;align-items:center;gap:2px;font-size:10px;color:#5a4a3a;background:#f3e6c4;border-radius:6px;padding:0 4px;margin-left:3px}.pt.letter.cp .op .tg img{width:12px;height:12px}
-.pt.letter.cp .fc{display:flex;align-items:center;gap:6px;font-size:11.5px;background:rgba(255,255,255,.8);border:1.5px dashed #c9a46a;border-radius:8px;padding:3px 6px;margin:3px 0}.pt.letter.cp .fc i{flex:none;width:28px;height:28px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:1.5px solid #8a5a2c}.pt.letter.cp .fc span{flex:1;min-width:0}.pt.letter.cp .fc em{font-style:normal;font-size:10px;color:#7a5a3a}.pt.letter.cp .fc b{font-weight:normal;color:#1b2a52}
+.pt.letter.cp .fc{display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(255,255,255,.8);border:1.5px dashed #c9a46a;border-radius:8px;padding:2px 6px;margin:2px 0;white-space:nowrap}.pt.letter.cp .fc i{flex:none;width:22px;height:22px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:1.5px solid #8a5a2c}.pt.letter.cp .fc span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pt.letter.cp .fc em{font-style:normal;font-size:10px;color:#7a5a3a}.pt.letter.cp .fc b{font-weight:normal;color:#1b2a52}
 .pt.letter.cp .fc u{flex:none;text-decoration:none;font-size:10.5px;color:#2c6aa0;border:1.5px solid #2c6aa0;border-radius:8px;padding:2px 6px 1px;background:#fff}
 .pt.letter.cp .bt{display:flex;gap:8px;justify-content:center;margin-top:6px}.pt.letter.cp .bt b{font-weight:normal;font-size:12.5px;padding:4px 12px 3px;border-radius:9px;border:2px solid #c9a24a;background:linear-gradient(#fff3d0,#f0d8a0);color:#3e2414;box-shadow:0 2px 0 #8a6a2a}.pt.letter.cp .bt b.hot{background:linear-gradient(#ffd86a,#f0a830)}.pt.letter.cp .bt b.dim{background:#eee5cf;border-color:#cbb68a;color:#7a6a4a;box-shadow:none}
 .pt.letter.cp .pl{display:flex;flex-direction:column;gap:3px;max-height:118px;overflow:auto;margin:3px 0}.pt.letter.cp .pr{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.25;background:rgba(255,255,255,.8);border:1.5px solid #c9b48a;border-radius:8px;padding:2px 6px}
@@ -70,12 +70,12 @@ export function install(PLACES, R, X) {
       const last = run.notes[run.notes.length - 1], n = run.weeks.length;
       const fc = (role, ko) => { const L = R.campFocusList(role), p = L.find((x) => x.pid === run.focus[role]) || L[0], who = R.S.teams[R.S.userTeamId].staff?.[role];
         if (!p || !who) return `<div class="fc"><i></i><span><em>${ko}</em><br>${who ? '지도할 선수가 없어요' : `${ko} 자리가 비었어요`}</span></div>`;
-        return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} ${who.name} 특별 지도</em><br><b>${p.name}</b> ${p.pos} ${p.age}세 · 지금 ${p.grade} · 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
+        return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} 특별 지도</em> <b>${p.name}</b> ${p.pos} ${p.age}세 · 지금 ${p.grade} · 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
       const body = done
         ? `<div class="sub">6주 캠프가 끝났어요. 마치면 결과를 정리하고 시범경기로 가요.</div>${last ? `<div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>` : ''}`
         : last ? `<div class="sub">${last.w}주차 보고</div><div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>`
           : `<div class="sub">캠프에 도착했어요. 코치마다 이번 캠프에서 붙잡고 가르칠 선수를 한 명씩 골라 주세요. 코치 능력이 높을수록 많이 커요.</div>`;
-      return `<div class="pt letter cp"><div class="ttl">캠프 일지<small>${run.w}/${n}주 · ${R.campInfo().locs.find((x) => x.k === run.loc)?.ko.split(' (')[0]}</small></div>
+      return `<div class="pt letter cp${done ? '' : ' wk'}"><div class="ttl">캠프 일지<small>${run.w}/${n}주 · ${R.campInfo().locs.find((x) => x.k === run.loc)?.ko.split(' (')[0]}</small></div>
         ${body}${done ? '' : fc('hitCoach', '타격코치') + fc('pitchCoach', '투수코치')}
         <div class="bt">${done ? '<b class="tap hot" data-tap="cend">캠프 마치기 ▸</b>' : `<b class="tap hot" data-tap="cwk">${run.w + 1}주차 훈련 ▸</b>`}<b class="tap" data-tap="cjx">덮기</b></div></div>`;
     }
