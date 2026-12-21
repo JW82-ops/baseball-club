@@ -380,6 +380,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 <script type="module">
 // 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
 import { createAtBat, PITCHES, GRADE, setUniform } from './atbat.js';
+import { spLogo, loadImg } from './splogo.js';
 // 이어 하는 게임(rn.js): ?rn=1 이면 엔진의 진짜 이번 주 경기를 치르고, 결과가 순위·돈·성장·부상에 반영돼요
 const RM = new URLSearchParams(location.search).get('rn') ? await import('./rn.js') : null;
 if (RM && !RM.load()) { location.replace('./play.html'); await new Promise(() => {}); }
@@ -392,7 +393,8 @@ const AWAY = !!(RG && RUS === 'away');   // 원정: 상대 구장 (단계는 hq�
 const RSP = RM && RM.sponsorInfo ? RM.sponsorInfo(6).deals : [];
 const SPN = RSP.map((d) => d.name);   // 계약한 스폰서 이름 → 작은 구장 외야 광고판·전광판 아래 줄에도
 { const fa = document.getElementById('fad'); if (fa) { if (RG && RUS === 'away') { fa.textContent = `${ROPP.short} 홈 구장`; fa.classList.add('empty'); } else if (RG) { fa.textContent = SPN.length ? SPN.slice(0, 2).join(' · ') : '광고 모집 중'; fa.classList.toggle('empty', !SPN.length); } else fa.style.display = 'none'; } }
-if (RME) setUniform({ home: { text: RME.short || RME.name, sponsor: (RSP.find((d) => d.slot === 'main') || RSP[0] || {}).name || '' }, ...(ROPP ? { away: { text: ROPP.short || ROPP.name } } : {}) });
+const MAINSP = (RSP.find((d) => d.slot === 'main') || RSP[0] || {}).name || '';
+if (RME) setUniform({ home: { text: RME.short || RME.name, sponsor: MAINSP, logoImg: MAINSP ? await loadImg(spLogo(MAINSP)) : null }, ...(ROPP ? { away: { text: ROPP.short || ROPP.name } } : {}) });
 const $ = (id) => document.getElementById(id);
 const st = $('stage');
 
@@ -593,14 +595,17 @@ const TIER_C = [['#2a7a47', '#ffffff'], ['#2a5aa8', '#ffffff'], ['#1b2a52', '#f3
 async function patchPlate(img) {
   const sign = RG && (AWAY || RME.name !== '한강 매화') ? PLATE_SIGN[window.PLATE] || [] : [];
   const ads = AWAY ? (PLATE_AD[window.PLATE] || []).map((r, i) => ({ r, bg: i % 2 ? '#f3ecdc' : (ROPP.color || '#1f4a8a'), fg: i % 2 ? '#3a2a18' : '#ffffff', t: () => (i % 2 ? `${ROPP.short} 파이팅!` : ROPP.name), px: Math.round(r[3] * (r[3] > 80 ? 0.4 : 0.6)), sub: r[3] > 80 ? '홈 구장' : '', dy: r[3] > 80 ? -14 : 0 }))   // 원정: 상대 구단 광고판
-    : RSP.length ? (PLATE_AD[window.PLATE] || []).map((r, i) => { const d = RSP[i % RSP.length], [bg, fg] = TIER_C[d.tier] || TIER_C[0]; return { r, bg, fg, t: () => d.name, px: Math.round(r[3] * (r[3] > 80 ? 0.42 : 0.62)), sub: r[3] > 80 ? '공식 후원사' : '', dy: r[3] > 80 ? -14 : 0 }; })
+    : RSP.length ? (PLATE_AD[window.PLATE] || []).map((r, i) => { const d = RSP[i % RSP.length], [bg, fg] = TIER_C[d.tier] || TIER_C[0]; return { r, bg, fg, t: () => d.name, logo: spLogo(d.name), px: Math.round(r[3] * (r[3] > 80 ? 0.42 : 0.62)), sub: r[3] > 80 ? '공식 후원사' : '', dy: r[3] > 80 ? -14 : 0 }; })
     : RG ? (PLATE_AD[window.PLATE] || []).map((r) => ({ r, bg: '#f3ecdc', fg: '#8a6f45', t: () => '광고 모집 중', px: Math.round(r[3] * (r[3] > 80 ? 0.36 : 0.56)), sub: r[3] > 80 ? '스폰서를 찾아요' : '', dy: r[3] > 80 ? -14 : 0 })) : [];   // 계약 0곳이면 빈 광고판
   const spec = [...sign, ...ads]; if (!spec.length) return img;
   try {
     await document.fonts.load("60px Jua");
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const LOGO = {}; await Promise.all([...new Set(spec.map((s) => s.logo).filter(Boolean))].map(async (u) => { LOGO[u] = await loadImg(u); }));
     for (const s of spec) {
-      const [x, y, w, h] = s.r, txt = s.t(AWAY ? ROPP.name : RME.name); g.fillStyle = s.bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 8) : g.rect(x, y, w, h); g.fill();
+      const [x0, y, w0, h] = s.r, txt = s.t(AWAY ? ROPP.name : RME.name); g.fillStyle = s.bg; g.beginPath(); g.roundRect ? g.roundRect(x0, y, w0, h, 8) : g.rect(x0, y, w0, h); g.fill();
+      let x = x0, w = w0; const li = s.logo && LOGO[s.logo];
+      if (li) { const ls = Math.min(h * 0.86, w0 * 0.32); g.drawImage(li, x0 + 6, y + (h - ls) / 2, ls, ls); x = x0 + ls + 8; w = w0 - ls - 10; }   // 회사 로고는 광고판 왼쪽에
       let px = s.px; g.font = `${px}px Jua, sans-serif`; while (g.measureText(txt).width > w * 0.94 && px > 14) { px -= 2; g.font = `${px}px Jua, sans-serif`; }
       g.textAlign = 'center'; g.textBaseline = 'middle';
       if (s.glow) { g.shadowColor = s.glow; g.shadowBlur = 14; }

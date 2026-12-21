@@ -446,9 +446,10 @@ export function jerseyTex(kind, num) {
   if (u.text) { g.font = 'bold 34px sans-serif'; g.fillStyle = u.trim; g.fillText(u.text, 128, 88); }
   if (u.sponsor) {   // 가슴 스폰서 패치: 구단 이름 아래 둥근 띠에 회사 이름
     let px = 24; g.font = `bold ${px}px sans-serif`; while (g.measureText(u.sponsor).width > 150 && px > 12) { px -= 2; g.font = `bold ${px}px sans-serif`; }
-    const w = Math.min(176, g.measureText(u.sponsor).width + 26);
+    const L = u.logoImg ? 30 : 0, w = Math.min(206, g.measureText(u.sponsor).width + 26 + L);
     g.fillStyle = u.trim; g.beginPath(); g.roundRect ? g.roundRect(128 - w / 2, 120, w, 36, 10) : g.rect(128 - w / 2, 120, w, 36); g.fill();
-    g.fillStyle = u.body; g.fillText(u.sponsor, 128, 139);
+    if (L) g.drawImage(u.logoImg, 128 - w / 2 + 5, 123, 30, 30);   // 회사 로고 (진열장 명판과 같은 그림)
+    g.fillStyle = u.body; g.fillText(u.sponsor, 128 + L / 2, 139);
   }
   if (num) { g.font = 'bold 64px sans-serif'; g.fillStyle = u.trim; g.fillText(String(num), 384, 120); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;

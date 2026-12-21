@@ -4,40 +4,56 @@
 //   장부 방: 남은 돈·지난주 증감·이번 시즌 관중·굿즈·스폰서·연봉, 주마다 들어온 돈·나간 돈 막대, 브랜드·팬 도장.
 // 효과·숫자는 본 게임 엔진 그대로 (js/engine/sponsor.js: 제안·계약·매주 지급·시즌 끝 보너스/만료)
 // 호출: stadium.html install(PLACES, RN, X)  X = { fmt, tip, confetti, play, repaint, hud }
+import { spLogo, spSlotImg, SP_WHERE } from './splogo.js';
 export function install(PLACES, R, X) {
   const money = PLACES.money; if (!money || !money.rooms) return;
   const fmt = X.fmt, TIER = ['t0', 't1', 't2', 't3'];
   let sel = null;   // 한 번 누른 제안 (한 번 더 누르면 계약)
-  const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 66.5], [50, 66.5], [70, 66.5]];
+  let kick = null;  // 진열장이 꽉 찼을 때 내보내려고 한 번 누른 간판 (한 번 더 누르면 바꿔요)
+  const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 71.5], [50, 71.5], [70, 71.5]];   // 가운데 선반 · 아래 선반
+  const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };   // 받침 따라 과/와, 을/를
   const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
   const fans = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만 명` : `${Math.round(n).toLocaleString()}명`);
   const pt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}${key ? ' tap' : ''}"${key ? ` data-tap="${key}"` : ''} style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
 
   // 방에 들어갈 때 경리 담당 첫마디도 진짜 숫자로
   Object.defineProperty(money.say, 'ledger', { configurable: true, get: () => { const L = R.ledgerInfo(); return [L.week == null ? '구단주님, 장부예요. 첫 경기 주가 지나면 주마다 적어 드릴게요.' : `구단주님, 이번 주 장부예요. 지난주보다 <b>${man(Math.abs(L.week))}</b> ${L.week >= 0 ? '늘었어요!' : '줄었어요.'}`]; } });
-  Object.defineProperty(money.say, 'sponsor', { configurable: true, get: () => { const s = R.sponsorInfo(2); return [s.offers.length ? `스폰서 제안이 <b>${s.offers.length}곳</b>에서 와 있어요. 봉투를 눌러 조건을 보세요!` : '간판을 누르면 계약 내용을 보여 드려요. 이기고 팬이 늘면 제안이 와요.']; } });
+  Object.defineProperty(money.say, 'sponsor', { configurable: true, get: () => { const s = R.sponsorInfo(money._lim || [2, 3, 4, 5, 6][R.facLv("money") - 1] || 2); return [!s.offers.length ? '간판을 누르면 계약 내용을 보여 드려요. 이기고 팬이 늘면 제안이 와요.' : s.used >= s.limit ? `스폰서 제안이 <b>${s.offers.length}곳</b>에서 와 있어요. 진열장이 꽉 차서 아래 칸에 두었어요. 봉투를 누르면 조건을 보고 <b>바꿀 수도</b> 있어요.` : `스폰서 제안이 <b>${s.offers.length}곳</b>에서 와 있어요. 봉투를 눌러 조건을 보세요!`]; } });
   money.stat = (lv, L) => { const s = R.sponsorInfo(L.spon); return { ico: '🤝', txt: `스폰서 ${s.used}/${L.spon}`, label: '경영실' }; };
 
   const sp = money.rooms.sponsor;
   sp.tip = '간판을 누르면 계약 내용을, <b>제안</b> 봉투를 누르면 조건을 보여 드려요. 한 번 더 누르면 계약해요. 계약한 회사는 <b>경기장 광고판</b>에, 메인 스폰서는 <b>유니폼 가슴</b>에도 이름이 들어가요.';
   sp.cap = (c) => { const s = R.sponsorInfo(c.L.spon); return `스폰서 ${s.used} / ${s.limit}`; };
+  // 명판 한 장: 회사 로고 + 이름 + 광고 자리 그림(유니폼 가슴·소매·중계 카메라 등, 금색으로 자리 표시)
+  const face = (d, ofr) => `<img class="lg" src="${spLogo(d.name)}" alt=""><span class="tx">${ofr ? `<i class="ofr">${ofr}</i>` : ''}<b${d.name.replace(' ', '').length > 5 && !d.name.includes(' ') ? ' class="long"' : ''}>${d.name.replace(' ', '<br>')}</b><small>${d.slotKo}</small></span><img class="si" src="${spSlotImg(d.slot)}" alt="">`;
   sp.paint = (c) => {
-    const s = R.sponsorInfo(c.L.spon), free = s.limit - s.used;
-    const items = [...s.deals.map((d) => ({ k: 'd', d })), ...s.offers.slice(0, Math.max(0, free)).map((d) => ({ k: 'o', d }))];
+    money._lim = c.L.spon;
+    const s = R.sponsorInfo(c.L.spon), full = s.used >= s.limit;
+    if (sel && !s.offers.some((o) => o.id === sel)) sel = null;
+    if (!sel) kick = null;
+    const items = [...s.deals.map((d) => ({ k: 'd', d }))];
     while (items.length < s.limit) items.push({ k: 'e' });
+    // 온 제안: 빈 자리에 먼저, 꽉 찼으면 아래 칸(남은 자리)에 봉투로
+    let oi = 0; for (let i = 0; i < items.length && oi < s.offers.length; i++) if (items[i].k === 'e') items[i] = { k: 'o', d: s.offers[oi++] };
+    while (oi < s.offers.length && items.length < 6) items.push({ k: 'o', d: s.offers[oi++], over: true });
+    const more = s.offers.length - oi;
     const plaques = items.slice(0, 6).map((it, i) => {
       const [x, y] = SL[i], d = it.d;
-      if (it.k === 'd') return pt(c, x, y, `<b>${d.name}</b><small>${d.slotKo}</small><span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>${d.condV && R.rank() > d.condV ? `<em class="sign" style="background:#c0392b;color:#fff;border-color:#7a1a12">${d.condV}위 안 조건 · 지금 ${R.rank()}위</em>` : ''}`, `sq ${TIER[d.tier] || 't0'}`, `d:${d.slot}`);
-      if (it.k === 'o') return pt(c, x, y, `<i class="env">제안 왔어요</i><b>${d.name}</b><small>${d.slotKo} · ${d.tierKo}</small><span class="brass">연 ${man(d.per)} · ${d.years}년</span>${sel === d.id ? '<em class="sign">한 번 더 누르면 계약</em>' : ''}`, `sq offer${sel === d.id ? ' on' : ''}`, `o:${d.id}`);
+      if (it.k === 'd') {
+        const risk = d.condV && R.rank() > d.condV, swap = full && sel;
+        const tag = swap ? `<em class="sign${kick === d.slot ? '' : ' out'}">${kick === d.slot ? '한 번 더 누르면 바꿔요' : '이 간판 내보내기'}</em>` : risk ? `<em class="sign" style="background:#c0392b;color:#fff;border-color:#7a1a12">${d.condV}위 안 조건 · 지금 ${R.rank()}위</em>` : '';
+        return pt(c, x, y, `${face(d)}<span class="brass">연 ${man(d.per)} · ${d.left}년 남음</span>${tag}`, `sq spx ${TIER[d.tier] || 't0'}${swap ? ' swap' : ''}${kick === d.slot ? ' on' : ''}`, `d:${d.slot}`);
+      }
+      if (it.k === 'o') return pt(c, x, y, `${face(d, full ? '제안 · 바꾸기' : '제안 왔어요')}<span class="brass">연 ${man(d.per)} · ${d.years}년</span>${sel === d.id && !full ? '<em class="sign">한 번 더 누르면 계약</em>' : ''}`, `sq spx offer${sel === d.id ? ' on' : ''}`, `o:${d.id}`);
       return pt(c, x, y, '<span>빈 자리</span>', 'spq empty', 'empty');
-    }).join('');
-    // 위 칸: 브랜드 인증서 · 우승 트로피 · 다음 단계 게이지
+    }).join('') + (more > 0 ? pt(c, 89.4, 70, `<i style="--k:0"></i><i style="--k:1"></i><b>제안 ${more}곳 더</b>`, 'envs calm', 'more') : '');
+    // 진열장 양쪽 유리문 안쪽에 붙인 종이: 왼쪽 = 이번 시즌 쌓인 스폰서 돈(한 해 계약 합계까지 차오르는 막대), 오른쪽 = 구단 브랜드·다음 단계 게이지
     const nx = s.next, g = nx ? Math.max(0.04, Math.min(1, (s.brand - nx.from) / Math.max(1, nx.need - nx.from))) : 1;
-    const log = s.log.slice(-12), mx = Math.max(1, ...log.map((w) => w.v)), H = 44;
-    const bars = log.length ? log.map((w) => `<i style="height:${Math.max(2, Math.round(w.v / mx * H))}px"></i>`).join('') : '<em>첫 주가 지나면 그려져요</em>';
-    // 진열장 양쪽 유리문 안쪽에 붙인 종이(화면 어느 높이에서도 보여요): 왼쪽 = 주간 스폰서 수입 그래프, 오른쪽 = 구단 브랜드·다음 단계 게이지
-    const top = pt(c, 10.6, 30, `<i class="tape"></i><small>주마다 들어온<br>스폰서 돈</small><div class="sbars">${bars}</div><span>이번 시즌<br><b>${man(s.season)}</b></span><span>계약 합계<br><b>연 ${man(s.perSum)}</b></span>`, 'doorp', 'chart')
-      + pt(c, 89.4, 30, `<i class="tape"></i><small>구단 브랜드</small><b class="tier ${TIER[s.tier]}">${s.tierKo}급</b><span>${s.brand}점</span>${nx ? `<i class="gauge"><i style="width:${Math.round(g * 100)}%"></i></i><span>다음 ${nx.ko}급까지<br><b>+${nx.gap}점</b></span>` : '<span>최고 단계</span>'}`, 'doorp r', 'brand');
+    let cum = 0; const cl = s.log.map((w) => (cum += w.v)), step = Math.max(1, Math.ceil(cl.length / 10)), pick = cl.filter((_, i) => (cl.length - 1 - i) % step === 0);
+    const top0 = Math.max(1, s.perSum, cum), H = 40;
+    const bars = pick.length ? pick.map((v, i) => `<i style="height:${Math.max(3, Math.round(v / top0 * H))}px"${i === pick.length - 1 ? ' class="now"' : ''}></i>`).join('') : '<em>첫 경기 주가 지나면 그려져요</em>';
+    const top = pt(c, 10.6, 30, `<i class="tape"></i><small>이번 시즌 쌓인<br>스폰서 돈</small><div class="sbars"><u></u>${bars}</div><span class="goal">한 해 계약 ${man(s.perSum)}까지</span><span>지금까지<br><b>${man(s.season)}</b></span>`, 'doorp', 'chart')
+      + pt(c, 89.4, 30, `<i class="tape"></i><small>구단 브랜드</small><b class="tier ${TIER[s.tier]}">${s.tierKo}급</b><span>${s.brand}점</span>${nx ? `<i class="gauge"><i style="width:${Math.round(g * 100)}%"></i></i><span class="nx">다음 ${nx.ko}급까지</span><span><b>+${nx.gap}점</b></span>` : '<span>최고 단계</span>'}`, 'doorp r', 'brand');
     const clip = Array.from({ length: Math.min(5, s.titles) }, (_, i) => pt(c, 30 + i * 9, 33, `<img src="${c.M16}i_trophy.webp" alt="">`, 'tro')).join('');
     return top + plaques + clip;
   };
@@ -48,13 +64,27 @@ export function install(PLACES, R, X) {
     if (k === 'next') return [s.next ? `브랜드가 <b>${s.next.need}점</b>이 되면 <b>${s.next.ko}급</b> 회사들이 훨씬 큰 금액으로 제안해요. 지금 ${s.brand}점이에요.` : '최고 단계예요. 글로벌 기업들이 제안해요.', s.next ? `+${s.next.gap}점` : '최고'];
     if (k === 'chart') return [`스폰서 돈은 계약 금액을 시즌 주 수로 나눠 <b>매주</b> 들어와요. 이번 시즌 지금까지 <b>${man(s.season)}</b>, 계약 ${s.used}곳 한 해 합계 <b>${man(s.perSum)}</b>이에요. 계약이 끝나면 시즌 끝에 진열장에서 빠져요.`, man(s.season)];
     if (k === 'sum') return [`계약한 회사 ${s.used}곳, 한 해 합계 <b>${man(s.perSum)}</b>이에요. 계약이 끝나면 시즌 끝에 진열장에서 빠져요.`, `연 ${man(s.perSum)}`];
+    if (k === 'more') return [`제안이 ${s.offers.length}곳에서 왔는데 진열장에 다 못 놓았어요. 진열장 자리를 늘리려면 경영실을 키워요. 지금 보이는 봉투부터 골라 보세요.`, `제안 ${s.offers.length}곳`];
+    if (k.startsWith('d:') && s.used >= s.limit && sel) {   // 꽉 찬 진열장: 제안을 받으려고 내보낼 간판 고르기
+      const d = s.deals.find((x) => x.slot === k.slice(2)), o = s.offers.find((x) => x.id === sel); if (!d || !o) return null;
+      const fee = Math.round(d.per * 0.3);
+      if (kick !== d.slot) { kick = d.slot; X.repaint(); return [`<b>${d.name}</b>(${d.slotKo}) 계약을 끝내고 <b>${jo(o.name, '과', '와')}</b>(${o.slotKo}, 연 ${man(o.per)} × ${o.years}년) 새로 계약할까요? 계약을 중간에 끝내면 위약금 <b>${man(fee)}</b>이 나가요. <b>한 번 더 누르면 바꿔요.</b>`, '한 번 더!']; }
+      const r = R.sponsorSwap(d.slot, sel); sel = null; kick = null;
+      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); }
+      X.repaint(); X.hud(); return [r.ok ? `<b>${d.name}</b> 간판을 내리고 <b>${o.name}</b>${jo(o.name, '과', '와').slice(-1)} 계약했어요! 위약금 ${man(r.fee)}이 나갔어요.` : r.msg, r.ok ? '바꿨어요!' : '못 바꿨어요'];
+    }
     if (k.startsWith('d:')) {
       const d = s.deals.find((x) => x.slot === k.slice(2)); if (!d) return null;
-      return [`<b>${d.name}</b> (${d.tierKo}급) · ${d.slotKo}. 해마다 <b>${man(d.per)}</b>, 계약 ${d.left}년 남았어요. 가을야구 가면 +${man(d.post)}, 우승하면 +${man(d.title)} 더 줘요.${d.cond ? ` 조건: ${d.cond}, 못 하면 시즌 끝에 계약이 끝나요.${d.condV ? ` 지금 <b>${R.rank()}위</b>${R.rank() > d.condV ? '라 이대로면 계약이 끝나요.' : '라 지금은 괜찮아요.'}` : ''}` : ''}`, `연 ${man(d.per)}`];
+      return [`${SP_WHERE[d.slot] ? SP_WHERE[d.slot] + '. ' : ''}`+`<b>${d.name}</b> (${d.tierKo}급) · ${d.slotKo}. 해마다 <b>${man(d.per)}</b>, 계약 ${d.left}년 남았어요. 가을야구 가면 +${man(d.post)}, 우승하면 +${man(d.title)} 더 줘요.${d.cond ? ` 조건: ${d.cond}, 못 하면 시즌 끝에 계약이 끝나요.${d.condV ? ` 지금 <b>${R.rank()}위</b>${R.rank() > d.condV ? '라 이대로면 계약이 끝나요.' : '라 지금은 괜찮아요.'}` : ''}` : ''}`, `연 ${man(d.per)}`];
     }
     if (k.startsWith('o:')) {
       const id = k.slice(2), d = s.offers.find((x) => x.id === id); if (!d) return null;
-      if (sel !== id) { sel = id; X.repaint(); return [`<b>${d.name}</b> (${d.tierKo}급)이 <b>${d.slotKo}</b> 자리를 원해요. 해마다 <b>${man(d.per)}</b> × ${d.years}년, 가을야구 +${man(d.post)}, 우승 +${man(d.title)}.${d.cond ? ` 조건: ${d.cond}.` : ''}${d.hype ? ' 창단 기대감 덕에 온 큰 회사라 짧게 계약해요.' : ''} <b>한 번 더 누르면 계약</b>해요.`, '한 번 더!'];
+      const full = s.used >= s.limit, info = `<b>${d.name}</b> (${d.tierKo}급)이 <b>${d.slotKo}</b> 자리를 원해요. ${SP_WHERE[d.slot] || ''}. 해마다 <b>${man(d.per)}</b> × ${d.years}년${d.post ? `, 가을야구 +${man(d.post)}` : ''}${d.title ? `, 우승 +${man(d.title)}` : ''}.${d.cond ? ` 조건: ${d.cond}.` : ''}${d.hype ? ' 창단 기대감 덕에 온 큰 회사라 짧게 계약해요.' : ''}`;
+      if (full) {   // 꽉 찬 진열장: 받으려면 간판 하나를 내보내야 해요
+        if (sel === id) { sel = null; kick = null; X.repaint(); return ['바꾸지 않을게요. 제안 봉투는 그대로 두었어요.', '그대로']; }
+        sel = id; kick = null; X.repaint(); return [`${info} 진열장이 꽉 찼어요(${s.used}/${s.limit}). 받으려면 <b>내보낼 간판</b>을 하나 누르세요. 계약을 중간에 끝내면 그 계약 1년 금액의 30%가 위약금으로 나가요.`, '간판 고르기'];
+      }
+      if (sel !== id) { sel = id; X.repaint(); return [`${info} <b>한 번 더 누르면 계약</b>해요.`, '한 번 더!'];
       }
       sel = null; const r = R.sponsorSign(id, s.limit);
       if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); }
