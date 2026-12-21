@@ -233,7 +233,7 @@ function buildReport(mo) {
   const avg = ab ? h / ab : 0, era = outs ? er * 27 / outs : 0;
   const grow = (p) => calcOvr(p) - (mo.ovr[p.id] ?? calcOvr(p));
   const seen = (s, p, v, k) => v + (s ? (100 - eyeOf(s, k)) / 9 * noise(s.name + p.id + S.rn.weekNo) : 0);   // 코치 눈으로 본 값 (흔들려요)
-  const nm = (p) => `<b>${p.name}</b>`, out = [], month = Math.max(1, Math.round((S.rn.weekNo || 0) / 4));
+  const nm = (p) => `<b>${p.name}</b>`, eun = (n) => (((n || '').charCodeAt((n || '').length - 1) - 0xac00) % 28 > 0 ? '은' : '는'), out = [], month = Math.max(1, Math.round((S.rn.weekNo || 0) / 4));
   const sec = (role, fn) => { const s = staffOf(role); if (!s) { out.push({ role, ko: roleKo(role), empty: true, lines: [`${roleKo(role)} 자리가 비어 있어서 이번 달 보고서가 없어요.`] }); return; } const L = fn(s).filter(Boolean); out.push({ role, ko: roleKo(role), name: s.name, grade: s.grade, eye: Math.round(eyeOf(s, ROLE_EYE[role] || ['develop'])), lines: L.map((x) => x.t || x), tone: L.reduce((a, x) => a + (x.v || 0), 0) }); };
   sec('manager', (m) => {
     const L = [{ t: `이번 달 <b>${dw}승 ${dl}패</b>, 지금 <b>${rk}위</b>예요${mo.rank && mo.rank !== rk ? ` (한 달 전 ${mo.rank}위)` : ''}. ${dw > dl ? '분위기가 좋습니다.' : dw < dl ? '솔직히 실망스러운 한 달이었습니다.' : '반반이었어요.'}`, v: dw - dl }];
@@ -253,18 +253,18 @@ function buildReport(mo) {
     const hot = rated.slice().sort((a, b) => seen(c, b.p, b.v * 40, K) - seen(c, a.p, a.v * 40, K))[0], cold = rated.slice().sort((a, b) => seen(c, a.p, a.v * 40, K) - seen(c, b.p, b.v * 40, K))[0];
     const gr = roster.filter((p) => p.type === type).sort((a, b) => seen(c, b, grow(b) * 3, K) - seen(c, a, grow(a) * 3, K))[0];
     const L = [type === 'B' ? { t: `팀 타율 <b>${f3(avg)}</b>, 홈런 ${hr}개예요. 리그 평균 ${f3(lg.avg)}보다 ${avg >= lg.avg ? '<b>높아요</b>' : '<b>낮아요</b>'}.`, v: avg >= lg.avg ? 1 : -1 } : { t: `팀 평균자책 <b>${f2(era)}</b>예요. 리그 평균 ${f2(lg.era)}보다 ${era <= lg.era ? '<b>좋아요</b>' : '<b>나빠요</b>'}.`, v: era <= lg.era ? 1 : -1 }];
-    if (hot) L.push(`요즘 제일 좋은 선수는 ${nm(hot.p)}${type === 'B' ? ` (OPS ${f3(hot.p.cur.bat ? batLine(hot.p.cur.bat).ops : 0)})` : ` (평균자책 ${f2(pitLine(hot.p.cur.pit).era)})`}예요.`);
-    if (cold && cold !== hot) L.push({ t: `${nm(cold.p)}${type === 'B' ? '는 방망이가 안 맞아요' : '는 공이 몰려요'}. ${type === 'B' ? '타순을 내리거나 쉬게 하는 것도 방법이에요.' : '선발 순서를 바꾸거나 불펜으로 돌리는 것도 생각해 보세요.'}`, v: -1 });
-    if (gr) L.push({ t: `이번 달 가장 많이 큰 선수는 ${nm(gr)}${grow(gr) > 0 ? ` (능력 +${grow(gr)})` : ''}로 보고 있어요.`, v: grow(gr) > 0 ? 1 : 0 });
+    if (hot) L.push(`요즘 제일 좋은 선수: ${nm(hot.p)}${type === 'B' ? ` (OPS ${f3(hot.p.cur.bat ? batLine(hot.p.cur.bat).ops : 0)})` : ` (평균자책 ${f2(pitLine(hot.p.cur.pit).era)})`}.`);
+    if (cold && cold !== hot) L.push({ t: `${nm(cold.p)}${eun(cold.p.name)} ${type === 'B' ? '방망이가 안 맞아요' : '공이 몰려요'}. ${type === 'B' ? '타순을 내리거나 쉬게 하는 것도 방법이에요.' : '선발 순서를 바꾸거나 불펜으로 돌리는 것도 생각해 보세요.'}`, v: -1 });
+    if (gr) L.push({ t: `이번 달 가장 많이 큰 선수: ${nm(gr)}${grow(gr) > 0 ? ` (능력 +${grow(gr)})` : ''}.`, v: grow(gr) > 0 ? 1 : 0 });
     return L;
   });
   sec('futuresMgr', (f) => {
     const dev = eyeOf(f, ['develop']), young = fut.filter((p) => p.age <= 23);
     const L = [{ t: `2군에 <b>${fut.length}명</b>이 있어요. ${dev >= 70 ? '젊은 선수는 매주 빠짐없이 경기에 내보내고, 훈련은 한 사람씩 약점부터 잡고 있어요.' : dev >= 55 ? '주전 9명과 선발 6명을 정해 매주 돌리고 있어요.' : '경기는 나이 많은 선수 위주로 돌리고 있어요. 어린 선수 기회가 적은 편이에요.'}`, v: dev >= 70 ? 1 : dev < 55 ? -1 : 0 }];
     const perf = fut.map((p) => { const b = p.cur?.fut; if (!b) return null; if (p.type === 'B' && b.ab >= 20) return { p, v: (b.h || 0) / b.ab, t: `타율 ${f3((b.h || 0) / b.ab)}, 홈런 ${b.hr || 0}개` }; if (p.type === 'P' && b.outs >= 15) { const e = b.er * 27 / b.outs; return { p, v: 0.5 - e / 20, t: `평균자책 ${f2(e)}` }; } return null; }).filter(Boolean).sort((a, b) => b.v - a.v);
-    if (perf[0]) L.push(`2군 성적이 제일 좋은 선수는 ${nm(perf[0].p)} (${perf[0].t})예요.`);
+    if (perf[0]) L.push(`2군 성적 1위: ${nm(perf[0].p)} (${perf[0].t}).`);
     const gy = young.slice().sort((a, b) => seen(f, b, grow(b) * 3, ['develop']) - seen(f, a, grow(a) * 3, ['develop']))[0];
-    if (gy) L.push({ t: `제일 빨리 크는 어린 선수는 ${nm(gy)}(${gy.age}세)예요${grow(gy) > 0 ? `. 한 달 새 +${grow(gy)}` : ''}.`, v: grow(gy) > 0 ? 1 : 0 });
+    if (gy) L.push({ t: `제일 빨리 크는 어린 선수: ${nm(gy)} (${gy.age}세)${grow(gy) > 0 ? `, 한 달 새 능력 +${grow(gy)}` : ''}.`, v: grow(gy) > 0 ? 1 : 0 });
     const reg = (type) => first.filter((p) => p.type === type).map(calcOvr).sort((a, b) => b - a)[type === 'P' ? 9 : 8] ?? 55;
     const ready = fut.map((p) => ({ p, e: seen(f, p, calcOvr(p), ['develop']) - reg(p.type) })).sort((a, b) => b.e - a.e)[0];
     if (ready && ready.e >= -2) L.push({ t: `1군에 올려 볼 만한 선수: ${nm(ready.p)} (${POS_KO[ready.p.pos] || ''}, ${G5(calcOvr(ready.p)).replace('E', 'D')}). 지금 1군 주전과 비슷해요.`, v: 1 });
@@ -278,7 +278,7 @@ function buildReport(mo) {
   sec('headScout', () => {
     const r = scoutReport(); if (!r) return ['지금은 드래프트 후보를 볼 시기가 아니에요.'];
     const top = r.list.filter((p) => !p.fog).sort((a, b) => (b.mid || 0) - (a.mid || 0))[0];
-    return [`${r.year} 드래프트 후보를 <b>${r.list.length}명</b> 봤어요.`, top ? `지금까지 눈에 띄는 선수는 <b>${top.name}</b>(${top.origin}, ${top.pos})예요. 크면 ${top.lo}~${top.hi}까지 봅니다.` : '아직 확실히 눈에 띄는 선수는 없어요. 고교·대학에 더 보내 주세요.'];
+    return [`${r.year} 드래프트 후보를 <b>${r.list.length}명</b> 봤어요.`, top ? `지금까지 눈에 띄는 선수: <b>${top.name}</b> (${top.origin}, ${top.pos}). 크면 ${top.lo}~${top.hi}까지 봅니다.` : '아직 확실히 눈에 띄는 선수는 없어요. 고교·대학에 더 보내 주세요.'];
   });
   return { month, season: S.season, wk: S.rn.weekNo, w: dw, l: dl, rank: rk, secs: out };
 }
