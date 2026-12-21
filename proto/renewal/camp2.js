@@ -36,6 +36,7 @@ export function install(PLACES, R, X) {
   // ── 캠프지 ──
   const CP = PLACES.camp;
   if (CP) {
+    CP.infoPins = { all: { field: [50, 46], pen: [68, 60], track: [86, 80], dorm: [30, 24] } };
     const p0 = CP.paint, t0 = CP.tap, tips0 = CP.tips;
     const live = () => ['hire', 'camp'].includes(R.pre());
     CP.paint = (c) => {
@@ -49,6 +50,7 @@ export function install(PLACES, R, X) {
           <b class="tap" data-tap="cloc">캠프지 바꾸기 ▸</b><b class="tap" data-tap="cops">코치진 의견 듣기 ▸</b>
           ${I.need.length ? `<b class="tap hot" data-tap="gohire">${I.need.join('·')} 뽑으러 ▸</b><small>감독·타격·투수코치가 있어야 떠나요</small>` : `<b class="tap hot" data-tap="cgo">캠프 출발 ▸</b><small>${L.ko.split(' (')[0]} · ${T.ko} · ${won(L.cost)}${short ? ' · 돈이 모자라 국내로 가요' : ''}</small>`}</div>`;
         if (st.ops) {
+          document.body.classList.add('reading');
           const O = R.campOps();
           s += `<div class="pt letter cp"><div class="ttl">스프링캠프 코치진 회의<small>능력이 높을수록 팀 약점을 잘 맞혀요</small></div>
             <div class="ops">${O.map((o, i) => opRow(o, o.empty ? '' : `<span class="tg"><img src="${M16}${LOC_FLAG[o.loc]}.webp" alt="">${I.locs.find((x) => x.k === o.loc).ko.split(' (')[0]}</span><span class="tg"><img src="${M16}${TH_ICO[o.theme]}.webp" alt="">${I.themes.find((x) => x.k === o.theme).ko}</span>`) + (o.empty ? '</div>' : `<b class="pk tap" data-tap="cpick:${i}">이대로</b></div>`)).join('')}</div>
@@ -59,7 +61,7 @@ export function install(PLACES, R, X) {
         s += `<div class="pt offnav"><div class="st">${run.weeks.map((_, i) => `<i class="${i < run.w ? 'ok' : i === run.w ? 'on' : ''}">${i + 1}주</i>`).join('')}</div>
           ${done ? '<b class="tap hot" data-tap="cend">캠프 마치기 ▸</b>' : `<b class="tap hot" data-tap="cwk">${run.w + 1}주차 훈련 ▸</b><b class="tap" data-tap="cwall">남은 주 한 번에 ▸</b>`}
           <small>${I.locs.find((x) => x.k === run.loc)?.ko.split(' (')[0]} · ${I.themes.find((x) => x.k === run.theme)?.ko}</small></div>`;
-        if (st.jr) s += journal(run, done);
+        if (st.jr) { s += journal(run, done); document.body.classList.add('reading'); }
         else { const [x, y] = c.at(62, 86); s += `<div class="pt cpclip tap" data-tap="cjr" style="left:${x}px;top:${y}px"><b>캠프 일지</b>${run.w}/${n}주</div>`; }
       }
       return s;
@@ -68,10 +70,10 @@ export function install(PLACES, R, X) {
       const last = run.notes[run.notes.length - 1], n = run.weeks.length;
       const fc = (role, ko) => { const L = R.campFocusList(role), p = L.find((x) => x.pid === run.focus[role]) || L[0], who = R.S.teams[R.S.userTeamId].staff?.[role];
         if (!p || !who) return `<div class="fc"><i></i><span><em>${ko}</em><br>${who ? '지도할 선수가 없어요' : `${ko} 자리가 비었어요`}</span></div>`;
-        return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} ${who.name} 특별 지도</em><br><b>${p.name}</b> ${p.pos} ${p.age}세 · 지금 ${p.grade} · 코치가 본 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
+        return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} ${who.name} 특별 지도</em><br><b>${p.name}</b> ${p.pos} ${p.age}세 · 지금 ${p.grade} · 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
       const body = done
-        ? `<div class="sub">6주 캠프가 끝났어요. 마치면 결과를 정리하고 시범경기로 가요.</div>${last ? `<div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t })).join('')}</div>` : ''}`
-        : last ? `<div class="sub">${last.w}주차 보고</div><div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t })).join('')}</div>`
+        ? `<div class="sub">6주 캠프가 끝났어요. 마치면 결과를 정리하고 시범경기로 가요.</div>${last ? `<div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>` : ''}`
+        : last ? `<div class="sub">${last.w}주차 보고</div><div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>`
           : `<div class="sub">캠프에 도착했어요. 코치마다 이번 캠프에서 붙잡고 가르칠 선수를 한 명씩 골라 주세요. 코치 능력이 높을수록 많이 커요.</div>`;
       return `<div class="pt letter cp"><div class="ttl">캠프 일지<small>${run.w}/${n}주 · ${R.campInfo().locs.find((x) => x.k === run.loc)?.ko.split(' (')[0]}</small></div>
         ${body}${done ? '' : fc('hitCoach', '타격코치') + fc('pitchCoach', '투수코치')}
@@ -113,6 +115,7 @@ export function install(PLACES, R, X) {
     FU.paint = (c) => {
       let s = p0 ? p0(c) : '';
       if (!st.meet) return s;
+      document.body.classList.add('reading');
       const B = R.promoBoard();
       const row = (p, key, sel, right) => `<div class="pr tap${sel ? ' sel' : ''}" data-tap="${key}">${gr(p.grade)}<span><b style="font-weight:normal">${p.name}</b> <small>${p.pos} ${p.age}세${p.line ? ` · ${p.line}` : ''}</small></span><em>${right || ''}</em></div>`;
       let body;
@@ -134,7 +137,7 @@ export function install(PLACES, R, X) {
       const btn = !st.up ? '<b class="tap" data-tap="px">덮기</b>'
         : st.down === undefined ? '<b class="tap" data-tap="pback">다시 고르기</b><b class="tap" data-tap="px">덮기</b>'
           : `<b class="tap hot" data-tap="pgo">${st.down ? '올리고 내리기' : '1군으로 올리기'}</b><b class="tap" data-tap="pback">다시 고르기</b>`;
-      return s + `<div class="pt letter cp"><div class="ttl">2군 → 1군 승격 회의<small>1군 ${B.n1}/${B.max}명 · 감독${B.mg ? ` ${B.mg.name}` : ' 없음'}</small></div>${st.msg ? `<div class="note">${st.msg}</div>` : ''}${body}<div class="bt">${btn}</div></div>`;
+      return s + `<div class="pt letter cp"><div class="ttl">2군 ▸ 1군 승격 회의<small>1군 ${B.n1}/${B.max}명 · 감독${B.mg ? ` ${B.mg.name}` : ' 없음'}</small></div>${st.msg ? `<div class="note">${st.msg}</div>` : ''}${body}<div class="bt">${btn}</div></div>`;
     };
     FU.tap = (k, c) => {
       if (k === 'px') { st.meet = false; st.msg = ''; X.repaint(); return null; }
