@@ -14,6 +14,7 @@ import { setPromo, activePromo } from '../../js/engine/biz.js';
 import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
 import { relLabel, talkMgr } from '../../js/engine/manager.js';
 import { weekAbs, resolveMail } from '../../js/engine/mail.js';
+import { addMoodEvent } from '../../js/engine/mood.js';
 import { addRelMgr, managerCandidates, offerManager, fireManager, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan } from '../../js/engine/camp.js';
 import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
@@ -488,9 +489,46 @@ export function staffCands(role) {
   const prev = staffOf(role);
   return list.map((c) => ({ ...c, ovr: staffOvr(c), sign: staffSignOf(c) + staffBuyout(prev), pen: staffBuyout(prev), weekly: staffWeeklyOf(c), stats: statsOf(role, c) }));
 }
+// ── 코치 교체: 같은 분야에 코치가 이미 있을 때 면접 판에 띄울 것 (지금 코치·위약금·감독 의견·위험) ──
+const DOM = { hitCoach: (p) => p.type !== 'P', fieldCoach: (p) => p.type !== 'P', pitchCoach: (p) => p.type === 'P' };
+function coachVal(role, s) {
+  const st = s?.stats || {}, v = (k) => st[k] ?? 45, avg = (ks) => ks.reduce((t, k) => t + v(k), 0) / ks.length;
+  if (role === 'trainer') return v('prevention'); if (role === 'futuresMgr') return v('develop');
+  return avg(Object.keys(STAFF_ROLES[role]?.stats || {}));
+}
+function swapJudge(role, cur, cand) {
+  const m = staffOf('manager'); if (!m || role === 'manager') return null;
+  const eye = eyeOf(m, ['develop', 'leadership']), est = coachVal(role, cand) - coachVal(role, cur) + (100 - eye) / 5 * noise(m.name + cand.id);
+  const verdict = est >= 4 ? 1 : est >= -3 ? 0 : -1;
+  const sure = eye >= 72 ? '' : eye < 55 ? ' 제 판단이 틀릴 수도 있습니다.' : '';
+  return { name: m.name, grade: m.grade, verdict, power: (m.conds || []).includes('power'),
+    say: (verdict > 0 ? `${cur.name} 코치보다 확실히 낫습니다. 바꾸는 데 찬성입니다.` : verdict === 0 ? `${cur.name} 코치와 큰 차이는 없어 보입니다. 위약금까지 낼 일인지는 모르겠습니다.` : `지금 ${cur.name} 코치가 더 낫습니다. 바꾸지 않는 게 좋겠습니다.`) + sure };
+}
+function swapFans(role) {   // 지금 코치 밑에서 최근 실력이 오른 선수들 (바꾸면 잠깐 흔들려요)
+  const f = DOM[role]; if (!f) return [];
+  return me().roster.map((id) => S.players[id]).filter((p) => p && f(p) && (p.dev || []).length >= 5 && calcOvr(p) - p.dev[p.dev.length - 5] >= 2).slice(0, 6);
+}
+export function coachSwap(role, candId) {
+  const cur = staffOf(role); if (!cur || role === 'manager') return null;
+  const cand = (S.staffMarket || []).find((x) => x.id === candId); if (!cand) return null;
+  const pen = staffBuyout(cur), sign = staffSignOf(cand), cash = Math.round(me().cash), fans = swapFans(role), j = swapJudge(role, cur, cand);
+  return { cur: { name: cur.name, grade: cur.grade, years: cur.years || 0, weekly: staffWeeklyOf(cur) }, pen, sign, total: pen + sign, cash, short: Math.max(0, pen + sign - cash), after: cash - pen - sign,
+    mgr: j, fans: fans.map((p) => p.name), relRisk: j ? (j.verdict < 0 ? (j.power ? '감독이 반대하는데 바꾸면 많이 서운해해요 (전권 조건)' : '감독이 반대하는데 바꾸면 서운해해요') : j.verdict > 0 ? '감독 뜻대로 바꾸는 거라 관계가 조금 좋아져요' : '') : '' };
+}
+// 다른 분야에 아직 빈 자리가 있으면 알려 줘요 (교체 면접을 볼 때 혼선 줄이기)
+export const emptyCoach = () => ['hitCoach', 'pitchCoach', 'fieldCoach', 'trainer', 'futuresMgr', 'headScout'].filter((r) => !staffOf(r));
 export function hire(role, id, opts = {}) {
+  const sw = role !== 'manager' ? coachSwap(role, id) : null, fans = sw ? swapFans(role) : [];
   const r = role === 'manager' ? offerManager(S, id, opts) : hireStaff(S, me(), id);
-  if (r.ok) { r.msg = clean(r.msg); goalCheck(); save(); }
+  if (r.ok) {
+    r.msg = clean(r.msg);
+    if (sw) {   // 교체의 뒤끝: 감독 관계, 전 코치와 가까웠던 선수 기분
+      if (sw.mgr) addRelMgr(S, sw.mgr.verdict < 0 ? -4 : sw.mgr.verdict > 0 ? 2 : 0, `${roleKo(role)} 교체${sw.mgr.verdict < 0 ? '(반대했는데)' : ''}`);
+      for (const p of fans) addMoodEvent(p, `${sw.cur.name} 코치와 이별`, -3, 2);
+      r.swap = { mgr: sw.mgr ? sw.mgr.verdict : null, fans: fans.length };
+    }
+    goalCheck(); save();
+  }
   return r;
 }
 export function fire(role) {
@@ -912,4 +950,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

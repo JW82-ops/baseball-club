@@ -52,19 +52,28 @@ export function install(PLACES, R, X) {
   // 후보 한 사람 판
   function candSheet(role, c, x, y, onNext) {
     const mgr = role === 'manager';
-    const talk = mgr
+    const sw = mgr ? null : R.coachSwap(role, c.id), curS = sw ? R.staffOf(role) : null;
+    const cost = mgr ? `계약금 ${fmt(c.sign)} · 연봉 ${fmt(c.yearly)}` : sw ? `계약금 ${fmt(sw.sign)} + 위약금 ${fmt(sw.pen)} · 주급 ${fmt(c.weekly)}` : `계약금 ${fmt(c.sign)} · 주급 ${fmt(c.weekly)}`;
+    const need = mgr ? c.sign : sw ? sw.total : c.sign, cash = Math.round(R.me().cash), short = Math.max(0, need - cash);
+    const shortLine = short ? ` 계약하려면 <b>${fmt(need)}</b>이 필요한데 지금 돈은 <b>${fmt(cash)}</b>이라 <b>${fmt(short)}</b> 모자라요.` : '';
+    const talk = (mgr
       ? `<b>${c.name}</b> 후보예요(${c.age}세). ${c.voiceKo || ''} 성격이에요. ${c.condsKo?.length ? `조건은 <b>${c.condsKo.join(', ')}</b>. ` : ''}우리 구단에 오고 싶은 마음은 <b>${c.willKo}</b>이에요.`
-      : `<b>${c.name}</b> ${R.roleKo(role)} 후보예요(${c.age}세). ${c.bg ? c.bg + '. ' : ''}${EFFECT[role]}.`;
-    const cost = mgr ? `계약금 ${fmt(c.sign)} · 연봉 ${fmt(c.yearly)}` : `계약금 ${fmt(c.sign)} · 주급 ${fmt(c.weekly)}${c.pen ? ` (위약금 ${fmt(c.pen)} 포함)` : ''}`;
+      : sw ? `지금 ${R.roleKo(role)} <b>${sw.cur.name}</b>(${sw.cur.grade}급, 계약 ${sw.cur.years}년 남음)이 있어요. <b>${c.name}</b>${jo(c.name, '을', '를')} 뽑으면 ${sw.cur.name} 코치는 나가고 <b>위약금 ${fmt(sw.pen)}</b>이 나가요.`
+      : `<b>${c.name}</b> ${R.roleKo(role)} 후보예요(${c.age}세). ${c.bg ? c.bg + '. ' : ''}${EFFECT[role]}.`) + shortLine;
     X.sheet('hire', x, y, talk, `<div class="pic" style="${picCss(c.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(c.grade)}${c.name} <span style="font-size:12px;color:#7a6a4a">${c.age}세${c.nat && c.nat !== 'KR' ? ' · 외국인' : ''}</span></h3>
       <div class="row">${chips(c.stats)}</div>
       <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, c)}</span><span class="chip"><span class="i coin"></span>${cost}</span>${mgr ? `<span class="chip" style="color:${c.willTone === 'good' ? '#2f7d3a' : c.willTone === 'bad' ? '#a8343a' : '#b07a10'}">${c.willKo}</span>` : ''}</div>
-      <div class="row b"><button class="cb ${R.me().cash >= c.sign ? '' : 'no'}" id="hr_ok">${mgr ? '감독 제안' : '계약하기'}</button>${mgr && c.counter ? '<button class="cb" id="hr_up">연봉 25% 더 주고 제안</button>' : ''}<button class="cb or" id="hr_next">다른 후보</button></div>`);
+      ${sw ? `<div class="row"><span class="chip" style="border-color:#7a6a4a;color:#5a4a3a">지금 ${gr(sw.cur.grade)}${sw.cur.name} · ${effNum(role, curS)}</span><span class="chip" style="border-color:#2c6aa0;color:#2c6aa0">바꾸면 ${effNum(role, c)}</span></div>
+        ${sw.mgr ? `<div class="swm v${sw.mgr.verdict}"><i style="background-image:url(${faceOf(sw.mgr.name, 'manager')})"></i><span><em>감독 ${sw.mgr.name} ${gr(sw.mgr.grade)}</em> ${sw.mgr.say}</span></div>` : '<div class="swm"><span><em>감독 자리 비어 있음</em> 코치 교체를 같이 판단해 줄 감독이 없어요.</span></div>'}
+        <div class="row swr"><span class="chip ${short ? 'bad' : ''}">돈 · ${short ? `${fmt(short)} 모자라요` : `계약 뒤 ${fmt(sw.after)} 남아요`}</span>${sw.fans.length ? `<span class="chip warn">분위기 · ${sw.cur.name} 코치 밑에서 요즘 큰 선수 ${sw.fans.length}명이 잠깐 서운해해요</span>` : ''}${sw.relRisk ? `<span class="chip ${sw.mgr && sw.mgr.verdict < 0 ? 'bad' : 'good'}">감독 관계 · ${sw.relRisk}</span>` : ''}</div>` : ''}
+      <div class="row b"><button class="cb ${short ? 'no' : ''}" id="hr_ok">${short ? '돈이 모자라요' : mgr ? '감독 제안' : sw ? '바꾸기' : '계약하기'}</button>${mgr && c.counter ? '<button class="cb" id="hr_up">연봉 25% 더 주고 제안</button>' : ''}<button class="cb or" id="hr_next">다른 후보</button></div>`);
     X.$('sheet').querySelector('.fcard').style.height = '158px';
+    if (!document.getElementById('swcss')) { const t = document.createElement('style'); t.id = 'swcss'; t.textContent = `.swm{display:flex;align-items:center;gap:7px;margin-top:6px;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:3px 8px;font-size:12.5px;line-height:1.3;color:#3e2414}.swm i{flex:none;width:32px;height:32px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.swm em{font-style:normal;color:#7a5a3a;font-size:11px}.swm .gr{width:15px;height:15px;font-size:9.5px}.swm.v1{border-color:#2f7d3a;background:#eaf6df}.swm.v-1{border-color:#c0392b;background:#ffe9e0}.swr .chip{height:auto;min-height:24px;font-size:11.5px;white-space:normal;line-height:1.25;padding:3px 8px}.swr .chip.bad{border-color:#c0392b;color:#c0392b}.swr .chip.warn{border-color:#b07a10;color:#8a5a10}.swr .chip.good{border-color:#2f7d3a;color:#2f7d3a}`; document.head.appendChild(t); }
     const offer = (raise) => {
+      if (short) { const t = X.$('sheet').querySelector('.talk'); if (t) t.innerHTML = `<span class="nm">비서</span>지금 돈으로는 계약할 수 없어요.${shortLine} 경영실에서 스폰서 계약을 맺거나 다른 후보를 보세요.${sw ? ' 지금 코치를 그대로 두는 것도 방법이에요.' : ''}`; X.bubble(x, y - 52, '돈이 모자라요'); return; }
       const r = R.hire(role, c.id, { raise });
-      if (r.ok) { done(r, x, y); X.repaint(); return; }
+      if (r.ok) { done(r, x, y); if (r.swap) X.tip(`${r.msg} ${r.swap.mgr < 0 ? '감독이 반대했던 교체라 조금 서운해해요. ' : r.swap.mgr > 0 ? '감독도 반기는 교체예요. ' : ''}${r.swap.fans ? `전 코치를 따르던 선수 ${r.swap.fans}명은 2주쯤 기분이 가라앉아요.` : ''}`); X.repaint(); return; }
       if (r.counter) { c.counter = true; candSheet(role, c, x, y, onNext); X.tip(r.msg); return; }
       X.tip(r.msg); X.bubble(x, y - 52, r.refused ? '거절했어요' : '돈이 모자라요'); if (r.refused) { X.close(); X.repaint(); }
     };
@@ -196,11 +205,15 @@ export function install(PLACES, R, X) {
     const a = L[st.i % L.length], b = L[(st.i + 1) % L.length];
     const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum(role, p).replace('성장 속도', '성장')}</small><span class="go">면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(H[1], b, 'b') : '')
-      + X.tapAt(c, 31, 40, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>눌러서 다른 분야</small>`, 'tag2', 'role');
+      + X.tapAt(c, 31, 40, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>${R.staffOf(role) ? `지금 ${R.staffOf(role).name} 코치 있음 · 뽑으면 교체` : '눌러서 다른 분야'}</small>`, 'tag2' + (R.staffOf(role) ? ' swp' : ''), 'role');
   };
   F.tap = (k, c) => {
     const role = st.role || firstNeed(), L = R.staffCands(role);
-    if (k === 'role') { const i = COACHES.indexOf(role); st.role = COACHES[(i + 1) % COACHES.length]; st.i = 0; X.repaint(); return [`이번엔 <b>${R.roleKo(st.role)}</b> 후보를 불렀어요. ${EFFECT[st.role]}.`, R.roleKo(st.role)]; }
+    if (k === 'role') {
+      const i = COACHES.indexOf(role); st.role = COACHES[(i + 1) % COACHES.length]; st.i = 0; X.repaint();
+      const cur = R.staffOf(st.role), empty = R.emptyCoach().filter((r) => r !== st.role).map(R.roleKo);
+      return [cur ? `이번엔 <b>${R.roleKo(st.role)}</b> 후보를 불렀어요. 그런데 이 자리는 지금 <b>${cur.name}</b> 코치가 맡고 있어요. 여기서 뽑으면 <b>바꾸는 거</b>라 위약금이 나가요.${empty.length ? ` 아직 빈 자리는 <b>${empty.join('·')}</b>이에요.` : ''}` : `이번엔 <b>${R.roleKo(st.role)}</b> 후보를 불렀어요. ${EFFECT[st.role]}.`, R.roleKo(st.role)];
+    }
     const p = L[(st.i + (k === 'b' ? 1 : 0)) % L.length]; if (!p) return null;
     const h = X.heads('cd')[k === 'b' ? 1 : 0] || c.at(50, 60), x = h[0], y = h[1] + 20;
     candSheet(role, p, x, y, () => { st.i = (st.i + 2) % Math.max(1, L.length); X.repaint(); X.tip('다른 후보를 불렀어요.'); });
