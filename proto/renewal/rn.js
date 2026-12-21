@@ -741,7 +741,7 @@ export function toDraft() {
   for (const it of S.nego?.items || []) if (it.status === 'pending') { if (it.kind === 'annual' || it.kind === 'stay') S.rn.off.resigned++; else S.rn.off.left.push(S.players[it.pid]?.name); }
   proceedToDraft(S); advanceDraftToUser(S); S.rn.pre = 'draft'; save(); return true;
 }
-function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; }
+function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; faOpen(); }
 export function draftView() {
   const d = S.draft; if (!d) return null;
   const uid = S.userTeamId, onUs = draftOnClock(S) === uid;
@@ -764,18 +764,63 @@ export function draftAuto() {
   while (S.draft && g++ < 60) { const st = advanceDraftToUser(S); if (st !== 'user') break; const pid = aiDraftChoice(S, S.userTeamId), p = pid ? S.players[pid] : null; draftPick(S, pid); if (p) S.rn.off.drafted.push(p.name); }
   endDraft(); save(); return S.rn.off.drafted.slice();
 }
+const faPool = () => (S.faPool || []).map((id) => S.players[id]).filter((p) => p && !p.team && p.market === 'fa');
+const bidsOf = (p) => (p.faBids || []).filter((b) => S.teams[b.team]).sort((a, b) => b.sal - a.sal);
 export function faList() {
-  return (S.faPool || []).map((id) => S.players[id]).filter((p) => p && !p.team && p.market === 'fa').map((p) => ({ ...pcard(p), ask: p.askSalary || fairSalary(S, p), years: p.askYears || 1, prev: p.prevTeam && S.teams[p.prevTeam] ? teamOf(p.prevTeam) : null, mine: p.prevTeam === S.userTeamId, tries: p.faTries || 0, fg: p.faGrade || '' })).sort((a, b) => b.ovr - a.ovr);
+  const L = faPool().sort((a, b) => calcOvr(b) - calcOvr(a));
+  return L.map((p, i) => { const b = bidsOf(p); return { ...pcard(p), ask: p.askSalary || fairSalary(S, p), years: p.askYears || 1, prev: p.prevTeam && S.teams[p.prevTeam] ? teamOf(p.prevTeam) : null, mine: p.prevTeam === S.userTeamId, tries: p.faTries || 0, fg: p.faGrade || '', big: i < 3 || calcOvr(p) >= 72, bids: b.map((x) => ({ team: teamOf(x.team), sal: x.sal, yrs: x.yrs })), top: b[0] ? b[0].sal : 0 }; });
+}
+// ── FA 시장 경쟁: 다른 구단도 입찰하고 데려가요. 우리가 제안할 때·다른 선수로 넘어갈 때마다 시장 시간이 흘러요 ──
+function faNews(o) { S.rn.faNews = [...(S.rn.faNews || []), { t: S.rn.faT || 0, ...o }].slice(-14); }
+function faOpen() {
+  S.rn.faT = 0; S.rn.faNews = [];
+  const L = faPool().sort((a, b) => calcOvr(b) - calcOvr(a)), big = L.slice(0, 3);
+  faNews({ kind: 'open', n: L.length, names: big.map((p) => `${p.name}(${G5(calcOvr(p)).replace('E', 'D')}·${posKo(p)})`) });
+}
+const aiTeams = () => S.teamOrder.filter((id) => id !== S.userTeamId);
+function aiSign(p, tid, b) {
+  S.faPool = S.faPool.filter((x) => x !== p.id); p.team = tid; p.market = null; p.salary = b ? b.sal : (p.askSalary || p.salary); p.contract = { years: b ? b.yrs : (p.askYears || 1), type: 'fa' }; p.faBids = [];
+  S.teams[tid].roster.push(p.id); assignNumber(S, S.teams[tid], p);
+  faNews({ kind: 'sign', team: tid, name: p.name, grade: G5(calcOvr(p)).replace('E', 'D'), pos: posKo(p), sal: p.salary, yrs: p.contract.years });
+}
+export function faTick(n = 1) {
+  if (S.rn.pre !== 'fa') return;
+  if (!S.rn.faNews) faOpen();
+  for (let k = 0; k < n; k++) {
+    S.rn.faT = (S.rn.faT || 0) + 1;
+    const L = faPool().sort((a, b) => calcOvr(b) - calcOvr(a)).slice(0, 10);
+    // 입찰한 지 두 번 넘게 지난 선수는 가장 높게 부른 구단으로 가요 (가끔은 더 기다려요)
+    for (const p of L) { const b = bidsOf(p)[0]; if (b && S.rn.faT - b.t >= 2 && Math.random() < 0.55) { aiSign(p, b.team, b); break; } }
+    // 새 입찰: 위쪽 선수일수록 먼저 관심을 받아요
+    const pool = faPool().sort((a, b) => calcOvr(b) - calcOvr(a)).slice(0, 8);
+    const p = pool[Math.min(pool.length - 1, Math.floor(Math.random() ** 1.6 * pool.length))];
+    if (p && Math.random() < 0.8) {
+      const have = new Set(bidsOf(p).map((b) => b.team)), cand = aiTeams().filter((id) => !have.has(id));
+      if (cand.length) {
+        const tid = cand[Math.floor(Math.random() * cand.length)], ask = p.askSalary || fairSalary(S, p), top = bidsOf(p)[0];
+        const sal = Math.round(Math.max(ask * (0.92 + Math.random() * 0.16), top ? top.sal * 1.04 : 0) / 100) * 100, yrs = Math.max(1, (p.askYears || 1) + (Math.random() < 0.3 ? 1 : 0));
+        p.faBids = [...(p.faBids || []), { team: tid, sal, yrs, t: S.rn.faT }];
+        faNews({ kind: 'bid', team: tid, name: p.name, grade: G5(calcOvr(p)).replace('E', 'D'), pos: posKo(p), sal, yrs, raise: !!top });
+      }
+    }
+  }
+  save();
+}
+export function faBoard() {
+  if (S.rn.pre === 'fa' && !S.rn.faNews) { faOpen(); save(); }
+  return { news: (S.rn.faNews || []).slice(-6).reverse().map((n) => ({ ...n, team: n.team ? teamOf(n.team) : null })), list: faList() };
 }
 export function faPeek(pid, salary, years) { try { const v = negoPreview(S, pid, 'fa', salary, years); return { score: v.score, need: v.need, counter: v.counter, left: v.left }; } catch { return null; } }
 export function faSign(pid, salary, years) {
+  const p0 = S.players[pid], top = p0 ? bidsOf(p0)[0] : null;
+  if (top && salary < top.sal) { faTick(1); return { ok: false, beat: top.sal, msg: `${teamOf(top.team).name}가 연 ${wonKo(top.sal)} · ${top.yrs}년을 불렀대요. 그보다 많이 불러야 마음이 움직여요.` }; }
   const p = S.players[pid], t = me(), r = faMarketOffer(S, pid, salary, years);
-  if (r.ok) { S.faPool = S.faPool.filter((x) => x !== pid); p.team = t.id; p.market = null; p.level = 2; t.roster.push(pid); assignNumber(S, t, p); S.rn.off.signed.push(p.name); S.rn.via = S.rn.via || {}; S.rn.via[pid] = { how: 'fa', s: S.season, from: (p.history || []).slice(-1)[0]?.ts || '' }; }
+  if (r.ok) { const beat = bidsOf(p).map((b) => teamOf(b.team).short); S.faPool = S.faPool.filter((x) => x !== pid); p.team = t.id; p.market = null; p.level = 2; p.faBids = []; t.roster.push(pid); assignNumber(S, t, p); S.rn.off.signed.push(p.name); S.rn.via = S.rn.via || {}; S.rn.via[pid] = { how: 'fa', s: S.season, from: (p.history || []).slice(-1)[0]?.ts || '' }; faNews({ kind: 'mine', name: p.name, grade: G5(calcOvr(p)).replace('E', 'D'), pos: posKo(p), sal: p.salary, yrs: years, beat }); }
   else if (r.gone) {
-    const ai = S.teamOrder.filter((id) => id !== S.userTeamId), tid = ai[Math.floor(Math.random() * ai.length)];
-    S.faPool = S.faPool.filter((x) => x !== pid); p.team = tid; p.market = null; p.salary = p.askSalary || p.salary; p.contract = { years: p.askYears || 1, type: 'fa' };
-    S.teams[tid].roster.push(pid); assignNumber(S, S.teams[tid], p); r.msg += ` ${S.teams[tid].short || S.teams[tid].name}로 갔어요.`;
+    const b = bidsOf(p)[0], ai = aiTeams(), tid = b ? b.team : ai[Math.floor(Math.random() * ai.length)];
+    aiSign(p, tid, b); r.msg += ` ${S.teams[tid].short || S.teams[tid].name}로 갔어요.`;
   }
+  faTick(1);
   save(); return { ...r, msg: clean(r.msg) };
 }
 export function faDone() {
@@ -984,4 +1029,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
