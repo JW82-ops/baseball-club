@@ -1165,18 +1165,18 @@ export function draftMeet() {
   const hs = who('headScout');
   if (!hs.empty) {
     const b = best((p, c) => { const ks = /대$|대학/.test(p.origin || '') ? ['college'] : ['highschool']; const eye = eyeOf(hs.s, [...ks, p.type === 'P' ? 'pitcherEye' : 'batterEye']); return potOvr(p) + (100 - eye) / 4.2 * noise(hs.name + c.pid); });
-    out.push({ ...hs, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: `"${pnm(b.c, b.c.fog)}입니다. 크면 ${gradeOf(b.e)}까지 봅니다.${b.c.fog ? ' 아직 잘 못 본 선수라 모험이긴 해요.' : ''}"` });
+    out.push({ ...hs, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: `"크면 ${gradeOf(b.e)}까지 봅니다.${b.c.fog ? ' 아직 잘 못 본 선수라 모험이긴 해요.' : ''}"` });
   } else out.push({ ...hs, verdict: 0, say: '자리가 비어 있어서 잠재력을 본 사람이 없어요.' });
   const mg = who('manager');
   if (!mg.empty) {
     const T = tacStyle(), b = best((p, c) => { const eye = eyeOf(mg.s, ['tactics', 'develop']); return calcOvr(p) + (100 - eye) / 9 * noise(mg.name + c.pid) + (PGRP(p) === nk ? 5 : 0) + (T?.style === 'youth' ? (potOvr(p) - calcOvr(p)) / 4 : 0); });
     const p = S.players[b.c.pid];
-    out.push({ ...mg, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: PGRP(p) === nk ? `"${pnm(b.c, b.c.fog)}. 지금 우리 팀은 ${need[0].ko}가 제일 급합니다. 이 선수로 가시죠."` : `"${pnm(b.c, b.c.fog)}. 당장 1군에서 써 볼 만한 건 이 선수입니다."` });
+    out.push({ ...mg, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: PGRP(p) === nk ? `"우리 팀은 ${need[0].ko}가 제일 급합니다. 이 선수로 가시죠."` : '"당장 1군에서 써 볼 만한 건 이 선수입니다."' });
   } else out.push({ ...mg, verdict: 0, say: '감독 자리가 비어 있어요.' });
   const fm = who('futuresMgr');
   if (!fm.empty) {
     const b = best((p, c) => { const eye = eyeOf(fm.s, ['develop']); return (p.age <= 21 ? 4 : 0) + potOvr(p) - calcOvr(p) * 0.3 + (100 - eye) / 4.6 * noise(fm.name + c.pid); });
-    out.push({ ...fm, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: `"${pnm(b.c, b.c.fog)}. 몸이 좋습니다. 제가 2군에서 크게 키우겠습니다."` });
+    out.push({ ...fm, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: '"몸이 좋습니다. 제가 2군에서 크게 키우겠습니다."' });
   } else out.push({ ...fm, verdict: 0, say: '2군 감독 자리가 비어 있어요.' });
   return { round: v.round, pick: v.pick, need: need.slice(0, 2).map((n) => n.ko), ops: out };
 }
@@ -1202,7 +1202,7 @@ export function faMeet() {
   else {
     const eye = eyeOf(mg.s, ['tactics', 'develop']), est = (p) => calcOvr(p) + (100 - eye) / 6 * noise(mg.name + p.id);
     const b = best(L, (p) => est(p) + (PGRP(p) === nk ? 6 : PGRP(p) === strong ? -5 : 0) - (askOf(p) > cash * 0.5 ? 4 : 0) - (p.age >= 34 ? 3 : 0));
-    out.push({ ...mg, s: 0, ...card(b.p), verdict: 1, say: PGRP(b.p) === nk ? `"${b.p.name}. ${need[0].ko}가 제일 약합니다. 꼭 잡아 주십시오."` : `"${b.p.name}. 지금 시장에서 바로 도움 될 선수입니다."` });
+    out.push({ ...mg, s: 0, ...card(b.p), verdict: 1, say: PGRP(b.p) === nk ? `"${need[0].ko}가 제일 약합니다. 꼭 잡아 주십시오."` : '"지금 시장에서 바로 도움 될 선수입니다."' });
     const top = L.filter((p) => p.id !== b.p.id).sort((a, c) => calcOvr(c) - calcOvr(a)).slice(0, 6);
     const a = top.find((p) => PGRP(p) === strong) || top.find((p) => p.age >= 33 && askOf(p) > cash * 0.25);
     if (a) against = { ...card(a), say: PGRP(a) === strong ? `"${a.name}은 안 됩니다. ${PG_KO[strong]}는 지금으로 충분해요. 그 돈이면 ${need[0].ko}를 채우죠."` : `"${a.name}은 나이가 걸립니다. 몸값만큼 못 해 줄 겁니다."` };
@@ -1212,7 +1212,7 @@ export function faMeet() {
     if (c.empty) { out.push({ ...c, verdict: 0, say: `${c.ko} 자리가 비어 있어요.` }); continue; }
     if (!pool.length) { out.push({ ...c, verdict: 0, say: `"시장에 쓸 만한 ${type === 'P' ? '투수' : '타자'}가 안 보입니다."` }); continue; }
     const eye = eyeOf(c.s, ks), b = best(pool, (p) => calcOvr(p) + (100 - eye) / 5 * noise(c.name + p.id) - (p.age >= 33 ? 2 : 0));
-    out.push({ ...c, s: 0, ...card(b.p), verdict: 1, say: `"${b.p.name}. ${type === 'P' ? '공 자체가 좋습니다. 제가 다듬으면 더 좋아져요.' : '방망이가 좋습니다. 우리 타선에 딱 맞아요.'}"` });
+    out.push({ ...c, s: 0, ...card(b.p), verdict: 1, say: type === 'P' ? '"공 자체가 좋습니다. 제가 다듬으면 더 좋아져요."' : '"방망이가 좋습니다. 우리 타선에 딱 맞아요."' });
   }
   return { need: need.slice(0, 2).map((n) => n.ko), cash, ops: out, against };
 }

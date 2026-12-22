@@ -119,11 +119,10 @@ export function install(PLACES, R, X) {
   } });
   function faMeetPaper() {
     const M = R.faMeet(); if (!M) { st.fm = false; return ''; }
-    document.body.classList.add('reading');
-    const pr = (o) => (o.ask ? ` · 요구 연 ${fmt(o.ask)} ${o.years}년` : '');
-    const rows = M.ops.map((o) => opRow({ ...o, say: `${o.say}${pr(o)}` }, o.pid ? `<b class="pk tap" data-tap="fp:${o.pid}">계약서로</b>` : '')).join('');
+    document.body.classList.add('reading', 'mtg');
+    const rows = M.ops.map((o) => opRow({ ...o, age: o.age ? `${o.age}세 · <b style="font-weight:normal;color:#8b2431">연 ${fmt(o.ask)} ${o.years}년</b>` : 0 }, o.pid ? `<b class="pk tap" data-tap="fp:${o.pid}">계약서로</b>` : '')).join('');
     const ag = M.against ? `<div class="op v-1"><i class="nf" style="background:#f3c9c0"></i><span><em>감독이 말리는 선수 ▸ <b style="font-weight:normal;color:#c0392b">${M.against.pname}</b> ${M.against.pos} ${M.against.age}세</em><br>${M.against.say}</span></div>` : '';
-    return `<div class="pt letter cp"><div class="ttl">FA 영입 회의<small>급한 자리: ${M.need.join('·')} · 쓸 수 있는 돈 ${fmt(M.cash)}</small></div>${st.fmsg ? `<div class="note">${st.fmsg}</div>` : ''}
+    return `<div class="pt letter cp mt"><div class="ttl">FA 영입 회의<small>급한 자리: ${M.need.join('·')} · 쓸 수 있는 돈 ${fmt(M.cash)}</small></div>${st.fmsg ? `<div class="note">${st.fmsg}</div>` : ''}
       <div class="ops">${rows}${ag}</div><div class="bt"><b class="tap" data-tap="fx">덮기</b></div></div>`;
   }
   FA.paint = (c) => {
@@ -242,13 +241,13 @@ export function install(PLACES, R, X) {
     return [`오프시즌 2단계 <b>신인 드래프트</b>! ${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'} 우리 차례예요. 화이트보드에 지명 순서가 있어요.`, '앞에 선 세 사람이 후보예요. <b>이름표</b>를 누르면 가능성·코치진 회의를 보고 <b>지명</b>해요. 회색 이름표는 아직 잘 못 본 선수예요.', '오른쪽 <b>다른 후보 보기</b>로 다음 세 명을 불러요. 고르기 어려우면 <b>스카우트 팀장에게</b> 맡겨도 돼요.'];
   } });
   // 지명 회의 종이: 팀장·감독·2군 감독이 한 명씩 꼽아요. 처음 우리 차례엔 저절로 열려요
-  const opRow = (o, btn) => `<div class="op${o.empty ? ' no' : ''} v${o.verdict ?? 0}">${o.empty ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.empty ? '' : ` ${o.name} ${gr(o.grade)}`}${o.pname ? ` ▸ <b style="font-weight:normal;color:#1b2a52">${o.pname}</b> ${o.pos}${o.age ? ` ${o.age}세` : ''}` : ''}</em><br>${o.say}</span>${btn || ''}</div>`;
+  const opRow = (o, btn) => `<div class="op${o.empty ? ' no' : ''} v${o.verdict ?? 0}">${o.empty ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.empty ? '' : ` ${o.name} ${gr(o.grade)}`}${o.pname ? ` ▸ <b style="font-weight:normal;color:#1b2a52">${o.pname}</b> ${o.pos}${o.age ? ` ${typeof o.age === 'number' ? `${o.age}세` : o.age}` : ''}` : ''}</em><br>${o.say}</span>${btn || ''}</div>`;
   function draftPaper() {
     const M = R.draftMeet(); if (!M) { st.dm = false; return ''; }
-    document.body.classList.add('reading');
+    document.body.classList.add('reading', 'mtg');
     const seen = new Set();
     const rows = M.ops.map((o) => { const dup = o.pid && seen.has(o.pid); if (o.pid) seen.add(o.pid); return opRow(o, o.pid && !dup ? `<b class="pk tap" data-tap="dp:${o.pid}">이 선수 지명</b>` : o.pid ? '<b class="pk" style="opacity:.55">같은 선수</b>' : ''); }).join('');
-    return `<div class="pt letter cp"><div class="ttl">${M.round ? `${M.round}라운드 ${M.pick}순번` : '창단 우선지명'} 지명 회의<small>급한 자리: ${M.need.join('·')}</small></div>${st.dmsg ? `<div class="note">${st.dmsg}</div>` : ''}
+    return `<div class="pt letter cp mt"><div class="ttl">${M.round ? `${M.round}라운드 ${M.pick}순번` : '창단 우선지명'} 지명 회의<small>급한 자리: ${M.need.join('·')}</small></div>${st.dmsg ? `<div class="note">${st.dmsg}</div>` : ''}
       <div class="ops">${rows}</div><div class="bt"><b class="tap" data-tap="dx">덮고 후보 직접 보기</b></div></div>`;
   }
   D.paint = (c) => {
