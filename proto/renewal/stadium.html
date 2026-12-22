@@ -745,7 +745,7 @@ function hud() {
   const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = sv.txt;
   $('coin').textContent = fmtMoney(shownMoney);
   const can = p.isCamp || !!nx;
-  $('bld').classList.toggle('max', !can); $('bld').style.display = S.building ? 'none' : '';
+  $('bld').classList.toggle('max', !can); $('bld').style.display = S.building || (p.isCamp && R && R.pre() === 'camp') ? 'none' : '';   // 캠프 중엔 캠프지를 못 바꾸니 표지판도 숨겨요
   if (p.isCamp) { $('bldT').textContent = '캠프지 바꾸기'; $('bldS').textContent = '4곳 중에서 골라요'; }
   else { const w = p.buildWord ? p.buildWord[0] : '증축하기'; $('bldT').textContent = nx ? w : '최고 단계'; $('bldS').textContent = nx ? `${nx.title} · ${fmtMoney(nx.cost)}` : '더 키울 곳이 없어요'; }
   $('nIco').textContent = s.night ? '☀️' : '🌙'; $('nTx').textContent = s.night ? '낮으로' : '밤으로';
