@@ -13,7 +13,7 @@ const CSS = `#rlp{position:fixed;inset:0;z-index:9000;display:flex;align-items:c
 #rlp .ttl{display:flex;align-items:center;gap:10px;font-size:17px;color:#1b2a52;border-bottom:1.5px solid #c9b48a;padding-bottom:4px;margin-bottom:6px}
 #rlp .ttl i{flex:none;width:44px;height:44px;border-radius:50%;background:#e9cc90 center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}
 #rlp .ttl small{display:block;font-size:12px;color:#8a6a3a}
-#rlp .ln{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;background:rgba(255,255,255,.8);border:1.5px solid #c9b48a;border-radius:8px;padding:5px 9px;margin:5px 0}
+#rlp .ln{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;background:rgba(255,255,255,.8);border:1.5px solid #c9b48a;border-radius:8px;padding:4px 9px;margin:4px 0}
 #rlp .ln b{font-weight:normal;color:#b0362e}
 #rlp .ln em{flex:none;font-style:normal;font-size:12px;color:#7a5a3a;width:64px}
 #rlp .ln img,#rlp .ln .nf{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;background:#d9c39a;border:2px solid #8a5a2c}
@@ -42,12 +42,11 @@ const face = (n) => { try { return headShot(n, { cap: C.brick }); } catch { retu
 window.openRelease = (pid, onDone) => {
   const I = R()?.releaseInfo(pid); if (!I) return;
   const mf = I.mgr.name ? faceOf(I.mgr.name, 'manager') : '';
-  const { d, close } = paper(`<div class="ttl"><i style="background-image:url(${face(I.name)})"></i><div>${I.name} 방출<small>${I.pos} · ${I.age}세 · ${I.lvl} · 지금 ${I.grade} · 연봉 ${won(I.salary)} · 계약 ${I.years}년 남음</small></div></div>
+  const { d, close } = paper(`<div class="ttl"><i style="background-image:url(${face(I.name)})"></i><div>${I.name} 방출<small>${I.pos} · ${I.age}세 · ${I.lvl} · 지금 ${I.grade} · 연봉 ${won(I.salary)} · 계약 ${I.years}년 남음 · 내보내면 정원 ${I.roomAfter}자리 남아요</small></div></div>
     <div class="ln"><em>남은 연봉</em><span>아무도 안 데려가면 <b>${won(I.owed)}</b>을 우리가 다 내요.${I.season ? ' 올해 남은 경기 몫과 남은 계약 해까지 합친 돈이에요.' : ''}</span></div>
     <div class="ln"><em>웨이버</em><span>${I.season ? '공시하고 <b>일주일</b> 동안 다른 구단이 데려갈 수 있어요.' : '지금은 시즌이 아니라서 공시하자마자 결과가 나와요.'} 데려가면 연봉은 그 구단이 내요. ${I.claim}.</span></div>
     <div class="ln v${I.mgr.v}">${mf ? `<img src="${mf}" alt="">` : '<i class="nf"></i>'}<span><em style="display:inline;width:auto">${I.mgr.name ? `감독 ${I.mgr.name}` : '수석코치'}</em><br>"${I.mgr.say}"</span></div>
     <div class="ln v${I.locker.v ? -1 : 1}"><em>라커룸</em><span>${I.locker.t}</span></div>
-    <div class="ln"><em>정원</em><span>한 자리가 바로 비어요. 남는 자리 <b style="color:#2c6aa0">${I.roomAfter}</b>.</span></div>
     <div class="bt"><b class="dg" data-a="go">웨이버 공시하기</b><b data-a="no">그만두기</b></div>`);
   d.querySelector('[data-a="no"]').onclick = close;
   d.querySelector('[data-a="go"]').onclick = () => {

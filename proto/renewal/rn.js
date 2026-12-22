@@ -1672,7 +1672,7 @@ function waiverResolve(pid) {
   addNews(S, `📋 웨이버: ${p.name}을(를) 데려간 구단이 없어 방출이 끝났어요. 남은 연봉을 다 냈어요.`);
   return r;
 }
-export function waiverTick() { const out = []; for (const pid of [...(S.rn.waivers || [])]) { const p = S.players[pid]; if (!p?.waiver || !inSeason() || week() > p.waiver.w || p.waiver.s !== S.season) { const r = waiverResolve(pid); if (r) out.push(r); } } if (out.length) save(); return out; }
+export function waiverTick() { const out = []; for (const pid of [...(S.rn.waivers || [])]) { const p = S.players[pid]; if (!p?.waiver || !inSeason() || week() >= p.waiver.w || p.waiver.s !== S.season) { const r = waiverResolve(pid); if (r) out.push(r); } } if (out.length) save(); return out; }
 export const waiverList = () => (S.rn.waivers || []).map((id) => S.players[id]).filter(Boolean).map((p) => ({ pid: p.id, name: p.name, owed: p.waiver?.owed || 0 }));
 // 고치기 전 '오늘 면담' 계약금 보상: 예전 저장 한 번만 (새 게임은 해당 없음). 그때 계약금은 기록이 없어서, 구단주님이 계약한 사람 수를 말해 주면
 // 그 면담이 받을 수 있던 가장 큰 계약금(1억)씩 돌려드려요
