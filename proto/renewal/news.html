@@ -319,6 +319,13 @@ function makeShowRN() {
     S2.push({ k: 'hurt', en: 'INJURY REPORT', who: a0, pip: 'hurt', hurt: hu ? [hu.name, hu.what] : null, say: hu ? `${uh()}부상 소식입니다. <b>${hu.name}</b> 선수가 ${hu.what}(으)로 <b>${hu.weeks}주</b> 쉽니다.${L.hurt.length > 1 ? ` 그 밖에도 ${L.hurt.length - 1}명이 다쳤어요.` : ''}` : `${uh()}부상 소식! 이번 주엔 <b>다친 선수가 없습니다</b>. 치료실이 조용했대요.` });
     const gr = (L.risers || []).find((r) => r.by);
     if (gr) S2.push({ k: 'grow', en: 'COACHING', who: a1, pip: null, say: `${uh()}이번 주 쑥 큰 선수! <b>${gr.name}</b> 능력이 <b>${Math.round(gr.before)} → ${Math.round(gr.after)}</b>로 올랐습니다. ${gr.by.ko} <b>${gr.by.name}</b>(${gr.by.grade})의 지도가 통했다는 평가예요.` });
+    { const E = R.newsExtra ? R.newsExtra() : null;   // 엔진이 이번 주 남긴 소식 + 라커룸(성격·주장)·구단 살림·리그
+      if (E) {
+        if (E.team.length) S2.push({ k: 'team', en: 'TEAM NEWS', who: a0, pip: null, say: `${uh()}우리 팀 소식입니다! ${E.team.join(' ')}` });
+        S2.push({ k: 'locker', en: 'LOCKER ROOM', who: a1, pip: null, say: `${uh()}라커룸 이야기입니다. ${E.locker}` });
+        if (E.front) S2.push({ k: 'front', en: 'FRONT OFFICE', who: a0, pip: null, say: `${uh()}구단 살림 소식입니다. ${E.front}` });
+        if (E.league) S2.push({ k: 'league', en: 'AROUND THE LEAGUE', who: a1, pip: null, say: `${uh()}${E.league}` });
+      } }
     const done = R.seasonOver();
     S2.push({ k: 'next', en: 'NEXT OPPONENT', who: a1, pip: 'next', say: done ? (L.champion ? `${uh()}올해 우승은 <b>${R.teamOf(L.champion).name}</b>! 시즌이 모두 끝났습니다. 응원해 주셔서 고맙습니다!` : '시즌이 모두 끝났습니다. 응원해 주셔서 고맙습니다!') : n ? `${uh()}다음 상대는 <b>${n.opp.name}</b>! ${n.type === 'po' || n.type === 'ks' ? `무려 <b>${TYPE_NAME[n.type]}</b>입니다!` : `${n.home ? '홈' : '원정'}에서 붙어요.`}` : R.S.phase === 'post' ? `${uh()}가을야구가 이어집니다. 우리는 이번엔 관중석이에요.` : `${uh()}다음 주도 기대해 주세요!` });
   }

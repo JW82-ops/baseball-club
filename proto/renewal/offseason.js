@@ -316,8 +316,9 @@ export function install(PLACES, R, X) {
       .cl i{flex:none;width:30px;height:30px;border-radius:50%;background:#e9cc90 center/contain no-repeat;border:2px solid #8a5a2c}.cl span{flex:1;min-width:0}.cl b{font-weight:normal;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .cl small{display:block;color:#7a6a4a;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cl em{flex:none;font-style:normal;text-align:right;font-size:10.5px;color:var(--c);border:2px solid var(--c);border-radius:7px;padding:1px 5px;transform:rotate(-4deg);line-height:1.2}
       .cl em small{color:#8a7a60;font-size:9.5px}.cl.nw{border-color:#c0392b;background:#fff0e4;box-shadow:0 0 0 2px rgba(192,57,43,.18)}.cl:active{transform:translateY(1px)}</style>
-      <div class="ol" style="margin:-4px 0 5px -104px;font-size:13px">휴대폰 · 받은 전화와 문자</div>
+      <div class="ol" style="margin:-4px 0 5px -104px;font-size:13px;display:flex;align-items:center">휴대폰 · 받은 전화와 문자${R.tradeCanPropose() ? '<button class="cb" id="ph_my" style="margin-left:auto;height:26px;font-size:12px;padding:0 9px">먼저 전화 걸기</button>' : ''}</div>
       <div class="cls">${L.slice(0, 8).map(row).join('') || '<div class="cl" style="grid-column:1/3;cursor:default"><span><small>조용하네요.</small></span></div>'}</div>`);
+    { const my = X.$('ph_my'); if (my) my.onclick = () => { X.close(); window.dispatchEvent(new Event('rn-trade-propose')); }; }
     X.$('sheet').querySelectorAll('[data-call]').forEach((el) => (el.onclick = () => {
       const r = R.callOpen(el.dataset.call); if (!r) { phoneSheet(x, y); X.tip('그 제안은 이제 없어요. 선수가 팀을 옮겼거나 기간이 지났어요.'); return; }
       if (r.kind === 'sponsor') { X.go('./stadium.html?k=money&room=sponsor'); return; }
