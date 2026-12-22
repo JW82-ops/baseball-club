@@ -459,7 +459,7 @@ function userFinanceWeek(state) {
   const glen = seasonIncomeScale(state);
   const sponsor = Math.round((1000 + team.fans * 0.03) * LEAGUES[state.league || 'KBO'].ticketMult * glen);
   const rank = standings(state).findIndex((x) => x.team.id === team.id) + 1;
-  const tv = Math.round(broadcastWeekly(team, rank, LEAGUES[state.league || 'KBO'].ticketMult) * glen);
+  const tv = Math.round(broadcastWeekly(team, rank, LEAGUES[state.league || 'KBO'].ticketMult) * glen * (team.bcMult || 1));   // bcMult: 중계 방송사 단계 (이어 하는 게임)
   team.ledger.broadcast = (team.ledger.broadcast || 0) + tv;
   const upkeep = Math.round(upkeepWeekly(team) * (1 - perkSum(team, 'rent'))) + cheerWeekly(state, team);
   team.ledger.upkeep = (team.ledger.upkeep || 0) + upkeep;

@@ -5,6 +5,7 @@
 // 효과·숫자는 본 게임 엔진 그대로 (js/engine/sponsor.js: 제안·계약·매주 지급·시즌 끝 보너스/만료)
 // 호출: stadium.html install(PLACES, RN, X)  X = { fmt, tip, confetti, play, repaint, hud }
 import { spLogo, spSlotImg, SP_WHERE } from './splogo.js';
+import { faceOf } from './hire.js';
 export function install(PLACES, R, X) {
   const money = PLACES.money; if (!money || !money.rooms) return;
   const fmt = X.fmt, TIER = ['t0', 't1', 't2', 't3'];
@@ -96,28 +97,51 @@ export function install(PLACES, R, X) {
   const lg = money.rooms.ledger;
   lg.tip = '숫자 옆 도장을 누르면 무슨 뜻인지 알려 드려요.';
   lg.cap = () => { const L = R.ledgerInfo(); return L.week == null ? '시즌 전' : `${L.week >= 0 ? '+' : '−'}${man(Math.abs(L.week))}`; };
+  // 장부: 왼쪽 = 남은 돈·이번 시즌 들어온 돈(관중·굿즈·스폰서·중계권)·나간 돈(연봉·코치진·시설 유지·기타)
+  //       오른쪽 = 주마다 막대, 아래 입장권 가격표(− / +)와 지난 홈경기 관중. 책 귀퉁이 노란 쪽지 = 예산 회의
+  let meet = false, mmsg = '';
   lg.paint = (c) => {
-    const L = R.ledgerInfo(), A = (px, py) => c.at(px, py), s = L.season;
+    const L = R.ledgerInfo(), F = R.finInfo(), A = (px, py) => c.at(px, py);
     const ink = (x, y, html, cls) => `<div class="pt ${cls}" style="left:${x}px;top:${y}px">${html}</div>`;
-    const rows = [['관중 수입', s.ticket, 'g'], ['굿즈 매출', s.merch, 'g'], ['스폰서', s.sp, 'g'], ['선수 연봉', -s.sal, 'r']];
-    const wk = L.weeks.slice(-7), mx = Math.max(1, ...wk.map((w) => Math.max(w.inc, w.exp))), HH = 92;
+    if (meet) return budgetPaper();
+    const rin = [['관중', F.inc.ticket], ['굿즈', F.inc.merch], ['스폰서', F.inc.sp], ['중계권', F.inc.tv]], rout = [['연봉', F.exp.sal], ['코치진', F.exp.staff], ['시설 유지', F.exp.upkeep], ['기타', F.exp.etc]];
+    const wk = L.weeks.slice(-7), mx = Math.max(1, ...wk.map((w) => Math.max(w.inc, w.exp))), HH = 74;
     const bars = Array.from({ length: 7 }, (_, i) => wk[i] || null);
-    const [bx0, by0] = A(54, 66), [bx1] = A(77, 66), bw = (bx1 - bx0) / 7;
+    const [bx0, by0] = A(54, 60), [bx1] = A(77, 60), bw = (bx1 - bx0) / 7;
     const st = (x, y, t, cls, key) => { const [px, py] = A(x, y); return `<div class="pt stamp ${cls} tap" data-tap="${key}" style="left:${px}px;top:${py}px">${t}</div>`; };
-    return ink(...A(24, 32), '이번 시즌 남은 돈', 'pg sm')
-      + ink(...A(24, 37.5), `<img src="${c.M16}u_coin.webp" alt="">${fmt(L.cash)}`, 'pg big')
-      + ink(...A(24.5, 45), L.week == null ? '첫 경기 주가 지나면 적어요' : `지난주보다 ${L.week >= 0 ? '+' : '−'}${man(Math.abs(L.week))}`, `pg ${L.week == null || L.week >= 0 ? 'up' : 'dn'}`)
-      + ink(...A(24.5, 49), '이번 시즌 합계', 'pg sm')
-      + rows.map(([n, v, t], i) => ink(...A(24.5, 53 + i * 4.6), `${n}<span class="v ${t}">${v < 0 ? '−' : '+'}${man(Math.abs(v))}</span>`, 'pg row')).join('')
-      + ink(...A(53, 32), '주마다 들어온 돈 · 나간 돈', 'pg sm')
-      + bars.map((w, i) => `<div class="pt bars" style="left:${bx0 + i * bw}px;top:${by0 - 110}px;width:${bw}px;height:110px">${w ? `<i class="a" style="height:${Math.max(2, Math.round(w.inc / mx * HH))}px"></i><i class="b" style="height:${Math.max(2, Math.round(w.exp / mx * HH))}px"></i><span>${w.n}주</span>` : '<i class="e"></i>'}</div>`).join('')
-      + ink(...A(53, 70.5), '<i class="lg a"></i>들어온 돈 <i class="lg b"></i>나간 돈', 'pg sm')
-      + ink(...A(53, 76), `구단 브랜드 ${L.brand}점`, 'pg row s2') + st(72, 76.5, L.tierKo[0], '', 'brand')
-      + ink(...A(53, 82), `팬 ${fans(L.fans)}`, 'pg row s2') + st(72, 82.5, '팬', 'g', 'fans');
+    const last = F.last ? `지난 홈경기 ${F.last.att.toLocaleString()}명 / ${F.cap.toLocaleString()}석${F.last.sell ? ' 매진!' : ''}` : '첫 홈경기가 지나면 관중을 적어요';
+    return ink(...A(24, 31), '이번 시즌 남은 돈', 'pg sm')
+      + ink(...A(24, 36), `<img src="${c.M16}u_coin.webp" alt="">${fmt(L.cash)}`, 'pg big')
+      + ink(...A(24.5, 42.5), L.week == null ? '첫 경기 주가 지나면 적어요' : `지난주보다 ${L.week >= 0 ? '+' : '−'}${man(Math.abs(L.week))}`, `pg ${L.week == null || L.week >= 0 ? 'up' : 'dn'}`)
+      + ink(...A(24.5, 46.5), '올해 들어온 돈', 'pg sm') + ink(...A(37, 46.5), '나간 돈', 'pg sm')
+      + rin.map(([n, v], i) => ink(...A(24.5, 50.5 + i * 3.9), `${n}<span class="v g">+${man(v)}</span>`, 'pg row xs')).join('')
+      + rout.map(([n, v], i) => ink(...A(37, 50.5 + i * 3.9), `${n}<span class="v r">−${man(v)}</span>`, 'pg row xs')).join('')
+      + ink(...A(53, 31), '주마다 들어온 돈 · 나간 돈', 'pg sm')
+      + bars.map((w, i) => `<div class="pt bars" style="left:${bx0 + i * bw}px;top:${by0 - 88}px;width:${bw}px;height:88px">${w ? `<i class="a" style="height:${Math.max(2, Math.round(w.inc / mx * HH))}px"></i><i class="b" style="height:${Math.max(2, Math.round(w.exp / mx * HH))}px"></i><span>${w.n}주</span>` : ''}</div>`).join('')
+      + ink(...A(53, 64.5), '<i class="lg a"></i>들어온 돈 <i class="lg b"></i>나간 돈', 'pg sm')
+      + ink(...A(53, 71), `입장권&nbsp;<b style="font-weight:normal;color:#1b2a52">${F.won.toLocaleString()}원</b>`, 'pg row s2') + st(69, 71.5, '내림', 'r sm', 'tk-') + st(75, 71.5, '올림', 'g sm', 'tk+')
+      + ink(...A(53, 76.5), last, 'pg sm')
+      + ink(...A(53, 81), `팬 ${fans(L.fans)} · 브랜드 ${L.brand}점`, 'pg sm')
+      + st(77.5, 34, '예산<br>회의', 'memo', 'bmeet');
   };
+  function budgetPaper() {
+    const M = R.budgetMeet(); document.body.classList.add('reading', 'mtg');
+    const face = (o) => (o.face === 'clerk' ? '../../assets/ui/ch/clerk.webp' : faceOf(o.name, 'headScout'));
+    const rows = M.ops.map((o) => `<div class="op v${o.act ? 1 : 0}"><img src="${face(o)}" alt=""><span><em>${o.ko} ${o.name} <span class="gr g${o.grade}">${o.grade}</span></em><br>${o.say}</span>${o.act ? `<b class="pk tap" data-tap="${o.act.key}">${o.act.label}</b>` : ''}</div>`).join('');
+    return `<div class="pt letter cp mt"><div class="ttl">구단 예산 회의<small>입장권 ${M.F.won.toLocaleString()}원 · 남은 돈 ${man(M.F.cash)}</small></div>${mmsg ? `<div class="note">${mmsg}</div>` : ''}
+      <div class="ops">${rows}</div><div class="bt"><b class="tap" data-tap="bx">장부로 돌아가기</b></div></div>`;
+  }
   lg.tap = (k) => {
     const L = R.ledgerInfo();
-    if (k === 'brand') return [`브랜드 도장 <b>${L.tierKo}</b>: 구단 브랜드 ${L.brand}점이에요. 점수가 오르면 더 큰 스폰서가 와요. 스폰서 진열장에서 자세히 볼 수 있어요.`, `${L.tierKo}급`];
+    if (k === 'bmeet') { meet = true; mmsg = ''; X.repaint(); return null; }
+    if (k === 'bx') { meet = false; X.repaint(); return ['장부로 돌아왔어요. 노란 쪽지를 누르면 예산 회의를 다시 열어요.', null]; }
+    if (k === 'tk+' || k === 'tk-') {
+      const r = R.setTicket(k === 'tk+' ? 0.1 : -0.1); if (!r) return ['더는 바꿀 수 없어요. 입장권은 5,000원에서 5만 원 사이예요.', null];
+      mmsg = `입장권을 ${r.won.toLocaleString()}원으로 바꿨어요. 다음 홈경기 예상 관중 ${r.est.toLocaleString()}명.`; X.repaint(); if (X.hud) X.hud();
+      return [`입장권 <b>${r.won.toLocaleString()}원</b>, 다음 홈경기 예상 <b>${r.est.toLocaleString()}명</b>이에요.`, `${r.won.toLocaleString()}원`];
+    }
+    if (k.startsWith('go:')) { location.href = `./stadium.html?k=${k.slice(3)}`; return null; }
+    if (k === 'brand') return [`브랜드 도장 <b>${L.tierKo}</b>: 구단 브랜드 ${L.brand}점이에요. 점수가 오르면 더 큰 스폰서가 와요. 스폰서 진열장에서 자세히 볼 수 있어요.`, `${L.tierKo} 도장`];
     return [`팬 <b>${fans(L.fans)}</b>: 이기면 팬이 늘고, 팬이 많을수록 관중·굿즈 수입과 브랜드 점수가 올라요.`, '팬 도장'];
   };
 

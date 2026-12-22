@@ -259,6 +259,7 @@ export function devCtxFor(state, team, p, synergyList = [], eff = null) {
   let base = p.level === 1 ? bInfo(team, 'clubhouse').growth : bInfo(team, 'futures').growth * eff.futGrowth;
   base *= p.level === 1 ? coachMult(staffStat(team, 'manager', 'develop')) : coachMult(staffStat(team, 'futuresMgr', 'develop')) * 1.05;
   if (mgrStyle(team) === 'youth' && p.age <= 24) base *= 1.08;
+  if (team.trainMult) base *= team.trainMult;   // 훈련장 단계 (이어 하는 게임)
   if (state.trait === 'developer') base *= 1.05;
   if (synergyList.includes('youngGuns')) base *= 1.1;
   const mood = p.morale ?? 70;
@@ -302,7 +303,7 @@ export function scoutLevelOf(state, p = null) {
     const origin = p.foreign ? 'foreign' : /고$|고\(/.test(p.origin || '') ? 'highschool' : 'college';
     stat = staffStat(t, 'headScout', origin) * 0.6 + staffStat(t, 'headScout', p.type === 'P' ? 'pitcherEye' : 'batterEye') * 0.4;
   }
-  return clamp(1 + eff.scout + (stat - 40) / 11 + (p ? scoutRegionBonus(state, p) : 0) + (state.trait === 'scout' ? 1 : 0), 1, 8);   // 스카우트 팀장 눈이 좋을수록 잠재력이 또렷하게
+  return clamp(1 + eff.scout + (stat - 40) / 11 + (p ? scoutRegionBonus(state, p) : 0) + (state.trait === 'scout' ? 1 : 0) + (t.draftEye || 0), 1, 8);   // 스카우트 팀장 눈이 좋을수록 잠재력이 또렷하게
 }
 
 export { MANAGER_STYLES };

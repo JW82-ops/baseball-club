@@ -692,10 +692,10 @@ export const tapAt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.
 // 1. 훈련장
 const TRAIN_LV = [
   { title: '공터 연습장', cost: 0, weeks: 0, growth: 1.0 },
-  { title: '동네 연습장', cost: 6000, weeks: 1, growth: 1.08 },
-  { title: '천막 훈련장', cost: 18000, weeks: 2, growth: 1.16 },
-  { title: '창고 실내 훈련장', cost: 50000, weeks: 3, growth: 1.25 },
-  { title: '실내 훈련관', cost: 130000, weeks: 4, growth: 1.35 },
+  { title: '동네 연습장', cost: 6000, weeks: 1, growth: 1.03 },
+  { title: '천막 훈련장', cost: 18000, weeks: 2, growth: 1.06 },
+  { title: '창고 실내 훈련장', cost: 50000, weeks: 3, growth: 1.1 },
+  { title: '실내 훈련관', cost: 130000, weeks: 4, growth: 1.14 },
 ];
 const TR_BOARD = [
   { x: 46.2, y: [40.2, 43.4, 46.2], s: 0.62, short: true },
