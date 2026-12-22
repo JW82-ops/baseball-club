@@ -36,14 +36,18 @@ export function paintLayer(host, stage) {
       const el = document.createElement('img'); el.alt = ''; el.draggable = false; el.dataset.k = key;
       el.style.cssText = 'position:absolute;width:auto;transform-origin:50% 100%;will-change:transform;filter:drop-shadow(0 2px 2px rgba(40,24,10,.25))';
       el.src = SPR + p.f[0] + '.webp'; L.appendChild(el);
-      live.set(a, { el, p, cur: p.f[0], fi: 0, ft: Math.random() * 0.5, bt: 1.5 + Math.random() * 3, blink: 0, nod: 0, nt: 2 + Math.random() * 4, ox: null, oy: null, dir: 1, mv: 0 });
+      const r = { el, p, cur: p.f[0], fi: 0, ft: Math.random() * 0.5, bt: 1.5 + Math.random() * 3, blink: 0, nod: 0, nt: 2 + Math.random() * 4, ox: null, oy: null, dir: 1, mv: 0 };
+      live.set(a, r); place(a, r, 0, 0);   // 그리기 전에도 제 자리·제 키로 (첫 화면이 늦게 그려져도 크게 보이지 않게)
       return true;
     },
     clear() { live.forEach((r) => r.el.remove()); live.clear(); },
     drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } },
     has(a) { return live.has(a); },
-    sync(dt, T) {
-      for (const [a, r] of live) {
+    sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); },
+    dispose() { this.clear(); L.remove(); },
+  };
+  function place(a, r, dt, T) {
+      {
         const { p, el } = r;
         if (r.ox == null) { r.ox = a.sx; r.oy = a.sy; }
         const dx = a.sx - r.ox, dy = a.sy - r.oy; r.ox = a.sx; r.oy = a.sy;
@@ -72,9 +76,7 @@ export function paintLayer(host, stage) {
         el.style.zIndex = String(Math.round(a.sy));
         el.style.transform = `translate(-50%,-100%) translateY(${(-hop * 100).toFixed(2)}%) scale(${r.dir},${breath.toFixed(4)}) rotate(${(rot * r.dir).toFixed(2)}deg)`;
       }
-    },
-    dispose() { this.clear(); L.remove(); },
-  };
+  }
 }
 
 // 담당자 얼굴 배지(그림): 숨 쉬듯 들썩, 눈 깜빡임, 말이 바뀌면 고개 까딱. src 가 chp/키.webp 일 때만 깜빡여요.
