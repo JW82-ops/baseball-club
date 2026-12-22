@@ -423,6 +423,8 @@ export function budgetMeet() {
     let act = null;
     if (fillSeen != null && fillSeen >= 0.97) { say += ` 관중석이 꽉 차니 <b>입장권을 1,000원 올려도</b> 됩니다 (예상 ${F.estUp.toLocaleString()}명).`; act = { key: 'tk+', label: '입장권 1,000원 올리기' }; }
     else if (fillSeen != null && fillSeen < 0.6) { say += ` 자리가 많이 비어요. <b>1,000원 내리면</b> 예상 ${F.estDn.toLocaleString()}명이 와요.`; act = { key: 'tk-', label: '입장권 1,000원 내리기' }; }
+    else if (proj != null && proj < 0 && fillSeen != null && fillSeen >= 0.75) { say += ` 관중이 꽤 오니 <b>입장권을 1,000원 올리면</b> 적자가 줄어요 (예상 ${F.estUp.toLocaleString()}명).`; act = { key: 'tk+', label: '입장권 1,000원 올리기' }; }
+    else if (proj != null && proj < 0) say += ' 입장권보다 연봉이 문제예요. 오프시즌에 연봉을 정리해야 합니다.';
     else if (fillSeen != null) say += ' 입장권 값은 지금이 적당해 보여요.';
     out.push({ role: 'clerk', ko: '경리', name: c.name, grade: gEye(c.eye), face: 'clerk', say: `"${say}"`, act });
   }

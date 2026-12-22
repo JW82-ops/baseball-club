@@ -104,7 +104,7 @@ export function install(PLACES, R, X) {
     const L = R.ledgerInfo(), F = R.finInfo(), A = (px, py) => c.at(px, py);
     const ink = (x, y, html, cls) => `<div class="pt ${cls}" style="left:${x}px;top:${y}px">${html}</div>`;
     if (meet) return budgetPaper();
-    const rows = [['관중 수입', F.inc.ticket, 'g'], ['굿즈 매출', F.inc.merch, 'g'], ['스폰서', F.inc.sp, 'g'], ['중계권', F.inc.tv, 'g'], ['선수 연봉', -F.exp.sal, 'r'], ['코치진 월급', -F.exp.staff, 'r'], ['시설 유지비', -F.exp.upkeep, 'r'], ['이벤트·계약금', -F.exp.etc, 'r']];
+    const rin = [['관중', F.inc.ticket], ['굿즈', F.inc.merch], ['스폰서', F.inc.sp], ['중계권', F.inc.tv]], rout = [['연봉', F.exp.sal], ['코치진', F.exp.staff], ['시설 유지', F.exp.upkeep], ['기타', F.exp.etc]];
     const wk = L.weeks.slice(-7), mx = Math.max(1, ...wk.map((w) => Math.max(w.inc, w.exp))), HH = 74;
     const bars = Array.from({ length: 7 }, (_, i) => wk[i] || null);
     const [bx0, by0] = A(54, 60), [bx1] = A(77, 60), bw = (bx1 - bx0) / 7;
@@ -113,8 +113,9 @@ export function install(PLACES, R, X) {
     return ink(...A(24, 31), '이번 시즌 남은 돈', 'pg sm')
       + ink(...A(24, 36), `<img src="${c.M16}u_coin.webp" alt="">${fmt(L.cash)}`, 'pg big')
       + ink(...A(24.5, 42.5), L.week == null ? '첫 경기 주가 지나면 적어요' : `지난주보다 ${L.week >= 0 ? '+' : '−'}${man(Math.abs(L.week))}`, `pg ${L.week == null || L.week >= 0 ? 'up' : 'dn'}`)
-      + ink(...A(24.5, 46.5), '이번 시즌 들어온 돈 · 나간 돈', 'pg sm')
-      + rows.map(([n, v, t], i) => ink(...A(24.5, 50.3 + i * 3.75), `${n}<span class="v ${t}">${v < 0 ? '−' : '+'}${man(Math.abs(v))}</span>`, 'pg row xs')).join('')
+      + ink(...A(24.5, 46.5), '이번 시즌 들어온 돈', 'pg sm') + ink(...A(36, 46.5), '나간 돈', 'pg sm')
+      + rin.map(([n, v], i) => ink(...A(24.5, 50.5 + i * 3.9), `${n}<span class="v g">+${man(v)}</span>`, 'pg row xs')).join('')
+      + rout.map(([n, v], i) => ink(...A(36, 50.5 + i * 3.9), `${n}<span class="v r">−${man(v)}</span>`, 'pg row xs')).join('')
       + ink(...A(53, 31), '주마다 들어온 돈 · 나간 돈', 'pg sm')
       + bars.map((w, i) => `<div class="pt bars" style="left:${bx0 + i * bw}px;top:${by0 - 88}px;width:${bw}px;height:88px">${w ? `<i class="a" style="height:${Math.max(2, Math.round(w.inc / mx * HH))}px"></i><i class="b" style="height:${Math.max(2, Math.round(w.exp / mx * HH))}px"></i><span>${w.n}주</span>` : ''}</div>`).join('')
       + ink(...A(53, 64.5), '<i class="lg a"></i>들어온 돈 <i class="lg b"></i>나간 돈', 'pg sm')
