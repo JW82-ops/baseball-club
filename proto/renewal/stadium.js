@@ -509,7 +509,7 @@ export function createLife(host, opts = {}) {
         case 'boss': { put(a, pt(a, a.at)); a.yaw = Math.sin(t * 0.5) * 0.9; idlePose(a, t); break; }
         default: { put(a, pt(a, a.at)); idlePose(a, t); }   // 묶음 연습 사람들은 아래에서 손·자세를 잡아요
       }
-      u.body.rotation.y = spec.indoor || spec.front ? faceFront(a.yaw) : a.yaw;
+      u.body.rotation.y = spec.front ? faceFront(a.yaw) * 0.6 : spec.indoor ? faceFront(a.yaw) : a.yaw;
     }
     for (const d of drills) {
       const m = d.balls[0];
