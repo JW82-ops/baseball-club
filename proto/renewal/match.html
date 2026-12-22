@@ -385,7 +385,8 @@ import { spLogo, loadImg } from './splogo.js';
 // 이어 하는 게임(rn.js): ?rn=1 이면 엔진의 진짜 이번 주 경기를 치르고, 결과가 순위·돈·성장·부상에 반영돼요
 const RM = new URLSearchParams(location.search).get('rn') ? await import('./rn.js') : null;
 if (RM && !RM.load()) { location.replace('./play.html'); await new Promise(() => {}); }
-const REXH = !!(RM && new URLSearchParams(location.search).get('type') === 'exh' && RM.pre() === 'exhib');   // 시범경기: 복사본 경기, 끝나면 홈 구장 시범경기 판으로
+const REXH = !!(RM && new URLSearchParams(location.search).get('type') === 'exh' && RM.pre() === 'exhib');
+if (RM && new URLSearchParams(location.search).get('type') === 'exh' && !REXH) { location.replace('./hq.html'); await new Promise(() => {}); }   // 시범경기: 복사본 경기, 끝나면 홈 구장 시범경기 판으로
 const RG = RM ? (REXH ? RM.exhLive() : RM.liveGame()) : null;   // 엔진 경기 (오늘 우리 경기가 없으면 null → 결과만 보고 브리핑으로)
 if (RM && !RG) { if (REXH || RM.pre() === 'exhib') { location.replace('./stadium.html?k=stadium'); await new Promise(() => {}); } RM.playWeek(); location.replace('./news.html?rn=1'); await new Promise(() => {}); }
 const RUS = RG ? (RG.homeId === RM.S.userTeamId ? 'home' : 'away') : 'home', RTH = RUS === 'home' ? 'away' : 'home';
