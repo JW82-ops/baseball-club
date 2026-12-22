@@ -1070,6 +1070,7 @@ if (R) (await import('./exh.js')).install(PLACES, R, { play, go: (h) => { locati
 if (R) (await import('./camp2.js')).install(PLACES, R, { play, tip, confetti, openCamp, closeFac, go: (h) => { location.href = h; }, repaint: () => { hud(); pins(); paint(); tip(); },
   setLoc: (k) => { const i = CAMPS.findIndex((c) => c.id === k); if (i >= 0 && S.k === 'camp') { S.places.camp.lv = i + 1; setBg(); scene(); pins(); hud(); } paint(); } });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
+if (R) (await import('./more.js')).install(PLACES, R, { play, tip, confetti, closeFac, repaint: () => { pins(); paint(); } });
 const BOARD = R ? (await import('./lineup.js')).install(PLACES, R, { $, play, repaint: () => { scene(); pins(); paint(); } }) : null;
 setBg(true); scene(); deco(); pins(); paint(); hud(); tip(); preload(); repaintSoon(); ambience(); try { window.RNAV?.set(navName()); } catch (e) {}
 if (BOARD && Q.has('board') && ['clubhouse', 'futures'].includes(S.k)) setTimeout(() => BOARD.open(Q.get('board')), 400);   // 사무실 선수단 화면 '작전판에서 바꾸기' → 바로 칠판

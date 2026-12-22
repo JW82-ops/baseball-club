@@ -583,7 +583,7 @@ function drawPreRN() {
     : [['감독·코치 선임', pr !== 'hire'], ['스프링캠프', pr === 'exhib' || pr === 'open'], ['시범경기', pr === 'open'], ['개막', false]];
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>${inOff ? '오프시즌' : '개막 준비'}</h4><div style="padding:5px 9px 7px;font-size:12.5px;line-height:1.55;white-space:normal">
     ${steps.map(([s, d], i) => `<div>${d ? ok(1) : i === steps.findIndex((x) => !x[1]) ? '<b style="color:var(--brick)">▶</b>' : '·'} ${s}</div>`).join('')}
-    ${pr === 'hire' ? `<div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px">${b.map((x) => `${ok(x.s)} ${x.ko}${x.s ? ` ${x.s.name}` : ''}`).join('<br>')}</div>` : ''}
+    ${pr === 'hire' ? `<div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px">${R.hireGuide().filter((x) => x.need || x.left).map((x) => `${ok(x.s)} ${x.ko}${x.s ? ` ${x.s.name}` : x.left ? ` <span style="color:#8a6a3a">(${x.left} 계약 끝)</span>` : ''}`).join('<br>')}</div>` : ''}
     <div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}</div></div>`);
   $('bNextT').textContent = PRE_BTN[pr] || '다음 주로 ▶';
   const L = [], need = R.staffNeed();
@@ -593,6 +593,7 @@ function drawPreRN() {
   else if (pr === 'draft') L.push(`재계약 끝! ${off ? `${off.resigned}명이 남았어요. ` : ''}이제 <b>신인 드래프트</b>예요. 하위 팀부터 지명해요.`);
   else if (pr === 'fa') L.push(`드래프트 끝! ${off?.drafted?.length ? `신인 <b>${off.drafted.join(', ')}</b>${off.drafted.length > 3 ? '' : ''}. ` : ''}이제 <b>FA 시장</b>이에요. 다른 구단에서 나온 선수를 데려올 수 있어요.`);
   if (pr === 'hire' && off && !R.S.rn.offShown) { R.S.rn.offShown = 1; R.save(); L.push(`오프시즌 정리: 재계약 <b>${off.resigned}명</b>, 신인 <b>${off.drafted.length}명</b>, FA 영입 <b>${off.signed.length}명</b>${off.traded.length ? `, 트레이드로 보낸 선수 ${off.traded.join('·')}` : ''}${off.left.length ? `. 떠난 선수: ${off.left.slice(0, 5).join(', ')}` : ''}.`); }
+  if (pr === 'hire') { const gone = R.hireGuide().filter((x) => x.left); if (gone.length) L.push(`지난 시즌 코치진 중 <b>${gone.map((x) => `${x.ko} ${x.left}`).join(', ')}</b>의 계약이 끝나 떠났어요. 빈 자리는 ${gone.some((x) => x.role === 'manager') ? '감독은 <b>구단 사무실</b>, ' : ''}코치는 <b>프런트 사무실</b>, 스카우트 팀장은 <b>스카우트 면담실</b>에서 뽑아요.`); }
   if (pr === 'hire') L.push(need.length ? `개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독은 <b>구단 사무실</b>, 코치는 <b>프런트 사무실</b>에서 면접을 봐요.` : '감독과 코치진이 다 모였어요! <b>스프링캠프 준비</b>를 누르면 캠프지에서 코치진과 장소·훈련 방향을 정해요.');
   else if (pr === 'camp') L.push('선수들이 <b>스프링캠프</b>에서 훈련 중이에요. 캠프지에서 한 주씩 코치 보고를 듣고 특별 지도할 선수를 정해요.');
   else if (pr === 'exhib') { const c = R.S.rn.camp; L.push(c ? `스프링캠프 끝! 팀 평균 <b>+${c.avg}</b>${c.mvp ? `, 캠프 MVP <b>${c.mvp}</b>` : ''}${c.focus?.length ? `. 특별 지도: ${c.focus.map((x) => `${x.name} +${x.d}`).join(', ')}` : ''}. 이제 <b>홈 구장</b>에서 시범경기 10경기를 해요. 캠프에서 키운 선수도 기회를 받아요.` : '캠프가 끝났어요. 개막 전에 <b>시범경기</b>로 주전을 점검해요.'); }
