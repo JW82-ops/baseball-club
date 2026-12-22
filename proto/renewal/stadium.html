@@ -745,7 +745,7 @@ function hud() {
   const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = sv.txt;
   $('coin').textContent = fmtMoney(shownMoney);
   const can = p.isCamp || !!nx;
-  $('bld').classList.toggle('max', !can); $('bld').style.display = S.building ? 'none' : '';
+  $('bld').classList.toggle('max', !can); $('bld').style.display = S.building || (p.isCamp && R && R.pre() === 'camp') ? 'none' : '';   // 캠프 중엔 캠프지를 못 바꾸니 표지판도 숨겨요
   if (p.isCamp) { $('bldT').textContent = '캠프지 바꾸기'; $('bldS').textContent = '4곳 중에서 골라요'; }
   else { const w = p.buildWord ? p.buildWord[0] : '증축하기'; $('bldT').textContent = nx ? w : '최고 단계'; $('bldS').textContent = nx ? `${nx.title} · ${fmtMoney(nx.cost)}` : '더 키울 곳이 없어요'; }
   $('nIco').textContent = s.night ? '☀️' : '🌙'; $('nTx').textContent = s.night ? '낮으로' : '밤으로';
@@ -764,7 +764,19 @@ function spend(n) {
 }
 let tipI = 0;
 let quietT = 0;
-function tip(html) { const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || ['']; $('tip').innerHTML = html || list[tipI++ % list.length]; $('mgr').classList.remove('quiet'); clearTimeout(quietT); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint : P().paint) ? 3500 : 6500); }
+// 안내(tips)는 같은 말을 한 번만 띄워요: 이미 들은 안내는 말풍선을 접어 둔 채로 두고, 담당자 얼굴을 누르면 다시 들려줘요.
+// 일이 생겼을 때 하는 말(tip(html))은 늘 띄워요. 저장 localStorage 'rn_heard' (사무실 비서와 같이 써요)
+const tipKey = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim();
+const tipHeard = (k) => { try { const a = JSON.parse(localStorage.getItem('rn_heard') || '[]'); if (a.includes(k)) return true; a.push(k); localStorage.setItem('rn_heard', JSON.stringify(a.slice(-500))); } catch (e) {} return false; };
+function tip(html, force) {
+  const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || [''];
+  const txt = html || list[tipI % list.length] || ''; if (!html && force) tipI++;
+  if (!html && !force && txt === tip.last) return;   // 다시 그릴 때(repaint) 같은 안내면 그대로 둬요
+  tip.last = txt; $('tip').innerHTML = txt;
+  clearTimeout(quietT);
+  if (!html && !force && tipHeard(tipKey(txt))) { $('mgr').classList.add('quiet'); return; }
+  $('mgr').classList.remove('quiet'); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint : P().paint) ? 3500 : 6500);
+}
 
 function pins(fresh = []) {
   const box = $('pins'); box.innerHTML = ''; box.classList.remove('many'); if (S.building) return;
@@ -1031,7 +1043,7 @@ $('capSeat').onclick = () => {
 $('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
 $('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambience(); if (S.snd) play('cheer', 0.4); };
 window.cardBackSfx = () => play('mitt', 0.3);
-$('mgr').onclick = () => tip();
+$('mgr').onclick = () => tip(null, true);
 $('wNext').onclick = nextWeek;
 $('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
 $('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.html'; };
