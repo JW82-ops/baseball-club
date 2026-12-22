@@ -11,7 +11,7 @@ const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen'
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;
 // 칠판 야구장 위 수비 자리 (칠판 야구장 칸 %): 홈 = 아래 가운데
-const FPOS = { '포수': [50, 93], '투수': [50, 63], '1루수': [76, 60], '2루수': [63, 38], '유격수': [37, 38], '3루수': [24, 60], '좌익수': [15, 16], '중견수': [50, 7], '우익수': [85, 16], '지명타자': [90, 92] };
+const FPOS = { '포수': [50, 95], '투수': [50, 62], '1루수': [77, 58], '2루수': [63, 35], '유격수': [37, 35], '3루수': [23, 58], '좌익수': [13, 13], '중견수': [50, 4], '우익수': [87, 13], '지명타자': [90, 95] };
 const FIELD_SVG = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="grass" d="M50 98 L4 52 Q50 -8 96 52 Z"/><path d="M50 98 L20 62 L50 30 L80 62 Z"/><path d="M50 98 L2 50 M50 98 L98 50"/><path d="M4 52 Q50 -8 96 52"/><circle cx="50" cy="64" r="3.2"/><path d="M40 75 Q50 58 60 75" style="stroke-dasharray:3 3"/></svg>`;
 
 const CSS = `
@@ -79,15 +79,15 @@ const CSS = `
 .chalk .who img { flex: none; width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }
 
 /* 타순·수비: 칠판에 분필로 그린 야구장 위에 선수가 자기 수비 자리에 서 있어요 (두 손가락으로 칠판 확대·축소, 두 번 누르면 원래대로) */
-.chalk .fld { position: absolute; left: 17.5%; width: 44.5%; top: 18.5%; bottom: 25.5%; }
+.chalk .fld { position: absolute; left: 17.5%; width: 44.5%; top: 26%; bottom: 30%; }
 .chalk .fld svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .chalk .fld svg path, .chalk .fld svg circle { fill: none; stroke: rgba(250,247,232,.55); stroke-width: 1.6; stroke-linecap: round; filter: drop-shadow(0 0 .6px rgba(255,255,255,.6)); }
 .chalk .fld svg .grass { fill: rgba(120,190,120,.10); stroke: rgba(250,247,232,.35); stroke-dasharray: 5 4; }
 .chalk .fp { position: absolute; transform: translate(-50%, -62%); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; padding: 2px 4px 1px; border-radius: 12px; min-width: 64px; }
-.chalk .fp .fc { position: static; width: 34px; height: 34px; margin: 0; border: 2px solid rgba(255,250,225,.9); }
+.chalk .fp .fc { position: static; width: 31px; height: 31px; margin: 0; border: 2px solid rgba(255,250,225,.9); }
 .chalk .fp .mg { position: absolute; left: 6px; top: -2px; width: 19px; height: 19px; font-size: 11px; }
-.chalk .fp .nm { font-size: 13.5px; white-space: nowrap; line-height: 1.1; }
-.chalk .fp .ps { font-size: 11px; line-height: 1; white-space: nowrap; }
+.chalk .fp .nm { all: unset; display: block; font-size: 13px; white-space: nowrap; line-height: 1.15; color: #f6f3e8; }
+.chalk .fp .ps { font-size: 10.5px; line-height: 1; white-space: nowrap; opacity: .9; }
 .chalk .fp .gr { position: absolute; right: 6px; top: -2px; width: 17px; height: 17px; font-size: 10px; }
 .chalk .fp .av { font-size: 10px; opacity: .75; line-height: 1; }
 .chalk .fp:nth-child(odd) .mg { background: radial-gradient(circle at 35% 30%, #9be39b, #3e9a4a 60%, #22622b); }
@@ -149,7 +149,7 @@ export function install(PLACES, R, X) {
     }
     if (st.tab === 'xi') {
       // 야구장 모양: 포수는 아래, 외야는 위. 지명타자는 오른쪽 아래 더그아웃 쪽에
-      const L = v.lineup.map((p, i) => { const [x, y] = FPOS[p.posKo] || [88, 90]; return `<div class="fp ck" data-s="L:${i}" style="left:${x}%;top:${y}%"><i class="mg">${i + 1}</i>${gr(p.grade)}${fc(p.name, p.pid)}<b class="nm">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${p.avg ? `<small class="av">${p.avg}</small>` : ''}</div>`; }).join('');
+      const L = v.lineup.map((p, i) => { const [x, y] = FPOS[p.posKo] || [88, 90]; return `<div class="fp ck" data-s="L:${i}" style="left:${x}%;top:${y}%"><i class="mg">${i + 1}</i>${gr(p.grade)}${fc(p.name, p.pid)}<b class="nm">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}${p.avg ? ` ${p.avg}` : ''}</span></div>`; }).join('');
       const B = v.bench.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ''}</span>${gr(p.grade)}</div>`).join('');
       return `<div class="fld">${FIELD_SVG}${L}</div><div class="col cr wide"><div class="hd ck">벤치 · 눌러서 넣기</div><div class="grid">${B || '<div class="ck" style="font-size:12px;opacity:.7">1군 벤치에 타자가 없어요</div>'}</div></div>`;
     }

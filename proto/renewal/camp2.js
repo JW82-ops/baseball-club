@@ -73,7 +73,7 @@ export function trip(slides, done, play) {
     clearTimeout(t); i++; if (i >= slides.length) return end();
     const s = slides[i], cur = bgs[flip], old = bgs[1 - flip]; flip = 1 - flip;
     cur.style.backgroundImage = `url(${TRIP}${s.img}.webp)`; cur.classList.remove('on'); void cur.offsetWidth; cur.classList.add('on'); old.classList.remove('on');
-    if (TL) { lifeEl.classList.add('fade'); setTimeout(() => { if (over) return; TL.setScene(SCN[s.img] || { cast: [] }); lifeEl.classList.remove('fade'); }, i ? 330 : 0); }
+    if (TL) { lifeEl.classList.add('fade'); setTimeout(() => { if (over) return; TL.setScene({ front: true, ...(SCN[s.img] || { cast: [] }) }); lifeEl.classList.remove('fade'); }, i ? 330 : 0); }
     cap.classList.add('out');
     setTimeout(() => { cap.innerHTML = `${s.tag ? `<span class="ttg">${s.flag ? `<img src="${M16}${s.flag}.webp" alt="">` : ''}${s.tag}</span>` : ''}<h2>${s.title}</h2>${s.sub ? `<p>${s.sub}</p>` : ''}`; cap.classList.remove('out'); }, i ? 380 : 120);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
