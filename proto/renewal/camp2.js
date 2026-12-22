@@ -16,7 +16,7 @@ const won = (m) => { m = Math.round(m || 0); const e = Math.floor(m / 10000), r 
 //    그림(assets/ui/trip, Higgsfield, 게임 배경과 같은 그림체) 위에 우리 확정 캐릭터(chibi 3D)가 직접 걷고·뛰고·던지고·쳐요.
 const TRIP = '../../assets/ui/trip/';
 const LOC_KO = { home: '국내 고흥', okinawa: '일본 오키나와', australia: '호주 멜버른', arizona: '미국 애리조나' };
-const TM = { cap: C.brick }, SUIT = { cap: C.navy, shirt: C.navy }, CO = { cap: C.navy, shirt: C.navy, hand: C.skin };
+const TM = { cap: C.brick }, SUIT = { hat: 'hair', shirt: C.navy, pants: C.navy }, CO = { cap: C.navy, shirt: C.navy, hand: C.skin };
 // 장면마다 사람 배치 (그림 %): 걷는 줄·캐치볼·스윙·러닝·스트레칭… floor = [위 y, 크기, 아래 y, 크기]
 // 걷는 사람은 줄마다 따로(서로·서 있는 사람과 겹치면 엔진이 빼요), 서 있는 사람은 걷는 줄보다 뒤(y 62 이하)에
 const walkers = (n, look = SUIT, act = 'carry') => Array.from({ length: n }, (_, i) => ({ act, prop: act === 'carry' ? 'box' : null, path: [[18 + i * 15, 74 + i * 4.5], [46 + i * 15, 74 + i * 4.5]], loop: false, speed: 4, look }));
