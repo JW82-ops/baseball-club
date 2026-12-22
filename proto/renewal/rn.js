@@ -347,6 +347,8 @@ export const live = { stepPA: (g) => stepPA(LSt(), g), pinchHit: (g, pid) => pin
 // ── 정규시즌 승부처 작전: 감독 성향 → 추천, 투수 교체 타이밍, 경기 뒤 감독 한마디 ──
 // 성향은 엔진 감독 스타일(빅볼·스몰볼·마운드 중심·육성·믿음)을 그대로 써요. 엔진도 같은 성향으로 장타·작전 성공률·구위를 바꿔요.
 // 추천은 성향 + 전술 능력: 전술이 높을수록 그 상황에 진짜 맞는 작전을 짚고, 낮으면 성향대로만 밀어요.
+const eun = (n) => { const c = (n || '').charCodeAt((n || '').length - 1); return n + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'); };
+const wa = (n) => { const c = (n || '').charCodeAt((n || '').length - 1); return n + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '과' : '와'); };
 const TSTYLE = { bigball: ['공격형', '빅볼'], smallball: ['작전형', '스몰볼'], pitching: ['수비형', '마운드 중심'], youth: ['육성형', '젊은 선수 중심'], trust: ['믿음형', '믿음의 야구'] };
 const TBONUS = { bigball: { power: 0.9, ph: 0.4, bunt: -0.7, steal: -0.2 }, smallball: { bunt: 0.9, steal: 0.8, pr: 0.5, power: -0.4 }, pitching: { bull: 0.9, cl: 0.6, ibb: 0.5, stayD: -0.5 }, youth: { phY: 0.6, stay: 0.3, stayD: 0.2 }, trust: { stay: 0.9, stayD: 0.8, ph: -0.3, bull: -0.3 } };
 export function tacStyle() {
@@ -410,7 +412,7 @@ export function momentOpts(g, us) {
     if (rv) opts.push({ act: 'bull', pid: rv.pid, label: `불펜 ${rv.name}`, sub: `${pit.name} 공 ${ps.pc}개째`, v: ps.tired * 1.6 - 0.7 + (rv.ovr - calcOvr(pit)) / 20, say: `${pit.name} 공이 떨어졌습니다. ${rv.name} 올리죠.` });
     if (!b[0] && (b[1] || b[2])) {
       const o = tside(g), nx = P[o.lineup[(o.idx + 1) % o.lineup.length].pid], no = nx ? calcOvr(nx) : bo;
-      opts.push({ act: 'ibb', label: '고의사구로 거른다', sub: `다음 타자 ${nx?.name || ''}와 붙어요`, v: (bo - no) / 8 - (outs === 2 ? 0 : 0.3), say: `${bat.name}은 거르고 ${nx?.name || '다음 타자'}와 붙죠.` });
+      opts.push({ act: 'ibb', label: '고의사구로 거른다', sub: nx ? `다음 타자 ${wa(nx.name)} 붙어요` : '다음 타자와 붙어요', v: (bo - no) / 8 - (outs === 2 ? 0 : 0.3), say: `${eun(bat.name)} 거르고 ${nx ? wa(nx.name) : '다음 타자와'} 붙죠.` });
     }
     opts.push({ act: 'stay', def: true, label: `${pit.name} 그대로 간다`, sub: '공이 아직 좋아요', v: (1 - ps.tired) * 1.2 - 0.2, say: `${pit.name} 공 아직 살아 있습니다.` });
   }
@@ -425,7 +427,7 @@ export function pitchAsk(g) {
   const rv = relieverCand(g), cl = g.inning >= 9 && closerCand(g), alt = cl && uside(g).runs - tside(g).runs >= 1 && uside(g).runs - tside(g).runs <= 3 ? { ...cl, cl: 1 } : rv;
   if (!alt) return null;
   const T = tacStyle(), seed = `pc${g.homeId}${g.inning}${ps.pid}${S.season}`;
-  const opts = [{ act: alt.cl ? 'cl' : 'bull', pid: alt.pid, label: `${alt.cl ? '마무리' : '불펜'} ${alt.name} 투입`, sub: `${ps.name}은 여기까지`, v: (ps.tired - 0.9) * 4 + (ps.runs >= 3 ? 0.6 : 0), say: `${ps.name} 공 ${ps.pc}개면 충분합니다. ${alt.name} 올리죠.` },
+  const opts = [{ act: alt.cl ? 'cl' : 'bull', pid: alt.pid, label: `${alt.cl ? '마무리' : '불펜'} ${alt.name} 투입`, sub: `${eun(ps.name)} 여기까지`, v: (ps.tired - 0.9) * 4 + (ps.runs >= 3 ? 0.6 : 0), say: `${ps.name} 공 ${ps.pc}개면 충분합니다. ${alt.name} 올리죠.` },
     { act: 'stay', def: true, label: `${ps.name} 한 이닝 더`, sub: `지금 ${ps.pc}개 · 실점 ${ps.runs}`, v: (1 - ps.tired) * 3 + (ps.runs === 0 ? 0.4 : -0.2), say: `${ps.name} 아직 힘 있습니다. 한 이닝 더 맡기죠.` }];
   const { rec, best } = pickRec(opts, seed);
   return { ps, opts, rec, best, mgr: T ? { name: T.name, ko: T.ko, sub: T.sub, line: opts[rec].say } : null };
@@ -447,10 +449,10 @@ export function postGameMgr(calls = [], res = 'draw', regular = true) {
   const RES = { win: '오늘 이겼습니다!', lose: '오늘은 졌습니다.', draw: '비겼습니다.' };
   let line, d = 0, mood = 'calm';
   if (badOver.length) {
-    const c = badOver[0]; line = `"${c.label}"… 저라면 "${c.recLabel}"였습니다. 현장 판단은 저한테 좀 맡겨 주셨으면 합니다.${T.power ? ' 전권을 약속하셨잖습니까.' : ''}`;
+    const c = badOver[0]; line = `'${c.label}'… 저라면 '${c.recLabel}'였습니다. 현장 판단은 저한테 좀 맡겨 주셨으면 합니다.${T.power ? ' 전권을 약속하셨잖습니까.' : ''}`;
     d = -1 - (badOver.length > 1 ? 1 : 0) - (res === 'lose' ? 1 : 0); mood = 'sour';
   } else if (goodOver.length) {
-    const c = goodOver[0]; line = T.tac >= 60 ? `솔직히 저는 "${c.recLabel}" 쪽이었는데, 구단주님 선택이 맞았습니다.` : `"${c.label}"… 그게 통하네요. 제가 놓친 걸 보셨습니다.`;
+    const c = goodOver[0]; line = T.tac >= 60 ? `솔직히 저는 '${c.recLabel}' 쪽이었는데, 구단주님 선택이 맞았습니다.` : `'${c.label}'… 그게 통하네요. 제가 놓친 걸 보셨습니다.`;
     d = T.power ? -0.5 : 0; mood = 'ok';
   } else if (follow.length) {
     const fg = follow.filter((c) => c.good).length; line = fg >= follow.length / 2 ? '벤치 사인대로 해 주셔서 선수들이 흔들리지 않았습니다.' : '제 작전이 오늘은 안 맞았습니다. 제 탓입니다.';
@@ -1205,7 +1207,7 @@ export function faMeet() {
     out.push({ ...mg, s: 0, ...card(b.p), verdict: 1, say: PGRP(b.p) === nk ? `"${need[0].ko}가 제일 약합니다. 꼭 잡아 주십시오."` : '"지금 시장에서 바로 도움 될 선수입니다."' });
     const top = L.filter((p) => p.id !== b.p.id).sort((a, c) => calcOvr(c) - calcOvr(a)).slice(0, 6);
     const a = top.find((p) => PGRP(p) === strong) || top.find((p) => p.age >= 33 && askOf(p) > cash * 0.25);
-    if (a) against = { ...card(a), say: PGRP(a) === strong ? `"${a.name}은 안 됩니다. ${PG_KO[strong]}는 지금으로 충분해요. 그 돈이면 ${need[0].ko}를 채우죠."` : `"${a.name}은 나이가 걸립니다. 몸값만큼 못 해 줄 겁니다."` };
+    if (a) against = { ...card(a), say: PGRP(a) === strong ? `"${eun(a.name)} 안 됩니다. ${PG_KO[strong]}는 지금으로 충분해요. 그 돈이면 ${need[0].ko}를 채우죠."` : `"${eun(a.name)} 나이가 걸립니다. 몸값만큼 못 해 줄 겁니다."` };
   }
   for (const [role, type, ks] of [['hitCoach', 'B', ['contact', 'power', 'eye']], ['pitchCoach', 'P', ['velo', 'control', 'breaking']]]) {
     const c = who(role), pool = L.filter((p) => p.type === type);
