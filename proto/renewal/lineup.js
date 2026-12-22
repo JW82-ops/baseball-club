@@ -10,6 +10,9 @@ const fc = (n, pid) => { const u = face(n); return `<i class="fc"${pid ? ` data-
 const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen', '불펜'], ['ent', '1군 · 2군']];
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;
+// 칠판 야구장 위 수비 자리 (칠판 야구장 칸 %): 홈 = 아래 가운데
+const FPOS = { '포수': [50, 95], '투수': [50, 62], '1루수': [77, 58], '2루수': [63, 35], '유격수': [37, 35], '3루수': [23, 58], '좌익수': [13, 13], '중견수': [50, 4], '우익수': [87, 13], '지명타자': [90, 95] };
+const FIELD_SVG = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="grass" d="M50 98 L4 52 Q50 -8 96 52 Z"/><path d="M50 98 L20 62 L50 30 L80 62 Z"/><path d="M50 98 L2 50 M50 98 L98 50"/><path d="M4 52 Q50 -8 96 52"/><circle cx="50" cy="64" r="3.2"/><path d="M40 75 Q50 58 60 75" style="stroke-dasharray:3 3"/></svg>`;
 
 const CSS = `
 .chalk { position: absolute; left: calc(-1 * var(--ox)); right: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); bottom: calc(-1 * var(--oy)); z-index: 27; display: none; overflow: hidden; background: #e9dcc2; }
@@ -74,12 +77,51 @@ const CSS = `
 .chalk .msg.new .tx { animation: wr .5s steps(8); } @keyframes wr { from { clip-path: inset(0 100% 0 0) } }
 .chalk .who { position: absolute; left: calc(8px + var(--ox)); bottom: calc(8px + var(--oy)); z-index: 3; pointer-events: none; }
 .chalk .who img { flex: none; width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 3px solid #f2c14e; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a); box-shadow: 0 0 0 2px #3a2208, 0 4px 6px rgba(0,0,0,.45); }
+
+/* 타순·수비: 칠판에 분필로 그린 야구장 위에 선수가 자기 수비 자리에 서 있어요 (두 손가락으로 칠판 확대·축소, 두 번 누르면 원래대로) */
+.chalk .fld { position: absolute; left: 17.5%; width: 44.5%; top: 26%; bottom: 30%; }
+.chalk .fld svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.chalk .fld svg path, .chalk .fld svg circle { fill: none; stroke: rgba(250,247,232,.55); stroke-width: 1.6; stroke-linecap: round; filter: drop-shadow(0 0 .6px rgba(255,255,255,.6)); }
+.chalk .fld svg .grass { fill: rgba(120,190,120,.10); stroke: rgba(250,247,232,.35); stroke-dasharray: 5 4; }
+.chalk .fp { position: absolute; transform: translate(-50%, -62%); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; padding: 2px 4px 1px; border-radius: 12px; min-width: 64px; }
+.chalk .fp .fc { position: static; width: 31px; height: 31px; margin: 0; border: 2px solid rgba(255,250,225,.9); }
+.chalk .fp .mg { position: absolute; left: 6px; top: -2px; width: 19px; height: 19px; font-size: 11px; }
+.chalk .fp .nm { all: unset; display: block; font-size: 13px; white-space: nowrap; line-height: 1.15; color: #f6f3e8; }
+.chalk .fp .ps { font-size: 10.5px; line-height: 1; white-space: nowrap; opacity: .9; }
+.chalk .fp .gr { position: absolute; right: 6px; top: -2px; width: 17px; height: 17px; font-size: 10px; }
+.chalk .fp .av { font-size: 10px; opacity: .75; line-height: 1; }
+.chalk .fp:nth-child(odd) .mg { background: radial-gradient(circle at 35% 30%, #9be39b, #3e9a4a 60%, #22622b); }
+.chalk .fp.sel { outline: 2.5px dashed rgba(255,250,220,.95); background: rgba(255,255,255,.1); }
+.chalk .cr.wide { left: 63%; width: 17%; }
+.chalk .cr.wide .pl.f { padding-right: 20px; } .chalk .cr.wide .pl.f span { display: none; } .chalk .cr.wide .pl.f b { font-size: 12.5px; }
+.chalk .bd { transform-origin: 0 0; will-change: transform; }
+.chalk .zm { position: absolute; left: 50%; bottom: calc(10px + var(--oy)); transform: translateX(-50%); z-index: 3; font-size: 11px; color: #fff6dc; background: rgba(40,28,14,.6); border-radius: 10px; padding: 2px 8px 1px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.chalk.zoomed .zm { opacity: 1; }
 `;
 
 export function install(PLACES, R, X) {
   const st = { tab: 'xi', mode: 'order', sel: null, side: 'P' };
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const ov = document.createElement('div'); ov.className = 'chalk'; ov.id = 'chalk'; X.$('stage').appendChild(ov);
+  // 두 손가락으로 칠판 확대·축소(1~2.4배), 확대한 채 한 손가락으로 끌어 옮기기, 두 번 누르면 원래 크기
+  const Z = { k: 1, x: 0, y: 0, p0: null, last: 0, drag: null };
+  const zApply = () => { const bd = ov.querySelector('.bd'); if (!bd) return; const r = ov.getBoundingClientRect(), b0 = bd.offsetWidth, h0 = bd.offsetHeight;
+    Z.x = Math.min(0, Math.max(b0 - b0 * Z.k, Z.x)); Z.y = Math.min(0, Math.max(h0 - h0 * Z.k, Z.y)); if (Z.k <= 1.01) { Z.k = 1; Z.x = Z.y = 0; }
+    bd.style.transform = Z.k === 1 ? '' : `translate(calc(-50% + ${Z.x}px), ${Z.y}px) scale(${Z.k})`; if (Z.k === 1) bd.style.transform = ''; ov.classList.toggle('zoomed', Z.k > 1); void r; };
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const sc = () => { const st0 = getComputedStyle(X.$('stage')).transform; const m = st0 && st0 !== 'none' ? new DOMMatrix(st0) : null; return m ? m.a : 1; };
+  ov.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) { const bd = ov.querySelector('.bd').getBoundingClientRect(), cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2; Z.p0 = { d: dist(e.touches), k: Z.k, x: Z.x, y: Z.y, cx: (cx - bd.left) / sc(), cy: (cy - bd.top) / sc() }; Z.drag = null; e.preventDefault(); }
+    else if (e.touches.length === 1 && Z.k > 1) Z.drag = { sx: e.touches[0].clientX, sy: e.touches[0].clientY, x: Z.x, y: Z.y, moved: false };
+  }, { passive: false });
+  ov.addEventListener('touchmove', (e) => {
+    if (Z.p0 && e.touches.length === 2) { const k = Math.min(2.4, Math.max(1, Z.p0.k * dist(e.touches) / Z.p0.d)), f = k / Z.p0.k; Z.k = k; Z.x = Z.p0.x - (Z.p0.cx * (f - 1)); Z.y = Z.p0.y - (Z.p0.cy * (f - 1)); zApply(); e.preventDefault(); }
+    else if (Z.drag && e.touches.length === 1) { const dx = (e.touches[0].clientX - Z.drag.sx) / sc(), dy = (e.touches[0].clientY - Z.drag.sy) / sc(); if (Math.abs(dx) + Math.abs(dy) > 6) Z.drag.moved = true; Z.x = Z.drag.x + dx; Z.y = Z.drag.y + dy; zApply(); e.preventDefault(); }
+  }, { passive: false });
+  ov.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) Z.p0 = null;
+    if (!e.touches.length) { const now = Date.now(); if (Z.drag?.moved) { Z.drag = null; ov.__noTap = now; return; } Z.drag = null; if (now - Z.last < 300 && Z.k > 1) { Z.k = 1; zApply(); ov.__noTap = now; } Z.last = now; }
+  });
   let lastSay = '';
   const who = () => { const m = R.staffOf('manager'); return m ? { img: 'cond', nm: `감독 ${m.name}` } : { img: R.S.rn.sec === 'm' ? 'sec_m' : 'sec_f', nm: '비서' }; };
   // 감독(없으면 비서)은 칠판 왼쪽 아래 벽에 붙은 사진, 한마디는 칠판 아래쪽에 분필로 (선수 줄을 가리지 않게)
@@ -92,7 +134,7 @@ export function install(PLACES, R, X) {
   };
   const say = (html) => { lastSay = html.replace(/<br>/g, ' '); paintSay(true); };
   const TIP = {
-    xi: () => '두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 타순 선수를 누르면 <b>교체</b>돼요. <b>얼굴</b>을 누르면 선수 카드가 나와요.',
+    xi: () => '선수는 자기 <b>수비 자리</b>에 서 있어요. 두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 누르면 <b>교체</b>돼요. 두 손가락으로 칠판을 <b>크게</b> 볼 수 있어요.',
     rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
     pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
     ent: () => '1군 선수를 누르고 2군 선수를 누르면 <b>자리를 바꿔요</b>. 2군으로 내리면 <b>열흘</b> 뒤에 다시 올릴 수 있어요.',
@@ -106,9 +148,10 @@ export function install(PLACES, R, X) {
         <div class="col cr"><div class="hd ck">2군 · 눌러서 바꾸기</div><div class="grid">${d.map((p) => pl(p, 'U')).join('')}</div></div>`;
     }
     if (st.tab === 'xi') {
-      const L = v.lineup.map((p, i) => `<div class="rw ck" data-s="L:${i}"><i class="mg">${i + 1}</i>${fc(p.name, p.pid)}<b class="na">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}</span>${gr(p.grade)}<small>${p.avg || ''}</small></div>`).join('');
-      const B = v.bench.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ` · 타격 ${p.hit} 힘 ${p.pow}`}</span>${gr(p.grade)}</div>`).join('');
-      return `<div class="col cl">${L}</div><div class="col cr"><div class="hd ck">벤치 · 눌러서 타순에 넣기</div><div class="grid">${B || '<div class="ck" style="font-size:12px;opacity:.7">1군 벤치에 타자가 없어요</div>'}</div></div>`;
+      // 야구장 모양: 포수는 아래, 외야는 위. 지명타자는 오른쪽 아래 더그아웃 쪽에
+      const L = v.lineup.map((p, i) => { const [x, y] = FPOS[p.posKo] || [88, 90]; return `<div class="fp ck" data-s="L:${i}" style="left:${x}%;top:${y}%"><i class="mg">${i + 1}</i>${gr(p.grade)}${fc(p.name, p.pid)}<b class="nm">${p.name}</b><span class="ps${p.off ? ' off' : ''}">${p.posKo}${p.off ? '!' : ''}${p.avg ? ` ${p.avg}` : ''}</span></div>`; }).join('');
+      const B = v.bench.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="B:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${p.own}${p.hurt ? ' · 부상' : ''}</span>${gr(p.grade)}</div>`).join('');
+      return `<div class="fld">${FIELD_SVG}${L}</div><div class="col cr wide"><div class="hd ck">벤치 · 눌러서 넣기</div><div class="grid">${B || '<div class="ck" style="font-size:12px;opacity:.7">1군 벤치에 타자가 없어요</div>'}</div></div>`;
     }
     const plates = (list, tag) => list.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
     const line = (p, lb) => `<span class="lb">${lb}</span>${p ? fc(p.name, p.pid) : ''}<b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
@@ -127,8 +170,8 @@ export function install(PLACES, R, X) {
       <div class="msg ck"></div>
       <div class="ft ck">${st.tab === 'ent' ? `<div class="sw"><span data-side="P" class="${st.side === 'P' ? 'on' : ''}">투수</span><span data-side="B" class="${st.side === 'B' ? 'on' : ''}">야수</span></div>` : ''}${st.tab === 'xi' ? `<div class="sw"><span data-m="order" class="${st.mode === 'order' ? 'on' : ''}">타순 바꾸기</span><span data-m="pos" class="${st.mode === 'pos' ? 'on' : ''}">수비 자리 바꾸기</span></div>` : ''}
         <span class="st">${v.mine ? '구단주님이 정한 기용' : `${v.mgr ? '감독' : '자동'} 추천 그대로`}</span><span class="rec" data-a="${st.tab === 'ent' ? 'recE' : 'rec'}">감독 추천대로</span></div>
-    </div><div class="x" data-a="x">✕</div><div class="who"></div>`;
-    paintSay();
+    </div><div class="x" data-a="x">✕</div><div class="who"></div><div class="zm">두 번 누르면 원래 크기</div>`;
+    paintSay(); zApply();
     if (st.sel) ov.querySelector(`[data-s="${st.sel}"]`)?.classList.add('sel');
     if (flash) flash.forEach((s) => ov.querySelector(`[data-s="${s}"]`)?.classList.add('lit'));
   }
@@ -179,7 +222,7 @@ export function install(PLACES, R, X) {
     return true;
   }
   ov.addEventListener('click', (e) => {
-    e.stopPropagation();
+    e.stopPropagation(); if (ov.__noTap && Date.now() - ov.__noTap < 350) return;
     const cd = e.target.closest('[data-card]'); if (cd) { const c = R.cardOf(cd.dataset.card); if (c && window.openCardBack) { c.imgUrl = bodyShot(c.name, { cap: C.brick }); c.real.coachImg = R.staffOf(c.role) ? faceOf(R.staffOf(c.role).name, c.role) : ''; window.openCardBack(c, document.getElementById('stage') || document.body, false); X.play('mitt', 0.3); } return; }
     const t = e.target.closest('[data-t]'), m = e.target.closest('[data-m]'), a = e.target.closest('[data-a]'), s = e.target.closest('[data-s]');
     if (a && a.dataset.a === 'x') { close(); return; }
@@ -199,12 +242,12 @@ export function install(PLACES, R, X) {
   });
   function open(tab) {
     if (typeof tab === 'string' && TABS.some((x) => x[0] === tab)) st.tab = tab;
-    st.sel = null; lastSay = ''; draw(); ov.classList.add('on'); X.play('mitt', 0.3);
+    st.sel = null; lastSay = ''; Z.k = 1; draw(); ov.classList.add('on'); X.play('mitt', 0.3);
     const m = R.staffOf('manager');
     if (st.tab !== 'xi') { say(TIP[st.tab]()); return; }
     say(m ? (m.conds?.includes('power') ? '선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만, 구단주님 뜻이라면 따를게요.' : `${TIP.xi()} 정한 대로 경기에 나가요.`) : `감독이 없어서 능력대로 자동으로 짜 뒀어요. ${TIP.xi()}`);
   }
-  function close() { if (new URLSearchParams(location.search).get('back') === 'vs') { location.href = './hq.html?go=vs'; return; } ov.classList.remove('on'); X.repaint(); }   // VS 화면에서 왔으면 다시 VS로
+  function close() { const bk = new URLSearchParams(location.search).get('back'); if (bk === 'vs' || bk === 'squad') { location.href = `./hq.html?go=${bk}`; return; } ov.classList.remove('on'); X.repaint(); }   // VS 화면에서 왔으면 다시 VS로
 
   // 클럽하우스 '라커룸' 깃발 → 작전판 (깃발을 더 늘리지 않고, 선수단이 있는 라커룸에서 바로 칠판으로)
   const CH = PLACES.clubhouse;
