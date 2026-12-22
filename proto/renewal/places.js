@@ -54,7 +54,7 @@ const stadiumField = (lv) => {
     { act: 'rake', field: true, path: [[0.35, 0.62], [0.62, 0.35]], speed: 0.023, look: { cap: C.green, shirt: 0x7aa36b }, prop: 'rake' },
   ];
   if (lv === 1) f.push({ act: 'wander', field: true, at: [1.3, 1.3], area: [1.1, 1.1, 1.45, 1.45], look: KID, say: 'kid' });
-  if (lv >= 2) f.push({ drill: 'catch', field: true, a: [0.42, -0.12], b: [0.86, -0.12], look: TEAM }, { act: 'coach', field: true, at: [-0.2, 0.18], look: COACH, prop: 'clip' });
+  if (lv >= 2) f.push({ drill: 'catch', field: true, a: [0.42, -0.12], b: [0.86, -0.12], look: TEAM }, { act: 'coach', field: true, at: [-0.2, 0.18], look: COACH, paint: 'camp', prop: 'clip' });
   if (lv >= 3) f.push({ act: 'dance', field: true, at: lv >= 4 ? [0.6, -0.2] : [0.55, -0.22] });
   return f;
 };
@@ -141,19 +141,19 @@ const clubhouse = {
       { act: 'rest', at: [32, 73], use: 1, yaw: 0.6, look: GYM, prop: 'towel' },
       { act: 'sit', at: [69, 73], use: 1, yaw: -0.6, look: { ...GYM2, shirt: C.navy } },
       { act: 'change', at: [87, 84], use: 1, yaw: -1.0, look: { cap: C.brick, shirt: C.white } },
-      { act: 'coach', at: [50, 80], use: 1, look: COACH, prop: 'clip' },
+      { act: 'coach', at: [50, 80], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
     4: [
       { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: GYM2, prop: 'towel' },
       { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: { ...GYM, shirt: C.navy } },
       { act: 'stretch', at: [40, 86], use: 1, look: GYM2 },
-      { act: 'coach', at: [58, 81], use: 1, look: COACH, prop: 'clip' },
+      { act: 'coach', at: [58, 81], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
     5: [
       { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: { ...GYM, shirt: C.navy }, prop: 'towel' },
       { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: GYM2 },
       { act: 'squat', at: [38, 87], use: 1, k: 2.4, look: GYM },
-      { act: 'coach', at: [60, 81], use: 1, look: COACH, prop: 'clip' },
+      { act: 'coach', at: [60, 81], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
   })[lv],
   buildCast: () => roomWorkers(74),
@@ -269,7 +269,7 @@ const futures = {
       { drill: 'fungo', field: true, look: FUT },
       { drill: 'catch', field: true, a: [0.42, -0.14], b: [0.86, -0.14], look: FUT },
       { drill: 'line', field: true, path: [[-0.18, 0.25], [-0.18, 1.3]], loop: false, n: lv === 1 ? 2 : 3, speed: 0.16, look: FUT },
-      ...(lv === 1 ? [{ act: 'cat', path: [[86, 84], [97, 80]], k: 0.7, speed: 0.8, look: CAT }] : [{ act: 'coach', field: true, at: [-0.28, 0.05], look: COACH, prop: 'clip' }]),
+      ...(lv === 1 ? [{ act: 'cat', path: [[86, 84], [97, 80]], k: 0.7, speed: 0.8, look: CAT }] : [{ act: 'coach', field: true, at: [-0.28, 0.05], look: COACH, paint: 'fut', prop: 'clip' }]),
     ];
     if (lv === 3) return [
       { drill: 'bp', field: true, look: FUT },
@@ -336,7 +336,7 @@ const camp = {
     { drill: 'bp', field: true, look: TEAM, of: [[1.7, 1.25], [1.25, 1.7], [1.55, 1.55]] },
     { drill: 'catch', field: true, a: [-0.16, 0.45], b: [-0.16, 0.92], look: TEAM },
     { drill: 'line', field: true, path: [[1.15, -0.18], [2.0, -0.18]], loop: false, n: 4, speed: 0.22, look: { cap: C.navy } },
-    { act: 'coach', field: true, at: [-0.3, 0.12], look: COACH, prop: 'clip' },
+    { act: 'coach', field: true, at: [-0.3, 0.12], look: COACH, paint: 'camp', prop: 'clip' },
     { act: 'stretch', field: true, at: [0.25, -0.25], look: TEAM },
     { act: 'stretch', field: true, at: [0.38, -0.25], look: TEAM },
   ],
@@ -380,29 +380,29 @@ const roomCast = {
     { act: 'lift', at: [50, 75], look: GYM, prop: 'bar', say: 'gymr' },
     { act: 'squat', at: [30, 82], look: GYM2, say: 'gymr' },
     { act: 'stretch', at: [70, 83], look: GYM2 },
-    ...(l >= 2 ? [{ act: 'curl', at: [24, 72], look: GYM, prop: 'dumb', yaw: 0.5, say: 'gymr' }, { act: 'coach', at: [62, 70], look: COACH, prop: 'clip' }] : []),
+    ...(l >= 2 ? [{ act: 'curl', at: [24, 72], look: GYM, prop: 'dumb', yaw: 0.5, say: 'gymr' }, { act: 'coach', at: [62, 70], look: COACH, paint: 'cond', prop: 'clip' }] : []),
     ...(l >= 3 ? [{ act: 'lift', at: [80, 74], look: { ...GYM, shirt: C.navy }, prop: 'bar', say: 'gymr' }, { act: 'run', path: [[14, 88], [44, 88]], speed: 4, look: GYM2 }] : []),
   ],
   cage: (l) => [
     { act: 'swing', at: [42, 74], look: TEAM, prop: 'bat', yaw: -0.5, say: 'cager' },
-    { act: 'coach', at: [24, 82], look: COACH, prop: 'clip', yaw: 0.6 },
+    { act: 'coach', at: [24, 82], look: COACH, paint: 'camp', prop: 'clip', yaw: 0.6 },
     ...(l >= 2 ? [{ act: 'swing', at: [64, 76], look: { cap: C.navy }, prop: 'bat', yaw: -0.5, say: 'cager' }] : [{ act: 'sit', at: [66, 84], look: TEAM, prop: 'towel' }]),
     ...(l >= 3 ? [{ act: 'type', at: [80, 80], look: STAFF, yaw: -0.6, say: 'type' }] : []),
   ],
   pitch: (l) => [
     { drill: 'catch', a: [34, 84], b: [56, 68], look: TEAM },
-    { act: 'coach', at: [18, 78], look: COACH, prop: 'clip', yaw: 0.6 },
+    { act: 'coach', at: [18, 78], look: COACH, paint: 'pcoach', prop: 'clip', yaw: 0.6 },
     ...(l >= 2 ? [{ drill: 'catch', a: [66, 86], b: [78, 70], look: { cap: C.navy } }] : []),
   ],
   agil: (l) => [
     { drill: 'line', path: [[18, 86], [80, 80]], loop: false, n: 2 + l, speed: 3.5, gap: 6, look: GYM2 },
-    { act: 'coach', at: [50, 70], look: COACH, prop: 'clip' },
+    { act: 'coach', at: [50, 70], look: COACH, paint: 'cond', prop: 'clip' },
     ...(l >= 2 ? [{ act: 'stretch', at: [26, 74], look: GYM }] : []),
     ...(l >= 3 ? [{ act: 'squat', at: [74, 72], look: GYM }] : []),
   ],
   med: (l) => [
     { act: 'lie', at: [[0, 24, 70, 80][l], 74], look: GYM, say: 'lie' },
-    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, say: 'medr' },
+    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, paint: 'cond', say: 'medr' },
     { act: 'stretch', at: [l === 1 ? 56 : 22, 86], look: GYM2 },
     ...(l >= 2 ? [{ act: 'patient', at: [36, 82], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [44, 81], yaw: -1.5, look: { ...TRAINER, cap: C.white }, say: 'medr' }] : []),
     ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
@@ -425,7 +425,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'eat', at: [72, 82], look: { cap: C.navy }, say: 'lngr' }] : []),
   ],
   vid: (l) => [
-    { act: 'talk', at: [50, 68], look: COACH, prop: 'clip', say: 'vidr' },
+    { act: 'talk', at: [50, 68], look: COACH, paint: 'camp', prop: 'clip', say: 'vidr' },
     { act: 'sit', at: [38, 82], yaw: UP, look: TEAM, say: 'vidr' },
     { act: 'sit', at: [54, 84], yaw: UP, look: { cap: C.navy }, say: 'vidr' },
     ...(l >= 2 ? [{ act: 'sit', at: [68, 82], yaw: UP, look: GYM2, say: 'vidr' }] : []),
@@ -438,7 +438,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'walk', path: [[20, 72], [50, 72]], speed: 2, look: FUT, prop: 'towel', say: 'dormr' }] : []),
   ],
   acad: (l) => [
-    { act: 'talk', at: [50, 68], look: COACH, prop: 'clip', say: 'acadr' },
+    { act: 'talk', at: [50, 68], look: COACH, paint: 'fut', prop: 'clip', say: 'acadr' },
     { act: 'sit', at: [36, 82], yaw: UP, look: FUT, say: 'acadr' },
     { act: 'sit', at: [50, 84], yaw: UP, look: FUT, say: 'acadr' },
     { act: 'sit', at: [64, 82], yaw: UP, look: FUT, say: 'acadr' },
@@ -446,7 +446,7 @@ const roomCast = {
   ],
   rehab: (l) => [
     { act: 'patient', at: [46, 80], look: FUT, say: 'patient' },
-    { act: 'treat', at: [54, 79], yaw: -1.4, look: TRAINER, say: 'medr' },
+    { act: 'treat', at: [54, 79], yaw: -1.4, look: TRAINER, paint: 'cond', say: 'medr' },
     { act: 'stretch', at: [26, 84], look: FUT },
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
@@ -464,7 +464,7 @@ const roomCast = {
   ],
   pen: (l) => [
     { drill: 'catch', a: [42, 72], b: [44, 90], look: TEAM },
-    { act: 'coach', at: [22, 80], look: COACH, prop: 'clip', yaw: 0.6, say: 'penr' },
+    { act: 'coach', at: [22, 80], look: COACH, paint: 'pcoach', prop: 'clip', yaw: 0.6, say: 'penr' },
     ...(l >= 2 ? [{ drill: 'catch', a: [58, 72], b: [62, 90], look: { cap: C.navy } }] : []),
   ],
   kids: (l) => [
