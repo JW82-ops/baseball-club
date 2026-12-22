@@ -18,28 +18,30 @@
     '🇰🇷': 'f_kr', '🇯🇵': 'f_jp', '🇦🇺': 'f_au', '🇺🇸': 'f_us',
   };
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // 글꼴(카페24 써라운드)에 화살표 글자가 빈 칸으로 들어 있어서, 화살표는 기본 글꼴로 바꿔 보여 줘요 (말풍선 '재계약    신인 드래프트' 벌어짐)
+  for (const a of '→←↑↓') MAP[a] = '';
   const keys = Object.keys(MAP).sort((a, b) => b.length - a.length).map(esc).join('|');
   const RE = new RegExp(`(${keys})\\uFE0F?`, 'gu'), HAS = new RegExp(`(${keys})`, 'u');
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'TITLE', 'OPTION', 'NOSCRIPT']);
   const st = document.createElement('style');
-  st.textContent = '.ico16{height:1.15em;width:auto;vertical-align:-.22em;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}';
+  st.textContent = '.arw16{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif!important;font-weight:700;margin:0 .12em}.ico16{height:1.15em;width:auto;vertical-align:-.22em;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}';
   document.head.appendChild(st);
   function swap(node) {
     const frag = document.createDocumentFragment(); let last = 0; const s = node.nodeValue;
     s.replace(RE, (m, k, i) => {
       if (i > last) frag.appendChild(document.createTextNode(s.slice(last, i)));
-      const img = document.createElement('img'); img.className = 'ico16'; img.alt = ''; img.src = base + MAP[k] + '.webp';
-      frag.appendChild(img); last = i + m.length; return m;
+      if (!MAP[k]) { const sp = document.createElement('span'); sp.className = 'arw16'; sp.textContent = k; frag.appendChild(sp); }
+      else { const img = document.createElement('img'); img.className = 'ico16'; img.alt = ''; img.src = base + MAP[k] + '.webp'; frag.appendChild(img); } last = i + m.length; return m;
     });
     if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
     node.replaceWith(frag);
   }
   function fix(root) {
     if (!root) return;
-    if (root.nodeType === 3) { if (root.parentNode && !SKIP.has(root.parentNode.nodeName) && HAS.test(root.nodeValue)) swap(root); return; }
-    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    if (root.nodeType === 3) { if (root.parentNode && !SKIP.has(root.parentNode.nodeName) && root.parentNode.className !== 'arw16' && HAS.test(root.nodeValue)) swap(root); return; }
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName) || root.className === 'arw16') return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
-    while (w.nextNode()) { const n = w.currentNode; if (!SKIP.has(n.parentNode.nodeName) && HAS.test(n.nodeValue)) list.push(n); }
+    while (w.nextNode()) { const n = w.currentNode; if (!SKIP.has(n.parentNode.nodeName) && n.parentNode.className !== 'arw16' && HAS.test(n.nodeValue)) list.push(n); }
     list.forEach(swap);
   }
   const start = () => {

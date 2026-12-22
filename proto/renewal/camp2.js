@@ -12,6 +12,61 @@ const TH_POS = [[9, 31], [9, 45], [9, 59], [9, 73]];   // 왼쪽 울타리 쪽 �
 const LOC_FLAG = { home: 'f_kr', okinawa: 'f_jp', australia: 'f_au', arizona: 'f_us' };
 const won = (m) => { m = Math.round(m || 0); const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : r ? `${r.toLocaleString()}만` : '무료'; };
 
+// ── 전지훈련 사진 연출: 출발 → 도착 → 주차마다 훈련 사진이 겹쳐 지나가요 (assets/ui/trip, Higgsfield 실사 사진) ──
+const TRIP = '../../assets/ui/trip/';
+const LOC_KO = { home: '국내 고흥', okinawa: '일본 오키나와', australia: '호주 멜버른', arizona: '미국 애리조나' };
+function tripCss() {
+  if (document.getElementById('trip-css')) return;
+  const c = document.createElement('style'); c.id = 'trip-css'; c.textContent = `
+#trip{position:fixed;inset:0;z-index:95;background:#000;overflow:hidden;opacity:0;transition:opacity .45s;font-family:'Cafe24Ssurround','Jua',sans-serif}#trip.on{opacity:1}
+#trip .ph{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.1s ease}#trip .ph.on{opacity:1;animation:kb 7s ease-out forwards}
+#trip .ph.r.on{animation-name:kb2}@keyframes kb{from{transform:scale(1.02) translate(1.5%,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}@keyframes kb2{from{transform:scale(1.13) translate(-1%,1%)}to{transform:scale(1.03) translate(1.2%,0)}}
+#trip:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 52%,rgba(0,0,0,.78) 100%);pointer-events:none}
+#trip .cap{position:absolute;left:max(28px,env(safe-area-inset-left));right:28px;bottom:max(22px,env(safe-area-inset-bottom));z-index:2;color:#fff3d8;text-shadow:0 2px 6px rgba(0,0,0,.6);transition:opacity .5s,transform .5s}#trip .cap.out{opacity:0;transform:translateY(10px)}
+#trip .cap .tg{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 11px 3px 6px;border-radius:14px;background:rgba(168,52,58,.92);color:#fff;text-shadow:none;margin-bottom:6px}#trip .cap .tg img{width:22px;height:22px;border-radius:50%}
+#trip .cap h2{font-weight:normal;font-size:clamp(24px,5.2vh + 1vw,40px);line-height:1.15;margin:0}#trip .cap p{font-size:clamp(12px,2.6vh + .3vw,17px);margin:4px 0 0;opacity:.95;max-width:70vw}
+#trip .sk{position:absolute;right:max(16px,env(safe-area-inset-right));top:14px;z-index:3;color:#fff;font-size:13px;padding:5px 12px 4px;border-radius:14px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.5)}
+#trip .dots{position:absolute;left:50%;top:16px;z-index:3;transform:translateX(-50%);display:flex;gap:6px}#trip .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}#trip .dots i.on{background:#ffcf3d}
+#trip .film{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}`;
+  document.head.appendChild(c);
+}
+export function tripPreload(list) { for (const f of list) { const i = new Image(); i.src = TRIP + f + '.webp'; } }
+// slides: [{img, tag, flag, title, sub, ms}] — 누르면 다음 장, '건너뛰기'는 끝까지. 끝나면 done()
+export function trip(slides, done, play) {
+  tripCss(); document.getElementById('trip')?.remove();
+  const el = document.createElement('div'); el.id = 'trip';
+  el.innerHTML = `<div class="ph"></div><div class="ph r"></div><div class="film"></div><div class="dots">${slides.length > 1 ? slides.map(() => '<i></i>').join('') : ''}</div><b class="sk">건너뛰기 ▸</b><div class="cap out"></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  const ph = el.querySelectorAll('.ph'), cap = el.querySelector('.cap'), dots = el.querySelectorAll('.dots i');
+  let i = -1, t = null, over = false, flip = 0;
+  const end = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); setTimeout(() => { el.remove(); done && done(); }, 480); };
+  const next = () => {
+    clearTimeout(t); i++; if (i >= slides.length) return end();
+    const s = slides[i], cur = ph[flip], old = ph[1 - flip]; flip = 1 - flip;
+    cur.style.backgroundImage = `url(${TRIP}${s.img}.webp)`; cur.classList.remove('on'); void cur.offsetWidth; cur.classList.add('on'); old.classList.remove('on');
+    cap.classList.add('out');
+    setTimeout(() => { cap.innerHTML = `${s.tag ? `<span class="tg">${s.flag ? `<img src="${M16}${s.flag}.webp" alt="">` : ''}${s.tag}</span>` : ''}<h2>${s.title}</h2>${s.sub ? `<p>${s.sub}</p>` : ''}`; cap.classList.remove('out'); }, i ? 380 : 120);
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    if (s.sfx && play) play(s.sfx, 0.4);
+    t = setTimeout(next, s.ms || 2800);
+  };
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.sk')) end(); else next(); });
+  next();
+}
+const plain = (h) => String(h || '').replace(/<[^>]+>/g, '');
+function tripGo(loc, theme, team, paid) {
+  const air = loc !== 'home', L = LOC_KO[loc] || loc, f = LOC_FLAG[loc];
+  return [
+    air ? { img: 'dep_air', tag: '출국', flag: 'f_kr', title: `${team} 스프링캠프 출발`, sub: `인천국제공항 ▸ ${L} · 6주 동안 ${theme}${paid ? ` · 비용 ${won(paid)}` : ''}`, ms: 3000, sfx: 'cheer' }
+      : { img: 'dep_bus', tag: '출발', flag: 'f_kr', title: `${team} 스프링캠프 출발`, sub: `구단 버스로 ${L}까지 · 6주 동안 ${theme}`, ms: 3000, sfx: 'cheer' },
+    { img: `arr_${loc}`, tag: '도착', flag: f, title: `${L} 도착!`, sub: { home: '바닷바람이 차지만 집중하기 좋은 곳이에요.', okinawa: '따뜻한 날씨, 연습 경기 상대도 많아요.', australia: '한여름이에요. 몸이 빨리 올라와요.', arizona: '최고의 시설이 기다리고 있어요.' }[loc] || '', ms: 3000 },
+  ];
+}
+function tripWeek(loc, w, n, theme, note) {
+  const L = LOC_KO[loc] || loc;
+  return { img: `tr_${loc}_${(w - 1) % 3}`, tag: `${L} · ${w}/${n}주`, flag: LOC_FLAG[loc], title: `${w}주차 훈련 · ${theme}`, sub: note ? plain(note) : '', ms: 2600, sfx: 'mitt' };
+}
+
 export function install(PLACES, R, X) {
   const st = { ops: false, jr: true, meet: false, up: null, down: undefined, msg: '' };
   if (!document.getElementById('cp-css')) { const css = document.createElement('style'); css.id = 'cp-css'; css.textContent = `
@@ -43,6 +98,7 @@ export function install(PLACES, R, X) {
       let s = p0 ? p0(c) : '';
       const I = R.campInfo(), run = I.run;
       if (I.pre === 'hire') {
+        if (st.pre !== I.loc) { st.pre = I.loc; tripPreload([I.loc === 'home' ? 'dep_bus' : 'dep_air', `arr_${I.loc}`]); }
         const L = I.locs.find((x) => x.k === I.loc), T = I.themes.find((x) => x.k === I.theme);
         s += I.themes.map((t, i) => { const [x, y] = c.at(...TH_POS[i]); return `<div class="pt thsign tap${t.k === I.theme ? ' on' : ''}" data-tap="th:${t.k}" style="left:${x}px;top:${y}px;--r:${[-3, 2, -1, 3][i]}deg"><img src="${M16}${TH_ICO[t.k]}.webp" alt="">${t.ko}</div>`; }).join('');
         const short = I.cash < L.cost;
@@ -87,13 +143,13 @@ export function install(PLACES, R, X) {
       if (k.startsWith('th:')) { R.campSet({ theme: k.slice(3) }); X.repaint(); const T = I.themes.find((x) => x.k === k.slice(3)); X.play('mitt', 0.4); return [`훈련 방향을 <b>${T.ko}</b>(으)로 정했어요. ${T.desc}.`, T.ko + '!']; }
       if (k.startsWith('cpick:')) { const o = R.campOps()[+k.slice(6)]; R.campSet({ loc: o.loc, theme: o.theme }); st.ops = false; X.setLoc(o.loc); return [`${o.ko} ${o.name} 의견대로 정했어요: <b>${I.locs.find((x) => x.k === o.loc).ko}</b> · <b>${I.themes.find((x) => x.k === o.theme).ko}</b>.`, '좋습니다!']; }
       if (k === 'gohire') { X.go(R.staffNeed().includes('manager') ? './stadium.html?k=office' : './stadium.html?k=front'); return null; }
-      if (k === 'cgo') { const r = R.campBegin(); if (!r.ok) return [r.need ? `<b>${r.need.join('·')}</b>${'가'} 없어서 못 떠나요.` : '지금은 캠프를 떠날 때가 아니에요.', '아직이에요']; st.jr = true; X.play('cheer', 0.5); X.confetti && X.confetti(); X.repaint(); return [`스프링캠프 출발! ${R.S.rn.campRun.paid ? `비용 <b>${won(R.S.rn.campRun.paid)}</b>을 냈어요. ` : ''}6주 동안 한 주씩 코치 보고를 들어요.`, '출발!']; }
+      if (k === 'cgo') { const r = R.campBegin(); if (!r.ok) return [r.need ? `<b>${r.need.join('·')}</b>${'가'} 없어서 못 떠나요.` : '지금은 캠프를 떠날 때가 아니에요.', '아직이에요']; st.jr = true; const run = R.S.rn.campRun, T = I.themes.find((x) => x.k === run.theme); X.repaint(); tripPreload([`tr_${run.loc}_0`]); trip(tripGo(run.loc, T?.ko || '', R.me().short || R.me().name, run.paid), () => { X.confetti && X.confetti(); }, X.play); return [`${LOC_KO[run.loc] || ''}에 도착했어요! 코치마다 특별 지도할 선수를 고른 뒤 <b>1주차 훈련</b>을 눌러요.`, '도착!']; }
       if (k.startsWith('cf:')) { const role = k.slice(3), L = R.campFocusList(role), run = R.S.rn.campRun, i = L.findIndex((x) => x.pid === run.focus[role]); const nx = L[(i + 1) % L.length]; if (nx) R.campFocus(role, nx.pid); X.repaint(); return null; }
-      if (k === 'cwk') { const nt = R.campWeek(); st.jr = true; X.play('mitt', 0.5); X.repaint(); return nt ? [`${nt.w}주차 훈련 끝! 일지에 코치들 보고가 올라왔어요.`, `${nt.w}주차 끝`] : null; }
-      if (k === 'cwall') { let nt; const run = R.S.rn.campRun; while (run && run.w < run.weeks.length) nt = R.campWeek(); st.jr = true; X.repaint(); return ['남은 주를 한 번에 훈련했어요. 마지막 주 보고만 보여 드려요.', '캠프 끝!']; }
+      if (k === 'cwk') { const nt = R.campWeek(); st.jr = true; X.repaint(); const run = R.S.rn.campRun; if (nt && run) { const T = I.themes.find((x) => x.k === run.theme); trip([tripWeek(run.loc, nt.w, run.weeks.length, T?.ko || '', (nt.lines?.find((x) => /제일 좋아진/.test(x.t)) || nt.lines?.[0])?.t)], null, X.play); tripPreload([`tr_${run.loc}_${nt.w % 3}`]); } return nt ? [`${nt.w}주차 훈련 끝! 일지에 코치들 보고가 올라왔어요.`, `${nt.w}주차 끝`] : null; }
+      if (k === 'cwall') { let nt; const run = R.S.rn.campRun, sl = [], T = I.themes.find((x) => x.k === run?.theme); while (run && run.w < run.weeks.length) { nt = R.campWeek(); if (nt) sl.push({ ...tripWeek(run.loc, nt.w, run.weeks.length, T?.ko || '', (nt.lines?.find((x) => /제일 좋아진/.test(x.t)) || nt.lines?.[0])?.t), ms: 1500, sfx: null }); } st.jr = true; X.repaint(); if (sl.length) trip(sl, null, X.play); return ['남은 주를 한 번에 훈련했어요. 마지막 주 보고만 보여 드려요.', '캠프 끝!']; }
       if (k === 'cjr') { st.jr = true; X.repaint(); return null; }
       if (k === 'cjx') { st.jr = false; X.repaint(); return null; }
-      if (k === 'cend') { const r = R.campEnd(); if (r) { X.play('homerun', 0.5); setTimeout(() => X.go('./hq.html'), 600); return [`캠프 끝! 팀 평균 <b>+${r.avg}</b>. 사무실로 돌아가 시범경기를 준비해요.`, '수고했어요!']; } return null; }
+      if (k === 'cend') { const loc = R.S.rn.campRun?.loc || 'home'; const r = R.campEnd(); if (r) { X.play('homerun', 0.5); trip([{ img: loc === 'home' ? 'dep_bus' : 'ret_air', tag: '귀국', flag: 'f_kr', title: '스프링캠프 끝! 돌아왔어요', sub: `팀 평균 +${r.avg}${r.mvp ? ` · 캠프 MVP ${r.mvp}` : ''} · 이제 시범경기예요`, ms: 3200, sfx: 'cheer' }], () => X.go('./hq.html'), X.play); return [`캠프 끝! 팀 평균 <b>+${r.avg}</b>. 사무실로 돌아가 시범경기를 준비해요.`, '수고했어요!']; } return null; }
       return t0 ? t0(k, c) : null;
     };
     CP.tips = new Proxy(tips0 || {}, { get: (o, key) => {
