@@ -1,21 +1,17 @@
-// 경기 장면 시안: 그림 부위를 이어 움직이는 투구·스윙 (스트라이크 / 삼진 / 안타)
+// 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/';
-const NAMES = ['bg','bh0','bh1','bh2','bh3','bh4','bh5','bh6','bh7','bt0','bt1','bhd','bsh','bat',
-  'ph0','ph1','ph2','ph3','ph4','ph5','ph6','ph7','pt0','pt1','pball','phand','pglove','pglove2','pfist','psh',
-  'ch0','ch1','ch2','ch3','ct','cmitt','chand','cball','csh','uh0','uh1','uh2','uh3','ut0','ut1','ufist','upoint','uopen','ush'];
+const R = '../../assets/ui/rig/', V = 3;
+const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct f1a f1b f2a f2b fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
-const SW = 844, SH = 475;
+const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], crowd: [1100, 619], blur: [1100, 323] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let S = 1, OX = 0, OY = 0, DPR = 1;
-function fit() {
-  const vw = innerWidth, vh = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
-  cv.width = Math.round(vw * DPR); cv.height = Math.round(vh * DPR); cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
-  S = Math.max(vw / SW, vh / SH); OX = (vw - SW * S) / 2; OY = (vh - SH * S) * 0.62;
+let VW = 0, VH = 0, DPR = 1;
+function sizeCheck() {   // 앱 안 브라우저에서 화면 높이가 바뀌어도 늘 꽉 차게 (매 장면 확인)
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (w !== VW || h !== VH || d !== DPR) { VW = w; VH = h; DPR = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
 }
-addEventListener('resize', fit); fit();
 
-/* 부드러운 이음: 단조 큐빅 (넘치거나 튀지 않게) */
+/* ---------- 이음 ---------- */
 function track(keys) {
   const n = keys.length, dim = keys[0].length - 1, T = keys.map(k => k[0]), M = [];
   for (let i = 0; i < n; i++) {
@@ -40,50 +36,100 @@ function track(keys) {
     return out;
   };
 }
-const D = Math.PI / 180;
+const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const inW = (t, ws) => ws.some(w => t >= w[0] && t < w[1]);
 const pick = (t, list, dflt) => { for (const [a, b, v] of list) if (t >= a && t < b) return v; return dflt; };
 const env = (t, a, b) => (t <= a || t >= b) ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
+const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const lerp = (a, b, u) => a + (b - a) * u;
 
-/* ---------- 무대 위치 ---------- */
-const K = 1.3;
-const P = { x: 126, y: 318 };      // 투수 (오른쪽을 봄)
-const B = { x: 548, y: 396 };      // 타자 (왼쪽을 봄, 그림 뒤집음)
-const C = { x: 664, y: 398 };      // 포수 (왼쪽을 봄)
-const U = { x: 750, y: 390 };      // 심판 (왼쪽을 봄)
+/* ---------- 그리기 도구 ---------- */
+function part(img, x, y, w, h, rot, sx, sy, a) {
+  if (!img || !img.width) return;
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot * D); ctx.scale(sx || 1, sy || 1);
+  if (a != null) ctx.globalAlpha *= a;
+  ctx.drawImage(img, -w/2, -h/2, w, h); ctx.restore();
+}
+const rotv = (x, y, deg) => { const c = Math.cos(deg*D), s = Math.sin(deg*D); return [x*c - y*s, x*s + y*c]; };
+function shadow(x, y, w, a) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.28);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, `rgba(40,25,10,${0.38*a})`); g.addColorStop(1, 'rgba(40,25,10,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, w, 0, 7); ctx.fill(); ctx.restore();
+}
+function mixAt(t, w) { if (!w) return 0; const [a0, a1, b0, b1] = w; if (t < a0) return 0; if (t < a1) return (t - a0) / (a1 - a0); if (t < b0) return 1; if (t < b1) return 1 - (t - b0) / (b1 - b0); return 0; }
+function drawTorso(i0, i1, mix, x, y, w0, h0, w1, h1, tilt, sx, sy) {
+  const squeeze = 1 - 0.14 * Math.sin(Math.PI * clamp(mix, 0, 1));
+  const a0 = Math.min(1, 2 * (1 - mix)), a1 = Math.min(1, 2 * mix);
+  if (a0 > 0) part(i0, x, y, w0, h0, tilt, sx * squeeze, sy, a0);
+  if (a1 > 0) part(i1, x, y, w1, h1, tilt, sx * squeeze, sy, a1);
+}
+const breathe = (t, on, ph) => on ? Math.sin(t * 3.1 + ph) * 0.012 : 0;
+function ballDot(x, y, r, a) {
+  ctx.save(); if (a != null) ctx.globalAlpha *= a;
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .35, r * .2, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d9d2c2');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,45,20,.75)'; ctx.lineWidth = Math.max(0.6, r * 0.2); ctx.stroke();
+  if (r > 3) { ctx.strokeStyle = '#d0453a'; ctx.lineWidth = r * 0.18; ctx.beginPath(); ctx.arc(x - r * 1.1, y, r * 0.8, -0.7, 0.7); ctx.stroke(); ctx.beginPath(); ctx.arc(x + r * 1.1, y, r * 0.8, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke(); }
+  ctx.restore();
+}
+function burst(x, y, s, dur, big) {
+  if (s < 0 || s > dur) return; const u = s / dur;
+  ctx.save(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#fff6d6'; ctx.lineWidth = (big ? 3 : 2) * (1 - u) + 1; ctx.lineCap = 'round';
+  const n = big ? 9 : 6, R0 = big ? 8 : 6, R1 = big ? 16 : 11, G = big ? 34 : 16;
+  for (let k = 0; k < n; k++) { const a = k * (360 / n) * D + 0.3, r0 = R0 + G * 0.5 * u, r1 = R1 + G * u; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.stroke(); }
+  if (big) { ctx.beginPath(); ctx.arc(x, y, 6 + 30 * u, 0, 7); ctx.stroke(); }
+  ctx.restore();
+}
+function dust(x, y, s, k = 1) {
+  if (s < 0 || s > 0.45) return; const u = s / 0.45;
+  ctx.save(); ctx.globalAlpha = 0.45 * (1 - u); ctx.fillStyle = '#d8b98a';
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(x + i * (6 + 14 * u) * k, y - (3 + 6 * u * Math.abs(Math.cos(i))) * k, (3 + 4 * u) * k, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+/* 카메라: 배경 bg, 꼭 보여야 할 상자(cx, cy, fw, fh). 화면이 아무리 길어도 이 상자는 보이고, 배경 밖은 안 보이게 */
+let CAM = { s: 1, vx: 0, vy: 0 };
+function camera(bg, cx, cy, fw, fh, shake) {
+  const [BW, BH] = BGS[bg];
+  const cover = Math.max(VW / BW, VH / BH), s = Math.max(cover, Math.min(VW / fw, VH / fh));
+  const vx = clamp(cx - VW / s / 2, 0, BW - VW / s), vy = clamp(cy - VH / s / 2, 0, BH - VH / s);
+  const jx = shake ? shake * Math.sin(performance.now() * 0.19) : 0, jy = shake ? shake * Math.cos(performance.now() * 0.23) : 0;
+  CAM = { s, vx, vy };
+  ctx.setTransform(DPR * s, 0, 0, DPR * s, DPR * (-vx * s + jx), DPR * (-vy * s + jy));
+  if (IMG['bg_' + bg]) ctx.drawImage(IMG['bg_' + bg], 0, 0, BW, BH);
+}
+
+/* =========================================================
+   1) 옆에서 본 투구·스윙 (스트라이크 / 삼진 / 안타)
+   ========================================================= */
+const K = 1.3, KC = 1.3, KU = 1.25;
+const P = { x: 262, y: 312 }, B = { x: 668, y: 393 }, C = { x: 800, y: 396 }, U = { x: 905, y: 386 };
 const T_REL = 1.40, T_HIT = 1.81, T_ARR = 1.86, T_THROW = 3.18, T_BACK = 3.78;
-
-/* ---------- 투수: 모든 장면이 같은 투구 ---------- */
 const PT = [[0,0,-40,0,1,1],[0.5,0,-40,0,1,1],[0.85,-4,-50,-7,1,1],[1.05,-2,-46,-4,1,1],[1.25,8,-37,2,1.06,0.95],[1.36,16,-37,12,1,1],[1.55,20,-33,20,1.03,0.97],[1.85,12,-38,8,1,1]];
 const PH = [[0,12,-44],[0.5,12,-44],[0.85,6,-58],[0.98,-14,-42],[1.10,-32,-54],[1.22,-30,-88],[1.30,-8,-120],[1.36,26,-112],[1.40,46,-84],[1.52,40,-38],[1.66,16,-18],[1.95,6,-30]];
 const PG = [[0,17,-46],[0.5,17,-46],[0.85,12,-60],[1.05,24,-60],[1.22,32,-60],[1.36,20,-50],[1.55,10,-40],[1.95,16,-44]];
 const PFB = [[0,-16,0,0],[1.36,-16,0,0],[1.44,-14,-4,-25],[1.58,-2,-18,-10],[1.78,14,3,0]];
 const PFF = [[0,14,0,0],[0.5,14,0,0],[0.8,24,-14,16],[1.0,28,-13,10],[1.13,36,-7,-4],[1.25,42,5,0]];
 const pFaceBase = t => pick(t, [[1.12,1.34,1],[1.34,1.62,2]], 0);
-const pBack = (base) => base.concat([[2.4,10,3,0],[3.3,10,3,0],[4.6,-16,0,0]]);
-const pBackF = PFF.concat([[2.4,34,4,0],[3.3,34,4,0],[4.6,14,0,0]]);
 const pRecvGlove = [[3.3,18,-48],[3.6,36,-58],[3.78,36,-58],[3.86,31,-55],[4.2,20,-50],[4.6,17,-46]];
-
-/* ---------- 장면 ---------- */
 const SC = {};
 SC.hit = {
-  name: '안타', end: 3.7,
+  end: 3.7, cam: [580, 290, 830, 300],
   pTorso: track(PT.concat([[2.5,4,-40,2,1,1],[3.7,0,-40,0,1,1]])),
   pHand: track(PH.concat([[2.5,12,-42],[3.7,12,-44]])),
   pGlove: track(PG.concat([[2.5,18,-46],[3.7,17,-46]])),
   pFootB: track(PFB.concat([[2.5,10,3,0],[3.7,-16,0,0]])),
   pFootF: track(PFF.concat([[2.5,34,4,0],[3.7,14,0,0]])),
-  pHeadX: t => -16 * Math.min(1, Math.max(0, (t - 1.95) / 0.35)) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.6)),
-  pFace: t => pick(t, [[1.98,3.3,3]], pFaceBase(t)),
-  pHandImg: t => t < T_REL ? 'pball' : 'phand',
-  pGloveImg: () => 'pglove',
+  pHeadX: t => -16 * clamp((t - 1.95) / 0.35, 0, 1) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.6)),
+  pFace: t => pick(t, [[1.98,3.3,3]], inW(t, [[0.3,0.42]]) ? 7 : pFaceBase(t)),
+  pHandImg: t => t < T_REL ? 'pball' : 'phand', pGloveImg: () => 'pglove',
   bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.62,-3,-36,-4,1.04,0.96],[1.72,4,-35,6,1,1],[1.84,8,-36,11,1.02,0.98],[2.05,4,-38,5,1,1],[3.0,2,-38,2,1,1],[3.7,0,-38,0,1,1]]),
   bHand: track([[0,-20,-62],[1.2,-20,-62],[1.5,-29,-67],[1.62,-27,-63],[1.70,-13,-51],[1.78,9,-45],[1.84,22,-51],[1.92,18,-74],[2.05,-8,-90],[2.4,-14,-88],[3.0,-32,-58],[3.7,-20,-62]]),
   bBat: track([[0,175,72],[1.2,175,72],[1.5,170,58],[1.62,166,52],[1.70,122,20],[1.78,32,5],[1.81,6,3],[1.86,-38,10],[1.94,-108,30],[2.05,-158,45],[2.4,-170,50],[3.0,-180,58],[3.7,-185,72]]),
   bBehind: [1.84, 2.98], bHandsBehind: [1.87, 2.98], smear: [1.64, 2.0],
   bFootB: track([[0,-20,0,0],[1.78,-20,0,0],[1.87,-18,-3,-22],[2.3,-16,-2,-16],[3.0,-20,0,0],[3.7,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,10,-11,8],[1.58,16,-8,0],[1.64,28,1,0],[3.0,26,1,0],[3.7,18,0,0]]),
-  bHeadX: t => -13 * Math.min(1, Math.max(0, (t - 1.92) / 0.33)) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.5)),
+  bHeadX: t => -13 * clamp((t - 1.92) / 0.33, 0, 1) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.5)),
   bFace: t => pick(t, [[1.6,1.92,1],[1.92,2.04,2],[2.04,3.35,3]], inW(t, [[0.5,0.62]]) ? 7 : 0),
   cTorso: track([[0,0,-28,0],[1.5,0,-28,0],[1.85,1,-28,0],[2.1,-2,-46,-6],[3.0,-2,-46,-6],[3.7,0,-28,0]]),
   cMitt: track([[0,24,-48],[1.2,24,-50],[1.6,26,-46],[1.85,26,-48],[2.1,18,-40],[3.0,18,-40],[3.7,24,-48]]),
@@ -102,21 +148,21 @@ SC.hit = {
   uFace: t => pick(t, [[1.2,1.95,2],[1.95,3.0,3]], 0),
   sfx: [[T_HIT,'bat',0.8],[T_HIT + 0.3,'cheer',0.35]],
 };
-
-function catchScene(name, end, k) {
+function catchScene(end, k) {
   const my = k ? -22 : -46;
-  const sc = {
-    name, end, drop: k ? 26 : 0,
+  return {
+    end, drop: k ? 26 : 0, cam: [580, 290, 830, 300], catchPitch: true,
     pTorso: track(PT.concat(k ? [[2.05,8,-46,-6,1.02,1.03],[2.25,8,-44,-3,1,1],[2.45,8,-46,-6,1.02,1.03],[2.7,6,-42,-2,1,1],[3.4,4,-40,0,1,1],[3.78,4,-39,-3,1,1],[3.9,3,-38,-1,1.03,0.97],[4.6,0,-40,0,1,1]]
                                 : [[2.4,6,-40,2,1,1],[3.4,4,-40,0,1,1],[3.78,4,-39,-3,1,1],[3.9,3,-38,-1,1.03,0.97],[4.6,0,-40,0,1,1]])),
     pHand: track(PH.concat(k ? [[2.14,50,-112],[2.26,46,-98],[2.4,54,-120],[2.54,48,-102],[2.85,10,-42],[3.4,10,-40],[3.78,8,-44],[4.6,12,-44]]
                              : [[2.4,10,-40],[3.4,10,-40],[3.78,8,-44],[4.6,12,-44]])),
     pGlove: track(PG.concat([[2.4,14,-42]], pRecvGlove)),
-    pFootB: track(pBack(PFB)), pFootF: track(pBackF),
+    pFootB: track(PFB.concat([[2.4,10,3,0],[3.3,10,3,0],[4.6,-16,0,0]])),
+    pFootF: track(PFF.concat([[2.4,34,4,0],[3.3,34,4,0],[4.6,14,0,0]])),
     pHeadX: k ? (t => -10 * env(t, 1.98, 2.7)) : (t => 4 * env(t, 2.0, 2.6)),
     pFace: k ? (t => pick(t, [[1.98,2.9,4],[2.9,3.6,5]], inW(t, [[0.3,0.42],[4.2,4.32]]) ? 7 : pFaceBase(t)))
              : (t => pick(t, [[1.95,2.9,5]], inW(t, [[0.3,0.42],[4.2,4.32]]) ? 7 : pFaceBase(t))),
-    pHandImg: t => t < T_REL ? 'pball' : (k && t > 1.98 && t < 2.75 ? 'pfist' : 'phand'),
+    pHandImg: t => t < T_REL ? 'pball' : (k && t > 2.0 && t < 2.8 ? 'pfist' : 'phand'),
     pGloveImg: t => t > 3.45 && t < 3.95 ? 'pglove2' : 'pglove',
     cTorso: track([[0,0,-28,0],[1.5,0,-28,0],[1.8,1,-28,0],[1.86,-2,-27,-3],[1.95,0,-28,0],[2.5,0,-29,0],[2.85,-2,-44,-4],[3.05,-4,-44,-8],[3.18,4,-42,10],[3.4,2,-44,2],[3.9,0,-42,0],[4.4,0,-28,0],[end,0,-28,0]]),
     cMitt: track([[0,24,-48],[1.2,24,-50],[1.6,26,-46],[1.80,28,my],[1.86,28,my],[1.92,22,my + 2],[2.6,24,-47],[2.75,14,-54],[2.9,20,-58],[3.1,32,-60],[3.3,22,-50],[3.9,18,-46],[4.4,24,-48],[end,24,-48]]),
@@ -124,7 +170,7 @@ function catchScene(name, end, k) {
     cHandImg: t => t > 2.76 && t < T_THROW ? 'cball' : 'chand',
     cFootB: track([[0,-20,0,0],[2.6,-20,0,0],[2.85,-14,0,0],[3.6,-14,0,0],[4.4,-20,0,0],[end,-20,0,0]]),
     cFootF: track([[0,22,0,0],[2.6,22,0,0],[2.85,16,0,0],[3.05,14,-8,0],[3.18,26,0,0],[3.6,24,0,0],[4.4,22,0,0],[end,22,0,0]]),
-    cHeadX: t => 0,
+    cHeadX: () => 0,
     cFace: k ? (t => pick(t, [[2.0,2.6,3],[2.6,3.4,1]], 0)) : (t => pick(t, [[2.0,3.0,1]], 0)),
     uTorso: track(k ? [[0,0,-42,0],[0.9,0,-42,0],[1.2,6,-36,8],[2.0,6,-36,8],[2.12,0,-44,-4],[2.25,-8,-42,-14],[2.42,-2,-44,-4],[2.56,-10,-42,-16],[2.9,-6,-44,-8],[3.2,0,-42,0],[end,0,-42,0]]
                     : [[0,0,-42,0],[0.9,0,-42,0],[1.2,6,-36,8],[2.0,6,-36,8],[2.15,-2,-44,-4],[2.35,-6,-44,-8],[2.75,-4,-44,-6],[3.1,0,-42,0],[end,0,-42,0]]),
@@ -136,15 +182,13 @@ function catchScene(name, end, k) {
     uFootB: track(k ? [[0,-16,0,0],[2.12,-16,0,0],[2.22,-24,-8,0],[2.3,-26,0,0],[2.48,-27,0,0],[2.54,-28,-6,0],[2.62,-28,0,0],[3.2,-16,0,0],[end,-16,0,0]]
                     : [[0,-16,0,0],[2.15,-16,0,0],[2.28,-26,-6,0],[2.36,-26,0,0],[3.1,-16,0,0],[end,-16,0,0]]),
     uFootF: track(k ? [[0,16,0,0],[2.12,16,0,0],[2.22,16,-8,0],[2.3,16,0,0],[2.48,15,0,0],[2.54,14,-6,0],[2.62,14,0,0],[end,16,0,0]] : [[0,16,0,0],[end,16,0,0]]),
-    uHeadX: t => 0,
+    uHeadX: () => 0,
     uFace: k ? (t => pick(t, [[1.2,2.08,2],[2.08,2.95,1]], 0)) : (t => pick(t, [[1.2,2.1,2],[2.12,2.75,1]], 0)),
     sfx: k ? [[T_ARR,'mitt',0.7],[2.18,'ump_sanjin',0.9],[2.45,'cheer',0.3],[T_BACK,'mitt',0.25]]
            : [[T_ARR,'mitt',0.7],[2.14,'ump_strike',0.9],[T_BACK,'mitt',0.25]],
-    catchPitch: true,
   };
-  return sc;
 }
-SC.k = Object.assign(catchScene('삼진', 4.6, true), {
+SC.k = Object.assign(catchScene(4.6, true), {
   bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.62,-3,-36,-4,1.04,0.96],[1.72,4,-35,6,1,1],[1.84,8,-36,11,1.02,0.98],[2.05,4,-38,5,1,1],[2.2,5,-37,6,1,1],[2.32,6,-35,4,1.04,0.95],[2.6,3,-38,3,1,1],[2.95,2,-35,8,1,0.96],[4.1,2,-35,8,1,0.96],[4.6,0,-38,0,1,1]]),
   bHand: track([[0,-20,-62],[1.2,-20,-62],[1.5,-29,-67],[1.62,-27,-63],[1.70,-13,-51],[1.78,9,-45],[1.84,22,-51],[1.92,18,-74],[2.05,-8,-90],[2.5,-10,-88],[2.72,-32,-58],[3.0,-8,-40],[4.1,-8,-40],[4.6,-20,-62]]),
   bBat: track([[0,175,72],[1.2,175,72],[1.5,170,58],[1.62,166,52],[1.70,122,20],[1.78,32,5],[1.81,6,3],[1.86,-38,10],[1.94,-108,30],[2.05,-158,45],[2.5,-172,48],[2.72,-182,24],[3.0,-185,-55],[4.1,-185,-55],[4.6,-185,72]]),
@@ -155,7 +199,7 @@ SC.k = Object.assign(catchScene('삼진', 4.6, true), {
   bFace: t => pick(t, [[1.6,1.9,1],[1.9,2.02,2],[2.02,2.75,4],[2.75,4.15,5]], inW(t, [[0.5,0.62],[4.4,4.52]]) ? 7 : 0),
   dust: [[2.33, 28]],
 });
-SC.strike = Object.assign(catchScene('스트라이크', 4.6, false), {
+SC.strike = Object.assign(catchScene(4.6, false), {
   bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.72,-4,-38,-5,1,1],[1.86,-5,-37,-3,1.02,0.98],[2.3,-1,-38,0,1,1],[4.6,0,-38,0,1,1]]),
   bHand: track([[0,-20,-62],[1.2,-20,-62],[1.5,-29,-67],[1.75,-27,-66],[2.2,-22,-63],[2.9,-24,-58],[3.6,-20,-62],[4.6,-20,-62]]),
   bBat: track([[0,175,72],[1.2,175,72],[1.5,170,58],[1.75,168,56],[1.86,171,62],[2.2,172,64],[2.9,178,42],[3.6,175,72],[4.6,175,72]]),
@@ -165,34 +209,10 @@ SC.strike = Object.assign(catchScene('스트라이크', 4.6, false), {
   bHeadX: t => 5 * Math.sin((t - 2.1) * 26) * env(t, 2.1, 2.55) + 6 * env(t, 2.6, 3.4),
   bFace: t => pick(t, [[1.86,1.98,2],[2.05,2.95,6]], inW(t, [[0.5,0.62],[4.1,4.22]]) ? 7 : 0),
 });
-const ORDER = ['strike', 'k', 'hit'];
-
-/* ---------- 그리기 ---------- */
-function part(img, x, y, w, h, rot, sx, sy, a) {
-  if (!img || !img.width) return;
-  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot * D); ctx.scale(sx || 1, sy || 1);
-  if (a != null) ctx.globalAlpha *= a;
-  ctx.drawImage(img, -w/2, -h/2, w, h); ctx.restore();
-}
-const rotv = (x, y, deg) => { const c = Math.cos(deg*D), s = Math.sin(deg*D); return [x*c - y*s, x*s + y*c]; };
-function shadow(x, y, w, a) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.28);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, `rgba(40,25,10,${0.38*a})`); g.addColorStop(1, 'rgba(40,25,10,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, w, 0, 7); ctx.fill(); ctx.restore();
-}
-function mixAt(t, w) { if (!w) return 0; const [a0, a1, b0, b1] = w; if (t < a0) return 0; if (t < a1) return (t - a0) / (a1 - a0); if (t < b0) return 1; if (t < b1) return 1 - (t - b0) / (b1 - b0); return 0; }
-function drawTorso(i0, i1, mix, x, y, w0, h0, w1, h1, tilt, sx, sy) {
-  const squeeze = 1 - 0.14 * Math.sin(Math.PI * Math.min(1, Math.max(0, mix)));
-  const a0 = Math.min(1, 2 * (1 - mix)), a1 = Math.min(1, 2 * mix);   // 한쪽은 늘 꽉 차게 (비쳐 보이지 않게)
-  if (a0 > 0) part(i0, x, y, w0, h0, tilt, sx * squeeze, sy, a0);
-  if (a1 > 0) part(i1, x, y, w1, h1, tilt, sx * squeeze, sy, a1);
-}
-const breathe = (t, on, ph) => on ? Math.sin(t * 3.1 + ph) * 0.012 : 0;
 
 let sc = SC.strike;
 const pW = (t, tr, ox = 0, oy = 0) => { const h = tr(t); return [P.x + (h[0] + ox) * K, P.y + (h[1] + oy) * K]; };
 const mW = (root, k, t, tr, ox = 0, oy = 0) => { const h = tr(t); return [root.x - (h[0] + ox) * k, root.y + (h[1] + oy) * k]; };
-
 function drawPitcher(t) {
   const [tx, ty, tl, sx, sy] = sc.pTorso(t), lag = sc.pTorso(t - 0.04);
   const fb = sc.pFootB(t), ff = sc.pFootF(t), hb = sc.pHand(t), gl = sc.pGlove(t);
@@ -209,24 +229,21 @@ function drawPitcher(t) {
   const hv = rotv(2, -51, lag[2]);
   part(IMG['ph' + sc.pFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 40, 83, 79, lag[2] * 0.55 + sc.pHeadX(t));
   if (!ballBack && t < 0.9) part(hand, hb[0], hb[1], hw, hh, 0);
-  const gi = sc.pGloveImg(t);
-  if (gi === 'pglove2') part(IMG.pglove2, gl[0], gl[1], 31, 30, -6); else part(IMG.pglove, gl[0], gl[1], 29, 30, -8);
+  if (sc.pGloveImg(t) === 'pglove2') part(IMG.pglove2, gl[0], gl[1], 31, 30, -6); else part(IMG.pglove, gl[0], gl[1], 29, 30, -8);
   if (!ballBack && t >= 0.9) part(hand, hb[0], hb[1], hw, hh, t < 1.5 ? 25 : 0);
   ctx.restore();
 }
-
 function batGeom(t) {
   const [a, e] = sc.bBat(t), wave = t < 1.25 ? Math.sin(t * 5.2) * 5 : 0;
   const ee = (e + wave) * D, aa = a * D;
   const dx = Math.cos(ee) * Math.cos(aa), dz = Math.cos(ee) * Math.sin(aa), dy = -Math.sin(ee);
-  const L = Math.max(0.2, Math.hypot(dx, dy));
   let front = dz > -0.15;
   if (sc.bBehind && t >= sc.bBehind[0]) front = t >= sc.bBehind[1];
-  return { ang: Math.atan2(dy, dx), L, front, dx, dy };
+  return { ang: Math.atan2(dy, dx), L: Math.max(0.2, Math.hypot(dx, dy)), front, dx, dy };
 }
 function batTip(t, f) { const h = sc.bHand(t), g = batGeom(t), len = 112 * 0.86 * f; return [B.x - (h[0] + g.dx * len) * K, B.y + (h[1] + g.dy * len) * K]; }
-function drawBat(g, hx, hy, a) {
-  const img = IMG.bat; if (!img) return; const w = 114, hgt = 22;
+function drawBat(g, hx, hy, a, img = IMG.bat, w = 114, hgt = 22) {
+  if (!img) return;
   ctx.save(); ctx.translate(hx, hy); ctx.rotate(g.ang); ctx.scale(g.L, 1); ctx.scale(-1, 1);
   if (a != null) ctx.globalAlpha *= a;
   ctx.drawImage(img, -w * 0.86, -hgt / 2, w, hgt); ctx.restore();
@@ -256,8 +273,6 @@ function drawBatter(t) {
   if (!handsBehind) drawHands();
   ctx.restore();
 }
-
-const KC = 1.3, KU = 1.25;
 function drawCatcher(t) {
   const [tx, ty, tl] = sc.cTorso(t), lag = sc.cTorso(t - 0.04), fb = sc.cFootB(t), ff = sc.cFootF(t), m = sc.cMitt(t), h = sc.cHand(t);
   ctx.save(); ctx.translate(C.x, C.y); ctx.scale(-KC, KC);
@@ -275,7 +290,7 @@ function drawCatcher(t) {
   ctx.restore();
 }
 function drawUmpire(t) {
-  const [tx, ty, tl] = sc.uTorso(t), lag = sc.uTorso(t - 0.045), fb = sc.uFootB(t), ff = sc.uFootF(t), a = sc.uHandA(t), b = sc.uHandB(t);
+  const [tx, ty, tl] = sc.uTorso(t), lag = sc.uTorso(t - 0.045), fb = sc.uFootB(t), ff = sc.uFootF(t), b = sc.uHandB(t);
   ctx.save(); ctx.translate(U.x, U.y); ctx.scale(-KU, KU);
   shadow(0, 2, 44, 1);
   const br = breathe(t, true, 3);
@@ -287,14 +302,12 @@ function drawUmpire(t) {
   part(IMG['uh' + sc.uFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 30, 80, 83, lag[2] * 0.5 + sc.uHeadX(t));
   ctx.restore();
 }
-function drawUmpireHand(t) {   // 부르는 손은 포수보다 앞에 그려 가려지지 않게
+function drawUmpireHand(t) {
   const a = sc.uHandA(t), ai = sc.uHandAImg(t), fs = ai === 'ufist' ? 1.3 : 1;
   ctx.save(); ctx.translate(U.x, U.y); ctx.scale(-KU, KU);
   part(IMG[ai], a[0], a[1], (ai === 'uopen' ? 22 : 21) * fs, 20 * fs, ai === 'upoint' ? 30 : 0);
   ctx.restore();
 }
-
-/* 공 */
 let PTS = null;
 function pts() {
   if (PTS && PTS.sc === sc) return PTS;
@@ -306,86 +319,329 @@ function pts() {
 function ballAt(t) {
   if (t < T_REL || t > sc.end) return null;
   const q = pts(), te = sc.catchPitch ? T_ARR : T_HIT;
-  if (t <= te) { const u = (t - T_REL) / (te - T_REL); const dr = sc.drop || 0; return [q.rel[0] + (q.arr[0] - q.rel[0]) * u, q.rel[1] + (q.arr[1] - dr - q.rel[1]) * u - 16 * u * (1 - u) + dr * u * u, 1]; }
+  if (t <= te) { const u = (t - T_REL) / (te - T_REL), dr = sc.drop || 0; return [q.rel[0] + (q.arr[0] - q.rel[0]) * u, q.rel[1] + (q.arr[1] - dr - q.rel[1]) * u - 16 * u * (1 - u) + dr * u * u, 1]; }
   if (!sc.catchPitch) { const s = t - T_HIT; return [q.arr[0] - 560 * s, q.arr[1] - 430 * s + 260 * s * s, 1 + s * 0.15]; }
   if (t < T_THROW || t > T_BACK) return null;
   const u = (t - T_THROW) / (T_BACK - T_THROW);
   return [q.thr[0] + (q.back[0] - q.thr[0]) * u, q.thr[1] + (q.back[1] - q.thr[1]) * u - 70 * 4 * u * (1 - u), 1];
 }
-function groundY(x) { if (x > B.x) return B.y; return P.y + (B.y - P.y) * Math.min(1, Math.max(0, (x - P.x) / (B.x - P.x))); }
-function drawBall(t) {
+function groundY(x) { if (x > B.x) return B.y; return P.y + (B.y - P.y) * clamp((x - P.x) / (B.x - P.x), 0, 1); }
+function drawSideBall(t) {
   const b = ballAt(t); if (!b) return;
   const gy = groundY(b[0]), hgt = Math.max(0, gy - b[1]);
   shadow(b[0], gy, 9, Math.max(0.15, 1 - hgt / 260));
   for (let k = 5; k >= 1; k--) { const p = ballAt(t - k * 0.012); if (!p) continue; ctx.fillStyle = `rgba(255,252,240,${0.09 * (6 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 4.2 * p[2], 0, 7); ctx.fill(); }
-  const r = 5 * b[2], g = ctx.createRadialGradient(b[0] - r * .35, b[1] - r * .35, r * .2, b[0], b[1], r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d9d2c2');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b[0], b[1], r, 0, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(70,45,20,.75)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.strokeStyle = '#d0453a'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(b[0] - r * 1.1, b[1], r * 0.8, -0.7, 0.7); ctx.stroke(); ctx.beginPath(); ctx.arc(b[0] + r * 1.1, b[1], r * 0.8, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
+  ballDot(b[0], b[1], 5 * b[2]);
 }
-function burst(x, y, s, dur, big) {
-  if (s < 0 || s > dur) return; const u = s / dur;
-  ctx.save(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#fff6d6'; ctx.lineWidth = (big ? 3 : 2) * (1 - u) + 1; ctx.lineCap = 'round';
-  const n = big ? 9 : 6, R0 = big ? 8 : 6, R1 = big ? 16 : 11, G = big ? 34 : 16;
-  for (let k = 0; k < n; k++) { const a = k * (360 / n) * D + 0.3, r0 = R0 + G * 0.5 * u, r1 = R1 + G * u; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.stroke(); }
-  if (big) { ctx.beginPath(); ctx.arc(x, y, 6 + 30 * u, 0, 7); ctx.stroke(); }
-  ctx.restore();
-}
-function dust(x, y, s) {
-  if (s < 0 || s > 0.45) return; const u = s / 0.45;
-  ctx.save(); ctx.globalAlpha = 0.45 * (1 - u); ctx.fillStyle = '#d8b98a';
-  for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(x + k * (6 + 14 * u), y - 3 - 6 * u * Math.abs(Math.cos(k)), 3 + 4 * u, 0, 7); ctx.fill(); }
-  ctx.restore();
-}
-function render(t) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2b2418'; ctx.fillRect(0, 0, cv.width, cv.height);
-  const shk = !sc.catchPitch && t > T_HIT && t < T_HIT + 0.2 ? (1 - (t - T_HIT) / 0.2) * 3 : 0;
-  ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX + shk * Math.sin(t * 190)), DPR * (OY + shk * Math.cos(t * 230)));
-  if (IMG.bg) ctx.drawImage(IMG.bg, 0, 0, SW, SH);
+function drawSide(variant, t, camOv) {
+  if (sc !== SC[variant]) { sc = SC[variant]; PTS = null; }
+  const c = camOv || sc.cam, shk = !sc.catchPitch && t > T_HIT && t < T_HIT + 0.2 ? (1 - (t - T_HIT) / 0.2) * 3 : 0;
+  camera('side', c[0], c[1], c[2], c[3], shk);
   drawUmpire(t); drawCatcher(t); drawUmpireHand(t); drawPitcher(t); drawBatter(t);
-  drawBall(t);
+  drawSideBall(t);
   const q = pts();
   if (sc.catchPitch) { burst(q.arr[0], q.arr[1], t - T_ARR, 0.16, false); burst(q.back[0], q.back[1], t - T_BACK, 0.12, false); }
   else burst(q.arr[0], q.arr[1], t - T_HIT, 0.22, true);
   if (sc.dust) for (const [dt, fx] of sc.dust) dust(B.x - fx * K, B.y, t - dt);
 }
 
-/* ---------- 재생 ---------- */
-let speed = 1, clock = 0, last = null, paused = false, lock = null, idx = 0;
+/* =========================================================
+   2) 투수 뒤 화면 (가운데 외야 카메라): 투수 뒷모습, 멀리 타자·포수·심판 앞모습
+   ========================================================= */
+const PB = { x: 410, y: 492 }, KB = 1.45;
+const BF = { x: 500, y: 322 }, CF = { x: 552, y: 330 }, UF = { x: 556, y: 318 }, KF = 0.6;
+const cf = {
+  end: 3.3,
+  torso: track([[0,0,-42,0,1,1],[0.5,0,-42,0,1,1],[0.85,3,-49,-3,1,1],[1.05,1,-47,-1,1,1],[1.25,-4,-40,0,1.04,0.96],[1.36,0,-46,3,1,0.97],[1.55,-7,-52,-6,0.97,0.93],[1.85,-3,-45,-2,1,1],[2.5,0,-42,0,1,1],[3.3,0,-42,0,1,1]]),
+  hand: track([[0,8,-40],[0.5,8,-40],[0.85,6,-52],[0.98,26,-30],[1.10,42,-48],[1.22,42,-84],[1.30,22,-114],[1.36,8,-104],[1.40,2,-94],[1.52,-24,-42],[1.66,-30,-26],[1.95,-10,-34],[2.6,8,-40],[3.3,8,-40]]),
+  glove: track([[0,-6,-44],[0.5,-6,-44],[0.85,-2,-56],[1.05,-26,-58],[1.22,-30,-56],[1.36,-20,-46],[1.55,-12,-36],[1.95,-16,-42],[2.6,-6,-44],[3.3,-6,-44]]),
+  footF: track([[0,-16,0,0,1],[0.5,-16,0,0,1],[0.8,-8,-24,8,1],[1.0,-10,-22,4,1],[1.13,-18,-12,0,0.95],[1.25,-22,-14,0,0.9],[2.5,-20,-12,0,0.9],[3.3,-16,0,0,1]]),
+  footB: track([[0,16,0,0,1],[1.38,16,0,0,1],[1.46,14,-6,-12,1],[1.62,4,-18,0,0.95],[1.8,8,-12,0,0.92],[2.5,10,-8,0,0.95],[3.3,16,0,0,1]]),
+  head: t => pick(t, [[1.45,1.9,2]], 0),
+  sfx: [[T_ARR,'mitt',0.6],[2.05,'ump_strike',0.9]],
+};
+function cfBallW(t) {   // 원근: 가까운 투수 손에서 먼 포수 미트로 (화면에선 처음에 빨리, 나중에 천천히)
+  const h = cf.hand(T_REL), r0 = [PB.x + (h[0] + 2) * KB, PB.y + (h[1] - 4) * KB], m = cfMitt(T_ARR);
+  const u = clamp((t - T_REL) / (T_ARR - T_REL), 0, 1), z0 = 1, z1 = 6, z = z0 + (z1 - z0) * u, f = (1 / z0 - 1 / z) / (1 / z0 - 1 / z1);
+  return [lerp(r0[0], m[0], f), lerp(r0[1], m[1], f) - 18 * Math.sin(Math.PI * f), 6.2 / z];
+}
+const cfMittT = track([[0,0,-40],[1.3,0,-40],[1.7,4,-38],[1.86,4,-37],[1.92,4,-33],[2.3,3,-38],[3.3,0,-40]]);
+function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + m[1] * KF]; }
+function drawCF(t) {
+  camera('cf', 480, 340, 560, 290);
+  // 심판(제일 멀리) → 포수 → 타자 → 공 → 투수(제일 가까이)
+  const call = env(t, 2.0, 2.8), up = sm(1.95, 2.15, t) * (1 - sm(2.7, 3.0, t));
+  ctx.save(); ctx.translate(UF.x, UF.y); ctx.scale(KF * 0.92, KF * 0.92);
+  shadow(0, 2, 40, 0.8);
+  part(IMG.ufs, -14, -8, 26, 17); part(IMG.ufs, 14, -8, 26, 17, 0, -1, 1);
+  part(IMG.uft, 0, -40 - up * 8, 40, 48);
+  part(IMG[t > 2.02 && t < 2.75 ? 'uf1' : 'uf0'], 0, -92 - up * 10, 80, 85, call * -6);
+  if (up > 0.05) part(IMG.uff, 30 + 10 * call, -70 - 40 * call, 24, 22, 0);
+  ctx.restore();
+  ctx.save(); ctx.translate(CF.x, CF.y); ctx.scale(KF, KF);
+  shadow(0, 2, 42, 0.9);
+  part(IMG.cfs, -18, -8, 28, 18); part(IMG.cfs, 18, -8, 28, 18, 0, -1, 1);
+  const pop = env(t, 1.86, 1.98);
+  part(IMG.cft, 0, -26 + pop * 2, 42, 48);
+  part(IMG[t > 2.0 && t < 2.6 ? 'cf1' : 'cf0'], 0, -72 + pop * 2, 80, 82);
+  const mm = cfMittT(t); part(IMG.cfm, mm[0], mm[1], 36, 31);
+  ctx.restore();
+  ctx.save(); ctx.translate(BF.x, BF.y); ctx.scale(KF, KF);
+  shadow(0, 2, 40, 0.9);
+  const fl = env(t, 1.7, 1.95), br = breathe(t, true, 1), ang = t > 2.05 && t < 2.8;
+  part(IMG.bfs, -15, -8, 27, 18); part(IMG.bfs, 15, -8, 27, 18, 0, -1, 1);
+  part(IMG.bft, -fl * 3, -38, 38, 45, -fl * 4, 1, 1 + br);
+  drawBat({ ang: (-100 - fl * 8 + Math.sin(t * 5) * 3) * D, L: 1, dx: 0, dy: 0 }, 16, -62, 1);
+  part(IMG.bfh, 14, -60, 17, 17); part(IMG.bfh, 20, -66, 17, 17);
+  part(IMG[ang ? 'bf2' : 'bf0'], -fl * 3, -86 - br * 40, 86, 75, (ang ? 6 * Math.sin((t - 2.05) * 20) * env(t, 2.05, 2.6) : 0));
+  ctx.restore();
+  if (t >= T_REL && t <= T_ARR) { const b = cfBallW(t); for (let k = 4; k >= 1; k--) { const p = cfBallW(t - k * 0.012); if (t - k * 0.012 >= T_REL) { ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], p[2] * 0.9, 0, 7); ctx.fill(); } } ballDot(b[0], b[1], b[2]); }
+  const m = cfMitt(T_ARR); burst(m[0], m[1], t - T_ARR, 0.16, false);
+  // 투수 뒷모습
+  const [tx, ty, tl, sx, sy] = cf.torso(t), lag = cf.torso(t - 0.04), h = cf.hand(t), g = cf.glove(t), f1 = cf.footF(t), f2 = cf.footB(t);
+  ctx.save(); ctx.translate(PB.x, PB.y); ctx.scale(KB, KB);
+  shadow(0, 0, 50, 0.9);
+  const hidden = t < 0.9;
+  if (hidden) { part(IMG.pkg, g[0], g[1], 33, 32); part(IMG.pkb, h[0], h[1], 24, 25); }
+  part(IMG.pks, f1[0], f1[1] - 10, 30 * f1[3], 27 * f1[3], f1[2]);
+  part(IMG.pks, f2[0], f2[1] - 10, 30 * f2[3], 27 * f2[3], f2[2], -1, 1);
+  const pbr = breathe(t, t < 0.5 || t > 2.4, 0);
+  part(IMG.pkt, tx, ty, 44, 50, tl, sx, sy + pbr);
+  part(IMG['pk' + cf.head(t)], lag[0], lag[1] - 50 - pbr * 40, 88, 82, lag[2] * 0.5);
+  if (!hidden) { part(IMG.pkg, g[0], g[1], 33, 32, -10); part(IMG[t < T_REL ? 'pkb' : 'pkh'], h[0], h[1], 24, 25, t < T_REL ? 0 : 10); }
+  ctx.restore();
+}
+
+/* =========================================================
+   3) 클로즈업 (타자 / 투수)
+   ========================================================= */
+function drawCloseBatter(t) {
+  camera('blur', 520, 170, 560, 290);
+  const br = Math.sin(t * 2.6) * 0.012, bob = Math.sin(t * 2.6) * 2, wag = Math.sin(t * 4.2) * 4;
+  part(IMG.btL, 520, 360 + bob * 0.5, 175, 214, 0, -1, 1 + br);
+  drawBat({ ang: (-130 + wag) * D, L: 1, dx: 0, dy: 0 }, 585, 300 + bob, 1, IMG.batL, 300, 58);
+  part(IMG.bhdL, 588, 300 + bob, 50, 50); part(IMG.bhdL, 600, 286 + bob, 50, 50);
+  const face = inW(t, [[0.9,1.02],[2.3,2.42]]) ? 'bhL7' : (t > 1.6 ? 'bhL1' : 'bhL0');
+  part(IMG[face], 505, 190 + bob, 300, 260, Math.sin(t * 1.7) * 1.5, -1, 1);
+}
+function drawClosePitcher(t) {
+  camera('blur', 520, 170, 560, 290);
+  const br = Math.sin(t * 2.4) * 0.012, nod = 7 * env(t, 0.9, 1.3) + 5 * env(t, 1.35, 1.65);
+  part(IMG.ptL, 560, 360, 175, 212, 0, 1, 1 + br);
+  part(IMG.pgL, 615, 315, 120, 126, -8 + nod * 0.3);
+  const face = inW(t, [[0.5,0.62],[1.8,1.92]]) ? 'phL7' : (t > 1.3 ? 'phL3' : 'phL0');
+  part(IMG[face], 560, 185 + nod * 1.2, 300, 286, nod * 0.8);
+  // 이마의 땀 한 방울
+  const s = (t * 0.6) % 1; ctx.save(); ctx.globalAlpha = 0.85 * (1 - s); ctx.fillStyle = '#bfe6ff'; ctx.beginPath(); ctx.ellipse(640, 140 + s * 40, 5, 8, 0, 0, 7); ctx.fill(); ctx.restore();
+}
+
+/* =========================================================
+   4) 외야: 홈런 타구, 펜스까지 쫓아가 뛰어오르는 외야수
+   ========================================================= */
+const OF = {
+  end: 3.0,
+  run: track([[0,260],[1.5,800],[1.62,822],[3.0,830]]),
+  jump: t => 46 * env(t, 1.52, 2.05),
+  ball: t => { const u = clamp(t / 1.9, 0, 1); return [lerp(-40, 900, u), lerp(250, 170, u) - 95 * Math.sin(Math.PI * u), 6.5 - 2 * u]; },
+  sfx: [[1.95,'homerun',0.8],[1.9,'cheer',0.5]],
+};
+function drawRunner(x, y, k, t, speed, faceImg, bodyImg, shoe, hand, glove, mirror, opt = {}) {  // 뛰는 사람: 발 번갈아, 손 흔들기, 앞으로 기울기
+  const ph = t * speed, s1 = Math.sin(ph), c1 = Math.cos(ph), lift = opt.air || 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(mirror ? -k : k, k);
+  shadow(0, 2 + lift, 44, lift > 0 ? 0.5 : 1);
+  const lean = opt.lean != null ? opt.lean : 10, bob = -Math.abs(c1) * 4 - lift;
+  part(shoe, -14 * s1 - 2, -9 - Math.max(0, -c1) * 10 - lift, 29, 18, -15 * s1);
+  part(hand, -14 * s1 - 8, -44 + bob - 8 * c1, 18, 18);
+  part(bodyImg, 4, -38 + bob, 40, 48, lean);
+  part(shoe, 14 * s1 + 2, -9 - Math.max(0, c1) * 10 - lift, 29, 18, 15 * s1);
+  part(faceImg, 10, -88 + bob, 86, 80, lean * 0.4 + (opt.headTilt || 0));
+  if (glove) part(glove, opt.gx != null ? opt.gx : 22 + 10 * s1, opt.gy != null ? opt.gy : -44 + bob + 8 * c1, 30, 31, -10);
+  else part(hand, 14 * s1 + 14, -44 + bob + 8 * c1, 18, 18);
+  ctx.restore();
+}
+function drawOF(t) {
+  const cx = lerp(450, 690, sm(0, 1.7, t));
+  camera('of', cx, 250, 760, 330);
+  const b = OF.ball(t), x = OF.run(t)[0], jp = OF.jump(t), up = jp > 1;
+  const runSpeed = t < 1.5 ? 15 : 4;
+  drawRunner(x, 366, 1.15, t, runSpeed, IMG[t > 1.4 ? 'f1b' : 'f1a'], IMG.pt0, IMG.psh, IMG.phand, IMG.pglove, false,
+    { air: jp, lean: up ? -6 : 10, gx: up ? 20 + jp * 0.2 : undefined, gy: up ? -96 - jp * 0.6 : undefined, headTilt: up ? -14 : 0 });
+  if (t < 2.05) { for (let k = 4; k >= 1; k--) { const p = OF.ball(t - k * 0.02); ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, 7); ctx.fill(); } ballDot(b[0], b[1], b[2]); }
+  burst(900, 160, t - 1.9, 0.3, true);
+}
+
+/* =========================================================
+   5) 관중
+   ========================================================= */
+function drawCrowd(t) {
+  camera('crowd', 550, 330, 900 - 120 * sm(0, 3, t), 420 - 50 * sm(0, 3, t));
+  const fans = [[150,0,0.0],[330,1,1.3],[520,2,2.1],[720,3,0.6],[910,4,1.8],[1060,5,2.7]];
+  for (const [x, i, ph] of fans) {
+    const bob = -Math.abs(Math.sin(t * 7 + ph)) * 16, y = 640 + bob, hw = Math.sin(t * 9 + ph) * 18;
+    part(IMG['fb' + i], x, y - 40, 110, 110);
+    part(IMG.fhd, x - 70, y - 150 - Math.abs(hw), 44, 42); part(IMG.fhd, x + 70, y - 150 - Math.abs(Math.cos(t * 9 + ph) * 18), 44, 42);
+    if (i % 2 === 0) part(IMG.ftw, x + 82, y - 205, 120, 48, 30 + hw * 1.5);
+    part(IMG['fh' + i], x, y - 130, 190, 152, Math.sin(t * 5 + ph) * 4);
+  }
+  // 꽃종이
+  const cols = ['#e2463a', '#ffffff', '#f6c343', '#3a7bd5'];
+  for (let i = 0; i < 70; i++) { const sx = (i * 137.5) % 1100, sp = 60 + (i * 37) % 80, y = ((t * sp + i * 53) % 700) - 40, x = sx + Math.sin(t * 2 + i) * 20; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3 + i); ctx.fillStyle = cols[i % 4]; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); }
+}
+
+/* =========================================================
+   6) 1루: 땅볼 아웃(수비) / 홈런 뒤 베이스 돌기(주루)
+   ========================================================= */
+const BAG = { x: 885, y: 384 };
+const FB1 = { x: 935, y: 371 }, BU = { x: 1035, y: 366 };
+const D1 = {
+  out: { end: 3.2, run: track([[0,360],[1.75,890],[2.4,1010],[3.2,1030]]), sfx: [[1.65,'mitt',0.7],[1.9,'ump_out',0.9]] },
+  trot: { end: 3.6, run: track([[0,300],[2.0,880],[3.6,1100]]), sfx: [[0.2,'cheer',0.35]] },
+};
+function d1Glove(t) { const s = sm(1.2, 1.58, t) * (1 - sm(2.2, 2.6, t)); return [lerp(14, 50, s), lerp(-44, -40, s)]; }
+function drawFirst(kind, t) {
+  const d = D1[kind], x = d.run(t)[0];
+  camera('1b', clamp(x + 60, 550, 820), 300, 720, 320);
+  // 1루수 (왼쪽을 봄)
+  const s = kind === 'out' ? sm(1.2, 1.58, t) * (1 - sm(2.2, 2.6, t)) : 0, g = d1Glove(t);
+  ctx.save(); ctx.translate(FB1.x, FB1.y); ctx.scale(-1.2, 1.2);
+  shadow(0, 2, 44, 1);
+  part(IMG.psh, -16, -9, 30, 18); part(IMG.psh, lerp(16, 40, s), -9, 30, 18);
+  part(IMG[s > 0.3 ? 'pt1' : 'pt0'], lerp(0, 12, s), -40 + s * 4, 42, 48, lerp(0, 18, s));
+  const sad = kind === 'trot' && t > 1.6;
+  part(IMG[sad ? 'f2b' : (s > 0.3 ? 'f2b' : 'f2a')], lerp(2, 18, s), -90 + s * 6, 86, 82, lerp(0, 10, s) + (sad ? 8 : 0));
+  if (kind === 'out') { part(IMG.pglove, g[0], g[1], 30, 31, -10); part(IMG.phand, -6, -42, 20, 20); }
+  else { part(IMG.pglove, 16, -44, 30, 31, -10); part(IMG.phand, -6, -42, 20, 20); }
+  ctx.restore();
+  // 1루심 (왼쪽을 봄)
+  ctx.save(); ctx.translate(BU.x, BU.y); ctx.scale(-1.1, 1.1);
+  shadow(0, 2, 40, 1);
+  const call = kind === 'out' ? env(t, 1.85, 2.9) : 0, hammer = kind === 'out' ? sm(1.85, 2.0, t) * (1 - sm(2.6, 2.9, t)) : 0;
+  part(IMG.ush, -14, -8, 29, 17); part(IMG.ush, 14, -8, 29, 17);
+  part(IMG.ut1, 4 - hammer * 6, -38, 44, 48, 8 - hammer * 14);
+  part(IMG[call > 0.2 ? 'uh1' : 'uh0'], 6 - hammer * 6, -88, 80, 83, -hammer * 6);
+  part(IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), lerp(-30, -110, hammer) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
+  ctx.restore();
+  // 달리는 타자 (오른쪽으로)
+  const done = kind === 'out' && t > 1.9, slow = kind === 'out' ? (t < 1.75 ? 17 : lerp(17, 6, sm(1.75, 2.4, t))) : 11;
+  const face = kind === 'out' ? (t < 1.75 ? 'bh1' : 'bh6') : (inW(t, [[1.2,1.32]]) ? 'bh7' : 'bh3');
+  drawRunner(x, 392, 1.25, t, slow, IMG[face], IMG.bt0, IMG.bsh, IMG.bhd, kind === 'trot' ? null : null, false,
+    { lean: done ? 2 : (kind === 'trot' ? 6 : 12), headTilt: done ? 10 : 0 });
+  if (kind === 'trot') { const up = env(t, 1.6, 2.6); if (up > 0.02) { ctx.save(); ctx.translate(x, 392); ctx.scale(1.25, 1.25); part(IMG.pfist && IMG.bhd, 18, -96 - up * 20, 20, 20); ctx.restore(); } }
+  // 공: 왼쪽 밖에서 날아와 1루수 글러브로
+  if (kind === 'out' && t > 1.15 && t < 1.66) {
+    const u = (t - 1.15) / 0.5, gw = [FB1.x - g[0] * 1.2, FB1.y + g[1] * 1.2], s0 = [CAM.vx - 20, 300];
+    const bx = lerp(s0[0], gw[0], u), by = lerp(s0[1], gw[1], u) - 30 * Math.sin(Math.PI * u);
+    for (let k = 4; k >= 1; k--) { const uu = u - k * 0.03; if (uu < 0) continue; ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(lerp(s0[0], gw[0], uu), lerp(s0[1], gw[1], uu) - 30 * Math.sin(Math.PI * uu), 4.5, 0, 7); ctx.fill(); }
+    ballDot(bx, by, 5);
+  }
+  if (kind === 'out') { burst(FB1.x - 50 * 1.2, FB1.y - 40 * 1.2, t - 1.66, 0.16, false); dust(BAG.x, BAG.y + 6, t - 1.75); }
+}
+
+/* =========================================================
+   7) 중계석: 캐스터·해설, 말할 때 입이 움직여요
+   ========================================================= */
+function mouth(t, seed) { const k = Math.floor(t * 11 + seed); const r = Math.sin(k * 12.9898 + seed * 78.233) * 43758.5453; return (r - Math.floor(r)); }
+function drawBooth(t, lines) {
+  camera('booth', 550, 300, 760, 330);
+  const talk = who => (lines || []).find(l => l.who === who && t >= l.t0 && t < l.t1);
+  for (const who of ['A', 'B']) {
+    const l = talk(who), x = who === 'A' ? 395 : 715, f = who === 'A' ? 'caA' : 'caB', face = who === 'A' ? 1 : -1;
+    let m = 0;
+    if (l) { const r = mouth(t, who === 'A' ? 1 : 7); m = r > 0.45 ? (l.loud && r > 0.8 ? 2 : 1) : 0; }
+    else if (inW(t % 3.7, [[who === 'A' ? 1.2 : 2.6, (who === 'A' ? 1.2 : 2.6) + 0.13]])) m = 3;
+    const lean = l ? Math.sin(t * 3 + (who === 'A' ? 0 : 1)) * 2 : 0, bob = l ? -Math.abs(Math.sin(t * 6)) * 2 : Math.sin(t * 2) * 1;
+    part(IMG[who === 'A' ? 'catA' : 'catB'], x, 392 + bob * 0.4, 150, 160);
+    part(IMG[f + m], x + face * 6, 268 + bob, 200, who === 'A' ? 190 : 173, lean);
+    const gest = l ? Math.sin(t * 7 + (who === 'A' ? 0 : 2)) : 0;
+    part(IMG.cahand, x + face * 70, 402 - Math.max(0, gest) * 26, 44, 43);
+    part(IMG.cahand, x - face * 52, 408, 44, 43);
+  }
+  // 책상 앞쪽을 다시 그려 몸 아래를 가림
+  const img = IMG.bg_booth; if (img && img.width) { const sy = 392 / 471 * img.height; ctx.drawImage(img, 0, sy, img.width, img.height - sy, 0, 392, 1100, 471 - 392); }
+  for (const who of ['A', 'B']) { const x = who === 'A' ? 395 : 715, face = who === 'A' ? 1 : -1, l = talk(who), gest = l ? Math.sin(t * 7 + (who === 'A' ? 0 : 2)) : 0;
+    part(IMG.cahand, x + face * 70, 402 - Math.max(0, gest) * 26, 44, 43); part(IMG.cahand, x - face * 52, 408, 44, 43); }
+}
+
+/* =========================================================
+   중계 이어 보기 / 장면 고르기
+   ========================================================= */
+const L_INTRO = [{ who:'A', t0:0.3, t1:2.9, text:'7회 말 투아웃, 한 점 뒤진 상황! 4번 타자 박한방 선수가 들어섭니다!', loud:true }, { who:'B', t0:3.1, t1:5.2, text:'오늘 감이 아주 좋아요. 하나만 걸리면 넘어갑니다!' }];
+const L_OUT = [{ who:'B', t0:0.2, t1:2.0, text:'제가 뭐랬어요! 하하하!', loud:true }, { who:'A', t0:2.2, t1:4.2, text:'경기는 다시 원점입니다! 대단한 한 방!', loud:true }];
+const SHOT = {
+  booth1: { draw: t => drawBooth(t, L_INTRO), d: 5.5, lines: L_INTRO },
+  cub: { draw: drawCloseBatter, d: 2.6, tag: '4번 타자 · 박한방  타율 .312  홈런 21' },
+  cf: { draw: drawCF, d: 3.2, sfx: cf.sfx, lines: [{ who:'A', t0:1.95, t1:3.1, text:'초구… 스트라이크! 바깥쪽 꽉 찼어요.' }] },
+  cup: { draw: drawClosePitcher, d: 2.2, tag: '투수 · 최강속  평균자책 2.85', lines: [{ who:'B', t0:0.3, t1:2.1, text:'상대 투수, 지금 진땀 좀 나겠는데요?' }] },
+  swing: { draw: t => drawSide('hit', t), t0: 0.2, d: 1.95, sfx: SC.hit.sfx },
+  of: { draw: drawOF, d: 2.8, sfx: OF.sfx, lines: [{ who:'A', t0:0.0, t1:2.7, text:'쳤습니다! 크다! 크다! 넘어갑니다!', loud:true }] },
+  crowd: { draw: drawCrowd, d: 2.4, sfx: [[0.05,'cheer',0.5]], lines: [{ who:'A', t0:0.0, t1:2.3, text:'홈런!!! 동점 솔로 홈런!', loud:true }] },
+  replay: { draw: t => drawSide('hit', t, [lerp(640, 600, sm(1.5, 2.2, t)), 318, 430, 210]), t0: 1.45, d: 3.2, speed: 0.25, replay: true, lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
+  trot: { draw: t => drawFirst('trot', t), d: 3.6, sfx: D1.trot.sfx, lines: [{ who:'A', t0:0.3, t1:3.2, text:'박한방 선수, 천천히 베이스를 돕니다.' }] },
+  booth2: { draw: t => drawBooth(t, L_OUT), d: 4.5, lines: L_OUT },
+  strike: { draw: t => drawSide('strike', t), d: 4.6, sfx: SC.strike.sfx },
+  k: { draw: t => drawSide('k', t), d: 4.6, sfx: SC.k.sfx },
+  hit: { draw: t => drawSide('hit', t), d: 3.7, sfx: SC.hit.sfx },
+  cfLoop: { draw: drawCF, d: 3.3, sfx: cf.sfx },
+  out: { draw: t => drawFirst('out', t), d: 3.2, sfx: D1.out.sfx, lines: [{ who:'A', t0:1.7, t1:3.1, text:'1루에서… 아웃! 한 발 늦었어요.' }] },
+  booth: { draw: t => drawBooth(t, L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 })))), d: 10.2, lines: L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 }))) },
+};
+const PROG = {
+  all: ['booth1', 'cub', 'cf', 'cup', 'swing', 'of', 'crowd', 'replay', 'trot', 'booth2'],
+  strike: ['strike'], k: ['k'], hit: ['hit'], cf: ['cfLoop'], hr: ['swing', 'of', 'crowd', 'replay'], out: ['out'], trot: ['trot'], booth: ['booth'],
+};
+let prog = 'all', si = 0, lt = 0, speed = 1, paused = false, last = null;
 const snd = {}; let unlocked = false;
 function sfx(n, v) { if (!unlocked) return; try { const a = snd[n] || (snd[n] = new Audio('../../assets/sfx/' + n + '.mp3')); a.volume = v; a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }
 const $ = id => document.getElementById(id);
-function setScene(k) { sc = SC[k]; PTS = null; clock = 0; document.querySelectorAll('#scn button').forEach(b => b.classList.toggle('cur', b.dataset.s === k)); }
+const cap = $('cap'), tag = $('ltag'), rep = $('rep');
+function shotTime(sh, l) { return (sh.t0 || 0) + l * (sh.speed || 1); }
+function renderShot(sh, l) {
+  sizeCheck();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c160e'; ctx.fillRect(0, 0, cv.width, cv.height);
+  sh.draw(shotTime(sh, l));
+  // 장면 바뀔 때 아주 짧게 어두워졌다 밝아짐 (끊기지 않게)
+  const fade = Math.max(0, 1 - l / 0.14) * 0.7 + (sh.replay ? Math.max(0, 1 - l / 0.3) * 0.3 : 0);
+  if (fade > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(20,14,8,${fade})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+  if (sh.replay) { ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.3, cv.width / 2, cv.height / 2, cv.width * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(30,20,10,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); }
+  const line = (sh.lines || []).find(x => l >= x.t0 && l < x.t1) || null;
+  const want = line && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
+  if (cap.dataset.t !== want) { cap.dataset.t = want; cap.textContent = want; cap.classList.toggle('on', !!want); }
+  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : '';
+  if (tag.dataset.t !== tg) { tag.dataset.t = tg; tag.textContent = tg; tag.classList.toggle('on', !!tg); }
+  rep.classList.toggle('on', !!sh.replay);
+}
 function frame(now) {
   if (last == null) last = now;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!paused && !document.body.classList.contains('three')) {
-    const prev = clock; clock += dt * speed;
-    for (const [tt, n, v] of sc.sfx) if (prev < tt && clock >= tt) sfx(n, v);
-    if (clock > sc.end + 0.6) { if (lock) clock = 0; else { idx = (idx + 1) % ORDER.length; setScene(ORDER[idx]); } }
-    render(Math.min(clock, sc.end));
+    let sh = SHOT[PROG[prog][si]];
+    const prevT = shotTime(sh, lt); lt += dt * speed; const curT = shotTime(sh, lt);
+    for (const [tt, n, v] of sh.sfx || []) if (prevT < tt && curT >= tt) sfx(n, v);
+    const hold = PROG[prog].length === 1 ? 0.6 : 0;
+    if (lt > sh.d + hold) { lt = 0; si = (si + 1) % PROG[prog].length; sh = SHOT[PROG[prog][si]]; }
+    renderShot(sh, Math.min(lt, sh.d));
   }
   requestAnimationFrame(frame);
 }
+function setProg(p) { prog = p; si = 0; lt = 0; document.querySelectorAll('#scn button').forEach(b => b.classList.toggle('cur', b.dataset.p === p)); $('bAll').classList.toggle('on', p === 'all'); }
 let left = NAMES.length;
-for (const n of NAMES) { const im = new Image(); im.onload = im.onerror = () => { if (--left === 0) { setScene(ORDER[0]); render(0); requestAnimationFrame(frame); } }; im.src = R + n + '.webp?v=2'; IMG[n] = im; }
-document.querySelectorAll('#scn button').forEach(b => b.onclick = () => { unlocked = true; lock = b.dataset.s; idx = ORDER.indexOf(lock); setScene(lock); });
-$('bAgain').onclick = () => { unlocked = true; clock = 0; };
+for (const n of NAMES) { const im = new Image(); im.onload = im.onerror = () => { if (--left === 0) { setProg('all'); requestAnimationFrame(frame); } }; im.src = R + n + '.webp?v=' + V; IMG[n] = im; }
+document.querySelectorAll('#scn button').forEach(b => b.onclick = () => { unlocked = true; setProg(b.dataset.p); document.body.classList.remove('menu'); });
+$('bAll').onclick = () => { unlocked = true; setProg('all'); document.body.classList.remove('menu'); };
+$('bMenu').onclick = () => { unlocked = true; document.body.classList.toggle('menu'); };
+$('bAgain').onclick = () => { unlocked = true; si = 0; lt = 0; };
 $('bSlow').onclick = () => { unlocked = true; speed = speed === 1 ? 0.25 : 1; $('bSlow').classList.toggle('on', speed !== 1); $('bSlow').textContent = speed === 1 ? '느리게' : '보통 속도'; };
 $('bCmp').onclick = () => {
   const on = document.body.classList.toggle('three');
   if (on && !$('cmp').firstChild) { const f = document.createElement('iframe'); f.src = 'atbat.html?auto'; $('cmp').appendChild(f); }
-  $('bCmp').textContent = on ? '그림으로 보기' : '지금 3D로 보기';
-  if (!on) clock = 0;
+  $('bCmp').textContent = on ? '그림으로 보기' : '3D와 비교';
 };
 /* 점검용 */
-window.__seek = (t, k) => { paused = true; if (k) { lock = k; setScene(k); } render(t); };
 window.__ready = () => left === 0;
-window.__probe = t => {
-  const out = { pHand: pW(t, sc.pHand), pGlove: pW(t, sc.pGlove), bHand: mW(B, K, t, sc.bHand), bTip: batTip(t, 0.82), cMitt: mW(C, KC, t, sc.cMitt), cHand: mW(C, KC, t, sc.cHand), uHand: mW(U, KU, t, sc.uHandA), ball: ballAt(t) };
-  for (const [k, tr, root, kk] of [['pTorso', sc.pTorso, P, K], ['bTorso', sc.bTorso, B, -K], ['cTorso', sc.cTorso, C, -KC], ['uTorso', sc.uTorso, U, -KU]]) { const v = tr(t); out[k] = [root.x + v[0] * kk, root.y + v[1] * Math.abs(kk)]; }
-  return out;
-};
-window.__pts = () => { const q = pts(); return q; };
+window.__shot = (name, l) => { paused = true; const sh = SHOT[name]; renderShot(sh, l); };
+window.__shots = () => Object.fromEntries(Object.entries(SHOT).map(([k, v]) => [k, v.d]));
+window.__prog = p => PROG[p];
+window.__probe = (variant, t) => { sc = SC[variant]; PTS = null; const out = { pHand: pW(t, sc.pHand), pGlove: pW(t, sc.pGlove), bHand: mW(B, K, t, sc.bHand), bTip: batTip(t, 0.82), cMitt: mW(C, KC, t, sc.cMitt), cHand: mW(C, KC, t, sc.cHand), uHand: mW(U, KU, t, sc.uHandA), ball: ballAt(t) }; return out; };
+window.__pts = v => { sc = SC[v]; PTS = null; const q = pts(); return { rel: q.rel, arr: q.arr, thr: q.thr, back: q.back }; };
+window.__cf = t => ({ ball: t >= T_REL && t <= T_ARR ? cfBallW(t) : null, mitt: cfMitt(t), hand: (() => { const h = cf.hand(t); return [PB.x + h[0] * KB, PB.y + h[1] * KB]; })() });
 })();

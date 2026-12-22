@@ -5,7 +5,7 @@
 <style>
 @font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
 html,body{margin:0;height:100%;background:#2b2418;overflow:hidden;font-family:'Cafe24Ssurround',sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#cv{position:fixed;inset:0;display:block}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 .bar{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:6px;z-index:5}
 .tag{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:5;padding:6px 12px;border-radius:999px;background:rgba(58,40,22,.72);color:#ffe9bf;font-size:12px;letter-spacing:.02em;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 button{font:inherit;font-size:12px;border:0;border-radius:999px;padding:7px 12px;color:#5a3712;background:linear-gradient(#fff5d8,#f4cf86);box-shadow:0 3px 0 #b47a2c,0 4px 8px rgba(0,0,0,.25);cursor:pointer}
@@ -16,21 +16,33 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #b47a2c}
 body.three #cmp{display:block}
 body.three .paint-only{display:none}
 body.three .tag{display:block}
-.scn{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:6px;z-index:5}
+.scn{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 40px);right:max(10px,env(safe-area-inset-right));display:none;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:min(560px,92vw);z-index:6}
+body.menu .scn{display:flex}
 .scn button{background:linear-gradient(#fdf3dc,#e9d3a4);color:#6b4a22;box-shadow:0 3px 0 #a98547,0 4px 8px rgba(0,0,0,.2)}
 .scn button.cur{background:linear-gradient(#ffe2a8,#f0a94a);color:#4a2706;box-shadow:0 3px 0 #b46a1c,0 4px 8px rgba(0,0,0,.25)}
+#cap{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));max-width:min(62vw,560px);padding:7px 14px;border-radius:14px;background:rgba(255,248,230,.94);color:#4a2c10;font-size:13px;line-height:1.35;box-shadow:0 3px 0 rgba(120,80,30,.45),0 4px 10px rgba(0,0,0,.25);opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;z-index:5;pointer-events:none}
+#cap.on{opacity:1;transform:none}
+#ltag{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:6px 13px;border-radius:999px;background:linear-gradient(#c8432f,#9e2f20);color:#fff3dc;font-size:12px;box-shadow:0 3px 0 #6e1f14;opacity:0;transition:opacity .2s;z-index:5;pointer-events:none}
+#ltag.on{opacity:1}
+#rep{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:5px 12px;border-radius:8px;background:rgba(30,20,10,.7);color:#ffd98a;font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .2s;z-index:5;pointer-events:none}
+#rep.on{opacity:1}
+body.three #cap,body.three #ltag,body.three #rep{display:none}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
-<div class="scn paint-only" id="scn">
-  <button data-s="strike">스트라이크</button><button data-s="k">삼진</button><button data-s="hit">안타</button>
-</div>
-<div class="tag" id="tag">지금 3D 타석</div>
 <div class="bar">
+  <button id="bAll" class="paint-only on">중계 이어 보기</button>
+  <button id="bMenu" class="paint-only">장면 고르기</button>
   <button id="bAgain" class="paint-only">다시 보기</button>
   <button id="bSlow" class="paint-only">느리게</button>
-  <button id="bCmp">지금 3D로 보기</button>
+  <button id="bCmp">3D와 비교</button>
 </div>
+<div class="scn paint-only" id="scn">
+  <button data-p="strike">스트라이크</button><button data-p="k">삼진</button><button data-p="hit">안타</button><button data-p="cf">투수 뒤 화면</button>
+  <button data-p="hr">홈런</button><button data-p="out">수비 (1루 아웃)</button><button data-p="trot">주루</button><button data-p="booth">중계석</button>
+</div>
+<div class="tag" id="tag">지금 3D 타석</div>
+<div id="cap"></div><div id="ltag"></div><div id="rep">느린 화면</div>
 <div id="cmp"></div>
-<script src="match-paint.js?v=2"></script>
+<script src="match-paint.js?v=3"></script>
 </body></html>
