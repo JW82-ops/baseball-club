@@ -4,6 +4,7 @@
 // 호출: stadium.html install(PLACES, RN, X)
 import { faceOf } from './hire.js';
 import { headShot, C, createLife, STAGE } from './stadium.js';
+import { CAMP_ACT, preload as sprPreload } from './spr.js';
 
 const M16 = '../../assets/ui/m16/';
 const gr = (g) => (g ? `<span class="gr g${g}">${g}</span>` : '');
@@ -13,7 +14,7 @@ const LOC_FLAG = { home: 'f_kr', okinawa: 'f_jp', australia: 'f_au', arizona: 'f
 const won = (m) => { m = Math.round(m || 0); const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : r ? `${r.toLocaleString()}만` : '무료'; };
 
 // ── 전지훈련 연출: 출발 → 도착 → 주차마다 그 나라 훈련 장면이 겹쳐 지나가요 ──
-//    그림(assets/ui/camptrip, Higgsfield, 게임 배경과 같은 그림체) 위에 우리 확정 캐릭터(chibi 3D)가 직접 걷고·뛰고·던지고·쳐요.
+//    그림(assets/ui/camptrip, Higgsfield, 게임 배경과 같은 그림체) 위에 그림 캐릭터(spr.js, 동작 그림 2~3장을 번갈아)가 걷고·뛰고·던지고·쳐요.
 const TRIP = '../../assets/ui/camptrip/';
 const LOC_KO = { home: '국내 고흥', okinawa: '일본 오키나와', australia: '호주 멜버른', arizona: '미국 애리조나' };
 const TM = { cap: C.brick }, SUIT = { hat: 'hair', shirt: C.navy, pants: C.navy }, CO = { cap: C.navy, shirt: C.navy, hand: C.skin };
@@ -60,6 +61,7 @@ export function trip(slides, done, play) {
   const host = document.getElementById('wfill') || document.body;
   let W = document.getElementById('tripW');
   if (!W) { W = document.createElement('div'); W.id = 'tripW'; W.innerHTML = '<div class="tbg"></div><div class="tbg"></div><div class="tlife"></div>'; host.appendChild(W); }
+  sprPreload(['walkA', 'walkB', 'run', 'fan', 'swing', 'catch', 'stretch', 'curl', 'camp']);   // 그림 캐릭터 (spr.js)
   W.style.display = ''; document.body.classList.add('tripping'); requestAnimationFrame(() => W.classList.add('on'));
   const lifeEl = W.querySelector('.tlife');
   try { if (!TL) TL = createLife(lifeEl, { scale: 2.3, maxS: 96, minS: 34, maxCast: 9, lineMax: 4 }); } catch (e) { TL = null; }
@@ -73,7 +75,7 @@ export function trip(slides, done, play) {
     clearTimeout(t); i++; if (i >= slides.length) return end();
     const s = slides[i], cur = bgs[flip], old = bgs[1 - flip]; flip = 1 - flip;
     cur.style.backgroundImage = `url(${TRIP}${s.img}.webp)`; cur.classList.remove('on'); void cur.offsetWidth; cur.classList.add('on'); old.classList.remove('on');
-    if (TL) { lifeEl.classList.add('fade'); setTimeout(() => { if (over) return; TL.setScene({ front: true, ...(SCN[s.img] || { cast: [] }) }); lifeEl.classList.remove('fade'); }, i ? 330 : 0); }
+    if (TL) { lifeEl.classList.add('fade'); setTimeout(() => { if (over) return; TL.setScene({ front: true, paintAct: CAMP_ACT, ...(SCN[s.img] || { cast: [] }) }); lifeEl.classList.remove('fade'); }, i ? 330 : 0); }
     cap.classList.add('out');
     setTimeout(() => { cap.innerHTML = `${s.tag ? `<span class="ttg">${s.flag ? `<img src="${M16}${s.flag}.webp" alt="">` : ''}${s.tag}</span>` : ''}<h2>${s.title}</h2>${s.sub ? `<p>${s.sub}</p>` : ''}`; cap.classList.remove('out'); }, i ? 380 : 120);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));

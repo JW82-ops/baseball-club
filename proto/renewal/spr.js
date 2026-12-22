@@ -1,0 +1,97 @@
+// 그림 캐릭터 (Higgsfield 그림을 오려 낸 것) — 방 담당자(팀장·비서·코치 등)와 캠프 장면의 선수.
+// 3D 몸은 숨기고(그림자만 남김) 같은 자리·같은 키로 그림을 세워요. 숨 쉬듯 들썩이고, 눈을 깜빡이고, 말할 때 고개를 까딱여요.
+// 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
+export const SPR = '../../assets/ui/spr/';
+const W = { scout: 380, sec_f: 345, sec_m: 315, clerk: 289, agent: 331, keeper: 401, cond: 393, fut: 400, camp: 399, pcoach: 387, shop: 372, mgr: 387 };
+const BLINK = new Set(['scout', 'sec_f', 'sec_m', 'clerk', 'keeper', 'cond']);
+// 사람: 한 장 + (눈 감은 그림). h = 3D 캐릭터 크기(s) 대비 그림 키
+export const PAINT = {};
+for (const k of Object.keys(W)) PAINT[k] = { key: k, f: [k], b: BLINK.has(k) ? k + '_b' : null, h: 1.5, staff: 1 };
+// 캠프 동작: f = 그림들, seq = [그림 번호, 초] 차례로 되풀이 (move = 움직일 때만 넘김)
+const act = (base, n, seq, o = {}) => ({ key: base, f: Array.from({ length: n }, (_, i) => base + i), seq, h: o.h || 1.55, move: !!o.move });
+Object.assign(PAINT, {
+  walkA: act('walkA', 3, [[0, 0.16], [1, 0.12], [2, 0.16], [1, 0.12]], { move: 1 }),
+  walkB: act('walkB', 3, [[0, 0.16], [1, 0.12], [2, 0.16], [1, 0.12]], { move: 1 }),
+  run: act('run', 3, [[0, 0.11], [1, 0.09], [2, 0.11], [1, 0.09]], { move: 1 }),
+  fan: act('fan', 2, [[0, 0.32], [1, 0.32]]),
+  swing: act('swing', 3, [[0, 1.0], [1, 0.14], [2, 0.7]]),
+  catch: act('catch', 2, [[0, 0.7], [1, 1.0]]),
+  stretch: act('stretch', 2, [[0, 1.1], [1, 1.1]]),
+  curl: act('curl', 2, [[0, 0.75], [1, 0.75]]),
+});
+// 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
+export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };
+export function preload(keys) { for (const k of keys) { const p = PAINT[k]; if (!p) continue; for (const f of [...p.f, p.b].filter(Boolean)) { const i = new Image(); i.src = SPR + f + '.webp'; } } }
+
+// 그림 층: createLife 의 판(host) 위에 겹쳐요. 사람마다 <img> 하나, 매 장면 위치·크기를 3D 자리에서 받아요.
+export function paintLayer(host, stage) {
+  const L = document.createElement('div');
+  L.className = 'plife';
+  L.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
+  host.appendChild(L);
+  const live = new Map();
+  return {
+    add(a, key) {
+      const p = PAINT[key]; if (!p) return false;
+      const el = document.createElement('img'); el.alt = ''; el.draggable = false; el.dataset.k = key;
+      el.style.cssText = 'position:absolute;width:auto;transform-origin:50% 100%;will-change:transform;filter:drop-shadow(0 2px 2px rgba(40,24,10,.25))';
+      el.src = SPR + p.f[0] + '.webp'; L.appendChild(el);
+      const r = { el, p, cur: p.f[0], fi: 0, ft: Math.random() * 0.5, bt: 1.5 + Math.random() * 3, blink: 0, nod: 0, nt: 2 + Math.random() * 4, ox: null, oy: null, dir: 1, mv: 0 };
+      live.set(a, r); place(a, r, 0, 0);   // 그리기 전에도 제 자리·제 키로 (첫 화면이 늦게 그려져도 크게 보이지 않게)
+      return true;
+    },
+    clear() { live.forEach((r) => r.el.remove()); live.clear(); },
+    drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } },
+    has(a) { return live.has(a); },
+    sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); },
+    dispose() { this.clear(); L.remove(); },
+  };
+  function place(a, r, dt, T) {
+      {
+        const { p, el } = r;
+        if (r.ox == null) { r.ox = a.sx; r.oy = a.sy; }
+        const dx = a.sx - r.ox, dy = a.sy - r.oy; r.ox = a.sx; r.oy = a.sy;
+        const sp = Math.hypot(dx, dy) / Math.max(dt, 1e-3); r.mv = r.mv * 0.8 + (sp > 4 ? 0.2 : 0);
+        if (Math.abs(dx) > 0.05) r.dir = dx > 0 ? 1 : -1; else if (r.mv < 0.3) r.dir = Math.sin(a.yaw || 0) < -0.15 ? -1 : 1;
+        // 그림 넘기기
+        let name = p.f[0];
+        if (p.seq) {
+          if (!p.move || r.mv > 0.3) { r.ft += dt; if (r.ft >= p.seq[r.fi][1]) { r.ft = 0; r.fi = (r.fi + 1) % p.seq.length; } }
+          else r.fi = 1 % p.seq.length;   // 멈추면 두 발 모은 그림
+          name = p.f[p.seq[r.fi][0]];
+        }
+        // 눈 깜빡임 (사람만)
+        if (p.b) { r.bt -= dt; if (r.bt <= 0) { r.blink = 0.13; r.bt = Math.random() < 0.2 ? 0.25 : 2.2 + Math.random() * 3.5; } if (r.blink > 0) { r.blink -= dt; name = p.b; } }
+        if (name !== r.cur) { el.src = SPR + name + '.webp'; r.cur = name; }
+        // 말할 때 고개 까딱: 누르면 + 말하는 동작이면 가끔
+        if (a.pop > 0.2 && r.nod <= 0) r.nod = 0.55;
+        if (p.staff && /talk|coach|boss|read/.test(a.act || '')) { r.nt -= dt; if (r.nt <= 0) { r.nod = 0.5; r.nt = 3 + Math.random() * 4; } }
+        let rot = 0; if (r.nod > 0) { r.nod -= dt; const k = 1 - Math.max(0, r.nod) / 0.55; rot = Math.sin(k * Math.PI * 2) * 5 * (1 - k * 0.4); }
+        const t = T + (a.ph || 0);
+        const breath = 1 + Math.sin(t * 2.1) * 0.018, hop = r.mv > 0.3 ? Math.abs(Math.sin(t * (p.key === 'run' ? 11 : 8))) * 0.04 : 0;
+        const h = a.s * p.h * (1 + (a.pop > 0 ? a.pop * 0.2 : 0));
+        el.style.height = (h / stage.h * 100).toFixed(3) + '%';
+        el.style.left = (a.sx / stage.w * 100).toFixed(3) + '%';
+        el.style.top = (a.sy / stage.h * 100).toFixed(3) + '%';
+        el.style.zIndex = String(Math.round(a.sy));
+        el.style.transform = `translate(-50%,-100%) translateY(${(-hop * 100).toFixed(2)}%) scale(${r.dir},${breath.toFixed(4)}) rotate(${(rot * r.dir).toFixed(2)}deg)`;
+      }
+  }
+}
+
+// 담당자 얼굴 배지(그림): 숨 쉬듯 들썩, 눈 깜빡임, 말이 바뀌면 고개 까딱. src 가 chp/키.webp 일 때만 깜빡여요.
+export function liveBadge(img, tipEl) {
+  if (!img || img.dataset.live) return; img.dataset.live = '1';
+  if (!document.getElementById('badge-css')) { const c = document.createElement('style'); c.id = 'badge-css'; c.textContent = '@keyframes bnod{0%{rotate:0deg}30%{rotate:-7deg}65%{rotate:4deg}100%{rotate:0deg}}@keyframes bbreath{0%,100%{scale:1 1}50%{scale:1.015 1.03}}img.bbreath{animation:bbreath 3.2s ease-in-out infinite;transform-origin:50% 100%}img.bnod{animation:bnod .5s ease-out;transform-origin:50% 90%}'; document.head.appendChild(c); }
+  img.classList.add('bbreath');
+  const tick = () => {
+    if (!img.isConnected) return;
+    const m = /chp\/(\w+?)\.webp/.exec(img.src || ''); const k = m && m[1];
+    if (k && BLINK.has(k)) { const o = img.src; img.src = o.replace(/chp\/(\w+?)\.webp/, 'chp/$1_b.webp'); setTimeout(() => { if (/_b\.webp/.test(img.src)) img.src = o; }, 140); }
+    setTimeout(tick, 2400 + Math.random() * 3200);
+  };
+  setTimeout(tick, 1500);
+  const nod = () => { img.classList.remove('bbreath', 'bnod'); void img.offsetWidth; img.classList.add('bnod'); setTimeout(() => { img.classList.remove('bnod'); img.classList.add('bbreath'); }, 520); };
+  if (tipEl) new MutationObserver(nod).observe(tipEl, { childList: true, characterData: true, subtree: true });
+  return nod;
+}

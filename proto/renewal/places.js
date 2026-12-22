@@ -54,7 +54,7 @@ const stadiumField = (lv) => {
     { act: 'rake', field: true, path: [[0.35, 0.62], [0.62, 0.35]], speed: 0.023, look: { cap: C.green, shirt: 0x7aa36b }, prop: 'rake' },
   ];
   if (lv === 1) f.push({ act: 'wander', field: true, at: [1.3, 1.3], area: [1.1, 1.1, 1.45, 1.45], look: KID, say: 'kid' });
-  if (lv >= 2) f.push({ drill: 'catch', field: true, a: [0.42, -0.12], b: [0.86, -0.12], look: TEAM }, { act: 'coach', field: true, at: [-0.2, 0.18], look: COACH, prop: 'clip' });
+  if (lv >= 2) f.push({ drill: 'catch', field: true, a: [0.42, -0.12], b: [0.86, -0.12], look: TEAM }, { act: 'coach', field: true, at: [-0.2, 0.18], look: COACH, paint: 'camp', prop: 'clip' });
   if (lv >= 3) f.push({ act: 'dance', field: true, at: lv >= 4 ? [0.6, -0.2] : [0.55, -0.22] });
   return f;
 };
@@ -68,7 +68,7 @@ STANDS_FANS[5] = STANDS_FANS[4];
 const FAN_SHIRTS = [C.brick, C.pink, C.white, C.navy, C.gold];
 
 const stadium = {
-  ko: '홈 구장', icon: '🏟️', dir: 'stadium/', mgr: { img: 'ch/keeper', who: '구장 관리인' },
+  ko: '홈 구장', icon: '🏟️', dir: 'stadium/', mgr: { img: 'chp/keeper', who: '구장 관리인' },
   levels: BUILDINGS.stadium.levels,
   img: (lv) => `stad${lv}`, night: (lv) => `night${lv}`, build: (lv) => `build${lv}`,
   geo: (lv) => ({ diamond: lv >= 4 ? BIG : NEAR }),
@@ -119,7 +119,7 @@ stadium.pins[5] = { ...stadium.pins[4], roof: [50, 8] };
 
 // ───────────────────────── 클럽하우스 ─────────────────────────
 const clubhouse = {
-  ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'ch/cond', who: '컨디셔닝 코치' },
+  ko: '클럽하우스', icon: '💪', dir: 'club/', mgr: { img: 'chp/cond', who: '컨디셔닝 코치' },
   levels: BUILDINGS.clubhouse.levels,
   img: (lv) => `club${lv}`, night: null, build: (lv) => `cbld${lv}`,
   geo: (lv) => ({ floor: lv === 1 ? [66, 2.15, 90, 2.7] : lv === 2 ? [66, 2.0, 90, 2.6] : [58, 1.45, 90, 2.45], size: lv === 1 ? [62, 18, 40] : lv === 2 ? [62, 17, 40] : [58, 15.5, 40] }),   // 키: 문 높이 절반·라커 높이 기준
@@ -135,25 +135,25 @@ const clubhouse = {
       { act: 'curl', at: [67, 84], use: 1, k: 2.4, look: GYM, prop: 'dumb', yaw: -0.5 },
       { act: 'rest', at: [14, 86], use: 1, yaw: 0.6, look: { ...GYM2, shirt: C.navy }, prop: 'towel' },
       { act: 'sit', at: [43, 77], use: 1, yaw: 0.2, look: GYM },
-      { act: 'read', at: [58, 74], use: 1, yaw: -0.8, look: COACH, prop: 'clip', say: 'coach' },
+      { act: 'read', at: [58, 74], use: 1, yaw: -0.8, look: COACH, paint: 'cond', prop: 'clip', say: 'coach' },
     ],
     3: [
       { act: 'rest', at: [32, 73], use: 1, yaw: 0.6, look: GYM, prop: 'towel' },
       { act: 'sit', at: [69, 73], use: 1, yaw: -0.6, look: { ...GYM2, shirt: C.navy } },
       { act: 'change', at: [87, 84], use: 1, yaw: -1.0, look: { cap: C.brick, shirt: C.white } },
-      { act: 'coach', at: [50, 80], use: 1, look: COACH, prop: 'clip' },
+      { act: 'coach', at: [50, 80], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
     4: [
       { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: GYM2, prop: 'towel' },
       { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: { ...GYM, shirt: C.navy } },
       { act: 'stretch', at: [40, 86], use: 1, look: GYM2 },
-      { act: 'coach', at: [58, 81], use: 1, look: COACH, prop: 'clip' },
+      { act: 'coach', at: [58, 81], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
     5: [
       { act: 'rest', at: [24, 75], use: 1, yaw: 0.6, look: { ...GYM, shirt: C.navy }, prop: 'towel' },
       { act: 'sit', at: [76, 72], use: 1, yaw: -0.6, look: GYM2 },
       { act: 'squat', at: [38, 87], use: 1, k: 2.4, look: GYM },
-      { act: 'coach', at: [60, 81], use: 1, look: COACH, prop: 'clip' },
+      { act: 'coach', at: [60, 81], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
   })[lv],
   buildCast: () => roomWorkers(74),
@@ -218,7 +218,7 @@ const office = {
     const c = [{ act: 'talk', use: 1, at: T[0], yaw: -0.35, look: SEC, prop: 'papers', say: 'sec' }];   // 비서: 책상 건너편에서 결재 서류 들고
     if (lv === 1) c.push({ act: 'cat', path: [[62, 71.5], [86, 71.5]], k: 1.1, speed: 1.2, look: CAT });   // 고양이는 책상 위를 걸어 다녀요
     if (lv === 2 || lv === 3) c.push({ act: 'phone', use: 1, at: T[1], yaw: lv === 2 ? -0.4 : 0.4, look: STAFF, prop: 'phone' });
-    if (lv >= 4) c.push({ act: 'read', use: 1, at: T[1], yaw: 0.4, look: COACH, prop: 'clip', say: 'scout' });   // 스카우트 팀장이 보고서 들고 보고하러
+    if (lv >= 4) c.push({ act: 'read', use: 1, at: T[1], yaw: 0.4, look: COACH, paint: 'scout', prop: 'clip', say: 'scout' });   // 스카우트 팀장이 보고서 들고 보고하러
     return c;
   },
   buildCast: () => [
@@ -260,7 +260,7 @@ const office = {
 
 // ───────────────────────── 2군 퓨처스 파크 ─────────────────────────
 const futures = {
-  ko: '2군 구장', icon: '🌱', dir: 'futures/', mgr: { img: 'ch/fut', who: '2군 감독' },
+  ko: '2군 구장', icon: '🌱', dir: 'futures/', mgr: { img: 'chp/fut', who: '2군 감독' },
   levels: BUILDINGS.futures.levels,
   img: (lv) => `fut${lv}`, night: (lv) => `fnight${lv}`, build: (lv) => `fbld${lv}`,
   geo: (lv) => (lv <= 2 ? { diamond: NEAR } : lv === 3 ? { diamond: FUT3 } : {}),
@@ -269,7 +269,7 @@ const futures = {
       { drill: 'fungo', field: true, look: FUT },
       { drill: 'catch', field: true, a: [0.42, -0.14], b: [0.86, -0.14], look: FUT },
       { drill: 'line', field: true, path: [[-0.18, 0.25], [-0.18, 1.3]], loop: false, n: lv === 1 ? 2 : 3, speed: 0.16, look: FUT },
-      ...(lv === 1 ? [{ act: 'cat', path: [[86, 84], [97, 80]], k: 0.7, speed: 0.8, look: CAT }] : [{ act: 'coach', field: true, at: [-0.28, 0.05], look: COACH, prop: 'clip' }]),
+      ...(lv === 1 ? [{ act: 'cat', path: [[86, 84], [97, 80]], k: 0.7, speed: 0.8, look: CAT }] : [{ act: 'coach', field: true, at: [-0.28, 0.05], look: COACH, paint: 'fut', prop: 'clip' }]),
     ];
     if (lv === 3) return [
       { drill: 'bp', field: true, look: FUT },
@@ -282,14 +282,14 @@ const futures = {
       { drill: 'catch', a: [62, 66], b: [72, 64], k: 0.6, look: FUT },
       { drill: 'catch', a: [20, 74], b: [30, 74], k: 0.7, look: FUT },
       { act: 'walk', path: [[44, 72], [58, 70]], k: 0.65, speed: 1.5, look: FUT, say: 'walk' },
-      { act: 'walk', path: [[50, 50], [48, 62]], k: 0.55, speed: 1.2, look: COACH, say: 'coach' },
+      { act: 'walk', path: [[50, 50], [48, 62]], k: 0.55, speed: 1.2, look: COACH, paint: 'fut', say: 'coach' },
     ];
     return [
       { drill: 'line', path: [[34, 56], [45, 51], [56, 56], [45, 61], [34, 56]], loop: true, n: 6, k: 0.45, speed: 2.2, gap: 2.4, look: FUT },
       { drill: 'catch', a: [80, 72], b: [89, 72], k: 0.6, look: FUT },
       { drill: 'catch', a: [10, 64], b: [18, 66], k: 0.55, look: FUT },
       { act: 'walk', path: [[55, 70], [68, 66]], k: 0.6, speed: 1.4, look: FUT, say: 'walk' },
-      { act: 'walk', path: [[30, 76], [44, 74]], k: 0.7, speed: 1.4, look: COACH, say: 'coach' },
+      { act: 'walk', path: [[30, 76], [44, 74]], k: 0.7, speed: 1.4, look: COACH, paint: 'fut', say: 'coach' },
     ];
   },
   buildCast: (lv) => (lv <= 2 ? fieldWorkers() : tinyWorkers(0.75)),
@@ -328,7 +328,7 @@ export const CAMPS = [
   { id: 'arizona', title: '미국 애리조나', flag: '🇺🇸', cost: 9500, eff: '성장 +16%', desc: '최고 시설. 멀어서 개막 컨디션 조금 떨어져요' },
 ];
 const camp = {
-  ko: '스프링캠프', icon: '🌴', dir: 'camp/', mgr: { img: 'ch/camp', who: '수석 코치' }, isCamp: true,
+  ko: '스프링캠프', icon: '🌴', dir: 'camp/', mgr: { img: 'chp/camp', who: '수석 코치' }, isCamp: true,
   levels: CAMPS,
   img: (lv) => CAMPS[lv - 1].id, night: null, build: null,
   geo: () => ({ diamond: CAMPD }),
@@ -336,7 +336,7 @@ const camp = {
     { drill: 'bp', field: true, look: TEAM, of: [[1.7, 1.25], [1.25, 1.7], [1.55, 1.55]] },
     { drill: 'catch', field: true, a: [-0.16, 0.45], b: [-0.16, 0.92], look: TEAM },
     { drill: 'line', field: true, path: [[1.15, -0.18], [2.0, -0.18]], loop: false, n: 4, speed: 0.22, look: { cap: C.navy } },
-    { act: 'coach', field: true, at: [-0.3, 0.12], look: COACH, prop: 'clip' },
+    { act: 'coach', field: true, at: [-0.3, 0.12], look: COACH, paint: 'camp', prop: 'clip' },
     { act: 'stretch', field: true, at: [0.25, -0.25], look: TEAM },
     { act: 'stretch', field: true, at: [0.38, -0.25], look: TEAM },
   ],
@@ -380,29 +380,29 @@ const roomCast = {
     { act: 'lift', at: [50, 75], look: GYM, prop: 'bar', say: 'gymr' },
     { act: 'squat', at: [30, 82], look: GYM2, say: 'gymr' },
     { act: 'stretch', at: [70, 83], look: GYM2 },
-    ...(l >= 2 ? [{ act: 'curl', at: [24, 72], look: GYM, prop: 'dumb', yaw: 0.5, say: 'gymr' }, { act: 'coach', at: [62, 70], look: COACH, prop: 'clip' }] : []),
+    ...(l >= 2 ? [{ act: 'curl', at: [24, 72], look: GYM, prop: 'dumb', yaw: 0.5, say: 'gymr' }, { act: 'coach', at: [62, 70], look: COACH, paint: 'cond', prop: 'clip' }] : []),
     ...(l >= 3 ? [{ act: 'lift', at: [80, 74], look: { ...GYM, shirt: C.navy }, prop: 'bar', say: 'gymr' }, { act: 'run', path: [[14, 88], [44, 88]], speed: 4, look: GYM2 }] : []),
   ],
   cage: (l) => [
     { act: 'swing', at: [42, 74], look: TEAM, prop: 'bat', yaw: -0.5, say: 'cager' },
-    { act: 'coach', at: [24, 82], look: COACH, prop: 'clip', yaw: 0.6 },
+    { act: 'coach', at: [24, 82], look: COACH, paint: 'camp', prop: 'clip', yaw: 0.6 },
     ...(l >= 2 ? [{ act: 'swing', at: [64, 76], look: { cap: C.navy }, prop: 'bat', yaw: -0.5, say: 'cager' }] : [{ act: 'sit', at: [66, 84], look: TEAM, prop: 'towel' }]),
     ...(l >= 3 ? [{ act: 'type', at: [80, 80], look: STAFF, yaw: -0.6, say: 'type' }] : []),
   ],
   pitch: (l) => [
     { drill: 'catch', a: [34, 84], b: [56, 68], look: TEAM },
-    { act: 'coach', at: [18, 78], look: COACH, prop: 'clip', yaw: 0.6 },
+    { act: 'coach', at: [18, 78], look: COACH, paint: 'pcoach', prop: 'clip', yaw: 0.6 },
     ...(l >= 2 ? [{ drill: 'catch', a: [66, 86], b: [78, 70], look: { cap: C.navy } }] : []),
   ],
   agil: (l) => [
     { drill: 'line', path: [[18, 86], [80, 80]], loop: false, n: 2 + l, speed: 3.5, gap: 6, look: GYM2 },
-    { act: 'coach', at: [50, 70], look: COACH, prop: 'clip' },
+    { act: 'coach', at: [50, 70], look: COACH, paint: 'cond', prop: 'clip' },
     ...(l >= 2 ? [{ act: 'stretch', at: [26, 74], look: GYM }] : []),
     ...(l >= 3 ? [{ act: 'squat', at: [74, 72], look: GYM }] : []),
   ],
   med: (l) => [
     { act: 'lie', at: [[0, 24, 70, 80][l], 74], look: GYM, say: 'lie' },
-    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, say: 'medr' },
+    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, paint: 'cond', say: 'medr' },
     { act: 'stretch', at: [l === 1 ? 56 : 22, 86], look: GYM2 },
     ...(l >= 2 ? [{ act: 'patient', at: [36, 82], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [44, 81], yaw: -1.5, look: { ...TRAINER, cap: C.white }, say: 'medr' }] : []),
     ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
@@ -425,7 +425,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'eat', at: [72, 82], look: { cap: C.navy }, say: 'lngr' }] : []),
   ],
   vid: (l) => [
-    { act: 'talk', at: [50, 68], look: COACH, prop: 'clip', say: 'vidr' },
+    { act: 'talk', at: [50, 68], look: COACH, paint: 'camp', prop: 'clip', say: 'vidr' },
     { act: 'sit', at: [38, 82], yaw: UP, look: TEAM, say: 'vidr' },
     { act: 'sit', at: [54, 84], yaw: UP, look: { cap: C.navy }, say: 'vidr' },
     ...(l >= 2 ? [{ act: 'sit', at: [68, 82], yaw: UP, look: GYM2, say: 'vidr' }] : []),
@@ -438,7 +438,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'walk', path: [[20, 72], [50, 72]], speed: 2, look: FUT, prop: 'towel', say: 'dormr' }] : []),
   ],
   acad: (l) => [
-    { act: 'talk', at: [50, 68], look: COACH, prop: 'clip', say: 'acadr' },
+    { act: 'talk', at: [50, 68], look: COACH, paint: 'fut', prop: 'clip', say: 'acadr' },
     { act: 'sit', at: [36, 82], yaw: UP, look: FUT, say: 'acadr' },
     { act: 'sit', at: [50, 84], yaw: UP, look: FUT, say: 'acadr' },
     { act: 'sit', at: [64, 82], yaw: UP, look: FUT, say: 'acadr' },
@@ -446,7 +446,7 @@ const roomCast = {
   ],
   rehab: (l) => [
     { act: 'patient', at: [46, 80], look: FUT, say: 'patient' },
-    { act: 'treat', at: [54, 79], yaw: -1.4, look: TRAINER, say: 'medr' },
+    { act: 'treat', at: [54, 79], yaw: -1.4, look: TRAINER, paint: 'cond', say: 'medr' },
     { act: 'stretch', at: [26, 84], look: FUT },
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
@@ -464,7 +464,7 @@ const roomCast = {
   ],
   pen: (l) => [
     { drill: 'catch', a: [42, 72], b: [44, 90], look: TEAM },
-    { act: 'coach', at: [22, 80], look: COACH, prop: 'clip', yaw: 0.6, say: 'penr' },
+    { act: 'coach', at: [22, 80], look: COACH, paint: 'pcoach', prop: 'clip', yaw: 0.6, say: 'penr' },
     ...(l >= 2 ? [{ drill: 'catch', a: [58, 72], b: [62, 90], look: { cap: C.navy } }] : []),
   ],
   kids: (l) => [
@@ -484,7 +484,7 @@ const roomCast = {
 {
   const SC = { cap: C.navy, shirt: C.navy, hand: C.skin }, HS = { cap: C.green, shirt: C.white }, MOM = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy }, AS = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.sky, hand: C.skin };
   roomCast.scout = (l) => [
-    { act: 'talk', at: l === 1 ? [40, 68] : l === 2 ? [34, 70] : [30, 70], look: SC, prop: 'clip', yaw: 0.55, say: 'scoutr' },
+    { act: 'talk', at: l === 1 ? [40, 68] : l === 2 ? [34, 70] : [30, 70], look: SC, paint: 'scout', prop: 'clip', yaw: 0.55, say: 'scoutr' },
     { act: 'sit', at: l === 1 ? [56, 70] : l === 2 ? [56, 66] : [44, 64], yaw: l === 3 ? 0.2 : -0.5, look: HS, say: 'hsr' },
     ...(l === 1 ? [{ act: 'cat', path: [[66, 74], [80, 72]], k: 1, speed: 1, look: { cap: 0xd9a066, shirt: 0xd9a066 } }] : []),
     ...(l >= 2 ? [{ act: 'sit', at: l === 2 ? [66, 67] : [58, 64], yaw: l === 3 ? -0.2 : -0.6, look: MOM, say: 'momr' }] : []),
@@ -518,9 +518,9 @@ stadium.rooms = {
   skybox: room('sky', 'VIP 손님들이 경기를 봐요. 홈 경기마다 수입이 생겨요.'),
 };
 office.rooms = { scout: room('scout', '스카우트가 데려온 선수를 직접 만나는 방이에요. <b>면담</b> 깃발을 눌러 보세요!') };
-office.rooms.scout.mgr = { img: 'ch/scout', who: '스카우트 팀장' };
+office.rooms.scout.mgr = { img: 'chp/scout', who: '스카우트 팀장' };
 office.rooms.scout.act = { ico: '🤝', name: '오늘 면담', kind: 'interview', at: { 1: [50, 50], 2: [46, 46], 3: [52, 52] } };
-stadium.rooms.teamstore.mgr = { img: 'ch/shop', who: '굿즈샵 점장' };
+stadium.rooms.teamstore.mgr = { img: 'chp/shop', who: '굿즈샵 점장' };
 stadium.rooms.teamstore.act = { ico: '🧸', name: '새 굿즈 만들기', kind: 'goods', at: { 1: [58, 48], 2: [50, 46], 3: [50, 50] } };
 for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
 // 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
@@ -546,7 +546,7 @@ const MONEY_SP = [['s_hanbit', '한빛음료', '600만', '2년'], ['s_daehan', '
 const MONEY_FAC = [['stadium', '홈 구장'], ['clubhouse', '클럽하우스'], ['futures', '2군 구장'], ['camp', '스프링캠프'], ['office', '구단 사무실']];
 const evSt = () => { try { return JSON.parse(localStorage.getItem('proto-ev')) || {}; } catch { return {}; } };
 const money = {
-  ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'ch/clerk', who: '경리 담당' },
+  ko: '경영실', icon: '💰', dir: 'money/', mgr: { img: 'chp/clerk', who: '경리 담당' },
   levels: MONEY_LV, buildWord: ['경영실 옮기기', '이사'],
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.45, 92, 2.15], size: lv <= 2 ? [57, 20, 38] : lv === 3 ? [64, 25, 40] : [62, 21, 40] }),   // 키: 책상 높이의 약 1.6배
@@ -705,7 +705,7 @@ const TR_BOARD = [
   { x: 41.5, y: [27.5, 32, 35.6, 39.2, 42.4] },
 ];
 const train = {
-  ko: '훈련장', icon: '🏋️', dir: 'tabs/', mgr: { img: 'ch/pcoach', who: '투수 코치' },
+  ko: '훈련장', icon: '🏋️', dir: 'tabs/', mgr: { img: 'chp/pcoach', who: '투수 코치' },
   levels: TRAIN_LV, buildWord: ['훈련장 짓기', '공사'],
   img: (lv) => `train${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
@@ -714,7 +714,7 @@ const train = {
     { drill: 'catch', a: [26, 76], b: [42, 86], look: TEAM },
     { act: 'squat', at: [62, lv === 1 ? 70 : 73], look: { cap: C.navy }, say: 'tr' },
     { act: 'run', path: lv === 1 ? [[70, 78], [92, 86]] : lv === 2 ? [[72, 76], [94, 84]] : [[70, 75], [94, 85]], speed: 3, look: TEAM, say: 'tr' },
-    { act: 'coach', at: [52, 85], look: COACH, prop: 'clip', yaw: 0.3, say: 'co' },
+    { act: 'coach', at: [52, 85], look: COACH, paint: 'pcoach', prop: 'clip', yaw: 0.3, say: 'co' },
   ],
   buildCast: () => office.buildCast(),
   lines: {
@@ -832,13 +832,13 @@ export const DR_SCR = [
   { x: 37, y: 39.5, s: 0.78 }, { x: 37.5, y: 39, s: 0.8 }, { x: 37, y: 34, s: 0.9 }, { x: 38, y: 39.5, s: 0.78, tv: 1 }, { x: 37.5, y: 33.5, s: 0.95 },
 ];
 const draft = {
-  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'ch/scout', who: '스카우트 팀장' },
+  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'chp/scout', who: '스카우트 팀장' },
   levels: DRAFT_LV, buildWord: ['회의실 넓히기', '공사'],
   img: (lv) => `draft${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.25, 92, 1.8], size: [62, 17.5, 42] }),   // 키: 문 높이의 절반
   cast: (lv) => {
     const c = [
-      { act: 'talk', at: [19, 80], look: { ...COACH, cap: C.green }, prop: 'clip', yaw: 0.5, say: 'sc' },
+      { act: 'talk', at: [19, 80], look: { ...COACH, cap: C.green }, paint: 'scout', prop: 'clip', yaw: 0.5, say: 'sc' },
       { act: 'talk', at: [36, 86], fixed: 1, look: HS, yaw: 0.3, say: 'hs' },
       { act: 'talk', at: [52, 88], fixed: 1, look: FOG, yaw: 0 },
       { act: 'talk', at: [68, 86], fixed: 1, look: { cap: C.sky, shirt: C.white }, yaw: -0.3, say: 'hs' },
@@ -894,7 +894,7 @@ export const FA_SET = [
   { ag: [44, 63], pl: [56, 63], ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
 ];
 const fa = {
-  ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'ch/agent', who: '에이전트' },
+  ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'chp/agent', who: '에이전트' },
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3], size: [62, 22, 42] }),   // 키: 책장·소파 기준

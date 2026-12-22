@@ -70,10 +70,10 @@ export function install(PLACES, R, X) {
     SR.paint = (c) => {
       let s = sp1 ? sp1(c) : ''; const f = R.foreignReport && R.foreignReport(); if (!f) return s;
       const on = f.regs.filter((r) => r.on), nf = f.list.filter((p) => p.find).length;
-      s += tapAt(c, 78, 57, `<b>해외 리포트</b> ${f.list.length}명 ▸<br><small>${on.length ? on.map((r) => `${r.ko} ${r.pts}점`).join(' · ') : '해외 파견 없음'}${nf ? ` · 찾은 선수 ${nf}` : ''}</small>`, 'tag2' + (nf ? ' hot' : ''), 'frep');
+      s += tapAt(c, 88, 63, `<b>해외 리포트</b> ${f.list.length}명 ▸<br><small>${on.length ? on.map((r) => `${r.ko} ${r.pts}점`).join(' · ') : '해외 파견 없음'}${nf ? ` · 찾은 선수 ${nf}` : ''}</small>`, 'tag2' + (nf ? ' hot' : ''), 'frep');
       return s;
     };
-    SR.tap = (k, c) => { if (k === 'frep') { const [x, y] = c.at(78, 64); foreignSheet(x, y, 0); return null; } return st1 ? st1(k, c) : null; };
+    SR.tap = (k, c) => { if (k === 'frep') { const [x, y] = c.at(84, 66); foreignSheet(x, y, 0); return null; } return st1 ? st1(k, c) : null; };
   }
   function foreignSheet(x, y, pg) {
     const f = R.foreignReport(); if (!f) return;
