@@ -117,8 +117,19 @@ export function install(PLACES, R, X) {
     if (m === 'fa') return ['오프시즌 3단계 <b>FA 시장</b>이에요. 리그 전체에서 나온 선수예요. 왼쪽 <b>FA 시장 소식</b> 종이에서 대어와 다른 구단 움직임을 보고, 마음에 드는 선수에게 <b>도장</b>으로 제안해요.', '다른 구단도 입찰해요. 오래 고민하면 대어를 뺏길 수 있어요. 다 되면 오른쪽 <b>FA 마치고 감독·코치로</b>를 눌러요.'];
     return ['재계약과 FA는 <b>시즌이 끝나면</b> 이 방에서 해요. 지금은 에이전트가 커피만 마시고 있어요.'];
   } });
+  function faMeetPaper() {
+    const M = R.faMeet(); if (!M) { st.fm = false; return ''; }
+    document.body.classList.add('reading');
+    const pr = (o) => (o.ask ? ` · 요구 연 ${fmt(o.ask)} ${o.years}년` : '');
+    const rows = M.ops.map((o) => opRow({ ...o, say: `${o.say}${pr(o)}` }, o.pid ? `<b class="pk tap" data-tap="fp:${o.pid}">계약서로</b>` : '')).join('');
+    const ag = M.against ? `<div class="op v-1"><i class="nf" style="background:#f3c9c0"></i><span><em>감독이 말리는 선수 ▸ <b style="font-weight:normal;color:#c0392b">${M.against.pname}</b> ${M.against.pos} ${M.against.age}세</em><br>${M.against.say}</span></div>` : '';
+    return `<div class="pt letter cp"><div class="ttl">FA 영입 회의<small>급한 자리: ${M.need.join('·')} · 쓸 수 있는 돈 ${fmt(M.cash)}</small></div>${st.fmsg ? `<div class="note">${st.fmsg}</div>` : ''}
+      <div class="ops">${rows}${ag}</div><div class="bt"><b class="tap" data-tap="fx">덮기</b></div></div>`;
+  }
   FA.paint = (c) => {
     const m = mode();
+    if (m === 'fa' && st.fm === undefined) st.fm = true;
+    if (m === 'fa' && st.fm) { const ppr = faMeetPaper(); if (ppr) return ppr; }
     if (!m && R.pre() === 'draft') return navH('draft', [['드래프트 방으로', 'godr', 'hot']], '재계약은 끝났어요. 지금은 신인 드래프트 차례예요.');
     if (!m && R.pre() === 'hire') return navH('hire', [['사무실로', 'gohq', 'hot']], 'FA까지 끝났어요. 사무실에서 감독·코치를 확인하고 캠프로 가요.');
     if (!m) {   // 시즌 중: 에이전트 혼자. 시즌이 끝나면 계약이 끝나는 우리 선수를 미리 알려 줘요
@@ -128,7 +139,7 @@ export function install(PLACES, R, X) {
     }
     const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
     let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot']], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
-      : navH('fa', [['FA 마치고 감독·코치로', 'next']], `시장에 ${L.length}명 · 다른 구단도 입찰해요`);
+      : navH('fa', [['영입 회의', 'fmeet', 'hot'], ['FA 마치고 감독·코치로', 'next']], `시장에 ${L.length}명 · 다른 구단도 입찰해요`);
     if (m === 'fa') s += faPaper();
     s += tapAt(c, 17, 35, `정원 <b>${65 - R.roomLeft()}/65</b> · 정리`, 'tag2', 'room');   // 위 구단 이름 띠에 안 가리게
     if (!p) return s;
@@ -196,6 +207,12 @@ export function install(PLACES, R, X) {
     const nx = X.$('fl_nx'); if (nx) nx.onclick = () => faListSheet(x, y, (pg + 1) % pages);
   }
   FA.tap = (k, c) => {
+    if (k === 'fmeet') { st.fm = true; st.fmsg = ''; X.repaint(); return null; }
+    if (k === 'fx') { st.fm = false; X.repaint(); return ['계약서를 누르면 지금 선수와 협상해요. 오른쪽 <b>영입 회의</b>로 코치진 의견을 다시 들을 수 있어요.', null]; }
+    if (k.startsWith('fp:')) {
+      const i = R.faList().findIndex((q) => q.pid === k.slice(3)); if (i < 0) { st.fmsg = '그 선수는 벌써 다른 구단으로 갔어요.'; X.repaint(); return null; }
+      st.fi = i; st.fm = false; X.repaint(); const p = R.faList()[i], H = X.heads('fa')[0] || c.at(60, 50); contractSheet(p, 'fa', H[0], H[1] + 20); return null;
+    }
     if (k === 'godr') { X.go('./stadium.html?k=draft'); return null; }
     if (k === 'gohq') { back(); return null; }
     const m = mode();
@@ -224,7 +241,19 @@ export function install(PLACES, R, X) {
     const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 오른쪽 <b>FA 협상실로</b>를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. 오른쪽 <b>재계약하러 가기</b>를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. 오른쪽 <b>사무실로</b>를 눌러요.' : '드래프트는 <b>시즌이 끝나고</b> 재계약을 마친 뒤 이 방에서 해요.']; }
     return [`오프시즌 2단계 <b>신인 드래프트</b>! ${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'} 우리 차례예요. 화이트보드에 지명 순서가 있어요.`, '앞에 선 세 사람이 후보예요. <b>이름표</b>를 누르면 가능성·코치진 회의를 보고 <b>지명</b>해요. 회색 이름표는 아직 잘 못 본 선수예요.', '오른쪽 <b>다른 후보 보기</b>로 다음 세 명을 불러요. 고르기 어려우면 <b>스카우트 팀장에게</b> 맡겨도 돼요.'];
   } });
+  // 지명 회의 종이: 팀장·감독·2군 감독이 한 명씩 꼽아요. 처음 우리 차례엔 저절로 열려요
+  const opRow = (o, btn) => `<div class="op${o.empty ? ' no' : ''} v${o.verdict ?? 0}">${o.empty ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.empty ? '' : ` ${o.name} ${gr(o.grade)}`}${o.pname ? ` ▸ <b style="font-weight:normal;color:#1b2a52">${o.pname}</b> ${o.pos}${o.age ? ` ${o.age}세` : ''}` : ''}</em><br>${o.say}</span>${btn || ''}</div>`;
+  function draftPaper() {
+    const M = R.draftMeet(); if (!M) { st.dm = false; return ''; }
+    document.body.classList.add('reading');
+    const seen = new Set();
+    const rows = M.ops.map((o) => { const dup = o.pid && seen.has(o.pid); if (o.pid) seen.add(o.pid); return opRow(o, o.pid && !dup ? `<b class="pk tap" data-tap="dp:${o.pid}">이 선수 지명</b>` : o.pid ? '<b class="pk" style="opacity:.55">같은 선수</b>' : ''); }).join('');
+    return `<div class="pt letter cp"><div class="ttl">${M.round ? `${M.round}라운드 ${M.pick}순번` : '창단 우선지명'} 지명 회의<small>급한 자리: ${M.need.join('·')}</small></div>${st.dmsg ? `<div class="note">${st.dmsg}</div>` : ''}
+      <div class="ops">${rows}</div><div class="bt"><b class="tap" data-tap="dx">덮고 후보 직접 보기</b></div></div>`;
+  }
   D.paint = (c) => {
+    if (st.dm === undefined && R.draftView()?.onUs) st.dm = true;
+    if (st.dm && R.pre() === 'draft') { const ppr = draftPaper(); if (ppr) return ppr; }
     const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
     if (!v) { const pr = R.pre(); return pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot']]) : ''; }
     const ord = v.round ? v.order.slice(Math.max(0, v.idx - 1), v.idx + 3) : v.order.slice(0, 3);
@@ -232,7 +261,7 @@ export function install(PLACES, R, X) {
     v.picks.slice(-2).forEach((pk, i) => { s += at2(c, (c.lv === 1 ? 59.5 : 57) + i * (c.lv === 1 ? 6 : 8), c.lv === 1 ? 40 : 38, `<b>${pk.name}</b>${pk.pos}<br><span class="x">${pk.team.short} 지명</span>`, 'mini', `--r:${i ? 3 : -3}deg;--s:${cs}`); });
     const H = X.heads('hs'), page = v.cand.slice(st.ci * 3, st.ci * 3 + 3);
     page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.watched ? HRT : ''}${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
-    s += navH('draft', [[`다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}`, 'more'], ['팀장에게 맡기기', 'auto']], `이름표 눌러 보고 지명 → 다른 구단 지명 → 다시 우리 차례 · 우리 지명 ${v.mine.length}명`);
+    s += navH('draft', [['지명 회의', 'dmeet', 'hot'], [`다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}`, 'more'], ['팀장에게 맡기기', 'auto']], `이름표 눌러 보고 지명 → 다른 구단 지명 → 다시 우리 차례 · 우리 지명 ${v.mine.length}명`);
     return s;
   };
   function candSheet(p, x, y) {
@@ -248,10 +277,19 @@ export function install(PLACES, R, X) {
       if (R.roomLeft() <= 0) { X.close(); releaseSheet(x, y, () => X.repaint()); X.tip('정원이 꽉 차서 지명할 수 없어요. 먼저 한 명을 정리해요.'); return; }
       const r = R.draftMine(p.pid); X.close(); st.ci = 0; X.play('applause', 0.5); X.confetti(); X.repaint(); X.bubble(x, y - 40, '지명!');
       const nv = R.draftView();
-      X.tip(r.done ? `<b>${r.name}</b> 지명! 드래프트가 끝났어요. 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.` : `<b>${r.name}</b> 지명! 다른 구단이 지명하고 다시 우리 차례예요${nv?.picks?.length ? ` (방금 ${nv.picks.slice(-2).map((k) => `${k.team.short} ${k.name}`).join(', ')})` : ''}.`);
+      X.tip(r.done ? `<b>${r.name}</b> 지명! ${r.react?.line || ''} 드래프트가 끝났어요. 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.` : `<b>${r.name}</b> 지명! 다른 구단이 지명하고 다시 우리 차례예요${nv?.picks?.length ? ` (방금 ${nv.picks.slice(-2).map((k) => `${k.team.short} ${k.name}`).join(', ')})` : ''}.`);
     };
   }
   D.tap = (k, c) => {
+    if (k === 'dmeet') { st.dm = true; st.dmsg = ''; X.repaint(); return null; }
+    if (k === 'dx') { st.dm = false; st.dmsg = ''; X.repaint(); return ['이름표를 누르면 후보를 하나씩 볼 수 있어요. 오른쪽 <b>지명 회의</b>로 다시 열어요.', null]; }
+    if (k.startsWith('dp:')) {
+      if (R.roomLeft() <= 0) { st.dm = false; X.repaint(); const [x, y] = c.at(50, 60); releaseSheet(x, y, () => X.repaint()); return ['정원이 꽉 차서 먼저 한 명을 정리해요.', null]; }
+      const r = R.draftMine(k.slice(3)); if (!r) return null;
+      X.play('applause', 0.5); X.confetti();
+      if (r.done) { st.dm = false; X.repaint(); return [`<b>${r.name}</b> 지명! 드래프트가 끝났어요. ${r.react?.line || ''} 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.`, '지명!']; }
+      st.dmsg = `${r.name} 지명! ${r.react?.line || ''}`; st.ci = 0; X.repaint(); return [`<b>${r.name}</b> 지명! ${r.react?.line || ''} 다른 구단이 뽑고 다시 우리 차례예요.`, null];
+    }
     if (k === 'gofa') { X.go('./stadium.html?k=fa'); return null; }
     if (k === 'gohq') { back(); return null; }
     const v = dOn(); if (!v) return null;

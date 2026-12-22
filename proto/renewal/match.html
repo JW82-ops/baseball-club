@@ -151,6 +151,18 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #decide .opts { display: flex; gap: 2.4cqh; justify-content: center; }
 #decide button { font-family: inherit; font-size: 3.4cqh; color: var(--navy); background: #fff8e6; border: .5cqh solid var(--brick); border-radius: 1.4cqh; padding: 1.6cqh 2.6cqh 1.2cqh; box-shadow: 0 .7cqh 0 #6b2a24; cursor: pointer; min-width: 34cqh; }
 #decide button small { display: block; font-size: 2.2cqh; color: #7a6a4a; margin-top: .6cqh; }
+#decide button { position: relative; }
+#decide button .rc { position: absolute; top: -2.4cqh; right: -1.2cqh; background: var(--brick); color: #fff8e6; font-size: 2.1cqh; font-style: normal; padding: .4cqh 1.2cqh; border-radius: 1.2cqh; box-shadow: 0 .4cqh 0 #6b2a24; }
+#decide button.rec { background: #fff1c4; }
+#decide .opts.n4 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6cqh 2.4cqh; }
+#decide .opts.n4 button, #decide .opts.n3 button { font-size: 3cqh; min-width: 30cqh; padding: 1.3cqh 2cqh 1cqh; }
+#decide p.mg { display: flex; align-items: center; gap: 1.4cqh; text-align: left; justify-content: center; }
+#decide p.mg i { flex: none; width: 7cqh; height: 7cqh; border-radius: 50%; border: .5cqh solid var(--brick); background: #f3dfc0 url(../../assets/ui/ch/cond.webp) 50% 12%/150% auto no-repeat; }
+#decide p.mg b { color: var(--brick); font-weight: normal; }
+#endbox .mc { display: flex; align-items: center; gap: 1.4cqh; white-space: normal; max-width: 120cqh; margin: 1.2cqh auto .4cqh; text-align: left; font-size: 2.7cqh; color: #3b2a1a; background: #fff3d6; border: .4cqh solid #c9a46a; border-radius: 1.6cqh; padding: 1cqh 1.6cqh; }
+#endbox .mc i { flex: none; width: 8cqh; height: 8cqh; border-radius: 50%; border: .5cqh solid #a8323a; background: #f3dfc0 url(../../assets/ui/ch/cond.webp) 50% 12%/150% auto no-repeat; }
+#endbox .mc small { display: block; color: #8a6a3a; font-size: 2.2cqh; }
+#endbox .mc em { font-style: normal; color: #a8323a; }
 #decide button:active { transform: translateY(.5cqh); box-shadow: 0 .2cqh 0 #6b2a24; }
 #endbox { position: absolute; left: 50%; top: 3cqh; transform: translateX(-50%); z-index: 16; display: none; text-align: center; background: linear-gradient(#fff8ee, #f3e3cc); border: .5cqh solid #a8323a; border-radius: 2.4cqh; padding: 1.6cqh 4cqh 2cqh; box-shadow: 0 1cqh 0 rgba(107,42,36,.35); white-space: nowrap; }
 #endbox.on { display: block; }
@@ -353,7 +365,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
   <div id="board"></div>
   <button id="skip" class="tkt">⏩ 승부처까지 건너뛰기</button>
   <div id="decide"><div class="box"><h2 id="dTitle"></h2><p id="dSub"></p><div class="opts" id="dOpts"></div></div></div>
-  <div id="endbox"><b id="endTxt"></b><a class="tkt" href="./match.html">▶ 한 경기 더</a></div>
+  <div id="endbox"><b id="endTxt"></b><div class="mc" id="mgrC" style="display:none"></div><a class="tkt" href="./match.html">▶ 한 경기 더</a></div>
   <div id="spd" class="abs"><span><b id="kmh">142</b><small>km/h</small></span><em id="ptype"></em></div>
   <div id="cast" class="abs"></div>
   <div id="booth"><span class="tag" id="btag">LIVE 편파 중계</span></div>
@@ -995,13 +1007,45 @@ function isMomentRN() {
   if (need > 0 && I >= 8 && (scoring || RG.bases[0]) && gap <= 4) return true;
   return scoring && gap <= (GS.mMax === 3 ? 3 : 2) && (I >= 8 || chance(0.35));
 }
-function decideRN(us, sit, opts) {
+const plainTx = (t) => String(t || '').replace(/<[^>]*>/g, '');
+function decideRN(us, sit, opts, mgr = null, rec = -1, ttl = null) {
   return new Promise((ok) => {
-    $('dTitle').textContent = `감독의 선택! ${sit}`; $('dSub').textContent = us ? '한 방이면 경기가 바뀌어요. 어떻게 할까요?' : '여기서 막아야 해요. 어떻게 할까요?';
-    $('dOpts').innerHTML = ''; opts.forEach((o) => { const bt = document.createElement('button'); bt.innerHTML = `${o.label}<small>${o.sub}</small>`; bt.onclick = () => { $('decide').classList.remove('on'); $('board').style.visibility = ''; ok(o); }; $('dOpts').appendChild(bt); });
+    $('dTitle').textContent = ttl || `감독의 선택! ${sit}`;
+    const sub = $('dSub'); sub.className = mgr ? 'mg' : '';
+    if (mgr) sub.innerHTML = `<i></i><span><b>${mgr.name} 감독</b> <small>(${mgr.ko} · ${mgr.sub})</small><br>"${mgr.line}"</span>`;
+    else sub.textContent = ttl ? sit : us ? '한 방이면 경기가 바뀌어요. 어떻게 할까요?' : '여기서 막아야 해요. 어떻게 할까요?';
+    $('dOpts').innerHTML = ''; $('dOpts').className = `opts n${opts.length}`;
+    opts.forEach((o, i) => { const bt = document.createElement('button'); if (i === rec) bt.className = 'rec'; bt.innerHTML = `${i === rec ? '<em class="rc">감독 추천</em>' : ''}${o.label}<small>${o.sub}</small>`; bt.onclick = () => { $('decide').classList.remove('on'); $('board').style.visibility = ''; ok(o); }; $('dOpts').appendChild(bt); });
     $('decide').classList.add('on'); $('board').style.visibility = 'hidden';
-    if (AUTO) setTimeout(() => $('dOpts').firstChild?.click(), 1200);
+    if (AUTO) setTimeout(() => $('dOpts').children[AUTO_PICK >= 0 ? Math.min(AUTO_PICK, opts.length - 1) : Math.max(0, rec)]?.click(), 1200);
   });
+}
+const AUTO_PICK = +(QS.get('pick') ?? -1);
+// 경기 중 고른 작전을 적어 뒀다가 반 이닝이 끝나면 결과가 좋았는지 봐요 (경기 뒤 감독 한마디에 써요)
+function noteCall(choice, opts, rec, us, kind) {
+  const side = RG.top ? 'away' : 'home';
+  const c = { kind, us, rec: rec < 0 || opts[rec] === choice, label: plainTx(choice.label), recLabel: rec >= 0 ? plainTx(opts[rec].label) : '', good: null, side, r0: RG[side].runs, inn: RG.inning, top: RG.top };
+  (GS.calls = GS.calls || []).push(c); return c;
+}
+function settleCalls() { for (const c of GS.calls || []) if (c.good == null && (RG.over || RG.inning !== c.inn || RG.top !== c.top)) { const r = RG[c.side].runs - c.r0; c.good = c.us ? r > 0 : r === 0; } }
+function doAct(o) {
+  if (o.act === 'ph') RM.live.pinchHit(RG, o.pid);
+  else if (o.act === 'cl' || o.act === 'bull') RM.live.pitchChange(RG, o.pid);
+  else if (o.act === 'pr') RM.live.pinchRun(RG, o.base, o.pid);
+  else if (['power', 'ibb', 'bunt', 'steal'].includes(o.act)) RM.live.setOrder(RG, o.act);
+}
+// 투수 교체 타이밍: 우리 수비가 시작될 때 지친 투수면 물어봐요 (한 경기 두 번까지)
+async function pitchAskRN() {
+  if ((GS.pAsk || 0) >= 2 || usBatting() || RG.over) return;
+  const A = RM.pitchAsk(RG); if (!A) return;
+  const key = `${A.ps.pid}:${RG.inning}`; if ((GS.pSeen = GS.pSeen || []).includes(key)) return; GS.pSeen.push(key); GS.pAsk = (GS.pAsk || 0) + 1;
+  sync(); drawInn(); drawLine();
+  setTick(`${RG.inning}회 수비 시작 · ${A.ps.name} 공 ${A.ps.pc}개째`, 'pinch');
+  await speak([[1, rnd([`${A.ps.name} 선수, 공이 ${A.ps.pc}개예요. 팔이 무거워 보이는데요?`, `감독님, ${A.ps.name} 계속 가요? 저는 불안해요!`]), 'smug']], true);
+  const ch = await decideRN(false, `${RG.inning}회${RG.top ? '초' : '말'} 수비 · ${A.ps.name} ${A.ps.pc}구 · 실점 ${A.ps.runs}`, A.opts, A.mgr, A.rec, '투수 교체할까요?');
+  noteCall(ch, A.opts, A.rec, false, 'p');
+  if (ch.act === 'stay') RM.live.hold(RG); else doAct(ch);
+  await speak([[0, ch.act === 'stay' ? `${A.ps.name}, 한 이닝 더 갑니다! 믿습니다!` : `${A.ps.name} 내려가고, ${plainTx(ch.label).replace(/ 투입$/, '')} 올라옵니다!`, 'hype']], true);
 }
 async function momentRN() {
   GS.skip = false; GS.mLeft--; GS.mDone++; GS.mHalf = `${RG.inning}${RG.top}`;
@@ -1013,23 +1057,21 @@ async function momentRN() {
   miniTag(us ? '득점 찬스!' : '위기!', 'hot');
   setTick(us ? `득점 찬스! ${outs}사 ${bt ? bt + '루' : ''}` : `위기! ${outs}사 ${bt ? bt + '루' : ''} · 막아라 ${RME.short}!!`, us ? 'hot' : 'pinch');
   await speak(LINES.moment(us));
-  // 1단계: 감독의 선택 (진짜 엔진 작전: 대타·마무리·강공·고의사구)
-  const bat0 = RM.live.batter(RG), pit0 = RM.live.pitcher(RG);
-  const ph = us ? RM.pinchCand(RG) : null, cl = !us ? RM.closerCand(RG) : null;
-  const opts = us ? [ph ? { label: `대타 ${ph.name} 투입`, sub: `지금 타자 ${bat0.name} 대신`, act: 'ph' } : { label: '강공! 크게 휘둘러', sub: '맞으면 멀리 가요', act: 'power' }, { label: `${bat0.name} 그대로 믿는다`, sub: '오늘 감을 믿어요', act: 'stay' }]
-                  : [cl ? { label: `마무리 ${cl.name} 투입`, sub: `지금 투수 ${pit0.name} 대신`, act: 'cl' } : { label: '고의사구로 거른다', sub: `${bat0.name} 선수를 1루로 보내요`, act: 'ibb' }, { label: `${pit0.name} 그대로 간다`, sub: '공이 아직 좋아요', act: 'stay' }];
-  const choice = await decideRN(us, sit, opts);
-  if (choice.act === 'ph') RM.live.pinchHit(RG, ph.pid);
-  if (choice.act === 'cl') RM.live.pitchChange(RG, cl.pid);
-  if (choice.act === 'power') RM.live.setOrder(RG, 'power');
-  if (choice.act === 'ibb') RM.live.setOrder(RG, 'ibb');
+  // 1단계: 감독의 선택 (진짜 엔진 작전: 대타·대주자·번트·도루·강공 / 마무리·불펜·고의사구). 감독 성향·전술 능력에 따라 '감독 추천'이 붙어요
+  const M = RM.momentOpts(RG, us), opts = M.opts;
+  const choice = await decideRN(us, sit, opts, M.mgr, M.rec);
+  noteCall(choice, opts, M.rec, us, 'm'); doAct(choice);
   const bat = RM.live.batter(RG), pit = RM.live.pitcher(RG), pch = RM.pchOf(pit);
   // 2단계: 공격이면 노림수(엔진 노림수 작전), 수비면 결정구(마지막 공)
   let c2 = { label: '', key: null };
-  if (choice.act !== 'ibb') { c2 = await decide2(us, pch); if (us) RM.live.setOrder(RG, 'guess', String(c2.label).includes('직구') ? 'FB' : 'SL'); }
+  if (!['ibb', 'bunt'].includes(choice.act)) { c2 = await decide2(us, pch); if (us) RM.live.setOrder(RG, 'guess', String(c2.label).includes('직구') ? 'FB' : 'SL'); }
   await speak([[0, `감독님 선택: ${choice.label}!${c2.label ? ' ' + String(c2.label).replace(/<[^>]*>/g, '').replace(/!+$/, '') + '!' : ''} 가 봅시다!`, 'hype']], true);
   const before = { home: RG[RUS].runs, away: RG[RTH].runs };
-  const ev = RM.live.stepPA(RG);
+  const L0 = RG.log.length, ev = RM.live.stepPA(RG);
+  const stl = RG.log.slice(L0).find((x) => x.type === 'steal' || x.cs);
+  if (stl) { setTick(String(stl.text), stl.type === 'steal' ? 'hot' : ''); await speak([[stl.type === 'steal' ? 0 : 1, stl.type === 'steal' ? `${plainTx(stl.text)} 발로 만든 찬스예요!` : `${plainTx(stl.text)}… 아이고, 뛰지 말걸 그랬나요.`, stl.type === 'steal' ? 'hype' : 'sad']], true); }
+  if (ev && ev.cs) { sync(); drawInn(); drawLine(); return; }
+  if (stl?.type === 'steal') { if (stl.from === 0) { b[0] = false; b[1] = true; } else { b[1] = false; b[2] = true; } }
   if (!ev || !['so', 'bb', 'hit', 'hr', 'out', 'err'].includes(ev.type)) { sync(); drawLine(); return; }
   const plan = planOf(ev, us);
   if (!us && c2.key) { const lst = plan[plan.length - 1]; if (lst.k !== 'ball') lst.p = c2.key; }
@@ -1057,6 +1099,7 @@ async function runGameRN(type) {
   while (!RG.over && guard++ < 80) {
     sync(); drawInn(); drawLine();
     // 반 이닝 안에서 타석마다 승부처인지 봐요 (한 반 이닝에 한 번만)
+    await pitchAskRN();
     const inn = RG.inning, top = RG.top, side = top ? 'away' : 'home', r0 = RG[side].runs, us = usBatting();
     let moment = false, g2 = 0;
     while (!RG.over && RG.inning === inn && RG.top === top && g2++ < 40) {
@@ -1072,13 +1115,16 @@ async function runGameRN(type) {
       if (r) ledBoom('run', r, us);
       await speak(us ? (r ? LINES.usRun(r) : LINES.usZero()) : (r ? LINES.themRun(r) : LINES.themZero()));
     }
+    settleCalls();
   }
+  settleCalls();
   GS.skip = false; GS.over = true; sync(); drawLine(); S.bases = [0, 0, 0]; drawBoard();
   const r = GS.score.home > GS.score.away ? 'win' : GS.score.home < GS.score.away ? 'lose' : 'draw';
   setTick(r === 'win' ? `경기 끝! ${RME.name} 승리!! 감사합니다!!` : r === 'lose' ? `경기 끝… 다음엔 꼭 이긴다, ${RME.short}!` : '경기 끝 · 무승부', r === 'win' ? 'hot' : '');
   miniTag(r === 'win' ? `${RME.short} 승리!` : r === 'lose' ? '경기 끝' : '무승부', r === 'win' ? 'hot' : '');
   if (r === 'win' && SLV >= 4) { const bm = $('jboom'); bm.className = 'on'; bm.innerHTML = `<b>${RME.short} 승리!!</b><i>${RME.name} ${GS.score.home} : ${GS.score.away} ${ROPP.name}</i>`; }
   boothFull(true); await speak(LINES.end(r));
+  { const mc = RM.postGameMgr(GS.calls || [], r, !REXH), el = $('mgrC'); if (mc && el) { el.innerHTML = `<i></i><span><small>${mc.name} 감독 (${mc.ko}) · ${mc.head}</small>"${mc.line} ${mc.tail}"${mc.d ? ` <em>관계 ${mc.d > 0 ? '+' : ''}${mc.d}</em>` : ''}</span>`; el.style.display = ''; } }
   // 결과 반영: 이 경기 + 이번 주 나머지 경기 → 순위·돈·성장·부상 → 저장 (시범경기는 기록만 남기고 홈 구장으로)
   if (REXH) { RM.exhFinishLive(RG); window.RN_WEEK_DONE = 1; $('endTxt').textContent = `시범경기 ${r === 'win' ? '승리!' : r === 'lose' ? '패배' : '무승부'}  ${GS.score.home} : ${GS.score.away}`; const a = $('endbox').querySelector('a'); a.textContent = '시범경기 판으로'; a.href = './stadium.html?k=stadium'; $('endbox').classList.add('on'); return; }
   RM.playWeek(RG); window.RN_WEEK_DONE = 1;

@@ -343,7 +343,123 @@ export function closerCand(g) {
 }
 let LS = null;   // 시범경기를 직접 볼 때 쓰는 복사본 (순위·기록엔 안 들어가요)
 const LSt = () => LS || S;
-export const live = { stepPA: (g) => stepPA(LSt(), g), pinchHit: (g, pid) => pinchHit(LSt(), g, currentSlot(g), pid), pitchChange: (g, pid) => manualPitchChange(LSt(), g, pid), setOrder, batter: (g) => currentBatter(LSt(), g), pitcher: (g) => currentPitcher(LSt(), g) };
+export const live = { stepPA: (g) => stepPA(LSt(), g), pinchHit: (g, pid) => pinchHit(LSt(), g, currentSlot(g), pid), pitchChange: (g, pid) => manualPitchChange(LSt(), g, pid), pinchRun, hold: holdP, setOrder, batter: (g) => currentBatter(LSt(), g), pitcher: (g) => currentPitcher(LSt(), g) };
+// ── 정규시즌 승부처 작전: 감독 성향 → 추천, 투수 교체 타이밍, 경기 뒤 감독 한마디 ──
+// 성향은 엔진 감독 스타일(빅볼·스몰볼·마운드 중심·육성·믿음)을 그대로 써요. 엔진도 같은 성향으로 장타·작전 성공률·구위를 바꿔요.
+// 추천은 성향 + 전술 능력: 전술이 높을수록 그 상황에 진짜 맞는 작전을 짚고, 낮으면 성향대로만 밀어요.
+const TSTYLE = { bigball: ['공격형', '빅볼'], smallball: ['작전형', '스몰볼'], pitching: ['수비형', '마운드 중심'], youth: ['육성형', '젊은 선수 중심'], trust: ['믿음형', '믿음의 야구'] };
+const TBONUS = { bigball: { power: 0.9, ph: 0.4, bunt: -0.7, steal: -0.2 }, smallball: { bunt: 0.9, steal: 0.8, pr: 0.5, power: -0.4 }, pitching: { bull: 0.9, cl: 0.6, ibb: 0.5, stayD: -0.5 }, youth: { phY: 0.6, stay: 0.3, stayD: 0.2 }, trust: { stay: 0.9, stayD: 0.8, ph: -0.3, bull: -0.3 } };
+export function tacStyle() {
+  const m = staffOf('manager'); if (!m) return null;
+  if (!m.style || !TSTYLE[m.style]) m.style = Object.keys(TSTYLE)[hseed(m.name || 'm') % 5];   // 예전 세이브: 이름으로 하나 정해 둬요
+  const [ko, sub] = TSTYLE[m.style];
+  return { name: m.name, style: m.style, ko, sub, tac: Math.round(m.stats?.tactics ?? 45), pit: Math.round(m.stats?.pitching ?? 45), power: !!m.conds?.includes('power') };
+}
+const uside = (g) => (g.homeId === S.userTeamId ? g.home : g.away);
+const tside = (g) => (g.homeId === S.userTeamId ? g.away : g.home);
+function benchRunner(g, runner) {
+  const st = LSt(), t = st.teams[st.userTeamId], sd = uside(g), used = new Set([...sd.lineup.map((l) => l.pid), ...(g.removed || [])]);
+  let best = null;
+  for (const p of firstTeam(st, t)) { if (p.type !== 'B' || p.injury || used.has(p.id)) continue; if (!best || p.r.speed > best.r.speed) best = p; }
+  return best && best.r.speed >= runner.r.speed + 14 ? best : null;
+}
+export function relieverCand(g) {
+  const st = LSt(), t = st.teams[st.userTeamId], sd = uside(g);
+  const pool = firstTeam(st, t).filter((p) => p.type === 'P' && !p.injury && !(sd.used || []).includes(p.id) && p.id !== sd.pitcher && p.id !== t.closer && !(t.rotation || []).includes(p.id) && p.cond >= 45);
+  const sets = (t.setup || []).map((id) => pool.find((p) => p.id === id)).filter(Boolean);
+  const p = (g.inning >= 7 && sets[0]) || pool.sort((a, b) => calcOvr(b) * b.cond - calcOvr(a) * a.cond)[0] || sets[0];
+  return p ? { pid: p.id, name: p.name, ovr: calcOvr(p) } : null;
+}
+export function pitchState(g) {
+  const st = LSt(), sd = uside(g), p = st.players[sd.pitcher]; if (!p) return null;
+  const starter = sd.pitcher === sd.starter, limit = starter ? Math.round(48 + p.r.stamina * 0.72) : Math.round(18 + p.r.stamina * 0.35);
+  return { pid: p.id, name: p.name, pc: sd.pc || 0, limit, starter, runs: sd.pitcherRuns || 0, tired: (sd.pc || 0) / limit };
+}
+// 감독이 고르는 작전: 상황 점수 × 보는 눈 + 성향 + (능력 낮으면) 엉뚱함
+function pickRec(opts, seed) {
+  const T = tacStyle(); if (!T) return { rec: -1, best: 0 };
+  const acc = Math.max(0.2, Math.min(0.95, (T.tac - 25) / 70)), B = TBONUS[T.style] || {};
+  let rec = 0, rv = -1e9, best = 0, bv = -1e9;
+  opts.forEach((o, i) => {
+    if (o.v > bv) { bv = o.v; best = i; }
+    const k = o.act === 'stay' ? (o.def ? 'stayD' : 'stay') : o.act, y = o.young ? (B.phY || 0) : 0;
+    const s = o.v * acc + (B[k] || 0) + y + noise(`${seed}|${o.act}`) * (1 - acc) * 0.7;
+    if (s > rv) { rv = s; rec = i; }
+  });
+  return { rec, best, T };
+}
+export function momentOpts(g, us) {
+  const st = LSt(), P = st.players, bat = currentBatter(st, g), pit = currentPitcher(st, g), b = g.bases, outs = g.outs;
+  const diff = uside(g).runs - tside(g).runs, close = Math.abs(diff) <= 1, bo = calcOvr(bat), opts = [];
+  const seed = `${g.homeId}${g.awayId}${g.inning}${g.top}${outs}${st.week || 0}${S.season}`;
+  if (us) {
+    const ph = pinchCand(g);
+    if (ph && ph.ovr > bo + 2) { const pp = P[ph.pid]; opts.push({ act: 'ph', pid: ph.pid, label: `대타 ${ph.name}`, sub: `${bat.name} 대신 · 실력 ${ph.ovr} 대 ${bo}`, v: (ph.ovr - bo) / 7, young: pp?.age <= 24, say: `${ph.name} 쪽이 지금 방망이가 더 좋습니다. 바꾸죠.` }); }
+    if ((b[0] || b[1]) && !b[2] && outs < 2) opts.push({ act: 'bunt', label: '희생번트', sub: '주자를 한 베이스 보내요', v: (outs === 0 ? 0.9 : 0.2) + (close ? 0.7 : -0.6) + (58 - bo) / 18, say: '한 점 짜내야 합니다. 번트로 보내죠.' });
+    const rb = b[0] && !b[1] ? 0 : b[1] && !b[2] ? 1 : -1, runner = rb >= 0 && P[b[rb].pid];
+    if (runner && outs < 2) {
+      const fast = benchRunner(g, runner);
+      if (fast && (rb === 1 || runner.r.speed < 50)) opts.push({ act: 'pr', pid: fast.id, base: rb, label: `대주자 ${fast.name}`, sub: `${runner.name} 대신 발 빠른 선수`, v: (fast.r.speed - runner.r.speed) / 30 + (close ? 0.4 : 0), say: `${fast.name}로 바꾸면 한 베이스 더 갑니다.` });
+      else opts.push({ act: 'steal', label: `${runner.name} 도루!`, sub: `${rb ? '3루' : '2루'}로 뛰어요 · 발 ${G5(runner.r.speed).replace('E', 'D')}`, v: (runner.r.speed - 66) / 11 - (rb ? 0.5 : 0), say: `${runner.name} 발이면 뛸 수 있습니다. 사인 내죠.` });
+    }
+    opts.push({ act: 'power', label: '강공! 크게 휘둘러', sub: '맞으면 멀리 가요, 대신 헛스윙도 늘어요', v: (bat.r.power - 62) / 14 + (b[1] || b[2] ? 0.2 : 0), say: '여기선 크게 노려야죠. 강공입니다.' });
+    opts.push({ act: 'stay', label: `${bat.name} 그대로 믿는다`, sub: '오늘 감을 믿어요', v: (bo - 62) / 16 + 0.15, say: `${bat.name} 믿어 봅시다.` });
+  } else {
+    const cl = closerCand(g), rv = relieverCand(g), ps = pitchState(g), lead = diff;
+    if (cl && g.inning >= 8) opts.push({ act: 'cl', pid: cl.pid, label: `마무리 ${cl.name}`, sub: `${pit.name} 대신`, v: (lead >= 0 && lead <= 3 ? 1.1 : 0.1) + (g.inning >= 9 ? 0.4 : 0), say: `마무리 ${cl.name}로 끝내야 합니다.` });
+    if (rv) opts.push({ act: 'bull', pid: rv.pid, label: `불펜 ${rv.name}`, sub: `${pit.name} 공 ${ps.pc}개째`, v: ps.tired * 1.6 - 0.7 + (rv.ovr - calcOvr(pit)) / 20, say: `${pit.name} 공이 떨어졌습니다. ${rv.name} 올리죠.` });
+    if (!b[0] && (b[1] || b[2])) {
+      const o = tside(g), nx = P[o.lineup[(o.idx + 1) % o.lineup.length].pid], no = nx ? calcOvr(nx) : bo;
+      opts.push({ act: 'ibb', label: '고의사구로 거른다', sub: `다음 타자 ${nx?.name || ''}와 붙어요`, v: (bo - no) / 8 - (outs === 2 ? 0 : 0.3), say: `${bat.name}은 거르고 ${nx?.name || '다음 타자'}와 붙죠.` });
+    }
+    opts.push({ act: 'stay', def: true, label: `${pit.name} 그대로 간다`, sub: '공이 아직 좋아요', v: (1 - ps.tired) * 1.2 - 0.2, say: `${pit.name} 공 아직 살아 있습니다.` });
+  }
+  while (opts.length > 4) { const i = opts.reduce((m, o, j) => (o.act !== 'stay' && (m < 0 || o.v < opts[m].v) ? j : m), -1); opts.splice(i, 1); }
+  const { rec, best, T } = pickRec(opts, seed);
+  return { opts, rec, best, mgr: T ? { name: T.name, ko: T.ko, sub: T.sub, line: opts[rec]?.say || '' } : null };
+}
+// 투수 교체 타이밍: 우리 수비 반 이닝 시작에, 지친 투수(선발 80%·불펜 85% 넘게 던짐)면 한 번 물어요
+export function pitchAsk(g) {
+  if (g.over || g.inning < 4) return null;
+  const ps = pitchState(g); if (!ps || ps.tired < (ps.starter ? 0.8 : 0.85)) return null;
+  const rv = relieverCand(g), cl = g.inning >= 9 && closerCand(g), alt = cl && uside(g).runs - tside(g).runs >= 1 && uside(g).runs - tside(g).runs <= 3 ? { ...cl, cl: 1 } : rv;
+  if (!alt) return null;
+  const T = tacStyle(), seed = `pc${g.homeId}${g.inning}${ps.pid}${S.season}`;
+  const opts = [{ act: alt.cl ? 'cl' : 'bull', pid: alt.pid, label: `${alt.cl ? '마무리' : '불펜'} ${alt.name} 투입`, sub: `${ps.name}은 여기까지`, v: (ps.tired - 0.9) * 4 + (ps.runs >= 3 ? 0.6 : 0), say: `${ps.name} 공 ${ps.pc}개면 충분합니다. ${alt.name} 올리죠.` },
+    { act: 'stay', def: true, label: `${ps.name} 한 이닝 더`, sub: `지금 ${ps.pc}개 · 실점 ${ps.runs}`, v: (1 - ps.tired) * 3 + (ps.runs === 0 ? 0.4 : -0.2), say: `${ps.name} 아직 힘 있습니다. 한 이닝 더 맡기죠.` }];
+  const { rec, best } = pickRec(opts, seed);
+  return { ps, opts, rec, best, mgr: T ? { name: T.name, ko: T.ko, sub: T.sub, line: opts[rec].say } : null };
+}
+// '한 이닝 더': 이번 이닝은 엔진이 자동으로 바꾸지 않게 잡아 둬요 (3점 넘게 주면 그때는 바꿔요)
+function holdP(g) { const sd = uside(g); sd.hold = { pid: sd.pitcher, inn: g.inning, runs: sd.pitcherRuns || 0 }; }
+function pinchRun(g, base, pid) {
+  const st = LSt(), sd = uside(g), rn = g.bases[base]; if (!rn) return null;
+  const i = sd.lineup.findIndex((l) => l.pid === rn.pid); if (i < 0) return null;
+  (g.removed = g.removed || []).push(rn.pid); sd.lineup[i] = { pid, pos: sd.lineup[i].pos };
+  g.bases[base] = { ...rn, pid }; g.log.push({ type: 'change', text: `대주자: ${st.players[rn.pid].name} → ${st.players[pid].name}`, inn: g.inning, top: g.top });
+  return true;
+}
+// 경기 뒤 감독 한마디. calls = [{rec(따랐나), good(결과 좋았나), label, recLabel}]. 정규시즌만 관계에 반영해요.
+export function postGameMgr(calls = [], res = 'draw', regular = true) {
+  const T = tacStyle(); if (!T) return null;
+  const over = calls.filter((c) => !c.rec), badOver = over.filter((c) => c.good === false), goodOver = over.filter((c) => c.good), follow = calls.filter((c) => c.rec);
+  const FLV = { bigball: '내일도 크게 치겠습니다.', smallball: '한 점씩 짜내는 야구, 계속 가겠습니다.', pitching: '마운드만 버티면 이깁니다.', youth: '젊은 애들한테 좋은 경험이었습니다.', trust: '선수들 믿고 가겠습니다.' };
+  const RES = { win: '오늘 이겼습니다!', lose: '오늘은 졌습니다.', draw: '비겼습니다.' };
+  let line, d = 0, mood = 'calm';
+  if (badOver.length) {
+    const c = badOver[0]; line = `"${c.label}"… 저라면 "${c.recLabel}"였습니다. 현장 판단은 저한테 좀 맡겨 주셨으면 합니다.${T.power ? ' 전권을 약속하셨잖습니까.' : ''}`;
+    d = -1 - (badOver.length > 1 ? 1 : 0) - (res === 'lose' ? 1 : 0); mood = 'sour';
+  } else if (goodOver.length) {
+    const c = goodOver[0]; line = T.tac >= 60 ? `솔직히 저는 "${c.recLabel}" 쪽이었는데, 구단주님 선택이 맞았습니다.` : `"${c.label}"… 그게 통하네요. 제가 놓친 걸 보셨습니다.`;
+    d = T.power ? -0.5 : 0; mood = 'ok';
+  } else if (follow.length) {
+    const fg = follow.filter((c) => c.good).length; line = fg >= follow.length / 2 ? '벤치 사인대로 해 주셔서 선수들이 흔들리지 않았습니다.' : '제 작전이 오늘은 안 맞았습니다. 제 탓입니다.';
+    d = res === 'win' ? 1 : 0.5; mood = fg ? 'good' : 'calm';
+  } else line = res === 'win' ? '선수들이 알아서 잘해 줬습니다.' : '다음 경기 준비하겠습니다.';
+  if (regular && d) addRelMgr(S, d, d < 0 ? '경기 중 작전을 감독 뜻과 다르게 함' : '경기 중 작전을 믿고 맡겨 줌');
+  return { name: T.name, ko: T.ko, sub: T.sub, head: RES[res], line, tail: FLV[T.style], d: regular ? Math.round(d) : 0, mood };
+}
+
 
 // 시험 화면에 박힌 예전 이름(한강 매화·바닷갈매기 등)을 지금 구단·상대 이름으로 바꿔 보여요. pairs = [[예전, 새것], ...]
 
@@ -1031,11 +1147,81 @@ export function draftView() {
   const pr = d.priority > 0;
   return { round: pr ? 0 : d.round, rounds: DRAFT_ROUNDS, pick: pr ? 1 : d.pickIdx + 1, onUs, order: d.order.map((id) => teamOf(id)), idx: d.pickIdx, cand, picks, mine: d.picks.filter((x) => x.team === uid).map((x) => x.name) };
 }
+// ── 오프시즌 회의: 드래프트 지명 회의 · FA 영입 회의 ──
+// 팀장·감독·2군 감독(드래프트), 감독·타격코치·투수코치(FA)가 한 명씩 꼽아요. 보는 눈(능력)이 낮으면 엉뚱한 선수를 꼽기도 해요.
+// 결정은 구단주. 감독이 꼽은 선수를 뽑으면 감독이 좋아하고, 회의에서 아무도 안 꼽은(FA는 감독이 말린) 선수를 밀어붙이면 서운해해요.
+const PGRP = (p) => (p.type === 'P' ? (p.pos === 'SP' ? 'SP' : 'RP') : p.pos === 'C' ? 'C' : ['LF', 'CF', 'RF'].includes(p.pos) ? 'OF' : 'IF');
+const PG_KO = { SP: '선발 투수', RP: '불펜 투수', C: '포수', IF: '내야수', OF: '외야수' }, PG_N = { SP: 5, RP: 6, C: 1, IF: 4, OF: 3 };
+export function teamNeeds() {
+  const by = {}; for (const id of me().roster) { const p = S.players[id]; if (p) (by[PGRP(p)] = by[PGRP(p)] || []).push(calcOvr(p)); }
+  return Object.keys(PG_N).map((k) => { const a = (by[k] || []).sort((x, y) => y - x).slice(0, PG_N[k]); while (a.length < PG_N[k]) a.push(40); return { k, ko: PG_KO[k], avg: Math.round(a.reduce((s, v) => s + v, 0) / a.length) }; }).sort((a, b) => a.avg - b.avg);
+}
+const who = (role) => { const s = staffOf(role); return s ? { role, ko: roleKo(role), name: s.name, grade: s.grade, s } : { role, ko: roleKo(role), empty: true }; };
+const pnm = (p, fog) => (fog ? `${p.origin || ''} ${posKo(p)}`.trim() : p.name);
+export function draftMeet() {
+  const v = draftView(); if (!v || !v.onUs) return null;
+  const need = teamNeeds(), nk = need[0].k, C = v.cand.slice(0, 12), out = [];
+  const best = (fn) => C.reduce((m, c) => { const e = fn(S.players[c.pid], c); return !m || e > m.e ? { c, e } : m; }, null);
+  const hs = who('headScout');
+  if (!hs.empty) {
+    const b = best((p, c) => { const ks = /대$|대학/.test(p.origin || '') ? ['college'] : ['highschool']; const eye = eyeOf(hs.s, [...ks, p.type === 'P' ? 'pitcherEye' : 'batterEye']); return potOvr(p) + (100 - eye) / 4.2 * noise(hs.name + c.pid); });
+    out.push({ ...hs, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: `"${pnm(b.c, b.c.fog)}입니다. 크면 ${gradeOf(b.e)}까지 봅니다.${b.c.fog ? ' 아직 잘 못 본 선수라 모험이긴 해요.' : ''}"` });
+  } else out.push({ ...hs, verdict: 0, say: '자리가 비어 있어서 잠재력을 본 사람이 없어요.' });
+  const mg = who('manager');
+  if (!mg.empty) {
+    const T = tacStyle(), b = best((p, c) => { const eye = eyeOf(mg.s, ['tactics', 'develop']); return calcOvr(p) + (100 - eye) / 9 * noise(mg.name + c.pid) + (PGRP(p) === nk ? 5 : 0) + (T?.style === 'youth' ? (potOvr(p) - calcOvr(p)) / 4 : 0); });
+    const p = S.players[b.c.pid];
+    out.push({ ...mg, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: PGRP(p) === nk ? `"${pnm(b.c, b.c.fog)}. 지금 우리 팀은 ${need[0].ko}가 제일 급합니다. 이 선수로 가시죠."` : `"${pnm(b.c, b.c.fog)}. 당장 1군에서 써 볼 만한 건 이 선수입니다."` });
+  } else out.push({ ...mg, verdict: 0, say: '감독 자리가 비어 있어요.' });
+  const fm = who('futuresMgr');
+  if (!fm.empty) {
+    const b = best((p, c) => { const eye = eyeOf(fm.s, ['develop']); return (p.age <= 21 ? 4 : 0) + potOvr(p) - calcOvr(p) * 0.3 + (100 - eye) / 4.6 * noise(fm.name + c.pid); });
+    out.push({ ...fm, s: 0, pid: b.c.pid, pname: pnm(b.c, b.c.fog), pos: b.c.pos, verdict: 1, say: `"${pnm(b.c, b.c.fog)}. 몸이 좋습니다. 제가 2군에서 크게 키우겠습니다."` });
+  } else out.push({ ...fm, verdict: 0, say: '2군 감독 자리가 비어 있어요.' });
+  return { round: v.round, pick: v.pick, need: need.slice(0, 2).map((n) => n.ko), ops: out };
+}
+function meetReact(M, pid, what, against = null) {
+  const mg = M?.ops.find((o) => o.role === 'manager' && !o.empty); if (!mg) return null;
+  if (mg.pid === pid) { addRelMgr(S, 0.5, `${what}에서 감독 추천을 따름`); return { d: 1, line: `${mg.name} 감독: "좋습니다. 잘 써 보겠습니다."` }; }
+  if (against && against.pid === pid) { addRelMgr(S, -2, `${what}에서 감독이 말린 선수를 데려옴`); return { d: -2, line: `${mg.name} 감독: "말씀드렸는데… 그 돈이면 다른 자리를 채웠어야 합니다."` }; }
+  const o = M.ops.find((x) => !x.empty && x.pid === pid);
+  if (o) return { d: 0, line: `${mg.name} 감독: "${o.ko} 말대로 가셨군요. 알겠습니다."` };
+  if (what === '드래프트') { addRelMgr(S, -1, '드래프트에서 회의 추천과 다르게 뽑음'); return { d: -1, line: `${mg.name} 감독: "회의에서 아무도 안 꼽은 선수인데… 구단주님 뜻이니 따르겠습니다."` }; }
+  return { d: 0, line: '' };
+}
+export function faMeet() {
+  if (S.rn.pre !== 'fa') return null;
+  const L = faPool(); if (!L.length) return null;
+  const need = teamNeeds(), nk = need[0].k, strong = need[need.length - 1].k, cash = Math.round(me().cash), out = [];
+  const askOf = (p) => p.askSalary || fairSalary(S, p);
+  const card = (p) => ({ pid: p.id, pname: p.name, pos: posKo(p), age: p.age, grade: G5(calcOvr(p)).replace('E', 'D'), ask: askOf(p), years: p.askYears || 1 });
+  const best = (pool, fn) => pool.reduce((m, p) => { const e = fn(p); return !m || e > m.e ? { p, e } : m; }, null);
+  const mg = who('manager');
+  let against = null;
+  if (mg.empty) out.push({ ...mg, verdict: 0, say: '감독 자리가 비어 있어서 누구를 데려올지 말해 줄 사람이 없어요.' });
+  else {
+    const eye = eyeOf(mg.s, ['tactics', 'develop']), est = (p) => calcOvr(p) + (100 - eye) / 6 * noise(mg.name + p.id);
+    const b = best(L, (p) => est(p) + (PGRP(p) === nk ? 6 : PGRP(p) === strong ? -5 : 0) - (askOf(p) > cash * 0.5 ? 4 : 0) - (p.age >= 34 ? 3 : 0));
+    out.push({ ...mg, s: 0, ...card(b.p), verdict: 1, say: PGRP(b.p) === nk ? `"${b.p.name}. ${need[0].ko}가 제일 약합니다. 꼭 잡아 주십시오."` : `"${b.p.name}. 지금 시장에서 바로 도움 될 선수입니다."` });
+    const top = L.filter((p) => p.id !== b.p.id).sort((a, c) => calcOvr(c) - calcOvr(a)).slice(0, 6);
+    const a = top.find((p) => PGRP(p) === strong) || top.find((p) => p.age >= 33 && askOf(p) > cash * 0.25);
+    if (a) against = { ...card(a), say: PGRP(a) === strong ? `"${a.name}은 안 됩니다. ${PG_KO[strong]}는 지금으로 충분해요. 그 돈이면 ${need[0].ko}를 채우죠."` : `"${a.name}은 나이가 걸립니다. 몸값만큼 못 해 줄 겁니다."` };
+  }
+  for (const [role, type, ks] of [['hitCoach', 'B', ['contact', 'power', 'eye']], ['pitchCoach', 'P', ['velo', 'control', 'breaking']]]) {
+    const c = who(role), pool = L.filter((p) => p.type === type);
+    if (c.empty) { out.push({ ...c, verdict: 0, say: `${c.ko} 자리가 비어 있어요.` }); continue; }
+    if (!pool.length) { out.push({ ...c, verdict: 0, say: `"시장에 쓸 만한 ${type === 'P' ? '투수' : '타자'}가 안 보입니다."` }); continue; }
+    const eye = eyeOf(c.s, ks), b = best(pool, (p) => calcOvr(p) + (100 - eye) / 5 * noise(c.name + p.id) - (p.age >= 33 ? 2 : 0));
+    out.push({ ...c, s: 0, ...card(b.p), verdict: 1, say: `"${b.p.name}. ${type === 'P' ? '공 자체가 좋습니다. 제가 다듬으면 더 좋아져요.' : '방망이가 좋습니다. 우리 타선에 딱 맞아요.'}"` });
+  }
+  return { need: need.slice(0, 2).map((n) => n.ko), cash, ops: out, against };
+}
 export function draftMine(pid) {
   if (!S.draft || draftOnClock(S) !== S.userTeamId) return null;
+  const M = draftMeet(), react = meetReact(M, pid, '드래프트');
   const p = S.players[pid]; draftPick(S, pid); if (p) S.rn.off.drafted.push(p.name);
   const st = advanceDraftToUser(S); if (st === 'done' || !S.draft) endDraft();
-  save(); return { name: p?.name, done: S.rn.pre !== 'draft' };
+  save(); return { name: p?.name, done: S.rn.pre !== 'draft', react };
 }
 export function draftAuto() {
   let g = 0;
@@ -1092,7 +1278,8 @@ export function faPeek(pid, salary, years) { try { const v = negoPreview(S, pid,
 export function faSign(pid, salary, years) {
   const p0 = S.players[pid], top = p0 ? bidsOf(p0)[0] : null;
   if (top && salary < top.sal) { faTick(1); return { ok: false, beat: top.sal, msg: `${teamOf(top.team).name}가 연 ${wonKo(top.sal)} · ${top.yrs}년을 불렀대요. 그보다 많이 불러야 마음이 움직여요.` }; }
-  const p = S.players[pid], t = me(), r = faMarketOffer(S, pid, salary, years);
+  const M = faMeet(), p = S.players[pid], t = me(), r = faMarketOffer(S, pid, salary, years);
+  if (r.ok) { const re = meetReact(M, pid, 'FA 영입', M?.against); if (re?.line) { r.msg = `${r.msg} ${re.line}`; r.react = re; } }
   if (r.ok) { const beat = bidsOf(p).map((b) => teamOf(b.team).short); S.faPool = S.faPool.filter((x) => x !== pid); p.team = t.id; p.market = null; p.level = 2; p.faBids = []; t.roster.push(pid); assignNumber(S, t, p); S.rn.off.signed.push(p.name); S.rn.via = S.rn.via || {}; S.rn.via[pid] = { how: 'fa', s: S.season, from: (p.history || []).slice(-1)[0]?.ts || '' }; faNews({ kind: 'mine', name: p.name, grade: G5(calcOvr(p)).replace('E', 'D'), pos: posKo(p), sal: p.salary, yrs: years, beat }); }
   else if (r.gone) {
     const b = bidsOf(p)[0], ai = aiTeams(), tid = b ? b.team : ai[Math.floor(Math.random() * ai.length)];
@@ -1333,4 +1520,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

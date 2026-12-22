@@ -249,6 +249,8 @@ function maybeChangePitcher(state, g) {
   const late = g.inning >= 8;
   const pool = availableRelievers(state, g, sd);
   if (!pool.length) return;
+  // 구단주가 '한 이닝 더'를 고른 투수는 그 이닝엔 그대로 둔다 (3점 넘게 주면 바꿔요)
+  if (sd.hold && sd.hold.pid === sd.pitcher && sd.hold.inn === g.inning && sd.pitcherRuns - sd.hold.runs < 3) return;
   // 감독이 직접 올린 투수는 크게 지치기 전까지 그대로 둔다
   if (sd.manual === sd.pitcher && sd.pc < Math.round(18 + p.r.stamina * 0.35) + 12 && sd.pitcherRuns < 4) return;
 
