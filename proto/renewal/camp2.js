@@ -13,8 +13,8 @@ const LOC_FLAG = { home: 'f_kr', okinawa: 'f_jp', australia: 'f_au', arizona: 'f
 const won = (m) => { m = Math.round(m || 0); const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : r ? `${r.toLocaleString()}만` : '무료'; };
 
 // ── 전지훈련 연출: 출발 → 도착 → 주차마다 그 나라 훈련 장면이 겹쳐 지나가요 ──
-//    그림(assets/ui/trip, Higgsfield, 게임 배경과 같은 그림체) 위에 우리 확정 캐릭터(chibi 3D)가 직접 걷고·뛰고·던지고·쳐요.
-const TRIP = '../../assets/ui/trip/';
+//    그림(assets/ui/camptrip, Higgsfield, 게임 배경과 같은 그림체) 위에 우리 확정 캐릭터(chibi 3D)가 직접 걷고·뛰고·던지고·쳐요.
+const TRIP = '../../assets/ui/camptrip/';
 const LOC_KO = { home: '국내 고흥', okinawa: '일본 오키나와', australia: '호주 멜버른', arizona: '미국 애리조나' };
 const TM = { cap: C.brick }, SUIT = { hat: 'hair', shirt: C.navy, pants: C.navy }, CO = { cap: C.navy, shirt: C.navy, hand: C.skin };
 // 장면마다 사람 배치 (그림 %): 걷는 줄·캐치볼·스윙·러닝·스트레칭… floor = [위 y, 크기, 아래 y, 크기]

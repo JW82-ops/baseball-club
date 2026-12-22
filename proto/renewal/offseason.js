@@ -63,6 +63,43 @@ export function install(PLACES, R, X) {
       return s;
     };
     SR.tap = (k, c) => { if (k === 'rep') { const [x, y] = c.at(41, 45); reportSheet(x, y, 0); return null; } return st0 ? st0(k, c) : null; };
+    // 해외 리포트: 외국인 시장 후보 (해외 파견 지역 리포트가 쌓일수록 또렷하게, 많이)
+    const sp1 = SR.paint, st1 = SR.tap;
+    SR.paint = (c) => {
+      let s = sp1 ? sp1(c) : ''; const f = R.foreignReport && R.foreignReport(); if (!f) return s;
+      const on = f.regs.filter((r) => r.on), nf = f.list.filter((p) => p.find).length;
+      s += tapAt(c, 78, 57, `<b>해외 리포트</b> ${f.list.length}명 ▸<br><small>${on.length ? on.map((r) => `${r.ko} ${r.pts}점`).join(' · ') : '해외 파견 없음'}${nf ? ` · 찾은 선수 ${nf}` : ''}</small>`, 'tag2' + (nf ? ' hot' : ''), 'frep');
+      return s;
+    };
+    SR.tap = (k, c) => { if (k === 'frep') { const [x, y] = c.at(78, 64); foreignSheet(x, y, 0); return null; } return st1 ? st1(k, c) : null; };
+  }
+  function foreignSheet(x, y, pg) {
+    const f = R.foreignReport(); if (!f) return;
+    const per = 6, pages = Math.max(1, Math.ceil(f.list.length / per)), L = f.list.slice(pg * per, pg * per + per), on = f.regs.filter((r) => r.on);
+    const talk = (on.length ? `지금 <b>${on.map((r) => r.ko).join('·')}</b>에 스카우트가 나가 있어요. ` : '해외에 보낸 스카우트가 없어요. 오른쪽 <b>파견 지역</b>을 눌러 <b>미국·호주</b>·중남미·일본·대만으로 보내 보세요. ')
+      + `리포트가 쌓일수록 그 지역 선수의 잠재력이 또렷해지고, <b>60점</b>을 넘기면 시즌이 끝날 때 외국인 시장에 그 지역 후보가 더 와요. 우리 외국인 선수 <b>${f.have}/${f.max}명</b>.`;
+    const bar = (r) => `<div class="frg${r.on ? ' on' : ''}"><b>${r.ko}</b><i><u style="width:${Math.min(100, r.pts / 2)}%"></u><s style="left:30%"></s><s style="left:60%"></s></i><em>${r.pts}점${r.on ? ' · 파견 중' : ''}</em></div>`;
+    const cell = (p) => `<div class="pr${p.find ? ' on' : ''}" data-fr="${p.pid}"><i style="${p.fog ? '' : `background-image:url(${pface(p.name)})`}"></i><span><b>${p.find ? '★ ' : ''}${p.fog ? `??? (${p.origin})` : p.name}</b><br><small>${p.pos} ${p.age}세 · ${p.origin}</small></span><em>${gr(p.grade)}<small>${p.fog ? '??' : `${p.lo}~${p.hi}`}</small></em></div>`;
+    X.sheet('hire', x, y, talk,
+      `<style>.frgs{display:flex;flex-direction:column;gap:4px;margin:-2px 0 8px -104px}.frg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#f3dcb0}.frg b{font-weight:normal;width:74px}.frg.on b{color:#ffe58a}.frg i{position:relative;flex:1;height:9px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden}.frg i u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7fd07a,#f0c040)}.frg i s{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.5)}.frg em{font-style:normal;flex:none;white-space:nowrap;text-align:right;padding-right:26px}
+      .prs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:-2px 0 0 -104px}.pr{display:flex;align-items:center;gap:8px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:5px 9px;font-size:13.5px;line-height:1.35;color:#3e2414;min-width:0}
+      .pr i{flex:none;width:36px;height:36px;border-radius:50%;background:#bfae8a center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.pr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr b{font-weight:normal}.pr small{color:#7a5a3a;font-size:12px}.pr em{flex:none;font-style:normal;display:flex;flex-direction:column;align-items:center}.pr em .gr{width:18px;height:18px;font-size:10px}.pr em small{font-size:11px}
+      .pr.on{border-color:#d4a020;background:#fff3c8}</style>
+      <div class="frgs">${f.regs.map(bar).join('')}</div>
+      <div class="prs">${L.map(cell).join('') || '<div style="color:#f3dcb0;font-size:13px">지금 시장에 나온 외국인 선수가 없어요</div>'}</div>
+      <div class="row b" style="margin:6px 0 0 -104px">${pages > 1 ? `<button class="cb or" id="fr_nx" style="height:32px;font-size:13px">다음 장 ▸ ${pg + 1}/${pages}</button>` : ''}<span class="chip">★ 우리 스카우트가 찾은 선수 · 선수를 누르면 계약</span></div>`);
+    X.$('sheet').querySelectorAll('[data-fr]').forEach((el) => (el.onclick = () => { const p = R.foreignReport().list.find((q) => q.pid === el.dataset.fr); if (p) foreignOne(p, x, y, pg); }));
+    const nx = X.$('fr_nx'); if (nx) nx.onclick = () => foreignSheet(x, y, (pg + 1) % pages);
+  }
+  function foreignOne(p, x, y, pg) {
+    const talk = p.fog ? `<b>${p.origin}</b> ${p.pos}예요. 그쪽 리포트가 적어서 잠재력이 잘 안 보여요. 해외 파견을 <b>${p.regKo}</b>로 보내면 또렷해져요.`
+      : `<b>${p.name}</b>(${p.age}세, ${p.origin}) ${p.pos}. 지금 ${p.grade}, 더 크면 <b>${p.lo}~${p.hi}</b>까지 보여요.${p.find ? ' 우리 스카우트가 직접 찾아낸 선수예요.' : ''}`;
+    X.sheet('hire', x, y, talk, `<div class="pic" style="${p.fog ? 'background:#bfae8a' : `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%`}"><span class="lvtag">${p.regKo || '해외'}</span></div>
+      <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px">${p.pos} · ${p.age}세 · ${p.origin}</span></h3>
+      <div class="row"><span class="chip">가능성 ${p.fog ? '??' : `${gr(p.lo)}~${gr(p.hi)}`}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span><span class="chip">연봉 ${fmt(p.salary)}</span><span class="chip">계약금 ${fmt(p.fee)}</span></div>
+      <div class="row b">${p.why ? `<span class="chip" style="border-color:#c0392b;color:#c0392b">${p.why}</span>` : '<button class="cb" id="fr_ok" style="font-size:14px">1년 계약하기</button>'}<button class="cb or" id="fr_bk" style="font-size:14px">목록으로</button></div>`);
+    const ok = X.$('fr_ok'); if (ok) ok.onclick = () => { const r = R.foreignSign(p.pid); X.play(r.ok ? 'applause' : 'mitt', 0.45); if (r.ok) { X.confetti && X.confetti(); X.close(); X.repaint(); X.tip(`<b>${p.name}</b> 영입! 2군에서 시작해요. 클럽하우스 작전판에서 1군으로 올릴 수 있어요.`); } else X.tip(r.msg); };
+    X.$('fr_bk').onclick = () => foreignSheet(x, y, pg);
   }
   const gface = (p) => (p.fog ? '' : pface(p.name));
   function reportSheet(x, y, pg) {
