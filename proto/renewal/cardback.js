@@ -56,7 +56,8 @@
   #cbk .ch .bub{position:static;transform:none;z-index:auto;white-space:normal;animation:none}#cbk .ch .bub::after{display:none}
   #cbk .fc2{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;background:linear-gradient(#fdf7e8,#f2e2bf);border:3px solid #a8343a;box-shadow:0 7px 0 #6b2a24,0 14px 26px rgba(0,0,0,.55),inset 0 0 0 4px #fbf1da,inset 0 0 0 5.5px #d9a77f;overflow:hidden;color:#1b2235}
   #cbk .bk{transform:rotateY(180deg);background:#f7edd6 repeating-linear-gradient(0deg,transparent 0 21px,rgba(168,52,58,.07) 21px 22px)}
-  #cbk .x{position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:linear-gradient(#c4474d,#a8343a);border:2.5px solid #fff3dc;color:#fff;display:grid;place-items:center;font-size:17px;box-shadow:0 3px 0 #5a161b;z-index:9;cursor:pointer}
+  #cbk .rel{position:absolute;right:-12px;bottom:-12px;padding:5px 12px 4px;border-radius:9px;background:linear-gradient(#8a7a66,#5e5040);border:2.5px solid #fff3dc;color:#fff;font-size:13.5px;box-shadow:0 3px 0 #3a2e22;z-index:9;cursor:pointer}
+#cbk .x{position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:linear-gradient(#c4474d,#a8343a);border:2.5px solid #fff3dc;color:#fff;display:grid;place-items:center;font-size:17px;box-shadow:0 3px 0 #5a161b;z-index:9;cursor:pointer}
   #cbk .fl{position:absolute;left:0;top:0;bottom:0;width:250px;background:radial-gradient(circle at 50% 62%,#fff4d2,#e7bf7d 75%,#c98f4d);border-right:3px dashed rgba(168,52,58,.35)}
   #cbk .fl img{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);height:228px;filter:drop-shadow(0 8px 6px rgba(80,40,10,.35))}
   #cbk .fl .no{position:absolute;right:12px;top:12px;background:#1f2c4a;color:#f6ecd4;border-radius:10px;padding:4px 9px 2px;font-size:16px}
@@ -170,6 +171,10 @@
     d.querySelector('.HS .tbl')?.addEventListener('click', (e) => e.stopPropagation());
     const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); };
     d.querySelector('.x').addEventListener('click', close);
+    // 이어 하는 게임: 우리 선수면 카드 아래 '방출' → 확인 종이(남은 연봉·감독 의견·라커룸·웨이버) — release.js
+    const RN = window.RN, mine = p.pid && RN?.S?.players?.[p.pid]?.team === RN?.S?.userTeamId;
+    if (mine && window.openRelease) { const b = document.createElement('div'); b.className = 'rel'; b.textContent = '방출'; d.querySelector('.wrap').appendChild(b);
+      b.addEventListener('click', (e) => { e.stopPropagation(); close(); window.openRelease(p.pid, (r) => window.dispatchEvent(new CustomEvent('rn-released', { detail: r }))); }); }
     d.addEventListener('click', (e) => { if (e.target === d) close(); });
     return { turn, close, data: D };
   };
