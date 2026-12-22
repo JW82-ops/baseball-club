@@ -807,6 +807,7 @@ function exhSetup(C, i) {   // 복사본에서: 캠프 특별 지도 선수에�
   const ut = C.teams[C.userTeamId], f = S.rn.campFocus || {}, E = exhState().sched[i];
   const opp = C.teams[E.opp], home = E.home ? ut : opp, away = E.home ? opp : ut;
   ensureLineupValid(C, home); ensureLineupValid(C, away);
+  for (const t of [home, away]) t.rotIdx = (t.rotation || []).length ? i % t.rotation.length : 0;   // 복사본이라 로테이션이 매번 처음부터라, 경기 순서대로 돌려요
   const b = C.players[f.hitCoach];
   if (b && b.team === ut.id && !b.injury && i % 2 === 0 && !(ut.lineup || []).some((s) => s.pid === b.id)) {
     const L = ut.lineup || []; let k = L.findIndex((s) => s.pos === b.pos); if (k < 0) k = L.findIndex((s) => s.pos === 'DH'); if (k < 0) k = L.length - 1;
