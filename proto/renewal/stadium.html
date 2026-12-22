@@ -827,7 +827,7 @@ function newProspect() {
   const st3 = (pit ? ['구속', '제구', '변화'] : ['타격', '파워', '주루']).map((n, i) => [n, GR(cur + (R() - 0.4) * 24)]);
   const hidden = l === 1 ? 2 : l === 2 ? 1 : 0;   // 면담실이 허름할수록 '?'가 많아요
   for (let i = 0; i < hidden; i++) st3[2 - i][1] = '?';
-  prospect = { name: HS_NAMES[pIdx++ % HS_NAMES.length], age: 18 + Math.floor(R() * 4), pos: pit ? '투수' : ['포수', '유격수', '중견수', '3루수'][Math.floor(R() * 4)], km: pit ? 138 + Math.floor(R() * 14) : 0, from: HS_FROM[Math.floor(R() * HS_FROM.length)], st3, a, b, cap, pay: (2 + Math.floor((b / 98) * 8)) * 1000, looked: 0, rival: R() < 0.45 };
+  prospect = { name: HS_NAMES[pIdx++ % HS_NAMES.length], age: 18 + Math.floor(R() * 4), pos: pit ? '투수' : ['포수', '유격수', '중견수', '3루수'][Math.floor(R() * 4)], km: pit ? 138 + Math.floor(R() * 14) : 0, from: HS_FROM[Math.floor(R() * HS_FROM.length)], st3, a, b, cap, pay: (2 + Math.floor((b / 98) * 8)) * 1000, looked: 0, rival: R() < 0.45, cur };
 }
 function openInterview(x, y) {
   if (!prospect) newProspect();
@@ -841,6 +841,11 @@ function openInterview(x, y) {
   $('sheet').querySelector('.fcard').style.height = '158px';
   $('iv_sign').onclick = () => {
     if (S.money < p.pay) { bubble(700, 260, '돈이 조금 모자라요!'); return; }
+    if (R) {   // 이어 하는 게임: 진짜 2군 선수로 들어와요 (돈도 여기서 한 번만 빠져요)
+      const r = R.signProspect(p); if (!r.ok) { tip(r.msg); return; }
+      S.money = R.me().cash; closeFac(); confetti(); play('applause', 0.5); $('coin').textContent = fmtMoney(S.money);
+      tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 사무실 <b>선수단</b>의 <b>2군</b> 카드 벽에서 볼 수 있어요.`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null; return;
+    }
     closeFac(); spend(p.pay); confetti(); play('applause', 0.5);
     tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 진짜 한계는… 뛰어 봐야 알아요!`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null;
   };
