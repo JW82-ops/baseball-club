@@ -64,7 +64,7 @@ window.openRelease = (pid, onDone) => {
 window.openIvComp = (onDone) => {
   if (!R()?.ivCompPending()) return false;
   let n = 1;
-  const { d, close } = paper(`<div class="ttl"><i style="background-image:url(../../assets/ui/ch/scout.webp)"></i><div>사과와 보상<small>스카우트 면담실 '오늘 면담'</small></div></div>
+  const { d, close } = paper(`<div class="ttl"><i style="background-image:url(../../assets/ui/chp/scout.webp)"></i><div>사과와 보상<small>스카우트 면담실 '오늘 면담'</small></div></div>
     <div class="msg">구단주님, 죄송합니다. 고치기 전 <b>'오늘 면담'</b>에서 계약한 선수는 계약금만 나가고 실제로는 구단에 들어오지 않았어요. 그때 계약금은 따로 적어 둔 기록이 없어서, <b>계약한 사람 수</b>를 알려 주시면 한 명당 그 면담이 받을 수 있던 가장 큰 계약금 <b>1억</b>씩 돌려드릴게요. 한 번만 받을 수 있어요.</div>
     <div class="nums">${[0, 1, 2, 3, 4, 5].map((k) => `<b data-n="${k}" class="${k === n ? 'on' : ''}">${k}명</b>`).join('')}</div>
     <div class="bt"><b class="hot" data-a="go">1명 · 1억 받기</b></div>`);

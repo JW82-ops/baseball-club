@@ -8,6 +8,7 @@
 //   cast: 캐릭터 한 명({ act, at | path, field, k, look, prop, say }) 또는 묶음 연습({ drill: 'catch'|'bp'|'fungo'|'line', ... })
 // 좌표: 판(844×390)에 그림이 가로로 꽉 차고 위아래는 40% 지점 기준으로 잘려요.
 import * as THREE from '../../lib/three/three.module.min.js';
+import { paintLayer } from './spr.js';
 
 export const STAGE = { w: 844, h: 390, imgH: 844 * 9 / 16 };
 STAGE.top = -(STAGE.imgH - STAGE.h) * 0.4;
@@ -64,20 +65,20 @@ export function faceFor(n) {
 export const mkFace = (o) => ({ type: 'goofy', eye: 'eyeDots', brow: null, nose: 'noseButton', mouth: 'mouthLips', stache: false, beard: null, band: false, odd: false, freck: false, bigEar: false, head: 'round', hair: 'part', side: false, tuft: false, hairC: 0x3a2a1a, skin: C.skin, ...o });
 // 비서: 새 게임 때(또는 사무실 설정에서) 여성·남성 중 고른 사람이 사무실 홈·말풍선·방 안내·3D 방에 똑같이 나와요. localStorage 'proto-sec' = 'f' | 'm'
 export const SECS = {
-  f: { name: '한별', img: 'ch/sec_f', look: { hat: 'hair', hairS: 'long', clip: 0xd84a5a, hairC: 0x5a3a1a, shirt: C.navy, pants: C.navy, skirt: true, shoe: C.black, face: mkFace({ eye: 'eyeDots', brow: 'browThin', nose: 'noseUp', mouth: 'mouthBuck', freck: true, skin: 0xffe3cc, hairC: 0x5a3a1a }) } },
-  m: { name: '민재', img: 'ch/sec_m', look: { hat: 'hair', hairS: 'slick', hairC: 0x1a1414, shirt: C.navy, pants: 0x2a3048, shoe: C.black, face: mkFace({ eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthGap', head: 'tall', hairC: 0x1a1414 }) } },
+  f: { name: '한별', img: 'chp/sec_f', look: { paint: 'sec_f', hat: 'hair', hairS: 'long', clip: 0xd84a5a, hairC: 0x5a3a1a, shirt: C.navy, pants: C.navy, skirt: true, shoe: C.black, face: mkFace({ eye: 'eyeDots', brow: 'browThin', nose: 'noseUp', mouth: 'mouthBuck', freck: true, skin: 0xffe3cc, hairC: 0x5a3a1a }) } },
+  m: { name: '민재', img: 'chp/sec_m', look: { paint: 'sec_m', hat: 'hair', hairS: 'slick', hairC: 0x1a1414, shirt: C.navy, pants: 0x2a3048, shoe: C.black, face: mkFace({ eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthGap', head: 'tall', hairC: 0x1a1414 }) } },
 };
 // 이름 있는 직원·선수 초상(assets/ui/ch/이름.webp, portraits.html 로 다시 그려요)과 같은 사람의 3D 모습
 export const STAFF_LOOKS = {
-  keeper: { cap: 0x3f6a4a, shirt: 0x5a7a4a, face: mkFace({ type: 'ugly', eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthFlat', stache: true, head: 'wide', side: true, hairC: 0x8d8a86, skin: 0xf6c9a0 }) },
-  cond: { cap: C.teal, shirt: C.teal, face: mkFace({ type: 'cute', eye: 'eyeBig', mouth: 'mouthGrin', freck: true, tuft: true, hairC: 0x7a5030 }) },
-  fut: { cap: C.green, shirt: 0xe9e4d6, face: mkFace({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFrown', beard: 'stubble', band: true, head: 'wide', side: true, skin: 0xe9b48a }) },
-  camp: { cap: C.navy, shirt: C.navy, face: mkFace({ eye: 'eyeHalf', brow: 'browAngry', nose: 'noseLong', mouth: 'mouthFlat', stache: true, side: true, hairC: 0x8d8a86 }) },
-  pcoach: { cap: C.navy, shirt: C.navy, face: mkFace({ eye: 'eyeWink', brow: 'browUni', nose: 'nosePotato', mouth: 'mouthTongue', tuft: true, head: 'wide', skin: 0xf6c9a0 }) },
-  scout: { hat: 'hair', hairS: 'bald', hairC: 0x8d8a86, shirt: 0x3a3f55, face: mkFace({ type: 'ugly', eye: 'eyeGoggle', brow: 'browWorried', nose: 'noseLong', mouth: 'mouthO', stache: true, bigEar: true }) },
-  agent: { hat: 'hair', hairS: 'slick', hairC: 0x111111, shirt: 0x1c1c28, face: mkFace({ eye: 'eyeHalf', brow: 'browThin', nose: 'noseUp', mouth: 'mouthGrin', beard: 'chin', head: 'tall', hairC: 0x111111 }) },
-  clerk: { hat: 'hair', hairS: 'bun', hairC: 0x2a1a10, shirt: 0xe9e4d6, skirt: true, pants: 0x4a4f62, face: mkFace({ eye: 'eyeGoggle', nose: 'nosePotato', mouth: 'mouthPout', odd: false, hairC: 0x2a1a10, skin: 0xffe3cc }) },
-  shop: { hat: 'hair', hairS: 'curly', hairC: 0xa8723a, shirt: C.pink, face: mkFace({ eye: 'eyeSurprise', brow: 'browWorried', nose: 'noseUp', mouth: 'mouthBuck', bigEar: true, freck: true }) },
+  keeper: { paint: 'keeper', cap: 0x3f6a4a, shirt: 0x5a7a4a, face: mkFace({ type: 'ugly', eye: 'eyeGoggle', brow: 'browBushy', nose: 'nosePotato', mouth: 'mouthFlat', stache: true, head: 'wide', side: true, hairC: 0x8d8a86, skin: 0xf6c9a0 }) },
+  cond: { paint: 'cond', cap: C.teal, shirt: C.teal, face: mkFace({ type: 'cute', eye: 'eyeBig', mouth: 'mouthGrin', freck: true, tuft: true, hairC: 0x7a5030 }) },
+  fut: { paint: 'fut', cap: C.green, shirt: 0xe9e4d6, face: mkFace({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFrown', beard: 'stubble', band: true, head: 'wide', side: true, skin: 0xe9b48a }) },
+  camp: { paint: 'camp', cap: C.navy, shirt: C.navy, face: mkFace({ eye: 'eyeHalf', brow: 'browAngry', nose: 'noseLong', mouth: 'mouthFlat', stache: true, side: true, hairC: 0x8d8a86 }) },
+  pcoach: { paint: 'pcoach', cap: C.navy, shirt: C.navy, face: mkFace({ eye: 'eyeWink', brow: 'browUni', nose: 'nosePotato', mouth: 'mouthTongue', tuft: true, head: 'wide', skin: 0xf6c9a0 }) },
+  scout: { paint: 'scout', hat: 'hair', hairS: 'bald', hairC: 0x8d8a86, shirt: 0x3a3f55, face: mkFace({ type: 'ugly', eye: 'eyeGoggle', brow: 'browWorried', nose: 'noseLong', mouth: 'mouthO', stache: true, bigEar: true }) },
+  agent: { paint: 'agent', hat: 'hair', hairS: 'slick', hairC: 0x111111, shirt: 0x1c1c28, face: mkFace({ eye: 'eyeHalf', brow: 'browThin', nose: 'noseUp', mouth: 'mouthGrin', beard: 'chin', head: 'tall', hairC: 0x111111 }) },
+  clerk: { paint: 'clerk', hat: 'hair', hairS: 'bun', hairC: 0x2a1a10, shirt: 0xe9e4d6, skirt: true, pants: 0x4a4f62, face: mkFace({ eye: 'eyeGoggle', nose: 'nosePotato', mouth: 'mouthPout', odd: false, hairC: 0x2a1a10, skin: 0xffe3cc }) },
+  shop: { paint: 'shop', hat: 'hair', hairS: 'curly', hairC: 0xa8723a, shirt: C.pink, face: mkFace({ eye: 'eyeSurprise', brow: 'browWorried', nose: 'noseUp', mouth: 'mouthBuck', bigEar: true, freck: true }) },
   pl1: { cap: C.brick, face: mkFace({ type: 'tough', eye: 'eyeSquint', brow: 'browThick', nose: 'nosePotato', mouth: 'mouthFlat', beard: 'stubble', side: true, head: 'wide', skin: 0xe9b48a }) },
   pl2: { cap: C.brick, face: mkFace({ eye: 'eyeSleepy', brow: 'browThin', nose: 'noseLong', mouth: 'mouthGrin', tuft: true, hairC: 0x1a1414 }) },
   pl3: { cap: C.brick, face: mkFace({ type: 'cute', eye: 'eyeBig', nose: 'noseButton', mouth: 'mouthO', freck: true }) },
@@ -258,6 +259,7 @@ export function createLife(host, opts = {}) {
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });   // 뒤로 가기로 돌아오면(놓은 WebGL) 새로 그려요   // 다른 화면으로 갈 때 WebGL 을 바로 놓아요 (사파리가 여러 화면을 오가도 무겁지 않게)
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   host.appendChild(renderer.domElement);
+  const PL = paintLayer(host, STAGE);   // 그림 캐릭터 층 (방 담당자·캠프 선수, spr.js)
 
   const scene = new THREE.Scene();
   const cam = new THREE.OrthographicCamera(0, STAGE.w, 0, -STAGE.h, -3000, 3000);
@@ -322,6 +324,9 @@ export function createLife(host, opts = {}) {
     const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act };
     if (c.path) { a.pts = c.path; a.len = a.pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - a.pts[i][0], q[1] - a.pts[i][1]), 0); a.d = Math.random() * a.len; }
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
+    // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
+    const pa = spec.paintAct && spec.paintAct[c.act], pk = c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
+    if (pk && PL.add(a, pk)) t.children[0].visible = false;
     actors.push(a); return a;
   }
   function along(a, dist) {
@@ -385,7 +390,7 @@ export function createLife(host, opts = {}) {
     return list.map((_, i) => out2.get(i)).filter(Boolean);
   }
   function spawn() {
-    actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
+    PL.clear(); actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
     H = spec.diamond ? homography([[0, 0], [1, 0], [1, 1], [0, 1]], [spec.diamond.home, spec.diamond.first, spec.diamond.second, spec.diamond.third].map(([x, y]) => toStage(x, y))) : null;
     // 실내(방·사무실·클럽하우스)는 한 화면에 3~4명까지, 공을 주고받는 연습은 공 없이 마주 보고 얘기하는 두 사람으로 (공이 허공에 떠 보이지 않게)
     let cast = spec.cast || [];
@@ -425,7 +430,7 @@ export function createLife(host, opts = {}) {
     const inDrill = new Set(); drills.forEach((d) => Object.values(d).forEach((v) => { if (v && v.t) inDrill.add(v); if (Array.isArray(v)) v.forEach((w) => w && w.t && inDrill.add(w)); }));
     const bx = (x, y, s) => [x - 0.46 * s, y - 1.5 * s, x + 0.46 * s, y];
     const ovl = (p, q) => { const ix = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), iy = Math.min(p[3], q[3]) - Math.max(p[1], q[1]); return ix > 0.18 * Math.min(p[2] - p[0], q[2] - q[0]) && iy > 0.3 * Math.min(p[3] - p[1], q[3] - q[1]); };
-    const drop = (a) => { scene.remove(a.t); const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); };
+    const drop = (a) => { scene.remove(a.t); PL.drop(a); const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); };
     const still = () => actors.filter((a) => !MOV.has(a.act) && !a.pts);
     for (let pass = 0; pass < 3; pass++) {
       const S = still(); let hit = null;
@@ -570,7 +575,7 @@ export function createLife(host, opts = {}) {
   }
 
   let raf = 0, last = performance.now(), T = 0, alive = true;
-  function loop(now) { if (!alive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; step(dt, T); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }
+  function loop(now) { if (!alive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; step(dt, T); PL.sync(dt, T); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }
   raf = requestAnimationFrame(loop);
   return {
     hitAt,
@@ -578,7 +583,7 @@ export function createLife(host, opts = {}) {
     setNight(b) { night = !!b; applyLight(); },
     get count() { return actors.length; },
     dbg() { return actors.map((a) => ({ x: a.sx, y: a.sy, s: a.s, act: a.act, say: a.say })); },   // 자리·크기 (이름표를 머리 위에 붙일 때도 써요)   // 시험용: 사람 자리·크기
-    dispose() { alive = false; cancelAnimationFrame(raf); renderer.dispose(); renderer.domElement.remove(); },
+    dispose() { alive = false; cancelAnimationFrame(raf); PL.dispose(); renderer.dispose(); renderer.domElement.remove(); },
   };
 }
 
