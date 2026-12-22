@@ -64,7 +64,7 @@ export function install(PLACES, R, X) {
         const P = R.tradePack(tp.team, tp.get); if (!P) { tp.step = 'team'; return O.paint(c); }
         if (!tp.give.length && P.sug.length && !tp.touched) tp.give = P.sug.slice();
         const guess = R.tradeGuess(tp.team, tp.give, [tp.get]);
-        ttl = `${P.get.name} 데려오기`; sub = `줄 선수를 골라요(최대 2명). 처음엔 감독이 짜 온 묶음이에요.${P.core ? ' 상대 핵심 선수라 비싸요.' : ''}`;
+        ttl = `${P.get.name} 데려오기`; sub = P.sug.length ? `줄 선수를 골라요(최대 2명). 처음엔 감독이 짜 온 묶음이에요.${P.core ? ' 상대 핵심 선수라 비싸요.' : ''}` : `감독: "우리 선수 둘로는 값이 안 맞습니다${P.core ? '. 상대 핵심 선수라 더 비싸요' : ''}." 그래도 골라서 제안해 볼 수 있어요.`;
         body = `<div class="pl">${P.cands.map((p) => { const on = tp.give.includes(p.pid); return `<div class="pr tap${on ? ' sel' : ''}" data-tap="tk:${p.pid}">${gr(p.grade)}<span><b style="font-weight:normal">${p.name}</b> <small>${p.pos} ${p.age}세 · 연봉 ${man(p.salary)}${P.sug.includes(p.pid) ? ' · 감독 묶음' : ''}</small></span><em>${on ? '보낼게요' : '넣기'}</em></div>`; }).join('')}</div>
           <div class="sub">단장 눈짐작: <b style="font-weight:normal;color:#8b2431">${guess || '줄 선수를 골라요'}</b></div>
           ${tp.talk ? `<div class="ops">${tp.talk.map((o) => `<div class="op v${o.verdict ?? 0}">${o.empty || o.info ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.name ? ` ${o.name}` : ''}</em> ${o.say}</span></div>`).join('')}</div>` : ''}`;
