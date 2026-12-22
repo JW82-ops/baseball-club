@@ -418,13 +418,13 @@ export function budgetMeet() {
   {
     const c = P.clerk, err = (100 - c.eye) / 100 * noise(c.name + seed) * 0.45;
     const proj = F.avgNet == null ? null : Math.round((F.cash + F.avgNet * F.weeksLeft) * (1 + err));
-    let say = proj == null ? '"첫 경기 주가 지나야 시즌 끝 돈을 예측할 수 있어요."' : `"이대로면 시즌 끝에 <b>${wonKo(proj)}</b> 남습니다. ${proj < 0 ? '적자예요. 들어올 돈을 늘려야 합니다.' : proj < F.cash ? '조금씩 줄고 있어요.' : '흑자예요.'}"`;
+    let say = proj == null ? '첫 경기 주가 지나야 시즌 끝 돈을 예측할 수 있어요.' : `이대로면 시즌 끝에 <b>${wonKo(proj)}</b> 남습니다. ${proj < 0 ? '적자예요. 들어올 돈을 늘려야 합니다.' : proj < F.cash ? '조금씩 줄고 있어요.' : '흑자예요.'}`;
     const fill = F.last ? F.last.att / F.cap : F.avgAtt ? F.avgAtt / F.cap : null, fillSeen = fill == null ? null : fill + err * 0.6;
     let act = null;
     if (fillSeen != null && fillSeen >= 0.97) { say += ` 관중석이 꽉 차니 <b>입장권을 1,000원 올려도</b> 됩니다 (예상 ${F.estUp.toLocaleString()}명).`; act = { key: 'tk+', label: '입장권 1,000원 올리기' }; }
     else if (fillSeen != null && fillSeen < 0.6) { say += ` 자리가 많이 비어요. <b>1,000원 내리면</b> 예상 ${F.estDn.toLocaleString()}명이 와요.`; act = { key: 'tk-', label: '입장권 1,000원 내리기' }; }
     else if (fillSeen != null) say += ' 입장권 값은 지금이 적당해 보여요.';
-    out.push({ role: 'clerk', ko: '경리', name: c.name, grade: gEye(c.eye), face: 'clerk', say, act });
+    out.push({ role: 'clerk', ko: '경리', name: c.name, grade: gEye(c.eye), face: 'clerk', say: `"${say}"`, act });
   }
   // 단장: 다음에 돈 쓸 곳 (성장·관중 효과를 돈으로 나눠 비교, 눈이 낮으면 엉뚱한 곳을 꼽기도 해요)
   {
