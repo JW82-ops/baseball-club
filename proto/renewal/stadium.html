@@ -252,7 +252,8 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .mgr.quiet { pointer-events: none; } .mgr.quiet img { pointer-events: auto; }   /* 접힌 말풍선 자리는 아래 물건(편지 묶음 등)을 누를 수 있게 */
 body.reading #pins { display: none; }
 body.mtg #mgr { display: none; }   /* 회의 종이를 펼치면 아래 말풍선도 잠시 숨겨요 (할 말은 종이 안에) */
-.pt.letter.cp.mt .ops { max-height: 168px; }   /* 편지를 펼치면 깃발은 잠시 숨겨요 */
+.pt.letter.cp.mt .ops { max-height: 168px; }
+.pt.letter.cp.mt .ttl { white-space: nowrap; }   /* 편지를 펼치면 깃발은 잠시 숨겨요 */
 .nm { position: absolute; left: 10px; top: -11px; white-space: nowrap; font-size: 10.5px; color: #fff; background: var(--navy); border-radius: 6px; padding: 2px 7px 1px; }
 .rbtns { right: calc(8px - var(--ox)); bottom: 8px; display: flex; gap: 8px; }
 .rb { width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; position: relative;
