@@ -90,7 +90,7 @@ export function annualOffer(state, pid, mode) {
 
 import { rivalSigned } from './rivals.js';
 // 성적 옵션·주전 보장 약속은 선수 마음을 움직여요
-const incM = (opts) => (opts.incentive ? 1.05 : 1) * (opts.starter ? 1.07 : 1);
+const incM = (opts) => (opts.incentive ? 1.05 : 1) * (opts.starter ? 1.07 : 1) * (1 + (opts.heart || 0) / 100);   // heart: 협상실 단계 (선수 마음)
 function promiseStarter(state, p, opts) {
   if (!opts.starter) return '';
   p.starterPromise = { season: state.season + (state.phase === 'regular' ? 0 : 1), miss: 0 };
