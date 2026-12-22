@@ -20,6 +20,7 @@ export function install(PLACES, R, X) {
   SP.paint = (c) => {
     let s = p0 ? p0(c) : '';
     const I = R.exhInfo(); if (!I) return s;
+    document.body.classList.add('reading');   // 시범경기 동안은 구장 깃발을 잠시 숨겨요 (오른쪽 판과 겹치지 않게)
     const done = I.res.filter(Boolean).length;
     if (st.open == null && done > st.seen) { st.open = done - 1; st.seen = done; try { sessionStorage.setItem('rn_exh_seen', done); } catch (e) {} }
     const nx = I.sched[I.next];
@@ -36,16 +37,16 @@ export function install(PLACES, R, X) {
   function gamePaper(I, g) {
     const me = R.me(), k = resK(g), more = I.next < I.n;
     const hl = g.hl.length ? `<div class="hl">${g.hl.map((h) => `<div class="${h.us ? '' : 'them'}${h.hr ? ' hr' : ''}"><i>${h.inn || (h.k ? '투구' : '')}</i><span>${h.t}</span></div>`).join('')}</div>` : '<div class="sub">큰 장면 없이 조용한 경기였어요.</div>';
-    return `<div class="pt letter cp"><div class="ttl">시범경기 ${g.i + 1}차전<small>vs ${g.opp.name} · ${g.home ? '우리 구장' : '원정'}${I.focus.bat || I.focus.pit ? ` · 캠프 특별 지도 ${[I.focus.bat, I.focus.pit].filter(Boolean).join('·')}` : ''}</small></div>
-      <div class="sc">${me.short} <b>${g.us} : ${g.them}</b> ${g.opp.short} <em class="${k}">${{ w: '승', l: '패', d: '무' }[k]}</em></div>
+    return `<div class="pt letter cp wk"><div class="ttl">시범경기 ${g.i + 1}차전<small>vs ${g.opp.name} · ${g.home ? '우리 구장' : '원정'}</small></div>
+      <div class="sc">${me.name} <b>${g.us} : ${g.them}</b> ${g.opp.short} <em class="${k}">${{ w: '승', l: '패', d: '무' }[k]}</em></div>
       ${hl}<div class="ops">${g.notes.map(opRow).join('')}</div>
       <div class="bt">${more ? '<b class="tap hot" data-tap="xlive">다음 경기 직접 보기 ▸</b><b class="tap" data-tap="xsim">결과만 ▸</b>' : '<b class="tap hot" data-tap="xplan">개막 엔트리 회의 ▸</b>'}<b class="tap" data-tap="xx">덮기</b></div></div>`;
   }
   function planPaper(I) {
     const P = R.exhPlan(); if (!P) return '';
     const M = P.mgr, rows = P.moves.map((m, i) => `<div class="mv tap${m.keep ? '' : ' off'}" data-tap="xt:${i}"><span class="u">▲ ${m.upN} ${gr(m.upG)} ${m.upPos}</span><span class="d">▼ ${m.downN} ${gr(m.downG)}</span><small>${m.why}</small><u>${m.keep ? '빼기' : '넣기'}</u></div>`).join('');
-    return `<div class="pt letter cp"><div class="ttl">개막 엔트리 회의<small>${M ? `감독 ${M.name} · 보는 눈 ${M.eye}${M.eye < 58 ? ' (틀릴 수 있어요)' : ''}` : '감독 없음'} · 시범경기 ${I.w}승 ${I.l}패</small></div>
-      ${M ? `<div class="sub">${P.moves.length ? `감독이 시범경기와 캠프를 보고 엔트리를 이렇게 바꾸자고 해요. 줄을 누르면 빼거나 다시 넣어요.` : '감독: "지금 엔트리 그대로 개막하겠습니다."'}</div>` : '<div class="sub">감독이 없어서 지금 엔트리 그대로 가요.</div>'}
+    return `<div class="pt letter cp"><div class="ttl">개막 엔트리 회의<small>${M ? `감독 ${M.name} · 보는 눈 ${M.eye}${M.eye < 58 ? ' (틀릴 수 있어요)' : ''}` : '감독 없음'}</small></div>
+      ${M ? `<div class="sub">${P.moves.length ? `시범경기 ${I.w}승 ${I.l}패. 감독이 시범경기와 캠프를 보고 이렇게 바꾸자고 해요. 줄을 누르면 빼거나 다시 넣어요.` : '감독: "지금 엔트리 그대로 개막하겠습니다."'}</div>` : '<div class="sub">감독이 없어서 지금 엔트리 그대로 가요.</div>'}
       <div class="pl">${rows}</div>
       <div class="bt"><b class="tap hot" data-tap="xok">이대로 개막 엔트리 확정 ▸</b><b class="tap" data-tap="xpx">덮기</b></div></div>`;
   }
