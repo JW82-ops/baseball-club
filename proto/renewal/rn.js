@@ -20,7 +20,8 @@ import { ensureCharacter, ethicLabel, VICES } from '../../js/engine/character.js
 import { tradeOpinions } from '../../js/engine/clubhouse.js';
 import { addRelMgr, managerCandidates, offerManager, fireManager, buyout as mgrBuyout, willingness, willLabel, hirePackage, annualPay, VOICES, CONDS } from '../../js/engine/manager.js';
 import { payCamp, finishCampPlan, campPlan, campCost, CAMP_LOCS, CAMP_THEMES } from '../../js/engine/camp.js';
-import { REGIONS, assignScout, ensureFront, frontLv } from '../../js/engine/front.js';
+import { REGIONS, assignScout, ensureFront, frontLv, regionOf } from '../../js/engine/front.js';
+import { signPlayer, signingFee, canSign, foreignCount, foreignMax } from '../../js/engine/market.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
 import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
 import { potentialEstimate, potOvr, unpackBat, unpackPit, emptyBat, emptyPit, batLine, pitLine } from '../../js/engine/player.js';
@@ -866,6 +867,20 @@ export function scoutReport() {
   }).sort((a, b) => b.watched - a.watched || b.mid - a.mid);
   return { year: v.pre.year, list: L, total: Object.keys(v.pre.players).length, hs: !!hs };
 }
+// 해외 스카우트 리포트: 외국인 시장 후보 + 해외 파견 지역(미국·호주 / 중남미 / 일본·대만) 리포트 점수
+//   리포트 점수가 높은 지역 선수일수록 잠재력이 또렷하게 보이고, 60·120·150점을 넘기면 시즌 끝 외국인 시장에 그 지역 후보가 더 와요(엔진 그대로)
+const FREG = ['namerica', 'latam', 'asia'];
+export function foreignReport() {
+  const t = me(), hs = staffOf('headScout'), lv = frontLv(t, 'scouting'), on = (S.scout?.assign || []).slice(0, lv);
+  const L = (S.foreignPool || []).map((id) => S.players[id]).filter((p) => p && !p.team).map((p) => {
+    const e = potentialEstimate(p, hs ? scoutLevelOf(S, p) : 1), r = regionOf(p);
+    return { ...pcard(p), origin: p.origin || '', reg: r, regKo: REGIONS[r]?.ko || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, fog: e.acc < 0.42,
+      fee: signingFee(p), find: !!(p.scoutPick || p.tripFind), why: canSign(S, t, p) };
+  }).sort((a, b) => b.find - a.find || b.ovr - a.ovr);
+  const regs = FREG.map((k) => ({ k, ko: REGIONS[k].ko, pts: Math.round(S.scout?.pts?.[k] || 0), on: on.includes(k) }));
+  return { list: L, regs, have: foreignCount(S, t), max: foreignMax(S), hs: !!hs };
+}
+export function foreignSign(pid) { const r = signPlayer(S, me(), pid, assignNumber); if (r.ok) save(); return r; }
 export function scoutWatch(pid) {
   const v = scoutSeen(); if (!v || !v.pre.players[pid]) return false;
   const w = v.pre.watch, i = w.indexOf(pid); if (i >= 0) w.splice(i, 1); else w.push(pid); save(); return i < 0;
@@ -1722,4 +1737,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, persBoard, setCaptain, persTalk, newsExtra, hireGuide, tradeCanPropose, tradeTeams, tradeTargets, tradePack, tradeGuess, tradePropose, facEffects, finInfo, setTicket, budgetMeet, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, foreignReport, foreignSign, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, persBoard, setCaptain, persTalk, newsExtra, hireGuide, tradeCanPropose, tradeTeams, tradeTargets, tradePack, tradeGuess, tradePropose, facEffects, finInfo, setTicket, budgetMeet, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
