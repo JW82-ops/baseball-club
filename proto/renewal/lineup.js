@@ -247,7 +247,7 @@ export function install(PLACES, R, X) {
     if (st.tab !== 'xi') { say(TIP[st.tab]()); return; }
     say(m ? (m.conds?.includes('power') ? '선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만, 구단주님 뜻이라면 따를게요.' : `${TIP.xi()} 정한 대로 경기에 나가요.`) : `감독이 없어서 능력대로 자동으로 짜 뒀어요. ${TIP.xi()}`);
   }
-  function close() { if (new URLSearchParams(location.search).get('back') === 'vs') { location.href = './hq.html?go=vs'; return; } ov.classList.remove('on'); X.repaint(); }   // VS 화면에서 왔으면 다시 VS로
+  function close() { const bk = new URLSearchParams(location.search).get('back'); if (bk === 'vs' || bk === 'squad') { location.href = `./hq.html?go=${bk}`; return; } ov.classList.remove('on'); X.repaint(); }   // VS 화면에서 왔으면 다시 VS로
 
   // 클럽하우스 '라커룸' 깃발 → 작전판 (깃발을 더 늘리지 않고, 선수단이 있는 라커룸에서 바로 칠판으로)
   const CH = PLACES.clubhouse;

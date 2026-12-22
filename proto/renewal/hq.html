@@ -63,6 +63,58 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .talk.idle .say { display: none; }   /* 새로 할 말이 없으면 말풍선 접기 (비서 얼굴만, 누르면 다시 들어요) */
 @keyframes nod { 50% { transform: translateY(3px) } }
 .who { display: inline-block; font-size: 11px; color: #f6e9c9; background: var(--brick); border-radius: 5px; padding: 2px 6px 1px; margin-right: 6px; vertical-align: 2px; }
+
+/* 선수단 = 라커룸 코르크 벽에 꽂은 선수 카드 (이어 하는 게임) */
+#s-squad.wall .tabs, #s-squad.wall > .card { display: none; }
+.cw { position: absolute; left: 10px; right: 10px; top: 52px; bottom: 8px; z-index: 4; }
+.cw .signs { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; gap: 8px; align-items: flex-start; }
+.cw .sg { position: relative; padding: 6px 14px 4px; font-size: 14.5px; color: #fff3d8; border-radius: 6px; background: linear-gradient(#b07a46, #7d5230); border: 2px solid #5a3618; box-shadow: 0 3px 0 #4a2a10, 0 4px 6px rgba(0,0,0,.4); text-shadow: 0 1px 0 #3e2414; cursor: pointer; transform: rotate(-1.5deg); white-space: nowrap; }
+.cw .sg:nth-child(even) { transform: rotate(1.2deg); }
+.cw .sg.on { background: linear-gradient(#ffd86a, #f0a830); color: #3e2414; text-shadow: none; border-color: #a8701c; }
+.cw .sg small { font-size: 11px; opacity: .85; margin-left: 3px; }
+.cw .sg.go { margin-left: auto; background: linear-gradient(#c0453f, #8e2a27); border-color: #5a1c18; }
+.cw .sg.bk { background: linear-gradient(#efe0bf, #d4bd8c); color: #3e2414; text-shadow: none; border-color: #8a6a3a; }
+.cw .cork { position: absolute; left: 0; right: 0; top: 44px; bottom: 0; border-radius: 10px; border: 7px solid #7a4e28; box-shadow: inset 0 0 0 2px #4a2a10, inset 0 4px 14px rgba(0,0,0,.5), 0 4px 0 #4a2a10, 0 6px 12px rgba(0,0,0,.45);
+  background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.07) 0 2px, transparent 3px) 0 0 / 23px 19px, radial-gradient(circle at 70% 60%, rgba(60,30,10,.18) 0 2px, transparent 3px) 0 0 / 17px 21px, linear-gradient(#c99a62, #b88550); overflow-y: auto; scrollbar-width: none; }
+.cw .cork::-webkit-scrollbar { display: none; }
+.cw .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 16px 10px; padding: 16px 12px 14px; }
+.cw .pcd { position: relative; height: 136px; border-radius: 9px; padding: 5px 5px 4px; background: #fff8e6; box-shadow: 0 3px 5px rgba(0,0,0,.4); transform: rotate(-1.6deg); cursor: pointer; text-align: center; color: #3e2414; border: 3px solid var(--gc, #8a8a8a); }
+.cw .pcd:nth-child(3n+2) { transform: rotate(1.4deg); } .cw .pcd:nth-child(3n) { transform: rotate(-.4deg); }
+.cw .pcd::before { content: ''; position: absolute; left: 50%; top: -8px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a7a, #c63b2e 65%); box-shadow: 0 2px 2px rgba(0,0,0,.5); z-index: 2; }
+.cw .pcd .ph { height: 74px; border-radius: 6px; background: radial-gradient(circle at 50% 40%, #fff, var(--gb, #d9d0bc)) ; position: relative; overflow: hidden; }
+.cw .pcd .ph i { position: absolute; inset: 0; background: center 30% / 118% no-repeat; }
+.cw .pcd b { display: block; font-weight: normal; font-size: 13.5px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cw .pcd small { display: block; font-size: 10.5px; color: #7a5a30; white-space: nowrap; }
+.cw .pcd .gd { position: absolute; right: -7px; top: -7px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; color: #fff; background: var(--gc); border: 2px solid #fff8e6; box-shadow: 0 2px 3px rgba(0,0,0,.4); z-index: 3; }
+.cw .pcd .rl { position: absolute; left: 4px; top: 58px; font-size: 9.5px; color: #fff; background: rgba(31,44,74,.85); border-radius: 6px; padding: 1px 5px 0; }
+.cw .pcd.hurt .ph { filter: grayscale(.8) brightness(.9); } .cw .pcd.hurt .rl { background: #a8343a; }
+.cw .pcd .pt2 { position: absolute; left: -6px; top: -6px; font-size: 9.5px; color: #3e2414; background: #ffe58a; border-radius: 8px; padding: 1px 5px 0; box-shadow: 0 1px 2px rgba(0,0,0,.3); z-index: 3; }
+.cw .gS { --gc: #d9a21c; --gb: #ffe9a6; } .cw .gA { --gc: #c0392b; --gb: #ffd2c8; } .cw .gB { --gc: #2c6aa0; --gb: #cfe3f7; } .cw .gC { --gc: #3e8e4a; --gb: #d4f0cf; } .cw .gD { --gc: #8a8a8a; --gb: #e6e2d8; }
+
+/* 기록·시즌 결산 = 왼쪽 구장 전광판 순위표 + 오른쪽 신문 1면 (이어 하는 게임) */
+#s-settle.np > .card, #s-settle.np > .ribbon { display: none; }
+.sb2 { position: absolute; left: 12px; top: 50px; width: 286px; bottom: 70px; z-index: 4; border-radius: 10px; padding: 8px 10px 8px; background: #17241a; border: 6px solid #6b4a2a; box-shadow: inset 0 0 0 2px #2c3a2c, 0 4px 0 #3e2a14, 0 6px 12px rgba(0,0,0,.5); color: #ffd23f; font-family: 'Jua', sans-serif; }
+.sb2::before { content: ''; position: absolute; inset: 0; border-radius: 4px; background: radial-gradient(circle, rgba(255,255,255,.05) 0 1px, transparent 1.5px) 0 0 / 4px 4px; pointer-events: none; }
+.sb2 .hd { display: flex; justify-content: space-between; font-size: 13px; color: #9fe39f; letter-spacing: 1px; margin-bottom: 3px; text-shadow: 0 0 4px rgba(120,255,120,.5); }
+.sb2 .rw { display: flex; align-items: center; gap: 7px; height: calc((100% - 22px) / 10); font-size: 15px; text-shadow: 0 0 5px rgba(255,200,40,.55); border-radius: 4px; padding: 0 4px; }
+.sb2 .rw .n { width: 18px; text-align: right; color: #fff3b0; } .sb2 .rw .e { width: 20px; height: 20px; flex: none; } .sb2 .rw .e img, .sb2 .rw .e svg { width: 20px; height: 20px; }
+.sb2 .rw .t { flex: 1; white-space: nowrap; overflow: hidden; } .sb2 .rw .w { color: #fff3b0; }
+.sb2 .rw.us { background: rgba(255,210,63,.18); box-shadow: inset 0 0 0 1.5px rgba(255,210,63,.6); color: #fff; }
+.sb2 .rw.cut { border-bottom: 1.5px dashed rgba(159,227,159,.45); border-radius: 0; }
+.np2 { position: absolute; left: 310px; right: 12px; top: 48px; bottom: 70px; z-index: 4; transform: rotate(.5deg); background: linear-gradient(#f7f0de, #eee3c6); border-radius: 3px; box-shadow: 0 4px 10px rgba(0,0,0,.5), inset 0 0 30px rgba(140,110,60,.18); padding: 7px 14px 8px; color: #2a1d10; font-family: 'Cafe24Ssurround', 'Jua', sans-serif; overflow: hidden; }
+.np2 .mh { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 3px double #2a1d10; padding-bottom: 2px; }
+.np2 .mh b { font-weight: normal; font-size: 19px; letter-spacing: 2px; } .np2 .mh small { font-size: 10.5px; color: #5a4a30; }
+.np2 h2 { font-weight: normal; font-size: 25px; line-height: 1.15; margin: 6px 0 2px; } .np2 .sub { font-size: 12.5px; color: #6b2a24; margin-bottom: 5px; }
+.np2 .cols { display: flex; gap: 12px; height: calc(100% - 92px); }
+.np2 .ph { flex: none; width: 128px; text-align: center; } .np2 .ph .im { height: 112px; border: 2px solid #2a1d10; background: #d8cba8 center 20% / cover no-repeat; filter: sepia(.25); }
+.np2 .ph small { display: block; font-size: 10.5px; line-height: 1.3; margin-top: 3px; color: #3e2a14; }
+.np2 .ldg { flex: 1; min-width: 0; border-left: 1.5px solid #b8a67a; padding-left: 10px; font-size: 12.5px; line-height: 1.55; position: relative; }
+.np2 .ldg .k { font-size: 12px; color: #6b2a24; border-bottom: 1px solid #b8a67a; margin-bottom: 2px; }
+.np2 .ldg .ln { display: flex; } .np2 .ldg .ln span:last-child { margin-left: auto; } .np2 .ldg .pl { color: #2f7d3a; } .np2 .ldg .mi { color: #a8343a; }
+.np2 .ldg .tot { border-top: 2px solid #2a1d10; margin-top: 3px; padding-top: 1px; font-size: 14.5px; }
+.np2 .stp { position: absolute; right: 4px; bottom: 2px; transform: rotate(-12deg); border: 3px solid currentColor; border-radius: 8px; padding: 1px 8px; font-size: 17px; opacity: .8; }
+.np2 .own { flex: none; width: 92px; border-left: 1.5px solid #b8a67a; padding-left: 8px; text-align: center; font-size: 11.5px; line-height: 1.4; }
+.np2 .own .g { width: 46px; height: 46px; font-size: 30px; border-radius: 12px; margin: 4px auto; display: grid; place-items: center; }
 /* 카드 · 표 · 등급 */
 .card { position: absolute; background: linear-gradient(#fbf4e2, var(--paper)); border: 2.5px solid var(--brick); border-radius: 12px; box-shadow: 0 5px 0 var(--brick-d), 0 8px 12px rgba(0,0,0,.35); z-index: 3; }
 .card h4 { font-weight: normal; font-size: 14px; color: #fff; background: var(--brick); border-radius: 9px 9px 0 0; padding: 4px 10px 3px; display: flex; align-items: center; gap: 4px; }
@@ -549,8 +601,8 @@ document.addEventListener('click', (e) => {
   if (go === 'secpick') { secPick(false); return; }   // 톱니 = 설정: 비서 바꾸기
   if (go.startsWith('soon:')) { if (cur !== 'home') show('home'); talk('home', [SOON[go.slice(5)]]); return; }
   if (go.startsWith('place:')) { location.href = `./stadium.html?k=${go.slice(6)}`; return; }   // 훈련장·프런트·드래프트·FA = 단계별 2.5D 방
-  if (go === 'board') { location.href = './stadium.html?k=clubhouse&board=1&back=vs'; return; }   // VS 화면 → 작전판 → 닫으면 다시 VS
-  if (go === 'squad') { location.href = `./stadium.html?k=clubhouse${R ? '&board=1' : ''}`; return; }   // 선수단 = 클럽하우스 벽 작전판(타순·로테이션·불펜)부터
+  if (go === 'board') { location.href = `./stadium.html?k=clubhouse&board=1&back=${cur === 'vs' ? 'vs' : 'squad'}`; return; }   // VS 화면·선수 카드 벽 → 작전판 → 닫으면 다시 그 화면
+  if (go === 'squad' && !R) { location.href = './stadium.html?k=clubhouse'; return; }
   if (go === 'card') { window.openCardBack(cardOf(pick), $('stage'), true); return; }   // 지금 고른 선수 카드를 크게, 뒤집어서
   if (go === 'interview') { location.href = './stadium.html?k=office&room=scout'; return; }   // 스카우트 면담실 (사무실 안 방)
   if (go === 'goods') { location.href = './stadium.html?k=stadium&room=teamstore'; return; }   // 굿즈샵 (홈 구장 3단계부터 있어요)   // 선수단 = 클럽하우스로 들어가기 (명단은 라커룸 깃발에서)
@@ -665,7 +717,21 @@ function drawHome() {
 // ── 선수단 ──
 const SQUAD = [['1', '중견', '윤하람', 'B', 'D', 'S', 'A', '😆', 23, '좌투좌타', ['발이 빠름', '도루왕 후보']], ['2', '2루', '차은수', 'B', 'C', 'A', 'B', '🙂', 25, '우투좌타', ['작전 수행']], ['3', '유격', '백도겸', 'A', 'B', 'B', 'A', '🙂', 28, '우투우타', ['수비 요정']], ['4', '1루', '오태양', 'A', 'S', 'C', 'B', '😆', 27, '우투우타', ['홈런 타자', '찬스에 강함']], ['5', '지명', '마준혁', 'B', 'A', 'D', 'E', '😐', 31, '우투좌타', ['한 방']], ['6', '3루', '류시온', 'C', 'B', 'C', 'B', '🙂', 24, '우투우타', ['성장 중']], ['7', '좌익', '표건우', 'C', 'C', 'B', 'C', '😣', 29, '좌투좌타', ['컨디션 난조']], ['8', '포수', '남궁찬', 'D', 'C', 'E', 'A', '🙂', 33, '우투우타', ['투수 리드']], ['9', '우익', '한도윤', 'C', 'D', 'B', 'B', '🙂', 22, '우투우타', ['신인']]];
 let pick = 3;
+let wallTab = 'P';
+function drawSquadRN() {
+  drawBars();
+  const scr = $('s-squad'); scr.classList.add('wall');
+  const lv = Math.min(5, Math.max(1, R.facLv ? R.facLv('clubhouse') : 1)); scr.querySelector('.bgimg').style.backgroundImage = `url('../../assets/ui/club/club${lv}.webp')`;
+  let w = scr.querySelector('.cw'); if (!w) { w = document.createElement('div'); w.className = 'cw'; scr.appendChild(w); }
+  const e = R.entryView(), L = wallTab === 'F' ? e.fut : e.first.filter((p) => p.type === wallTab);
+  const sign = (k, t, n) => `<div class="sg${wallTab === k ? ' on' : ''}" data-wt="${k}">${t}<small>${n}명</small></div>`;
+  w.innerHTML = `<div class="signs"><div class="sg bk" data-go="home">◀ 사무실</div>${sign('P', '1군 투수', e.nP)}${sign('B', '1군 야수', e.nB)}${sign('F', '2군', e.fut.length)}<div class="sg go" data-go="board">작전판 · 타순 ▶</div></div>
+    <div class="cork"><div class="grid">${L.map((p) => `<div class="pcd g${p.grade}${p.hurt ? ' hurt' : ''}" data-pid="${p.pid}"><em class="gd">${p.grade}</em>${p.pot && p.pot !== p.grade ? `<span class="pt2">최대 ${p.pot}</span>` : ''}<div class="ph"><i data-face="${p.name}"></i>${p.hurt ? '<span class="rl">부상</span>' : p.role ? `<span class="rl">${p.role}</span>` : ''}</div><b>${p.name}</b><small>${p.pos} · ${p.age}세</small></div>`).join('') || '<div style="grid-column:1/-1;text-align:center;color:#4a2a10;padding:30px">아직 선수가 없어요</div>'}</div></div>`;
+  import('./stadium.js').then(({ headShot, C }) => w.querySelectorAll('[data-face]').forEach((el) => { const u = headShot(el.dataset.face, { cap: C.brick }); if (u) el.style.backgroundImage = `url(${u})`; })).catch(() => {});
+
+}
 function drawSquad() {
+  if (R) return drawSquadRN();
   $('lineup').innerHTML = `<tr><th>타순</th><th>위치</th><th class="l">선수</th><th>타격</th><th>파워</th><th>주루</th><th>수비</th><th>컨디션</th></tr>` + SQUAD.map((r, i) => `<tr data-i="${i}" class="${i === pick ? 'us' : ''}"><td>${r[0]}</td><td><span class="chip" style="margin:0">${r[1]}</span></td><td class="l">${r[2]}</td><td>${g(r[3])}</td><td>${g(r[4])}</td><td>${g(r[5])}</td><td>${g(r[6])}</td><td>${cw(r[7])}</td></tr>`).join('');
   const r = SQUAD[pick], best = ['S', 'A', 'B', 'C', 'D', 'E'].find((x) => r.slice(3, 7).includes(x));
   const img = `ch/pl${pick % 6 + 1}`;
@@ -685,6 +751,11 @@ function cardOf(i) {
 $('pcard').addEventListener('click', (e) => { if (e.target.closest('button')) return; window.openCardBack(cardOf(pick), $('stage'), true); });
 window.cardBackSfx = () => window.RSND?.play('mitt', 0.3);
 window.RSND?.bgm('bgm_office', 0.18);   // 사무실 배경음악
+$('s-squad').addEventListener('click', (e) => {   // 선수 카드 벽: 팻말로 투수·야수·2군, 카드를 누르면 뒤집어서 리포트
+  if (!R) return; const t = e.target.closest('[data-wt]'); if (t) { wallTab = t.dataset.wt; window.RSND?.play('mitt', 0.25); drawSquadRN(); return; }
+  const c = e.target.closest('[data-pid]'); if (!c) return; const cd = R.cardOf(c.dataset.pid); if (!cd || !window.openCardBack) return;
+  import('./stadium.js').then(({ bodyShot, C }) => { cd.imgUrl = bodyShot(cd.name, { cap: C.brick }); window.openCardBack(cd, $('stage'), true); }).catch(() => window.openCardBack(cd, $('stage'), true));
+});
 $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; pick = +tr.dataset.i; drawSquad(); });
 
 // ── VS 카드 ──
@@ -744,6 +815,20 @@ function drawSettleRN() {
   const st = Math.max(1, 6 - Math.ceil(rk / 2)); $('fans').innerHTML = sym(`팬 ${(t.fans || 0).toLocaleString('ko-KR')}명 ` + '★'.repeat(st) + '☆'.repeat(5 - st));
   $('nextSeason').style.display = over ? '' : 'none'; $('nextSeason').disabled = false; $('s-settle').querySelector('.talk').style.right = over ? '345px' : '200px';
   const ch = champ ? R.teamOf(champ) : null;
+  // 화면은 전광판 순위표 + 신문 1면으로 (위의 표 카드는 숨겨요)
+  const scr = $('s-settle'); scr.classList.add('np');
+  let sb = scr.querySelector('.sb2'); if (!sb) { sb = document.createElement('div'); sb.className = 'sb2'; scr.appendChild(sb); }
+  let np = scr.querySelector('.np2'); if (!np) { np = document.createElement('div'); np.className = 'np2'; scr.appendChild(np); }
+  sb.innerHTML = `<div class="hd"><span>${over ? `${R.S.season} 최종 순위` : '지금 순위'}</span><span>승-패</span></div>` + rows.map((x) => `<div class="rw${x.id === R.S.userTeamId ? ' us' : ''}${x.rank === 5 ? ' cut' : ''}"><span class="n">${x.rank}</span><span class="e">${embH(x.emblem, 20)}</span><span class="t">${x.short}</span><span class="w">${x.w}-${x.l}</span></div>`).join('');
+  const head = over ? (champ === R.S.userTeamId ? `${t.short} 우승! 정상에 서다` : `${t.name}, ${rk}위로 시즌 마감`) : `${t.name} ${t.w}승 ${t.l}패, 지금 ${rk}위`;
+  const sub = over ? (champ === R.S.userTeamId ? '창단 첫 우승의 감격, 팬들이 거리로 나왔다' : rk <= 5 ? `가을야구 진출 · 우승은 ${ch ? ch.short : '-'}` : `가을야구는 다음 기회에 · 우승은 ${ch ? ch.short : '-'}`) : (rk <= 5 ? '가을야구 안정권, 이대로만 가자' : `가을야구까지 ${Math.max(1, rk - 5)}계단, 아직 늦지 않았다`);
+  const items2 = items.filter(([, b]) => Math.abs(b) >= 0.0001);
+  np.innerHTML = `<div class="mh"><b>${t.city || ''} 스포츠</b><small>${R.dateLabel ? R.dateLabel() : ''} · 구단 소식</small></div>
+    <h2>${head}</h2><div class="sub">${sub}</div>
+    <div class="cols"><div class="ph"><div class="im" data-mvp="${mv?.name || ''}"></div><small>올해의 선수 <b style="font-weight:normal;color:#6b2a24">${mv?.name || '-'}</b><br>${mv?.line || ''}</small></div>
+    <div class="ldg"><div class="k">구단 살림</div>${items2.map(([a, b]) => `<div class="ln"><span>${a}</span><span class="${b >= 0 ? 'pl' : 'mi'}">${b >= 0 ? '+' : '−'}${won(Math.abs(b))}</span></div>`).join('')}<div class="ln tot"><span>이익</span><span class="${net >= 0 ? 'pl' : 'mi'}">${net >= 0 ? '+' : '−'}${won(Math.abs(net))}</span></div><span class="stp" style="color:${net >= 0 ? '#2f7d3a' : '#a8343a'}">${net >= 0 ? '흑자' : '적자'}</span></div>
+    <div class="own">구단주 평가<span class="g g${og}">${og}</span>${sym('★'.repeat(st) + '☆'.repeat(5 - st))}<br>팬 ${(t.fans || 0).toLocaleString('ko-KR')}명</div></div>`;
+  if (mv?.name) import('./stadium.js').then(({ bodyShot, C }) => { const u = bodyShot(mv.name, { cap: C.brick }); const el = np.querySelector('[data-mvp]'); if (u && el) el.style.backgroundImage = `url(${u})`; }).catch(() => {});
   talk('settle', [over ? (champ === R.S.userTeamId ? '우승이에요, 구단주님!!! 정말 해냈어요!' : `올해 우승은 <b>${ch ? ch.short : '-'}</b>! 우리는 <b>${rk}위</b>, ${rk <= 5 ? '가을야구까지 갔어요.' : '내년엔 꼭 가을야구 가요!'}`) : `지금까지 <b>${t.w}승 ${t.l}패</b>, ${rk}위예요. 시즌이 끝나면 여기서 결산해 드릴게요!`, ...(over ? ['<b>다음 시즌으로</b>를 누르면 재계약·드래프트·스프링캠프를 진행해요.'] : [])]);
 }
 function drawSettle() {

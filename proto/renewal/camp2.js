@@ -18,25 +18,28 @@ const TRIP = '../../assets/ui/trip/';
 const LOC_KO = { home: '국내 고흥', okinawa: '일본 오키나와', australia: '호주 멜버른', arizona: '미국 애리조나' };
 const TM = { cap: C.brick }, SUIT = { cap: C.navy, shirt: C.navy }, CO = { cap: C.navy, shirt: C.navy, hand: C.skin };
 // 장면마다 사람 배치 (그림 %): 걷는 줄·캐치볼·스윙·러닝·스트레칭… floor = [위 y, 크기, 아래 y, 크기]
-const walkers = (y, n, dir = -1, look = SUIT) => Array.from({ length: n }, (_, i) => ({ act: 'carry', prop: 'box', path: dir < 0 ? [[96 - i * 12, y + (i % 2) * 5], [40 - i * 12, y + (i % 2) * 5]] : [[30 + i * 12, y + (i % 2) * 5], [96 + i * 12, y + (i % 2) * 5]], loop: false, speed: 4.5, look }));
+// 걷는 사람은 줄마다 따로(서로·서 있는 사람과 겹치면 엔진이 빼요), 서 있는 사람은 걷는 줄보다 뒤(y 62 이하)에
+const walkers = (n, look = SUIT, act = 'carry') => Array.from({ length: n }, (_, i) => ({ act, prop: act === 'carry' ? 'box' : null, path: [[18 + i * 15, 74 + i * 4.5], [46 + i * 15, 74 + i * 4.5]], loop: false, speed: 4, look }));
+const FL = [55, 0.8, 92, 1.3];
 const SCN = {
-  dep_air: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(76, 4), { act: 'talk', at: [58, 70], look: CO, yaw: -0.5 }] },
-  dep_bus: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(78, 3, -1, SUIT), { act: 'coach', at: [62, 72], look: CO, prop: 'clip' }] },
-  arr_home: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'stretch', at: [72, 70], look: TM }] },
-  arr_okinawa: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'talk', at: [76, 70], look: CO, yaw: -0.6 }] },
-  arr_australia: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'stretch', at: [78, 72], look: TM }] },
-  arr_arizona: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'talk', at: [74, 70], look: CO, yaw: -0.6 }] },
-  ret_air: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 3, 1, SUIT), { act: 'fan', at: [70, 70], look: { cap: C.gold, shirt: C.white } }, { act: 'fan', at: [80, 72], look: { cap: C.brick, shirt: C.white } }, { act: 'fan', at: [90, 70], look: { cap: C.gold, shirt: C.white } }] },
+  dep_air: { floor: FL, cast: [...walkers(4), { act: 'talk', at: [82, 60], look: CO, yaw: -0.5 }] },
+  dep_bus: { floor: FL, cast: [...walkers(3), { act: 'coach', at: [78, 60], look: CO, prop: 'clip' }] },
+  arr_home: { floor: FL, cast: [...walkers(4), { act: 'stretch', at: [84, 60], look: TM }] },
+  arr_okinawa: { floor: FL, cast: [...walkers(4), { act: 'talk', at: [84, 60], look: CO, yaw: -0.6 }] },
+  arr_australia: { floor: FL, cast: [...walkers(4), { act: 'stretch', at: [84, 62], look: TM }] },
+  arr_arizona: { floor: FL, cast: [...walkers(4), { act: 'talk', at: [84, 60], look: CO, yaw: -0.6 }] },
+  ret_air: { floor: FL, cast: [...walkers(3), { act: 'fan', at: [70, 60], look: { cap: C.gold, shirt: C.white } }, { act: 'fan', at: [80, 61], look: { cap: C.brick, shirt: C.white } }, { act: 'fan', at: [90, 60], look: { cap: C.gold, shirt: C.white } }] },
 };
-const PEN = { floor: [58, 0.85, 92, 1.3], cast: [{ drill: 'catch', a: [42, 70], b: [80, 74], look: TM }, { drill: 'catch', a: [48, 82], b: [86, 86], look: TM }, { act: 'coach', at: [64, 66], look: CO, prop: 'clip' }] };
-const RUN = { floor: [58, 0.85, 92, 1.3], cast: [{ drill: 'line', path: [[40, 78], [98, 80]], n: 4, gap: 7, speed: 9, look: TM }, { act: 'stretch', at: [62, 68], look: TM }, { act: 'coach', at: [84, 68], look: CO, prop: 'clip' }] };
-const BAT = { floor: [58, 0.85, 92, 1.3], cast: [{ act: 'swing', at: [56, 74], look: TM, prop: 'bat', yaw: -0.6 }, { act: 'swing', at: [78, 80], look: TM, prop: 'bat', yaw: -0.6 }, { act: 'coach', at: [66, 66], look: CO, prop: 'clip' }] };
-const FIT = { floor: [58, 0.85, 92, 1.3], cast: [{ act: 'squat', at: [50, 76], look: TM }, { act: 'lift', at: [66, 80], look: TM, prop: 'bar' }, { act: 'curl', at: [82, 76], look: TM, prop: 'dumb' }, { act: 'coach', at: [60, 66], look: CO, prop: 'clip' }] };
-const FLD = { floor: [58, 0.85, 92, 1.3], cast: [{ drill: 'catch', a: [44, 74], b: [84, 74], look: TM }, { act: 'stretch', at: [60, 84], look: TM }, { act: 'coach', at: [70, 66], look: CO, prop: 'clip' }] };
+const PEN = { floor: FL, cast: [{ drill: 'catch', a: [36, 70], b: [70, 74], look: TM }, { drill: 'catch', a: [44, 86], b: [80, 88], look: TM }, { act: 'coach', at: [88, 60], look: CO, prop: 'clip' }] };
+const RUN = { floor: FL, cast: [{ drill: 'line', path: [[30, 86], [112, 87]], n: 4, gap: 8, speed: 9, look: TM }, { act: 'stretch', at: [58, 62], look: TM }, { act: 'coach', at: [80, 60], look: CO, prop: 'clip' }] };
+const BAT = { floor: FL, cast: [{ act: 'swing', at: [52, 76], look: TM, prop: 'bat', yaw: -0.6 }, { act: 'swing', at: [76, 84], look: TM, prop: 'bat', yaw: -0.6 }, { act: 'coach', at: [64, 60], look: CO, prop: 'clip' }, { act: 'stretch', at: [86, 62], look: TM }] };
+const FIT = { floor: FL, cast: [{ act: 'squat', at: [46, 80], look: TM }, { act: 'lift', at: [62, 86], look: TM, prop: 'bar' }, { act: 'curl', at: [80, 80], look: TM, prop: 'dumb' }, { act: 'coach', at: [58, 60], look: CO, prop: 'clip' }] };
+const FLD = { floor: FL, cast: [{ drill: 'catch', a: [38, 76], b: [76, 78], look: TM }, { act: 'stretch', at: [56, 88], look: TM }, { act: 'coach', at: [66, 60], look: CO, prop: 'clip' }, { act: 'stretch', at: [86, 62], look: TM }] };
 Object.assign(SCN, { tr_home_0: PEN, tr_home_1: RUN, tr_home_2: BAT, tr_okinawa_0: BAT, tr_okinawa_1: FLD, tr_okinawa_2: RUN, tr_australia_0: FIT, tr_australia_1: PEN, tr_australia_2: BAT, tr_arizona_0: FLD, tr_arizona_1: PEN, tr_arizona_2: BAT });
 function tripCss() {
   if (document.getElementById('trip-css')) return;
   const c = document.createElement('style'); c.id = 'trip-css'; c.textContent = `
+body.tripping #mgr,body.tripping #stage>*:not(#wfill),body.tripping #paint,body.tripping #pins{visibility:hidden!important}
 #tripW{position:absolute;inset:0;z-index:90;overflow:hidden;opacity:0;transition:opacity .45s;background:#1c120b}#tripW.on{opacity:1}
 #tripW .tbg{position:absolute;left:0;width:${STAGE.w}px;top:${STAGE.top}px;height:${STAGE.imgH}px;background:center/cover no-repeat;opacity:0;transition:opacity .9s ease}#tripW .tbg.on{opacity:1;animation:tkb 8s ease-out forwards}
 @keyframes tkb{from{transform:scale(1.0)}to{transform:scale(1.06)}}
@@ -57,7 +60,7 @@ export function trip(slides, done, play) {
   const host = document.getElementById('wfill') || document.body;
   let W = document.getElementById('tripW');
   if (!W) { W = document.createElement('div'); W.id = 'tripW'; W.innerHTML = '<div class="tbg"></div><div class="tbg"></div><div class="tlife"></div>'; host.appendChild(W); }
-  W.style.display = ''; requestAnimationFrame(() => W.classList.add('on'));
+  W.style.display = ''; document.body.classList.add('tripping'); requestAnimationFrame(() => W.classList.add('on'));
   const lifeEl = W.querySelector('.tlife');
   try { if (!TL) TL = createLife(lifeEl, { scale: 2.3, maxS: 96, minS: 34, maxCast: 9, lineMax: 4 }); } catch (e) { TL = null; }
   const el = document.createElement('div'); el.id = 'trip';
@@ -65,7 +68,7 @@ export function trip(slides, done, play) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
   const bgs = W.querySelectorAll('.tbg'), cap = el.querySelector('.tcap'), dots = el.querySelectorAll('.tdots i');
   let i = -1, t = null, over = false, flip = 0;
-  const end = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); W.classList.remove('on'); setTimeout(() => { el.remove(); W.style.display = 'none'; TL && TL.setScene({ cast: [] }); done && done(); }, 480); };
+  const end = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); W.classList.remove('on'); setTimeout(() => { el.remove(); W.style.display = 'none'; document.body.classList.remove('tripping'); TL && TL.setScene({ cast: [] }); done && done(); }, 480); };
   const next = () => {
     clearTimeout(t); i++; if (i >= slides.length) return end();
     const s = slides[i], cur = bgs[flip], old = bgs[1 - flip]; flip = 1 - flip;
@@ -111,7 +114,8 @@ export function install(PLACES, R, X) {
 .pt.letter.cp .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.pt.letter.cp .bt b{font-weight:normal;font-size:12.5px;padding:4px 12px 3px;border-radius:9px;border:2px solid #c9a24a;background:linear-gradient(#fff3d0,#f0d8a0);color:#3e2414;box-shadow:0 2px 0 #8a6a2a}.pt.letter.cp .bt b.hot{background:linear-gradient(#ffd86a,#f0a830)}.pt.letter.cp .bt b.dim{background:#eee5cf;border-color:#cbb68a;color:#7a6a4a;box-shadow:none}
 .pt.letter.cp .pl{display:flex;flex-direction:column;gap:3px;max-height:118px;overflow:auto;margin:3px 0}.pt.letter.cp .pr{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.25;background:rgba(255,255,255,.8);border:1.5px solid #c9b48a;border-radius:8px;padding:2px 6px}
 .pt.letter.cp .pr.sel{border-color:#c0392b;background:#fff0e6;box-shadow:0 0 0 2px rgba(192,57,43,.2)}.pt.letter.cp .pr .gr{flex:none}.pt.letter.cp .pr span{flex:1;min-width:0}.pt.letter.cp .pr small{color:#7a6a4a;font-size:10px}.pt.letter.cp .pr em{flex:none;font-style:normal;font-size:10.5px;color:#5a4a3a;max-width:46%;text-align:right}
-.pt.letter.cp .sub{font-size:10.5px;color:#8a6a3a;margin:2px 0 0}.pt.letter.cp .note{font-size:11.5px;color:#8b2431;margin:3px 0}`; document.head.appendChild(css); }
+.pt.letter.cp .sub{font-size:10.5px;color:#8a6a3a;margin:2px 0 0}.pt.letter.cp .note{font-size:11.5px;color:#8b2431;margin:3px 0}
+.pt.letter.cp{width:458px!important;top:202px!important;max-height:306px!important;padding:12px 18px 12px!important;background:repeating-linear-gradient(#fffaf0 0 25px,#e6dcc4 25px 26px)!important}.pt.letter.cp .ttl{font-size:17px}.pt.letter.cp .ttl small{font-size:12px}.pt.letter.cp .ops{max-height:176px!important;gap:5px}.pt.letter.cp.wk .ops{max-height:132px!important}.pt.letter.cp.mt .ops{max-height:196px!important}.pt.letter.cp .op{font-size:13px;line-height:1.4;padding:4px 8px;gap:8px}.pt.letter.cp .op img,.pt.letter.cp .op .nf{width:34px;height:34px}.pt.letter.cp .op em{font-size:12px}.pt.letter.cp .op .pk{font-size:12px;padding:3px 8px 2px}.pt.letter.cp .op .tg{font-size:11.5px}.pt.letter.cp .op .tg img{width:14px;height:14px}.pt.letter.cp .fc{font-size:12.5px;padding:4px 8px;margin:4px 0;gap:8px}.pt.letter.cp .fc i{width:28px;height:28px}.pt.letter.cp .fc em{font-size:11.5px}.pt.letter.cp .fc u{font-size:12px;padding:3px 8px 2px}.pt.letter.cp .pl{gap:5px;max-height:150px}.pt.letter.cp .pr{font-size:13px;line-height:1.35;padding:4px 8px;gap:8px}.pt.letter.cp .pr small{font-size:11.5px}.pt.letter.cp .pr em{font-size:12px}.pt.letter.cp .sub{font-size:12.5px;line-height:1.45;margin:4px 0 2px}.pt.letter.cp .note{font-size:13px}.pt.letter.cp .bt{margin-top:8px}.pt.letter.cp .bt b{font-size:14px;padding:5px 14px 4px}`; document.head.appendChild(css); }
   const pface = (n) => headShot(n, { cap: C.brick });
   const opRow = (o, extra = '') => `<div class="op${o.empty ? ' no' : ''} v${o.verdict ?? 0}">${o.empty ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.empty ? '' : ` ${o.name} ${gr(o.grade)}`}${extra}</em><br>${o.say}</span>`;
 
@@ -150,13 +154,14 @@ export function install(PLACES, R, X) {
       return s;
     };
     function journal(run, done) {
+      const jrows = (L) => { const m = new Map(); L.forEach((x) => { if (x.who === 'trainer' && x.v > 0) return; const o = m.get(x.who); if (o) { o.t += ' ' + x.t; o.v = Math.min(o.v, x.v); } else m.set(x.who, { ...x }); }); return [...m.values()]; };
       const last = run.notes[run.notes.length - 1], n = run.weeks.length;
       const fc = (role, ko) => { const L = R.campFocusList(role), p = L.find((x) => x.pid === run.focus[role]) || L[0], who = R.S.teams[R.S.userTeamId].staff?.[role];
         if (!p || !who) return `<div class="fc"><i></i><span><em>${ko}</em><br>${who ? '지도할 선수가 없어요' : `${ko} 자리가 비었어요`}</span></div>`;
         return `<div class="fc"><i style="background-image:url(${pface(p.name)})"></i><span><em>${ko} 특별 지도</em> <b>${p.name}</b> ${p.age}세 · 지금 ${p.grade} · 잠재력 ${p.pot}</span>${done ? '' : `<u class="tap" data-tap="cf:${role}">다른 선수 ▸</u>`}</div>`; };
       const body = done
-        ? `<div class="sub">6주 캠프가 끝났어요. 마치면 결과를 정리하고 시범경기로 가요.</div>${last ? `<div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>` : ''}`
-        : last ? `<div class="sub">${last.w}주차 보고</div><div class="ops">${last.lines.map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>`
+        ? `<div class="sub">6주 캠프가 끝났어요. 마치면 결과를 정리하고 시범경기로 가요.</div>${last ? `<div class="ops">${jrows(last.lines).map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>` : ''}`
+        : last ? `<div class="sub">${last.w}주차 보고</div><div class="ops">${jrows(last.lines).map((x) => opRow({ ...x, role: x.who, verdict: x.v, say: x.t }) + '</div>').join('')}</div>`
           : `<div class="sub">캠프에 도착했어요. 코치마다 이번 캠프에서 붙잡고 가르칠 선수를 한 명씩 골라 주세요. 코치 능력이 높을수록 많이 커요.</div>`;
       return `<div class="pt letter cp${done ? '' : ' wk'}"><div class="ttl">캠프 일지<small>${run.w}/${n}주 · ${R.campInfo().locs.find((x) => x.k === run.loc)?.ko.split(' (')[0]}</small></div>
         ${body}${done ? '' : fc('hitCoach', '타격코치') + fc('pitchCoach', '투수코치')}
