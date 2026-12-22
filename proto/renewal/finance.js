@@ -104,7 +104,7 @@ export function install(PLACES, R, X) {
     const L = R.ledgerInfo(), F = R.finInfo(), A = (px, py) => c.at(px, py);
     const ink = (x, y, html, cls) => `<div class="pt ${cls}" style="left:${x}px;top:${y}px">${html}</div>`;
     if (meet) return budgetPaper();
-    const rin = [['관중', F.inc.ticket], ['굿즈', F.inc.merch], ['스폰서', F.inc.sp], ['중계권', F.inc.tv]], rout = [['연봉', F.exp.sal], ['코치진', F.exp.staff], ['시설 유지', F.exp.upkeep], ['기타', F.exp.etc]];
+    const rin = [['관중', F.inc.ticket], ['굿즈', F.inc.merch], ['스폰서', F.inc.sp], ['중계권', F.inc.tv], ...(F.inc.comp ? [['보상금', F.inc.comp]] : [])], rout = [['연봉', F.exp.sal], ['코치진', F.exp.staff], ['시설 유지', F.exp.upkeep], ...(F.exp.rel ? [['방출 연봉', F.exp.rel]] : []), ['기타', F.exp.etc]];
     const wk = L.weeks.slice(-7), mx = Math.max(1, ...wk.map((w) => Math.max(w.inc, w.exp))), HH = 74;
     const bars = Array.from({ length: 7 }, (_, i) => wk[i] || null);
     const [bx0, by0] = A(54, 60), [bx1] = A(77, 60), bw = (bx1 - bx0) / 7;

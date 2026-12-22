@@ -264,14 +264,14 @@ export function install(PLACES, R, X) {
     SR.paint = (c) => {
       const h = R.staffOf('headScout'), si = R.scoutInfo(), reg = si.regions.find((r) => r.k === si.assign[0]) || si.regions[0];
       let s = sPaint ? sPaint(c) : '';
-      if (h) s += X.tapAt(c, 24, 40, `${gr(h.grade)}스카우트 팀장 ${h.name}`, 'tag2', 'now');
-      else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, 24, 40, `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
+      if (h) s += X.tapAt(c, 19, 44, `${gr(h.grade)}스카우트 팀장 ${h.name}`, 'tag2', 'now');
+      else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, 19, 44, `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
       s += X.tapAt(c, 78, 42, `파견 지역 <b>${reg.ko}</b> ▸<br><small>${si.slots}명 파견 · 리포트 ${Math.round(si.pts[reg.k] || 0)}</small>`, 'tag2', 'reg');
       return s;
     };
     SR.tap = (k, c) => {
-      if (k === 'now') { const [x, y] = c.at(24, 46); nowSheet('headScout', x, y); return null; }
-      if (k === 'cand') { const L = R.staffCands('headScout'), p = L[st.si % L.length]; const [x, y] = c.at(24, 46); candSheet('headScout', p, x, y, () => { st.si++; X.repaint(); }); return null; }
+      if (k === 'now') { const [x, y] = c.at(19, 50); nowSheet('headScout', x, y); return null; }
+      if (k === 'cand') { const L = R.staffCands('headScout'), p = L[st.si % L.length]; const [x, y] = c.at(19, 50); candSheet('headScout', p, x, y, () => { st.si++; X.repaint(); }); return null; }
       if (k === 'reg') { const si = R.scoutInfo(), i = si.regions.findIndex((r) => r.k === si.assign[0]), n = si.regions[(i + 1) % si.regions.length]; R.setRegion(0, n.k); X.repaint(); return [`스카우트를 <b>${n.ko}</b>(${n.desc})로 보냈어요. 리포트가 쌓일수록 그 지역 선수의 잠재력이 정확하게 보여요.`, n.ko]; }
       return null;
     };

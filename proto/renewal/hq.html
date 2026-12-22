@@ -1103,6 +1103,8 @@ fit();
 function boot(rn) {
   if (rn) { R = rn; R.pull(); ST.wk = R.seasonOver() ? LAST + 1 : R.week(); ST.w = R.me().w; ST.l = R.me().l; ST.r = null; SQUAD.splice(0, SQUAD.length, ...R.squad()); pick = Math.min(pick, SQUAD.length - 1); applySec(); placePen(); }
   show(QS.get('go') === 'squad' ? 'squad' : QS.get('go') === 'vs' && R && R.nextGame() ? 'vs' : ST.wk > LAST && !R ? 'settle' : 'home');
+  if (R) import('./release.js').then(() => { if (R.ivCompPending()) setTimeout(() => window.openIvComp(() => { drawBars(); if (cur === 'home') drawHomeRN(); }), 900); }).catch(() => {});   // 방출 확인 종이 · 면담 계약금 보상(예전 저장 한 번)
+  addEventListener('rn-released', () => { if (!R) return; drawBars(); if (cur === 'squad') drawSquadRN(); });
   if (!R && !localStorage.getItem('proto-sec')) setTimeout(() => secPick(true), 400);   // 예전 시험 화면: 처음 = 비서부터
   if (!R && !QS.has('wk')) setTimeout(() => toast('시험 화면 · 본 게임 세이브와 따로 움직여요'), 600);
   window.HQ_BOOT = 1;

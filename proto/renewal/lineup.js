@@ -103,6 +103,7 @@ export function install(PLACES, R, X) {
   const st = { tab: 'xi', mode: 'order', sel: null, side: 'P' };
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const ov = document.createElement('div'); ov.className = 'chalk'; ov.id = 'chalk'; X.$('stage').appendChild(ov);
+  addEventListener('rn-released', () => { if (ov.classList.contains('on')) { st.sel = null; draw(); } });   // 카드 아래 '방출' 뒤 칠판 다시 그리기
   // 두 손가락으로 칠판 확대·축소(1~2.4배), 확대한 채 한 손가락으로 끌어 옮기기, 두 번 누르면 원래 크기
   const Z = { k: 1, x: 0, y: 0, p0: null, last: 0, drag: null };
   const zApply = () => { const bd = ov.querySelector('.bd'); if (!bd) return; const r = ov.getBoundingClientRect(), b0 = bd.offsetWidth, h0 = bd.offsetHeight;

@@ -29,12 +29,14 @@ export function install(PLACES, R, X) {
   // ── 정원 정리 (방출) ──
   function releaseSheet(x, y, then) {
     const L = R.releaseList(8);
-    X.sheet('hire', x, y, `구단 정원은 <b>65명</b>이에요. 지금 <b>${R.roomLeft()}자리</b> 남았어요. 나이가 많고 더 클 여지가 적은 선수부터 보여 드려요. <b>방출</b>을 두 번 누르면 팀을 떠나요.`,
+    X.sheet('hire', x, y, `구단 정원은 <b>65명</b>이에요. 지금 <b>${R.roomLeft()}자리</b> 남았어요. 나이가 많고 더 클 여지가 적은 선수부터 보여 드려요. <b>방출</b>을 누르면 남은 연봉·감독 의견을 담은 확인 종이가 떠요. 선수 카드 아래 <b>방출</b>로는 누구든 내보낼 수 있어요.`,
       `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px;line-height:1.3;margin-top:2px">${L.map((p) => `<div style="display:flex;align-items:center;gap:4px;white-space:nowrap">${gr(p.grade)}<b style="font-weight:normal;overflow:hidden;text-overflow:ellipsis">${p.name}</b><small style="color:#7a6a4a">${p.pos} ${p.age}세 ${p.lvl}</small><button class="cb or" data-rel="${p.pid}" style="height:24px;font-size:11.5px;padding:0 8px;margin-left:auto">방출</button></div>`).join('')}</div>`);
     X.$('sheet').querySelector('.fcard').style.height = '150px';
     X.$('sheet').querySelectorAll('[data-rel]').forEach((b) => (b.onclick = () => {
+      X.close();
+      if (window.openRelease) { window.openRelease(b.dataset.rel, (r) => { if (R.S.rn.off && r) R.S.rn.off.left.push(r.name); X.repaint(); X.tip(`<b>${r.name}</b>${jo(r.name, '을', '를')} 웨이버에 올렸어요. 이제 정원이 <b>${R.roomLeft()}자리</b> 남았어요.`); if (then) then(); }); return; }
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '정말?'; return; }
-      const n = R.releaseOne(b.dataset.rel); X.close(); X.repaint(); X.tip(`${n}${jo(n, '과', '와')} 작별했어요. 이제 정원이 <b>${R.roomLeft()}자리</b> 남았어요.`); if (then) then();
+      const n = R.releaseOne(b.dataset.rel); X.repaint(); X.tip(`${n}${jo(n, '과', '와')} 작별했어요. 이제 정원이 <b>${R.roomLeft()}자리</b> 남았어요.`); if (then) then();
     }));
   }
 
@@ -59,10 +61,10 @@ export function install(PLACES, R, X) {
     const sp0 = SR.paint, st0 = SR.tap;
     SR.paint = (c) => {
       let s = sp0 ? sp0(c) : ''; const r = R.scoutReport();
-      if (r) s += tapAt(c, 41, 37, `<b>스카우트 보고서</b> ${r.list.length}명 ▸<br><small>${r.year} 드래프트 후보 · 관심 ${r.list.filter((x) => x.watched).length}명</small>`, 'tag2' + (r.list.length ? ' hot' : ''), 'rep');
+      if (r) s += tapAt(c, 44, 33, `<b>스카우트 보고서</b> ${r.list.length}명 ▸<br><small>${r.year} 드래프트 후보 · 관심 ${r.list.filter((x) => x.watched).length}명</small>`, 'tag2' + (r.list.length ? ' hot' : ''), 'rep');
       return s;
     };
-    SR.tap = (k, c) => { if (k === 'rep') { const [x, y] = c.at(41, 45); reportSheet(x, y, 0); return null; } return st0 ? st0(k, c) : null; };
+    SR.tap = (k, c) => { if (k === 'rep') { const [x, y] = c.at(44, 41); reportSheet(x, y, 0); return null; } return st0 ? st0(k, c) : null; };
     // 해외 리포트: 외국인 시장 후보 (해외 파견 지역 리포트가 쌓일수록 또렷하게, 많이)
     const sp1 = SR.paint, st1 = SR.tap;
     SR.paint = (c) => {
