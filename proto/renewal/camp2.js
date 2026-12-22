@@ -19,15 +19,15 @@ function tripCss() {
   if (document.getElementById('trip-css')) return;
   const c = document.createElement('style'); c.id = 'trip-css'; c.textContent = `
 #trip{position:fixed;inset:0;z-index:95;background:#000;overflow:hidden;opacity:0;transition:opacity .45s;font-family:'Cafe24Ssurround','Jua',sans-serif}#trip.on{opacity:1}
-#trip .ph{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.1s ease}#trip .ph.on{opacity:1;animation:kb 7s ease-out forwards}
-#trip .ph.r.on{animation-name:kb2}@keyframes kb{from{transform:scale(1.02) translate(1.5%,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}@keyframes kb2{from{transform:scale(1.13) translate(-1%,1%)}to{transform:scale(1.03) translate(1.2%,0)}}
+#trip .tph{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.1s ease}#trip .tph.on{opacity:1;animation:kb 7s ease-out forwards}
+#trip .tph.r.on{animation-name:kb2}@keyframes kb{from{transform:scale(1.02) translate(1.5%,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}@keyframes kb2{from{transform:scale(1.13) translate(-1%,1%)}to{transform:scale(1.03) translate(1.2%,0)}}
 #trip:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 52%,rgba(0,0,0,.78) 100%);pointer-events:none}
-#trip .cap{position:absolute;left:max(28px,env(safe-area-inset-left));right:28px;bottom:max(22px,env(safe-area-inset-bottom));z-index:2;color:#fff3d8;text-shadow:0 2px 6px rgba(0,0,0,.6);transition:opacity .5s,transform .5s}#trip .cap.out{opacity:0;transform:translateY(10px)}
-#trip .cap .tg{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 11px 3px 6px;border-radius:14px;background:rgba(168,52,58,.92);color:#fff;text-shadow:none;margin-bottom:6px}#trip .cap .tg img{width:22px;height:22px;border-radius:50%}
-#trip .cap h2{font-weight:normal;font-size:clamp(24px,5.2vh + 1vw,40px);line-height:1.15;margin:0}#trip .cap p{font-size:clamp(12px,2.6vh + .3vw,17px);margin:4px 0 0;opacity:.95;max-width:70vw}
-#trip .sk{position:absolute;right:max(16px,env(safe-area-inset-right));top:14px;z-index:3;color:#fff;font-size:13px;padding:5px 12px 4px;border-radius:14px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.5)}
-#trip .dots{position:absolute;left:50%;top:16px;z-index:3;transform:translateX(-50%);display:flex;gap:6px}#trip .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}#trip .dots i.on{background:#ffcf3d}
-#trip .film{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}`;
+#trip .tcap{position:absolute;left:max(28px,env(safe-area-inset-left));right:28px;bottom:max(22px,env(safe-area-inset-bottom));z-index:2;color:#fff3d8;text-shadow:0 2px 6px rgba(0,0,0,.6);transition:opacity .5s,transform .5s}#trip .tcap.out{opacity:0;transform:translateY(10px)}
+#trip .tcap .ttg{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 11px 3px 6px;border-radius:14px;background:rgba(168,52,58,.92);color:#fff;text-shadow:none;margin-bottom:6px}#trip .tcap .ttg img{width:22px;height:22px;border-radius:50%}
+#trip .tcap h2{font-weight:normal;font-size:clamp(24px,5.2vh + 1vw,40px);line-height:1.15;margin:0}#trip .tcap p{font-size:clamp(12px,2.6vh + .3vw,17px);margin:4px 0 0;opacity:.95;max-width:70vw}
+#trip .tsk{position:absolute;right:max(16px,env(safe-area-inset-right));top:14px;z-index:3;color:#fff;font-size:13px;padding:5px 12px 4px;border-radius:14px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.5)}
+#trip .tdots{position:absolute;left:50%;top:16px;z-index:3;transform:translateX(-50%);display:flex;gap:6px}#trip .tdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}#trip .tdots i.on{background:#ffcf3d}
+#trip .tfilm{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}`;
   document.head.appendChild(c);
 }
 export function tripPreload(list) { for (const f of list) { const i = new Image(); i.src = TRIP + f + '.webp'; } }
@@ -35,9 +35,9 @@ export function tripPreload(list) { for (const f of list) { const i = new Image(
 export function trip(slides, done, play) {
   tripCss(); document.getElementById('trip')?.remove();
   const el = document.createElement('div'); el.id = 'trip';
-  el.innerHTML = `<div class="ph"></div><div class="ph r"></div><div class="film"></div><div class="dots">${slides.length > 1 ? slides.map(() => '<i></i>').join('') : ''}</div><b class="sk">건너뛰기 ▸</b><div class="cap out"></div>`;
+  el.innerHTML = `<div class="tph"></div><div class="tph r"></div><div class="tfilm"></div><div class="tdots">${slides.length > 1 ? slides.map(() => '<i></i>').join('') : ''}</div><b class="tsk">건너뛰기 ▸</b><div class="tcap out"></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-  const ph = el.querySelectorAll('.ph'), cap = el.querySelector('.cap'), dots = el.querySelectorAll('.dots i');
+  const ph = el.querySelectorAll('.tph'), cap = el.querySelector('.tcap'), dots = el.querySelectorAll('.tdots i');
   let i = -1, t = null, over = false, flip = 0;
   const end = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); setTimeout(() => { el.remove(); done && done(); }, 480); };
   const next = () => {
@@ -45,12 +45,12 @@ export function trip(slides, done, play) {
     const s = slides[i], cur = ph[flip], old = ph[1 - flip]; flip = 1 - flip;
     cur.style.backgroundImage = `url(${TRIP}${s.img}.webp)`; cur.classList.remove('on'); void cur.offsetWidth; cur.classList.add('on'); old.classList.remove('on');
     cap.classList.add('out');
-    setTimeout(() => { cap.innerHTML = `${s.tag ? `<span class="tg">${s.flag ? `<img src="${M16}${s.flag}.webp" alt="">` : ''}${s.tag}</span>` : ''}<h2>${s.title}</h2>${s.sub ? `<p>${s.sub}</p>` : ''}`; cap.classList.remove('out'); }, i ? 380 : 120);
+    setTimeout(() => { cap.innerHTML = `${s.tag ? `<span class="ttg">${s.flag ? `<img src="${M16}${s.flag}.webp" alt="">` : ''}${s.tag}</span>` : ''}<h2>${s.title}</h2>${s.sub ? `<p>${s.sub}</p>` : ''}`; cap.classList.remove('out'); }, i ? 380 : 120);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     if (s.sfx && play) play(s.sfx, 0.4);
     t = setTimeout(next, s.ms || 2800);
   };
-  el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.sk')) end(); else next(); });
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.tsk')) end(); else next(); });
   next();
 }
 const plain = (h) => String(h || '').replace(/<[^>]+>/g, '');
