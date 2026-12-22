@@ -341,7 +341,9 @@ export function closerCand(g) {
   if (!p || p.injury || side.pitcher === id || (side.used || []).includes(id)) return null;
   return { pid: id, name: p.name };
 }
-export const live = { stepPA: (g) => stepPA(S, g), pinchHit: (g, pid) => pinchHit(S, g, currentSlot(g), pid), pitchChange: (g, pid) => manualPitchChange(S, g, pid), setOrder, batter: (g) => currentBatter(S, g), pitcher: (g) => currentPitcher(S, g) };
+let LS = null;   // 시범경기를 직접 볼 때 쓰는 복사본 (순위·기록엔 안 들어가요)
+const LSt = () => LS || S;
+export const live = { stepPA: (g) => stepPA(LSt(), g), pinchHit: (g, pid) => pinchHit(LSt(), g, currentSlot(g), pid), pitchChange: (g, pid) => manualPitchChange(LSt(), g, pid), setOrder, batter: (g) => currentBatter(LSt(), g), pitcher: (g) => currentPitcher(LSt(), g) };
 
 // 시험 화면에 박힌 예전 이름(한강 매화·바닷갈매기 등)을 지금 구단·상대 이름으로 바꿔 보여요. pairs = [[예전, 새것], ...]
 
@@ -757,7 +759,8 @@ export function campEnd() {
     avg: ups.length ? ovr1(ups.reduce((a, x) => a + x.d, 0) / t.roster.length) : 0,
     top: ups.slice(0, 3).map((x) => ({ name: S.players[x.id].name, d: ovr1(x.d), by: coachCredit(x.id) })),
     focus: Object.entries(c.fx).map(([id, d]) => ({ name: S.players[id]?.name, d: ovr1(d) })) };
-  S.rn.campRun = null; S.rn.pre = 'exhib'; S.rn.camp = info; S.rn.weekNo = 0; save(); return info;
+  S.rn.campFocus = { ...c.focus };
+  S.rn.campRun = null; S.rn.pre = 'exhib'; S.rn.camp = info; S.rn.exh = null; S.rn.weekNo = 0; save(); return info;
 }
 export function startCamp() { const b = campBegin(); if (!b.ok) return b; return { ok: true, ...campEnd() }; }
 // ── 승격 회의 (2군 → 1군): 2군 감독이 후보를 올리고, 감독이 내릴 선수를 짚고, 코치가 한마디. 결정은 구단주가 ──
@@ -791,31 +794,104 @@ export function promoDo(upPid, downPid) {
   S.rn.promoLog = [...(S.rn.promoLog || []).slice(-9), { wk: S.rn.weekNo || 0, up: S.players[upPid].name, down: downPid ? S.players[downPid].name : null, mgr: mg?.verdict ?? 0 }];
   save(); return { ...r, mgr: mg?.verdict ?? 0 };
 }
-// 시범경기 10경기: 순위·기록엔 안 들어가요 (복사본에서 치러요). 잘 친·잘 던진 선수는 기분이 오르고, 감독이 개막 엔트리를 정해요
-export function runExhibition() {
-  if (pre() !== 'exhib') return null;
-  const C = structuredClone(S), ut = C.teams[C.userTeamId], opps = C.teamOrder.filter((id) => id !== C.userTeamId), games = [], agg = {};
-  for (let i = 0; i < 10; i++) {
-    const opp = C.teams[opps[i % opps.length]], home = i % 2 ? ut : opp, away = i % 2 ? opp : ut;
-    ensureLineupValid(C, home); ensureLineupValid(C, away);
-    const g = createGame(C, home, away); simToEnd(C, g);
-    const b = boxSummary(C, g), us = home === ut ? b.home : b.away, them = home === ut ? b.away : b.home;
-    games.push({ opp: teamOf(opp.id), us: us.runs, them: them.runs });
-    for (const x of us.bat) { const a = (agg[x.pid] ||= { ab: 0, h: 0, hr: 0, rbi: 0, outs: 0, er: 0, so: 0 }); a.ab += x.ab || 0; a.h += x.h || 0; a.hr += x.hr || 0; a.rbi += x.rbi || 0; }
-    for (const x of us.pit) { const a = (agg[x.pid] ||= { ab: 0, h: 0, hr: 0, rbi: 0, outs: 0, er: 0, so: 0 }); a.outs += x.outs || 0; a.er += x.er || 0; a.so += x.so || 0; }
+// ── 시범경기 10경기 (하이라이트): 한 경기씩 '직접 보기'(경기 화면, 승부처 3D) 또는 '결과만'. 순위·기록엔 안 들어가요(복사본에서 치러요).
+//    캠프에서 특별 지도한 선수를 감독이 기회를 줘요. 경기마다 하이라이트·코치 한마디, 10경기 뒤 감독이 개막 엔트리를 제안 → 구단주가 정해요.
+const EXH_N = 10;
+function exhState() {
+  if (S.rn.exh && S.rn.exh.season === S.season) return S.rn.exh;
+  const opps = S.teamOrder.filter((id) => id !== S.userTeamId);
+  S.rn.exh = { season: S.season, sched: Array.from({ length: EXH_N }, (_, i) => ({ opp: opps[i % opps.length], home: i % 2 === 1 })), res: [], agg: {}, plan: null };
+  return S.rn.exh;
+}
+function exhSetup(C, i) {   // 복사본에서: 캠프 특별 지도 선수에게 기회 (타자는 같은 자리 선발, 투수는 3경기에 한 번 선발)
+  const ut = C.teams[C.userTeamId], f = S.rn.campFocus || {}, E = exhState().sched[i];
+  const opp = C.teams[E.opp], home = E.home ? ut : opp, away = E.home ? opp : ut;
+  ensureLineupValid(C, home); ensureLineupValid(C, away);
+  for (const t of [home, away]) t.rotIdx = (t.rotation || []).length ? i % t.rotation.length : 0;   // 복사본이라 로테이션이 매번 처음부터라, 경기 순서대로 돌려요
+  const b = C.players[f.hitCoach];
+  if (b && b.team === ut.id && !b.injury && i % 2 === 0 && !(ut.lineup || []).some((s) => s.pid === b.id)) {
+    const L = ut.lineup || []; let k = L.findIndex((s) => s.pos === b.pos); if (k < 0) k = L.findIndex((s) => s.pos === 'DH'); if (k < 0) k = L.length - 1;
+    if (k >= 0) { b.level = 1; L[k] = { ...L[k], pid: b.id }; }
   }
-  const nm = (id) => S.players[id]?.name, rows = Object.entries(agg);
+  const p = C.players[f.pitchCoach];
+  if (p && p.team === ut.id && !p.injury && i % 3 === 1) { p.level = 1; p.cond = 100; ut.rotation = [p.id, ...(ut.rotation || []).filter((x) => x !== p.id)]; ut.rotIdx = 0; }
+  return createGame(C, home, away);
+}
+function exhRecord(i, C, g) {
+  const X = exhState(), b = boxSummary(C, g), ut = C.userTeamId, usH = g.homeId === ut, us = usH ? b.home : b.away, them = usH ? b.away : b.home;
+  const mine = (e) => (e.top ? !usH : usH);   // 그 반 이닝에 우리가 공격했나
+  const sc = (e) => (e.type === 'hr' ? 6 : 0) + (e.runs || 0) * 2 + (e.inn >= 7 ? 1 : 0) + (mine(e) ? 1 : 0);
+  const hl = g.log.filter((e) => ['hr', 'hit', 'bb', 'err', 'out'].includes(e.type) && (e.type === 'hr' || (e.runs || 0) >= 1)).sort((a, z) => sc(z) - sc(a)).slice(0, 3)
+    .sort((a, z) => a.inn - z.inn || (a.top === z.top ? 0 : a.top ? -1 : 1)).map((e) => ({ inn: `${e.inn}회${e.top ? '초' : '말'}`, t: e.text, us: mine(e), hr: e.type === 'hr' }));
+  const ace = us.pit.filter((x) => (x.so || 0) >= 5 || ((x.outs || 0) >= 15 && (x.er || 0) <= 1)).map((x) => ({ inn: '', t: `${x.name} ${Math.floor((x.outs || 0) / 3)}이닝 ${x.er || 0}실점 삼진 ${x.so || 0}개`, us: true, k: true }));
+  for (const x of us.bat) { const a = (X.agg[x.pid] ||= { ab: 0, h: 0, hr: 0, rbi: 0, outs: 0, er: 0, so: 0 }); a.ab += x.ab || 0; a.h += x.h || 0; a.hr += x.hr || 0; a.rbi += x.rbi || 0; }
+  for (const x of us.pit) { const a = (X.agg[x.pid] ||= { ab: 0, h: 0, hr: 0, rbi: 0, outs: 0, er: 0, so: 0 }); a.outs += x.outs || 0; a.er += x.er || 0; a.so += x.so || 0; }
+  // 캠프에서 키운 선수: 오늘 기록 + 코치 한마디 (코치 눈 따라 맞게 보기도, 엉뚱하게 보기도)
+  const f = S.rn.campFocus || {}, notes = [];
+  for (const role of ['hitCoach', 'pitchCoach']) {
+    const pid = f[role], s = staffOf(role); if (!pid || !s) continue;
+    const bx = role === 'hitCoach' ? us.bat.find((x) => x.pid === pid) : us.pit.find((x) => x.pid === pid); if (!bx) continue;
+    const good = role === 'hitCoach' ? (bx.h || 0) >= 2 || (bx.hr || 0) >= 1 : (bx.outs || 0) >= 9 && (bx.er || 0) <= 2;
+    const bad = role === 'hitCoach' ? (bx.ab || 0) >= 3 && !(bx.h || 0) : (bx.er || 0) >= 4;
+    const eye = eyeOf(s, role === 'hitCoach' ? ['contact', 'power', 'eye'] : ['velo', 'control', 'breaking']), wrong = eye < 60 && noise(s.name + pid + i) > 0.6;
+    const line = role === 'hitCoach' ? `${bx.ab || 0}타수 ${bx.h || 0}안타${bx.hr ? ` 홈런 ${bx.hr}` : ''}${bx.rbi ? ` ${bx.rbi}타점` : ''}` : `${Math.floor((bx.outs || 0) / 3)}이닝 ${bx.er || 0}실점 삼진 ${bx.so || 0}`;
+    const v = wrong ? (good ? -1 : 1) : good ? 1 : bad ? -1 : 0;
+    notes.push({ role, ko: roleKo(role), name: s.name, grade: s.grade, verdict: v, pname: bx.name, line,
+      say: v > 0 ? (role === 'hitCoach' ? `캠프 때 고친 스윙이 그대로 나왔어요. ${bx.name}, 개막 엔트리에 넣어 볼 만합니다.` : `${bx.name}, 캠프에서 잡은 제구가 살아 있어요. 선발 후보로 봐도 됩니다.`)
+        : v < 0 ? (role === 'hitCoach' ? `${bx.name}${jo2(bx.name)} 아직 1군 공에 늦어요. 조금 더 다듬어야 합니다.` : `${bx.name}${jo2(bx.name)} 실전에선 공이 몰려요. 2군에서 더 던지게 하죠.`)
+          : `${bx.name}, 오늘은 평범했어요. 한두 경기 더 보겠습니다.`, wrong });
+  }
+  const m = staffOf('manager');
+  if (m) { const w = us.runs > them.runs; notes.push({ role: 'manager', ko: roleKo('manager'), name: m.name, grade: m.grade, verdict: w ? 1 : us.runs < them.runs ? -1 : 0, say: w ? '시범경기지만 이기는 게 좋죠. 선수들 감이 올라오고 있습니다.' : us.runs < them.runs ? '결과보단 내용입니다. 보고 싶은 건 다 봤어요.' : '비겼네요. 점검할 건 점검했습니다.' }); }
+  X.res[i] = { i, opp: teamOf(X.sched[i].opp), home: usH, us: us.runs, them: them.runs, line: { us: us.line, them: them.line }, hl: [...hl, ...ace].slice(0, 4), notes, wp: b.wp, lp: b.lp };
+  save(); return X.res[i];
+}
+export function exhInfo() {
+  if (pre() !== 'exhib') return null;
+  const X = exhState(), done = X.res.filter(Boolean), w = done.filter((g) => g.us > g.them).length, l = done.filter((g) => g.us < g.them).length;
+  const f = S.rn.campFocus || {}, fn = (k) => (f[k] && S.players[f[k]] ? S.players[f[k]].name : null);
+  return { n: EXH_N, next: X.res.length < EXH_N ? X.res.filter(Boolean).length : EXH_N, res: X.res, sched: X.sched.map((e) => ({ opp: teamOf(e.opp), home: e.home })), w, l, d: done.length - w - l, focus: { bat: fn('hitCoach'), pit: fn('pitchCoach') }, plan: X.plan, mgr: staffOf('manager')?.name || null };
+}
+export function exhSim() { const X = exhState(), i = X.res.filter(Boolean).length; if (i >= EXH_N) return null; const C = structuredClone(S), g = exhSetup(C, i); simToEnd(C, g); return exhRecord(i, C, g); }
+export function exhLive() { const X = exhState(), i = X.res.filter(Boolean).length; if (i >= EXH_N) return null; LS = structuredClone(S); const g = exhSetup(LS, i); g.exhI = i; return g; }
+export function exhFinishLive(g) { if (!LS || g.exhI == null) return null; if (!g.over) simToEnd(LS, g); const r = exhRecord(g.exhI, LS, g); LS = null; return r; }
+// 개막 엔트리 회의: 감독이 시범경기·캠프를 보고 올릴 선수·내릴 선수를 짝지어 제안 (감독 눈 따라 흔들려요)
+export function exhPlan() {
+  const X = exhState(); if (X.res.filter(Boolean).length < EXH_N) return null; if (X.plan) return X.plan;
+  const t = me(), m = staffOf('manager'), all = t.roster.map((id) => S.players[id]).filter(Boolean);
+  const perf = (p) => { const a = X.agg[p.id]; if (!a) return 0; return p.type === 'B' ? (a.ab >= 6 ? (a.h / a.ab - 0.26) * 40 + a.hr * 1.5 : 0) : (a.outs >= 9 ? (4.5 - a.er * 27 / a.outs) * 1.2 : 0); };
+  const seen = (p) => calcOvr(p) + perf(p) + (m ? (100 - eyeOf(m, ['tactics', 'develop'])) / 6 * noise(m.name + p.id + 'op') : 0);
+  const moves = [];
+  for (const ty of ['B', 'P']) {
+    const up = all.filter((p) => p.type === ty && p.level !== 1 && !p.injury && !p.devContract).sort((a, b) => seen(b) - seen(a));
+    const dn = all.filter((p) => p.type === ty && p.level === 1 && canDemote(S, t, p)).sort((a, b) => seen(a) - seen(b));
+    for (let k = 0; k < 2 && up[k] && dn[k]; k++) if (seen(up[k]) - seen(dn[k]) >= 2) {
+      const a = X.agg[up[k].id], why = a && (a.ab >= 6 || a.outs >= 9) ? (ty === 'B' ? `시범경기 타율 ${f3(a.h / Math.max(1, a.ab))}${a.hr ? ` 홈런 ${a.hr}` : ''}` : `시범경기 평균자책 ${f2(a.er * 27 / Math.max(1, a.outs))}`) : '감독이 보기에 지금 더 낫대요';
+      moves.push({ up: up[k].id, upN: up[k].name, upG: G5(calcOvr(up[k])).replace('E', 'D'), upPos: POS_KO[up[k].pos] || up[k].pos, down: dn[k].id, downN: dn[k].name, downG: G5(calcOvr(dn[k])).replace('E', 'D'), why, keep: true });
+    }
+  }
+  X.plan = { moves, mgr: m ? { name: m.name, grade: m.grade, eye: Math.round(eyeOf(m, ['tactics', 'develop'])) } : null }; save(); return X.plan;
+}
+export function exhToggle(k) { const P = exhState().plan; if (P && P.moves[k]) { P.moves[k].keep = !P.moves[k].keep; save(); } return P; }
+export function exhConfirm() {
+  const X = exhState(), P = exhPlan(); if (!P) return null;
+  const done = [], fail = [];
+  for (const mv of P.moves) { if (!mv.keep) continue; const r = entrySwap(mv.down, mv.up); (r.ok ? done : fail).push(mv); }
+  const cut = P.moves.filter((x) => !x.keep).length;
+  if (P.mgr && P.moves.length) addRelMgr(S, cut === 0 ? 1 : cut >= Math.ceil(P.moves.length / 2) ? -2 : 0, cut ? '개막 엔트리 제안을 일부 뺌' : '개막 엔트리 제안을 그대로 받아 줌');
+  const ds = X.res.filter(Boolean), w = ds.filter((g) => g.us > g.them).length, l = ds.filter((g) => g.us < g.them).length;
+  const rows = Object.entries(X.agg), nm = (id) => S.players[id]?.name, tag = (v) => v.toFixed(3).replace(/^0/, '');
   const hot = rows.filter(([, a]) => a.ab >= 12).map(([id, a]) => ({ id, avg: a.h / a.ab, a })).sort((x, y) => y.avg - x.avg);
   const pit = rows.filter(([, a]) => a.outs >= 12).map(([id, a]) => ({ id, era: (a.er * 27) / a.outs, a })).sort((x, y) => x.era - y.era);
-  const tag = (v) => v.toFixed(3).replace(/^0/, '');
-  const notes = { hot: hot.slice(0, 2).map((x) => ({ name: nm(x.id), line: `타율 ${tag(x.avg)} · 홈런 ${x.a.hr}` })), cold: hot.slice(-1).map((x) => ({ name: nm(x.id), line: `타율 ${tag(x.avg)}` })), ace: pit.slice(0, 1).map((x) => ({ name: nm(x.id), line: `${Math.floor(x.a.outs / 3)}이닝 평균자책 ${x.era.toFixed(2)}` })) };
   for (const x of hot.slice(0, 3)) { const p = S.players[x.id]; if (p) p.morale = Math.min(100, (p.morale ?? 70) + 4); }
   for (const x of pit.slice(0, 2)) { const p = S.players[x.id]; if (p) p.morale = Math.min(100, (p.morale ?? 70) + 3); }
   ensureLineupValid(S, me());
-  const w = games.filter((g) => g.us > g.them).length, l = games.filter((g) => g.us < g.them).length;
-  S.rn.exhib = { games, w, l, d: games.length - w - l, notes, mgr: staffOf('manager')?.name || null };
+  S.rn.exhib = { games: ds.map((g) => ({ opp: g.opp, us: g.us, them: g.them })), w, l, d: ds.length - w - l, mgr: staffOf('manager')?.name || null,
+    notes: { hot: hot.slice(0, 2).map((x) => ({ name: nm(x.id), line: `타율 ${tag(x.avg)} · 홈런 ${x.a.hr}` })), cold: hot.slice(-1).map((x) => ({ name: nm(x.id), line: `타율 ${tag(x.avg)}` })), ace: pit.slice(0, 1).map((x) => ({ name: nm(x.id), line: `${Math.floor(x.a.outs / 3)}이닝 평균자책 ${(x.era).toFixed(2)}` })) },
+    moved: done.map((x) => ({ up: x.upN, down: x.downN })), cut };
   S.rn.pre = 'open'; save(); return S.rn.exhib;
 }
+export function runExhibition() { if (pre() !== 'exhib') return null; while (exhSim()); exhPlan(); return exhConfirm(); }
 export function openSeason() { if (pre() !== 'open') return false; S.rn.pre = null; S.rn.weekNo = 0; save(); return true; }
 
 // 스카우트 지역 파견 (프런트 스카우트팀 레벨 = 보낼 수 있는 사람 수). 보낸 지역 선수일수록 잠재력이 정확하게 보여요
@@ -1257,4 +1333,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };

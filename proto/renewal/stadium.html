@@ -1060,6 +1060,7 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
 if (R) (await import('./letters.js')).install(PLACES, R, { tip, play, repaint: () => paint(), bubble });
 if (R) (await import('./reports.js')).install(PLACES, R, { play, repaint: () => paint() });
 if (R) (await import('./finance.js')).install(PLACES, R, { fmt: fmtMoney, tip, confetti, play, repaint: () => paint(), hud });
+if (R) (await import('./exh.js')).install(PLACES, R, { play, go: (h) => { location.href = h; }, repaint: () => { pins(); paint(); tip(); } });
 if (R) (await import('./camp2.js')).install(PLACES, R, { play, tip, confetti, openCamp, closeFac, go: (h) => { location.href = h; }, repaint: () => { hud(); pins(); paint(); tip(); },
   setLoc: (k) => { const i = CAMPS.findIndex((c) => c.id === k); if (i >= 0 && S.k === 'camp') { S.places.camp.lv = i + 1; setBg(); scene(); pins(); hud(); } paint(); } });
 if (R) (await import('./offseason.js')).install(PLACES, R, { fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; }, refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); tip(); }, heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]), tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>` });
