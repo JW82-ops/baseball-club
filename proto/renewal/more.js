@@ -54,7 +54,7 @@ export function install(PLACES, R, X) {
       if (!R.tradeCanPropose()) { body = '<div class="sub">지금은 트레이드 마감 뒤예요. 시즌 앞쪽 70%와 오프시즌에만 전화할 수 있어요.</div>'; }
       else if (tp.step === 'team') {
         sub = '어느 구단에 전화할까요?';
-        body = `<div class="pl tgrid">${R.tradeTeams().map((t) => `<div class="pr tap" data-tap="tt:${t.id}"><img src="../../assets/ui/m16/e_${t.emblem}.webp" alt="" style="width:22px;height:22px"><span><b style="font-weight:normal">${t.name}</b> <small>${t.rank}위 · ${t.w}승 ${t.l}패</small></span></div>`).join('')}</div>`;
+        body = `<div class="pl tgrid">${R.tradeTeams().map((t) => `<div class="pr tap" data-tap="tt:${t.id}"><img src="../../assets/ui/m16/e_${t.emblem}.webp" alt="" style="width:22px;height:22px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-weight:normal">${t.name}</b> <small>${t.rank}위</small></span></div>`).join('')}</div>`;
       } else if (tp.step === 'target') {
         const T = R.tradeTeams().find((t) => t.id === tp.team);
         ttl = `${T?.name || ''}에 전화`; sub = '데려오고 싶은 선수를 골라요. 상위 3명은 더 비싸요.';
@@ -64,13 +64,13 @@ export function install(PLACES, R, X) {
         const P = R.tradePack(tp.team, tp.get); if (!P) { tp.step = 'team'; return O.paint(c); }
         if (!tp.give.length && P.sug.length && !tp.touched) tp.give = P.sug.slice();
         const guess = R.tradeGuess(tp.team, tp.give, [tp.get]);
-        ttl = `${P.get.name} 데려오기`; sub = `줄 선수를 골라요(최대 2명). 처음엔 감독이 짜 온 묶음이 골라져 있어요.${P.core ? ' 상대 핵심 선수라 비싸요.' : ''}`;
+        ttl = `${P.get.name} 데려오기`; sub = `줄 선수를 골라요(최대 2명). 처음엔 감독이 짜 온 묶음이에요.${P.core ? ' 상대 핵심 선수라 비싸요.' : ''}`;
         body = `<div class="pl">${P.cands.map((p) => { const on = tp.give.includes(p.pid); return `<div class="pr tap${on ? ' sel' : ''}" data-tap="tk:${p.pid}">${gr(p.grade)}<span><b style="font-weight:normal">${p.name}</b> <small>${p.pos} ${p.age}세 · 연봉 ${man(p.salary)}${P.sug.includes(p.pid) ? ' · 감독 묶음' : ''}</small></span><em>${on ? '보낼게요' : '넣기'}</em></div>`; }).join('')}</div>
-          <div class="sub">단장 눈짐작: <b style="font-weight:normal;color:#8b2431">${guess || '줄 선수를 골라요'}</b>${tp.talk ? '' : ' · 코치진 의견은 아래 버튼'}</div>
-          ${tp.talk ? `<div class="ops" style="max-height:70px">${tp.talk.map((o) => `<div class="op v${o.verdict ?? 0}">${o.empty || o.info ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.name ? ` ${o.name}` : ''}</em> ${o.say}</span></div>`).join('')}</div>` : ''}`;
+          <div class="sub">단장 눈짐작: <b style="font-weight:normal;color:#8b2431">${guess || '줄 선수를 골라요'}</b></div>
+          ${tp.talk ? `<div class="ops">${tp.talk.map((o) => `<div class="op v${o.verdict ?? 0}">${o.empty || o.info ? '<i class="nf"></i>' : `<img src="${faceOf(o.name, o.role)}" alt="">`}<span><em>${o.ko}${o.name ? ` ${o.name}` : ''}</em> ${o.say}</span></div>`).join('')}</div>` : ''}`;
         btn = `${tp.give.length ? '<b class="tap hot" data-tap="tgo">제안하기</b>' : '<b class="dim">제안하기</b>'}<b class="tap" data-tap="tops">코치진 의견</b><b class="tap" data-tap="tb2">다른 선수</b><b class="tap" data-tap="tx">덮기</b>`;
       }
-      return s + `<div class="pt letter cp mt tpp"><div class="ttl">${ttl}<small>${sub}</small></div>${tp.msg ? `<div class="note">${tp.msg}</div>` : ''}${body}<div class="bt">${btn}</div></div>`;
+      return s + `<div class="pt letter cp mt tpp${tp.talk ? ' tk' : ''}"><div class="ttl">${ttl}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${tp.msg ? `<div class="note">${tp.msg}</div>` : ''}${body}<div class="bt">${btn}</div></div>`;
     };
     O.tap = (k, c) => {
       if (!tp.on) return t0 ? t0(k, c) : null;
@@ -89,5 +89,5 @@ export function install(PLACES, R, X) {
       return null;
     };
   }
-  if (!document.getElementById('more-css')) { const css = document.createElement('style'); css.id = 'more-css'; css.textContent = `.pt.letter.cp.tpp .pl{max-height:132px}.pt.letter.cp .pl.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px}.pt.letter.cp .pr img{flex:none}`; document.head.appendChild(css); }
+  if (!document.getElementById('more-css')) { const css = document.createElement('style'); css.id = 'more-css'; css.textContent = `.pt.letter.cp.tpp .pl{max-height:120px}.pt.letter.cp.tpp.tk .pl{max-height:50px}.pt.letter.cp.tpp.tk .ops{max-height:64px!important}.pt.letter.cp .pl.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px}.pt.letter.cp .pr img{flex:none}`; document.head.appendChild(css); }
 }

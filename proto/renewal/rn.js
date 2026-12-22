@@ -47,6 +47,7 @@ export function load() {
 }
 // 시험 화면에만 있는 방(면담실·장부 등)이 엔진 시설 칸에 들어가 경기·주간 진행이 멈추던 저장을 고쳐요 (엔진에 없는 칸은 빼고, 단계는 엔진 최대까지)
 function repair() {
+  { const t = S.teams?.[S.userTeamId]; if (t && t.name && t.name.includes(' ') && t.short && !t.name.split(' ').includes(t.short)) t.short = t.name.split(' ').pop(); }   // '한강 두'처럼 잘린 짧은 이름 → '두꺼비'
   for (const t of Object.values(S.teams || {})) {
     if (!t.subs) continue;
     for (const k of Object.keys(t.subs)) { const E = ESUBS[k]; if (!E) { delete t.subs[k]; continue; } if (t.subs[k].lv > E.levels.length) t.subs[k].lv = E.levels.length; }
@@ -177,6 +178,7 @@ export function stadLvOf(tid) { const t = S.teams[tid]; if (!t) return 3; const 
 export function liveGame() { const g = prepareUserLiveGame(S); return g; }
 function snap() { const t = me(); return { w: t.w, l: t.l, cash: t.cash, day: S.day, phase: S.phase, rank: rank(), stats: Object.fromEntries(t.roster.map((id) => { const p = S.players[id]; return [id, { h: p.cur?.bat?.h || 0, hr: p.cur?.bat?.hr || 0, rbi: p.cur?.bat?.rbi || 0, so: p.cur?.pit?.so || 0, outs: p.cur?.pit?.outs || 0, er: p.cur?.pit?.er || 0, inj: !!p.injury }]; })) }; }
 export function playWeek(live = null) {
+  if (S.phase === 'regular' || S.phase === 'post') S.rn.staffSeen = Object.fromEntries(Object.entries(me().staff || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, grade: v.grade }]));   // 시즌 끝에 계약이 끝나 떠난 코치진을 선임 안내에서 알려 주려고
   const b = snap(), games = [], lg0 = ledgerSnap();
   const one = (opts) => { const r = simDay(S, opts); if (r?.g) { const g = r.g, home = g.homeId === S.userTeamId; games.push({ opp: teamOf(home ? g.awayId : g.homeId), us: home ? g.home.runs : g.away.runs, them: home ? g.away.runs : g.home.runs, home, live: !!opts?.liveGame }); } return r; };
   if (S.phase === 'regular') {
@@ -1310,7 +1312,7 @@ const pcard = (p) => ({ pid: p.id, name: p.name, pos: posKo(p), type: p.type, ag
 export function offStart() {
   let g = 0; while (S.phase === 'post' && g++ < 80) simDay(S);
   const t = me(); S.rn.offRoster = t.roster.map((id) => [id, S.players[id]?.name]);
-  S.rn.offStaff = Object.fromEntries(Object.entries(t.staff || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, grade: v.grade }]));
+  S.rn.offStaff = { ...(S.rn.staffSeen || {}), ...Object.fromEntries(Object.entries(t.staff || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, grade: v.grade }])) };
   if (S.phase === 'offseason') runOffseasonStart(S);
   S.rn.pre = 'resign'; S.rn.offShown = 0; S.rn.off = { season: S.season, resigned: 0, left: [], drafted: [], signed: [], traded: [] }; S.rn.last = null; S.rn.weekNo = 0;
   save(); return true;
