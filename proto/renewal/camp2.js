@@ -3,7 +3,7 @@
 //   2군 구장: '승격 회의' 깃발 → 2군 감독이 올릴 선수를, 감독이 내릴 선수를 짚고, 코치가 한마디. 올리고 내리는 건 구단주가 정해요.
 // 호출: stadium.html install(PLACES, RN, X)
 import { faceOf } from './hire.js';
-import { headShot, C } from './stadium.js';
+import { headShot, C, createLife, STAGE } from './stadium.js';
 
 const M16 = '../../assets/ui/m16/';
 const gr = (g) => (g ? `<span class="gr g${g}">${g}</span>` : '');
@@ -12,43 +12,70 @@ const TH_POS = [[9, 31], [9, 45], [9, 59], [9, 73]];   // 왼쪽 울타리 쪽 �
 const LOC_FLAG = { home: 'f_kr', okinawa: 'f_jp', australia: 'f_au', arizona: 'f_us' };
 const won = (m) => { m = Math.round(m || 0); const e = Math.floor(m / 10000), r = m % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString()}만` : ''}` : r ? `${r.toLocaleString()}만` : '무료'; };
 
-// ── 전지훈련 사진 연출: 출발 → 도착 → 주차마다 훈련 사진이 겹쳐 지나가요 (assets/ui/trip, Higgsfield 실사 사진) ──
+// ── 전지훈련 연출: 출발 → 도착 → 주차마다 그 나라 훈련 장면이 겹쳐 지나가요 ──
+//    그림(assets/ui/trip, Higgsfield, 게임 배경과 같은 그림체) 위에 우리 확정 캐릭터(chibi 3D)가 직접 걷고·뛰고·던지고·쳐요.
 const TRIP = '../../assets/ui/trip/';
 const LOC_KO = { home: '국내 고흥', okinawa: '일본 오키나와', australia: '호주 멜버른', arizona: '미국 애리조나' };
+const TM = { cap: C.brick }, SUIT = { cap: C.navy, shirt: C.navy }, CO = { cap: C.navy, shirt: C.navy, hand: C.skin };
+// 장면마다 사람 배치 (그림 %): 걷는 줄·캐치볼·스윙·러닝·스트레칭… floor = [위 y, 크기, 아래 y, 크기]
+const walkers = (y, n, dir = -1, look = SUIT) => Array.from({ length: n }, (_, i) => ({ act: 'carry', prop: 'box', path: dir < 0 ? [[96 - i * 12, y + (i % 2) * 5], [40 - i * 12, y + (i % 2) * 5]] : [[30 + i * 12, y + (i % 2) * 5], [96 + i * 12, y + (i % 2) * 5]], loop: false, speed: 4.5, look }));
+const SCN = {
+  dep_air: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(76, 4), { act: 'talk', at: [58, 70], look: CO, yaw: -0.5 }] },
+  dep_bus: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(78, 3, -1, SUIT), { act: 'coach', at: [62, 72], look: CO, prop: 'clip' }] },
+  arr_home: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'stretch', at: [72, 70], look: TM }] },
+  arr_okinawa: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'talk', at: [76, 70], look: CO, yaw: -0.6 }] },
+  arr_australia: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'stretch', at: [78, 72], look: TM }] },
+  arr_arizona: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 4, 1, SUIT), { act: 'talk', at: [74, 70], look: CO, yaw: -0.6 }] },
+  ret_air: { floor: [60, 0.85, 92, 1.3], cast: [...walkers(80, 3, 1, SUIT), { act: 'fan', at: [70, 70], look: { cap: C.gold, shirt: C.white } }, { act: 'fan', at: [80, 72], look: { cap: C.brick, shirt: C.white } }, { act: 'fan', at: [90, 70], look: { cap: C.gold, shirt: C.white } }] },
+};
+const PEN = { floor: [58, 0.85, 92, 1.3], cast: [{ drill: 'catch', a: [42, 70], b: [80, 74], look: TM }, { drill: 'catch', a: [48, 82], b: [86, 86], look: TM }, { act: 'coach', at: [64, 66], look: CO, prop: 'clip' }] };
+const RUN = { floor: [58, 0.85, 92, 1.3], cast: [{ drill: 'line', path: [[40, 78], [98, 80]], n: 4, gap: 7, speed: 9, look: TM }, { act: 'stretch', at: [62, 68], look: TM }, { act: 'coach', at: [84, 68], look: CO, prop: 'clip' }] };
+const BAT = { floor: [58, 0.85, 92, 1.3], cast: [{ act: 'swing', at: [56, 74], look: TM, prop: 'bat', yaw: -0.6 }, { act: 'swing', at: [78, 80], look: TM, prop: 'bat', yaw: -0.6 }, { act: 'coach', at: [66, 66], look: CO, prop: 'clip' }] };
+const FIT = { floor: [58, 0.85, 92, 1.3], cast: [{ act: 'squat', at: [50, 76], look: TM }, { act: 'lift', at: [66, 80], look: TM, prop: 'bar' }, { act: 'curl', at: [82, 76], look: TM, prop: 'dumb' }, { act: 'coach', at: [60, 66], look: CO, prop: 'clip' }] };
+const FLD = { floor: [58, 0.85, 92, 1.3], cast: [{ drill: 'catch', a: [44, 74], b: [84, 74], look: TM }, { act: 'stretch', at: [60, 84], look: TM }, { act: 'coach', at: [70, 66], look: CO, prop: 'clip' }] };
+Object.assign(SCN, { tr_home_0: PEN, tr_home_1: RUN, tr_home_2: BAT, tr_okinawa_0: BAT, tr_okinawa_1: FLD, tr_okinawa_2: RUN, tr_australia_0: FIT, tr_australia_1: PEN, tr_australia_2: BAT, tr_arizona_0: FLD, tr_arizona_1: PEN, tr_arizona_2: BAT });
 function tripCss() {
   if (document.getElementById('trip-css')) return;
   const c = document.createElement('style'); c.id = 'trip-css'; c.textContent = `
-#trip{position:fixed;inset:0;z-index:95;background:#000;overflow:hidden;opacity:0;transition:opacity .45s;font-family:'Cafe24Ssurround','Jua',sans-serif}#trip.on{opacity:1}
-#trip .tph{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.1s ease}#trip .tph.on{opacity:1;animation:kb 7s ease-out forwards}
-#trip .tph.r.on{animation-name:kb2}@keyframes kb{from{transform:scale(1.02) translate(1.5%,0)}to{transform:scale(1.13) translate(-1.5%,-1%)}}@keyframes kb2{from{transform:scale(1.13) translate(-1%,1%)}to{transform:scale(1.03) translate(1.2%,0)}}
-#trip:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 52%,rgba(0,0,0,.78) 100%);pointer-events:none}
-#trip .tcap{position:absolute;left:max(28px,env(safe-area-inset-left));right:28px;bottom:max(22px,env(safe-area-inset-bottom));z-index:2;color:#fff3d8;text-shadow:0 2px 6px rgba(0,0,0,.6);transition:opacity .5s,transform .5s}#trip .tcap.out{opacity:0;transform:translateY(10px)}
-#trip .tcap .ttg{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 11px 3px 6px;border-radius:14px;background:rgba(168,52,58,.92);color:#fff;text-shadow:none;margin-bottom:6px}#trip .tcap .ttg img{width:22px;height:22px;border-radius:50%}
-#trip .tcap h2{font-weight:normal;font-size:clamp(24px,5.2vh + 1vw,40px);line-height:1.15;margin:0}#trip .tcap p{font-size:clamp(12px,2.6vh + .3vw,17px);margin:4px 0 0;opacity:.95;max-width:70vw}
-#trip .tsk{position:absolute;right:max(16px,env(safe-area-inset-right));top:14px;z-index:3;color:#fff;font-size:13px;padding:5px 12px 4px;border-radius:14px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.5)}
-#trip .tdots{position:absolute;left:50%;top:16px;z-index:3;transform:translateX(-50%);display:flex;gap:6px}#trip .tdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}#trip .tdots i.on{background:#ffcf3d}
-#trip .tfilm{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}`;
+#tripW{position:absolute;inset:0;z-index:90;overflow:hidden;opacity:0;transition:opacity .45s;background:#1c120b}#tripW.on{opacity:1}
+#tripW .tbg{position:absolute;left:0;width:${STAGE.w}px;top:${STAGE.top}px;height:${STAGE.imgH}px;background:center/cover no-repeat;opacity:0;transition:opacity .9s ease}#tripW .tbg.on{opacity:1;animation:tkb 8s ease-out forwards}
+@keyframes tkb{from{transform:scale(1.0)}to{transform:scale(1.06)}}
+#tripW .tlife{position:absolute;inset:0;pointer-events:none;transition:opacity .35s}#tripW .tlife.fade{opacity:0}
+#trip{position:fixed;inset:0;z-index:95;opacity:0;transition:opacity .45s;font-family:'Cafe24Ssurround','Jua',sans-serif;background:linear-gradient(180deg,rgba(0,0,0,.25) 0,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 62%,rgba(0,0,0,.6) 100%)}#trip.on{opacity:1}
+#trip .tcap{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));max-width:52vw;z-index:2;color:#fff3d8;text-shadow:0 2px 0 #3e2414,0 3px 8px rgba(0,0,0,.6);transition:opacity .5s,transform .5s}#trip .tcap.out{opacity:0;transform:translateY(10px)}
+#trip .tcap .ttg{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 11px 3px 6px;border-radius:14px;background:linear-gradient(#c0453f,#962f2c);border:2px solid #f0c060;color:#fff;text-shadow:none;margin-bottom:6px;box-shadow:0 2px 0 #5a1c18}#trip .tcap .ttg img{width:22px;height:22px;border-radius:50%}
+#trip .tcap h2{font-weight:normal;font-size:clamp(24px,5.2vh + 1vw,38px);line-height:1.15;margin:0}#trip .tcap p{font-size:clamp(12px,2.6vh + .3vw,16px);margin:4px 0 0}
+#trip .tsk{position:absolute;right:max(16px,env(safe-area-inset-right));top:14px;z-index:3;color:#3e2414;font-size:13px;padding:5px 12px 4px;border-radius:14px;background:linear-gradient(#fff3d0,#f0d8a0);border:2px solid #c9a24a;box-shadow:0 2px 0 #8a6a2a}
+#trip .tdots{position:absolute;left:50%;top:16px;z-index:3;transform:translateX(-50%);display:flex;gap:6px}#trip .tdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 1px 2px rgba(0,0,0,.4)}#trip .tdots i.on{background:#ffcf3d}`;
   document.head.appendChild(c);
 }
 export function tripPreload(list) { for (const f of list) { const i = new Image(); i.src = TRIP + f + '.webp'; } }
+let TL = null;   // 연출용 3D 그림판은 한 번만 만들어 다시 써요 (폰 WebGL 개수 아끼기)
 // slides: [{img, tag, flag, title, sub, ms}] — 누르면 다음 장, '건너뛰기'는 끝까지. 끝나면 done()
 export function trip(slides, done, play) {
   tripCss(); document.getElementById('trip')?.remove();
+  const host = document.getElementById('wfill') || document.body;
+  let W = document.getElementById('tripW');
+  if (!W) { W = document.createElement('div'); W.id = 'tripW'; W.innerHTML = '<div class="tbg"></div><div class="tbg"></div><div class="tlife"></div>'; host.appendChild(W); }
+  W.style.display = ''; requestAnimationFrame(() => W.classList.add('on'));
+  const lifeEl = W.querySelector('.tlife');
+  try { if (!TL) TL = createLife(lifeEl, { scale: 2.3, maxS: 96, minS: 34, maxCast: 9, lineMax: 4 }); } catch (e) { TL = null; }
   const el = document.createElement('div'); el.id = 'trip';
-  el.innerHTML = `<div class="tph"></div><div class="tph r"></div><div class="tfilm"></div><div class="tdots">${slides.length > 1 ? slides.map(() => '<i></i>').join('') : ''}</div><b class="tsk">건너뛰기 ▸</b><div class="tcap out"></div>`;
+  el.innerHTML = `<div class="tdots">${slides.length > 1 ? slides.map(() => '<i></i>').join('') : ''}</div><b class="tsk">건너뛰기 ▸</b><div class="tcap out"></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-  const ph = el.querySelectorAll('.tph'), cap = el.querySelector('.tcap'), dots = el.querySelectorAll('.tdots i');
+  const bgs = W.querySelectorAll('.tbg'), cap = el.querySelector('.tcap'), dots = el.querySelectorAll('.tdots i');
   let i = -1, t = null, over = false, flip = 0;
-  const end = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); setTimeout(() => { el.remove(); done && done(); }, 480); };
+  const end = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); W.classList.remove('on'); setTimeout(() => { el.remove(); W.style.display = 'none'; TL && TL.setScene({ cast: [] }); done && done(); }, 480); };
   const next = () => {
     clearTimeout(t); i++; if (i >= slides.length) return end();
-    const s = slides[i], cur = ph[flip], old = ph[1 - flip]; flip = 1 - flip;
+    const s = slides[i], cur = bgs[flip], old = bgs[1 - flip]; flip = 1 - flip;
     cur.style.backgroundImage = `url(${TRIP}${s.img}.webp)`; cur.classList.remove('on'); void cur.offsetWidth; cur.classList.add('on'); old.classList.remove('on');
+    if (TL) { lifeEl.classList.add('fade'); setTimeout(() => { if (over) return; TL.setScene(SCN[s.img] || { cast: [] }); lifeEl.classList.remove('fade'); }, i ? 330 : 0); }
     cap.classList.add('out');
     setTimeout(() => { cap.innerHTML = `${s.tag ? `<span class="ttg">${s.flag ? `<img src="${M16}${s.flag}.webp" alt="">` : ''}${s.tag}</span>` : ''}<h2>${s.title}</h2>${s.sub ? `<p>${s.sub}</p>` : ''}`; cap.classList.remove('out'); }, i ? 380 : 120);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     if (s.sfx && play) play(s.sfx, 0.4);
-    t = setTimeout(next, s.ms || 2800);
+    t = setTimeout(next, s.ms || 3000);
   };
   el.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.tsk')) end(); else next(); });
   next();
@@ -57,14 +84,14 @@ const plain = (h) => String(h || '').replace(/<[^>]+>/g, '');
 function tripGo(loc, theme, team, paid) {
   const air = loc !== 'home', L = LOC_KO[loc] || loc, f = LOC_FLAG[loc];
   return [
-    air ? { img: 'dep_air', tag: '출국', flag: 'f_kr', title: `${team} 스프링캠프 출발`, sub: `인천국제공항 ▸ ${L} · 6주 동안 ${theme}${paid ? ` · 비용 ${won(paid)}` : ''}`, ms: 3000, sfx: 'cheer' }
-      : { img: 'dep_bus', tag: '출발', flag: 'f_kr', title: `${team} 스프링캠프 출발`, sub: `구단 버스로 ${L}까지 · 6주 동안 ${theme}`, ms: 3000, sfx: 'cheer' },
-    { img: `arr_${loc}`, tag: '도착', flag: f, title: `${L} 도착!`, sub: { home: '바닷바람이 차지만 집중하기 좋은 곳이에요.', okinawa: '따뜻한 날씨, 연습 경기 상대도 많아요.', australia: '한여름이에요. 몸이 빨리 올라와요.', arizona: '최고의 시설이 기다리고 있어요.' }[loc] || '', ms: 3000 },
+    air ? { img: 'dep_air', tag: '출국', flag: 'f_kr', title: `${team} 스프링캠프 출발`, sub: `인천국제공항 ▸ ${L} · 6주 동안 ${theme}${paid ? ` · 비용 ${won(paid)}` : ''}`, ms: 3400, sfx: 'cheer' }
+      : { img: 'dep_bus', tag: '출발', flag: 'f_kr', title: `${team} 스프링캠프 출발`, sub: `구단 버스로 ${L}까지 · 6주 동안 ${theme}`, ms: 3400, sfx: 'cheer' },
+    { img: `arr_${loc}`, tag: '도착', flag: f, title: `${L} 도착!`, sub: { home: '바닷바람이 차지만 집중하기 좋은 곳이에요.', okinawa: '따뜻한 날씨, 연습 경기 상대도 많아요.', australia: '한여름이에요. 몸이 빨리 올라와요.', arizona: '최고의 시설이 기다리고 있어요.' }[loc] || '', ms: 3400 },
   ];
 }
 function tripWeek(loc, w, n, theme, note) {
   const L = LOC_KO[loc] || loc;
-  return { img: `tr_${loc}_${(w - 1) % 3}`, tag: `${L} · ${w}/${n}주`, flag: LOC_FLAG[loc], title: `${w}주차 훈련 · ${theme}`, sub: note ? plain(note) : '', ms: 2600, sfx: 'mitt' };
+  return { img: `tr_${loc}_${(w - 1) % 3}`, tag: `${L} · ${w}/${n}주`, flag: LOC_FLAG[loc], title: `${w}주차 훈련 · ${theme}`, sub: note ? plain(note) : '', ms: 3000, sfx: 'mitt' };
 }
 
 export function install(PLACES, R, X) {
