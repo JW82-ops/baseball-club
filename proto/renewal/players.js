@@ -82,7 +82,55 @@ function hashId(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.c
 function faceOf(pid) { const f = FACES.find(x => x.pid === pid); if (f) return f; const P = FACES.filter(x => (x.c || x.h) && !x.coach && !x.kid); return P[hashId(pid) % P.length]; }
 function playerHead(pid, team, gear, e) { const f = faceOf(pid); if (!f) return null; const nm = facePick(f, gear, e); return tinted(plImg(nm), (TEAMS_PL[team] || TEAMS_PL.user).c, 'green', 86 / 80); }
 window.PL = { TEAMS_PL, tinted, skinHand, skinOf, faceOf, playerHead, plImg, get FACES() { return FACES; } };
-fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; for (const f of FACES) for (const g of ['c', 'h']) for (const nm of f[g] || []) if (nm) plImg(nm); if (window.__rosterInit) window.__rosterInit(); }).catch(() => {});
+fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; if (window.__rosterInit) window.__rosterInit(); realTeams().catch(() => {}); }).catch(() => {});
+// ── 진짜 두 팀 (저장된 게임이 있을 때): 우리 팀 1군(공격)과 다음 상대 1군(수비)의 얼굴·팀 색으로 사람 그림을 바꿔 끼움 (?real=0 이면 시안 그대로)
+// 같은 사람은 표정이 바뀌는 장면에서도 같은 얼굴(새 얼굴은 표정 그림이 하나), 상대와 얼굴이 같으면 이 경기에서만 다른 얼굴로 (rig.js matchFaces)
+async function realTeams() {
+  if (/[?&](real=0|roster=1)/.test(location.search)) return;
+  let S; try { if (!localStorage.getItem('rn_save')) return; const m = await import('./rn.js'); if (!m.load()) return; S = window.RN && window.RN.S; } catch (e) { return; }
+  if (!S || !S.teams || !S.userTeamId) return;
+  const RG = await import('./rig.js?v=4'); await RG.rigReady;
+  const uid = S.userTeamId, games = (S.schedule || []).flatMap((g) => (g && g.games) ? g.games : [g]);
+  const gm = games.find((g) => g && !g.played && (g.home === uid || g.away === uid));
+  const oid = gm ? (gm.home === uid ? gm.away : gm.home) : (S.teamOrder || []).find((x) => x !== uid);
+  if (!oid || !S.teams[oid]) return;
+  const first = (tid) => (S.teams[tid].roster || []).map((id) => S.players[id]).filter((p) => p && p.level === 1);
+  const hit = (tid) => { const T = S.teams[tid], L = (T.lineup || []).map((x) => S.players[x.pid || x]).filter(Boolean); const H = first(tid).filter((p) => p.type !== 'P'); return L.length >= 3 ? L : H; };
+  const U = first(uid), O = first(oid), bat = hit(uid), def = hit(oid);
+  const sp = O.filter((p) => p.type === 'P').sort((a, b) => (b.pos === 'SP') - (a.pos === 'SP'))[0] || O[0];
+  const FM = RG.matchFaces(U, O), uc = S.teams[uid].color || TEAMS_PL.user.c;
+  const dist = (a, b) => { const x = hexRGB(a), y = hexRGB(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }, lum = (h) => { const x = hexRGB(h); return x[0] * 0.3 + x[1] * 0.59 + x[2] * 0.11; };
+  let oc = S.teams[oid].color || '#24345c';   // 두 팀 색이 비슷하면 상대는 둘째 색 원정복 (흰색에 가까우면 남색)
+  if (dist(uc, oc) < 130) { const c2 = S.teams[oid].color2; oc = c2 && lum(c2) < 200 && dist(uc, c2) >= 130 ? c2 : '#24345c'; }
+  const faceImg = (p) => { const id = FM.get(p.id), f = FACES.find((x) => x.pid === id); return f ? plImg((f.c && f.c[0]) || f.bare) : null; };
+  const flip = (c) => { if (!c) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return k; };
+  const IMG = MP.IMG, orig = {};
+  const want = [];   // [그림 이름들, 선수, 팀 색, 뒤집기]
+  want.push([['bh0', 'bh1', 'bh2', 'bh3', 'bh4', 'bh5', 'bh6', 'bh7', 'bf0', 'bf1', 'bf2', 'bf3', 'cbH0', 'cbH1', 'cbH2'], bat[0], uc, 1]);
+  want.push([['ph0', 'ph1', 'ph2', 'ph3', 'ph4', 'ph5', 'ph6', 'ph7'], sp, oc, 1]);
+  want.push([['cpH0', 'cpH1', 'cpH2'], sp, oc, 0]);
+  want.push([['f1a', 'f1b'], def[0], oc, 1]); want.push([['f2a', 'f2b'], def[1], oc, 1]); want.push([['f3a', 'f3b'], def[2], oc, 1]);
+  const bodyU = ['bt0', 'bt1', 'btL', 'cbT', 'dbt0', 'dbt1', 'dbt2'], bodyO = ['pt0', 'pt1', 'ptL', 'cpT', 'pkt', 'pkt5', 'pkt8', 'pkt9', 'pkt24', 'pkt33', 'pkt6', 'pkt11', 'pk0', 'pk1', 'pk2', 'pkh'];
+  const ready = (im) => new Promise((ok) => { if (!im || (im.complete && im.width)) return ok(); im.addEventListener('load', () => ok(), { once: true }); im.addEventListener('error', () => ok(), { once: true }); setTimeout(ok, 8000); });   // 그림의 원래 onload(장면 시작 신호)는 그대로 두고 듣기만
+  const heads = want.filter((w) => w[1]).map((w) => [w, faceImg(w[1])]);
+  await Promise.all([...heads.map((h) => ready(h[1])), ...[...bodyU, ...bodyO].map((n) => ready(IMG[n]))]);
+  const put = {};
+  for (const [[keys, p, col, fl], im] of heads) {
+    if (!im || !im.width) continue;
+    for (const k of keys) { const o = IMG[k]; const asp = o && o.width ? o.width / o.height : 0; const t = tinted(im, col, 'green', asp); put[k] = fl ? flip(t) : t; }
+  }
+  for (const k of bodyU) if (IMG[k] && IMG[k].width) put[k] = tinted(IMG[k], uc, 'body');
+  for (const k of bodyO) if (IMG[k] && IMG[k].width) put[k] = tinted(IMG[k], oc, 'body');
+  for (const k in put) if (put[k]) { orig[k] = IMG[k]; IMG[k] = put[k]; }
+  window.__REAL = { us: S.teams[uid].name, them: S.teams[oid].name, batter: bat[0] && bat[0].name, pitcher: sp && sp.name, fielders: def.slice(0, 3).map((p) => p.name), faces: [...FM.values()].length };
+  const cmpOn = () => { const b = document.getElementById('bCmp'); return b && b.classList.contains('on'); };
+  setInterval(() => { if (cmpOn()) return; for (const k in put) if (put[k] && IMG[k] !== put[k]) IMG[k] = put[k]; }, 500);   // 2.5D 보기에서 돌아오면 다시 끼움
+  const tag = document.createElement('div'); tag.id = 'vs';
+  tag.style.cssText = 'position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:4px 12px;border-radius:999px;background:rgba(58,40,22,.72);color:#ffe9bf;font-size:11px;pointer-events:none;white-space:nowrap';
+  tag.textContent = `${S.teams[uid].name} 공격 · ${S.teams[oid].name} 수비`; document.body.appendChild(tag);
+  const NM = [['박한방', bat[0] && bat[0].name], ['최강속', sp && sp.name]].filter((x) => x[1]);   // 자막 속 시안 이름을 진짜 타자·투수 이름으로
+  if (NM.length) { const fix = (el) => { if (!el) return; let h = el.innerHTML, ch = false; for (const [a, b] of NM) if (h.includes(a)) { h = h.split(a).join(b); ch = true; } if (ch) el.innerHTML = h; }; for (const id of ['cap', 'ltag']) { const el = document.getElementById(id); if (el) { fix(el); new MutationObserver(() => fix(el)).observe(el, { childList: true, characterData: true, subtree: true }); } } }
+}
 // ── 인물 시안 화면 (?roster=1): 실제 게임과 같은 부위·같은 그리기로 선수 20명을 세움
 const MP = window.__MP, ctx = MP.ctx, { part, shadow, Yq, SQ, HQ, IMG } = MP;
 function standPlayer(f, x, y, k, t, e = 0) {

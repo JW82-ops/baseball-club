@@ -24,9 +24,10 @@ export function install(PLACES, R, X) {
 .ctr-p h4 { margin: 0 0 6px; font-weight: normal; font-size: 17px; letter-spacing: 2px; }
 .ctr-p .lg { width: 58px; height: 58px; display: block; margin: 0 auto 4px; }
 .ctr-p p { margin: 0; font-size: 12px; line-height: 1.5; } .ctr-p p b { font-weight: normal; font-size: 15px; color: #a8343a; }
-.ctr-p .sig { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: #7a6a50; }
-.ctr-p .seal { position: absolute; bottom: 6px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid rgba(190,40,40,.85); color: rgba(190,40,40,.9); font-size: 11px; transform: scale(2.4) rotate(-14deg); opacity: 0; animation: ctrSeal .25s ease-in forwards; }
-.ctr-p .seal.us { left: 22px; animation-delay: .7s; } .ctr-p .seal.them { right: 22px; animation-delay: 1.15s; border-color: rgba(40,70,160,.85); color: rgba(40,70,160,.9); }
+.ctr-p .sig { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #7a6a50; }
+.ctr-p .sig span { display: flex; align-items: center; gap: 6px; }
+.ctr-p .seal { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid rgba(190,40,40,.85); color: rgba(190,40,40,.9); font-size: 11px; font-style: normal; transform: scale(2.4) rotate(-14deg); opacity: 0; animation: ctrSeal .25s ease-in forwards; }
+.ctr-p .seal.us { animation-delay: .7s; } .ctr-p .seal.them { animation-delay: 1.15s; border-color: rgba(40,70,160,.85); color: rgba(40,70,160,.9); }
 .ctr-p .seal img { width: 28px; height: 28px; border-radius: 50%; }
 .ctr.out .ctr-p { animation: ctrOut .4s ease-in forwards; }
 @keyframes ctrIn { from { transform: translate(0, 220px) rotate(8deg); opacity: 0 } to { transform: rotate(-3deg); opacity: 1 } }
@@ -34,7 +35,7 @@ export function install(PLACES, R, X) {
 @keyframes ctrOut { to { transform: translate(260px, -160px) rotate(18deg) scale(.6); opacity: 0 } }`; document.head.appendChild(st); }
       const me = (R.me && R.me()) || {}, short = me.short || me.name || '우리';
       const el = document.createElement('div'); el.className = 'ctr';
-      el.innerHTML = `<div class="ctr-p"><h4>스폰서 계약서</h4><img class="lg" src="${spLogo(d.name)}" alt=""><p><b>${d.name}</b><br>${d.slotKo || ''} · 해마다 ${man(d.per || 0)} × ${d.years || 1}년</p><div class="sig"><span>구단</span><span>회사</span></div><i class="seal us">${String(short).slice(0, 3)}</i><i class="seal them"><img src="${spLogo(d.name)}" alt=""></i></div>`;
+      el.innerHTML = `<div class="ctr-p"><h4>스폰서 계약서</h4><img class="lg" src="${spLogo(d.name)}" alt=""><p><b>${d.name}</b><br>${d.slotKo || ''} · 해마다 ${man(d.per || 0)} × ${d.years || 1}년</p><div class="sig"><span>구단 <i class="seal us">${String(short).slice(0, 3)}</i></span><span><i class="seal them"><img src="${spLogo(d.name)}" alt=""></i> 회사</span></div></div>`;
       host.appendChild(el);
       if (X.play) { setTimeout(() => X.play('mitt', 0.45), 850); setTimeout(() => X.play('mitt', 0.45), 1300); }
       const bye = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 420); };

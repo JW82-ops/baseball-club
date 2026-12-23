@@ -779,7 +779,7 @@ function ambFx() {
   }
 }
 // 구장 광고판: 계약한 스폰서 로고를 외야 담장(1단계는 철망 현수막)에 걸어요. 빈 자리는 '광고 모집'
-const ADW = { 1: [[30, 37.6, 6.2, 'rope'], [68, 37.8, 6.2, 'rope']], 2: [[31, 37.6, 5.4], [51, 37.3, 5.4], [72, 37.6, 5.4]], 3: [[42, 36.6, 5], [64, 36.6, 5]], 4: [[31.5, 40.4, 4.4], [61.5, 40.3, 4.4], [70.5, 40.4, 4.4]], 5: [[31.5, 40.2, 4.4], [61.5, 40.1, 4.4], [70.5, 40.2, 4.4]] };
+const ADW = { 1: [[30, 37.6, 7.6, 'rope'], [68, 37.8, 7.6, 'rope']], 2: [[31, 37.6, 7.4], [51, 37.3, 7.4], [72, 37.6, 7.4]], 3: [[39.5, 36.6, 8.2], [64, 36.6, 8.2]], 4: [[30, 40.4, 7.8], [61, 40.3, 7.8], [70.5, 40.4, 7.8]], 5: [[30, 40.2, 7.8], [61, 40.1, 7.8], [70.5, 40.2, 7.8]] };
 function adBoards() {
   const el = $('ads'); if (!el) return; el.innerHTML = '';
   if (S.k !== 'stadium' || S.room || S.building) return;
@@ -787,8 +787,8 @@ function adBoards() {
   let names = (window.__SPTEST || (window.__SPD || []).map((d) => d.name)).filter(Boolean);
   const L = window.__SPL; if (!L) { import('./splogo.js').then((m) => { window.__SPL = m.spLogo; adBoards(); }).catch(() => {}); }
   el.innerHTML = spots.map(([x, y, w, kind], i) => {
-    const [sx, sy] = toStage(x, y), W = w / 100 * 844, H = Math.max(9, W * 0.36), nm = names.length ? names[i % names.length] : null;
-    const inner = nm && L ? `<img src="${L(nm)}" alt=""><b style="font-size:${Math.max(6, H * 0.5)}px">${nm}</b>` : `<b style="font-size:${Math.max(6, H * 0.5)}px">광고 모집</b>`;
+    const [sx, sy] = toStage(x, y), W = w / 100 * 844, H = Math.max(14, W * 0.34), nm = names.length ? names[i % names.length] : null;
+    const inner = nm && L ? `<img src="${L(nm)}" alt=""><b style="font-size:${Math.max(9, H * 0.56)}px">${nm}</b>` : `<b style="font-size:${Math.max(9, H * 0.56)}px">광고 모집</b>`;
     return `<div class="adb ${kind || ''} ${nm ? '' : 'empty'}" style="left:${sx}px;top:${sy}px;width:${W}px;height:${H}px">${inner}</div>`;
   }).join('');
 }
