@@ -1,9 +1,18 @@
 // 그림 캐릭터 (Higgsfield 그림을 오려 낸 것) — 방 담당자(팀장·비서·코치 등)와 캠프 장면의 선수.
 // 3D 몸은 숨기고(그림자만 남김) 같은 자리·같은 키로 그림을 세워요. 숨 쉬듯 들썩이고, 눈을 깜빡이고, 말할 때 고개를 까딱여요.
 // 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
+import { rigLayer } from './rig.js?v=2';
 export const SPR = '../../assets/ui/spr/';
+// 담당자 → 그림 조립 캐릭터 (얼굴 고정: 어느 장소에서든 같은 얼굴). 비서 한별·민재는 고른 그림 그대로 둬요.
+export const STAFFRIG = {
+  scout: { fix: 's09', wear: 'suit', hat: 'hair' }, clerk: { fix: 's01', wear: 'cardi', hat: 'hair' }, agent: { fix: 's07', wear: 'suit', hat: 'hair' },
+  keeper: { fix: 's11', wear: 'vest', hat: 'hair' }, shop: { fix: 's10', wear: 'apron', hat: 'hair' },
+  cond: { fix: 'k38', wear: 'med', cap: 0x2fa39a }, fut: { fix: 'k50', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
+  camp: { fix: 'k32', wear: 'jack', cap: 0x24345c, shirt: 0x24345c }, pcoach: { fix: 'k49', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
+  mgr: { fix: 'k10', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
+};
 const W = { scout: 380, sec_f: 345, sec_m: 315, clerk: 289, agent: 331, keeper: 401, cond: 393, fut: 400, camp: 399, pcoach: 387, shop: 372, mgr: 387 };
-const BLINK = new Set(['scout', 'sec_f', 'sec_m', 'clerk', 'keeper', 'cond']);
+const BLINK = new Set(['sec_f', 'sec_m']);   // 눈 감은 그림이 있는 건 비서 둘뿐 (다른 담당자는 새 얼굴 그림)
 // 사람: 한 장 + (눈 감은 그림). h = 3D 캐릭터 크기(s) 대비 그림 키
 export const PAINT = {};
 for (const k of Object.keys(W)) PAINT[k] = { key: k, f: [k], b: BLINK.has(k) ? k + '_b' : null, h: 1.5, staff: 1 };
@@ -30,7 +39,9 @@ export function paintLayer(host, stage) {
   L.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
   host.appendChild(L);
   const live = new Map();
+  const RG = rigLayer(L, stage);   // 그림 조립 캐릭터 (rig.js): 담당자 그림이 없는 사람 모두
   return {
+    rig(a, look, seed) { return RG.add(a, look, seed); },
     add(a, key) {
       const p = PAINT[key]; if (!p) return false;
       const el = document.createElement('img'); el.alt = ''; el.draggable = false; el.dataset.k = key;
@@ -40,10 +51,10 @@ export function paintLayer(host, stage) {
       live.set(a, r); place(a, r, 0, 0);   // 그리기 전에도 제 자리·제 키로 (첫 화면이 늦게 그려져도 크게 보이지 않게)
       return true;
     },
-    clear() { live.forEach((r) => r.el.remove()); live.clear(); },
-    drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } },
+    clear() { live.forEach((r) => r.el.remove()); live.clear(); RG.clear(); },
+    drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } RG.drop(a); },
     has(a) { return live.has(a); },
-    sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); },
+    sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); RG.sync(); },
     dispose() { this.clear(); L.remove(); },
   };
   function place(a, r, dt, T) {

@@ -725,7 +725,7 @@ function bubble(x, y, text) { [x, y] = W2S(x, y); document.querySelectorAll('.bu
 let shownMoney = S.money;
 function hud() {
   const p = P(), s = st(), Lv = L(), nx = p.levels[s.lv];
-  $('mgrImg').src = `../../assets/ui/${MG().img}.webp`; $('mgrNm').textContent = MG().who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
+  $('mgrImg').src = `../../assets/ui/${MG().img}.webp?v=2`; $('mgrNm').textContent = MG().who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
   if (RM() && !SUBS[S.room]) {
     $('sname').textContent = RM().ko; $('balls').style.display = 'none';
     $('statIco').innerHTML = icoH(S.room === 'ledger' ? 'ledger' : S.room === 'board' ? 'board' : 'cabinet'); $('seat').textContent = RM().cap ? RM().cap(pctx()) : '';
@@ -756,7 +756,7 @@ function hud() {
   $('bNight').style.display = p.night && !S.building ? '' : 'none';
   $('bRoad').style.display = p.isCamp ? 'none' : '';
   $('sIco').textContent = S.snd ? '🔊' : '🔈';
-  $('mgrImg').src = `../../assets/ui/${MG().img}.webp`; $('mgrNm').textContent = MG().who;
+  $('mgrImg').src = `../../assets/ui/${MG().img}.webp?v=2`; $('mgrNm').textContent = MG().who;
   document.body.classList.toggle('night', !!(s.night && p.night && !S.building));
 }
 function spend(n) {
@@ -887,7 +887,7 @@ function openGoods(x, y) {
 function sheet(k, x, y, talk, card) {
   const d = $('dim'), [dx, dy] = W2S(x, y - 20); d.style.setProperty('--sx', (dx + (S.ox || 0)) + 'px'); d.style.setProperty('--sy', (dy + (S.oy || 0)) + 'px'); d.classList.add('on');
   document.querySelectorAll('#pins > *').forEach((p) => p.classList.toggle('hot', p.dataset.k === k));
-  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${MG().img}.webp" alt=""><div class="talk"><span class="nm">${MG().who}</span>${talk}</div><div class="fcard"><div class="x" id="fx_x">✕</div>${card}</div>`;
+  $('sheet').innerHTML = `<img class="bust" src="../../assets/ui/${MG().img}.webp?v=2" alt=""><div class="talk"><span class="nm">${MG().who}</span>${talk}</div><div class="fcard"><div class="x" id="fx_x">✕</div>${card}</div>`;
   $('sheet').classList.add('on'); $('mgr').style.display = 'none'; $('rbtns').style.display = 'none';
   $('fx_x').onclick = closeFac; fitCard();
 }

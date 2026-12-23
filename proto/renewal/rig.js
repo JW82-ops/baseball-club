@@ -1,0 +1,203 @@
+// 그림 조립 캐릭터 — 2.5D 장소의 3D 사람을 그림으로 바꿔요.
+// 3D 몸(머리·몸통·손·발)은 그대로 움직이되 숨겨 두고, 매 장면 그 부위들의 화면 자리를 읽어 그림 부위(Higgsfield)를 그 자리에 그려요.
+// 그래서 훈련·치료·식사 등 장소마다 하던 동작이 그대로 그림으로 움직여요.
+// 얼굴: assets/ui/pl (선수는 모자 얼굴, 직원·시민은 맨머리 얼굴). 모자·옷 색은 코드로 칠해요.
+const PL = '../../assets/ui/pl/', RIG = '../../assets/ui/rig/', V = 3;
+const IM = {};
+const img = (src) => IM[src] || (IM[src] = Object.assign(new Image(), { src, decoding: 'async' }));
+const pl = (n) => img(PL + n + '.webp?v=' + V);
+const rg = (n) => img(RIG + n + '.webp?v=11');
+
+// ── 얼굴 목록 (faces.json): g = 그룹(k 한국·jp 아시아 / w·blk·lat 외국), c = 모자 얼굴, bare = 맨머리 얼굴, coach = 코치 얼굴
+let FACES = [];
+const ready = fetch(PL + 'faces.json?v=' + V).then((r) => r.json()).then((j) => { FACES = j; }).catch(() => {});
+const pool = (f) => FACES.filter(f);
+const KCAP = () => pool((x) => (x.g === 'k' || x.g === 'jp') && !x.coach && !x.kid && !x.staff && x.c && x.c.length);
+const KIDF = () => pool((x) => x.kid);
+const COACHF = () => pool((x) => x.coach && x.c && x.c.length);
+const BARE = () => pool((x) => x.bare && !x.staff);
+function hashStr(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+export const rigReady = ready;
+
+// ── 색 칠하기 (players.js 와 같은 방법): 초록 모자·옷 → 정한 색, 유니폼 남색 줄 → 팀 색
+const hexS = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const TINT = new Map();
+function tinted(im, hex, kind) {
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const key = im.src + '|' + hex + '|' + kind; if (TINT.has(key)) return TINT.get(key);
+  const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, W, H), p = d.data, [tr, tg, tb] = rgbOf(hex), n = W * H, M = new Float32Array(n), L = new Float32Array(n), hist = new Uint32Array(256); let cnt = 0;
+  for (let i = 0; i < n; i++) {
+    const r = p[i * 4], gg = p[i * 4 + 1], b = p[i * 4 + 2]; if (p[i * 4 + 3] < 8) continue;
+    let m = 0, l = 0;
+    if (kind === 'green') { const q = (gg - r) / Math.max(gg, 1); if (gg > r + 18 && b < gg + 24) m = Math.min(1, Math.max(0, (q - 0.06) / 0.08)); l = gg * 0.75 + r * 0.125 + b * 0.125; }
+    else { const mx = Math.max(r, gg, b), sat = (mx - Math.min(r, gg, b)) / Math.max(mx, 1); m = Math.min(1, Math.max(0, (b - r - 4) / 14)) * Math.min(1, Math.max(0, (sat - 0.12) / 0.12)) * (mx < 185 ? 1 : 0) * (b >= gg - 6 ? 1 : 0); l = (r + gg + b) / 3 * 2.2; }
+    M[i] = m; L[i] = l; if (m > 0.6) { hist[Math.min(255, l | 0)]++; cnt++; }
+  }
+  let med = 150; if (cnt > 30) { let s = 0; for (let k = 0; k < 256; k++) { s += hist[k]; if (s >= cnt / 2) { med = k || 1; break; } } }
+  if (kind !== 'green') med = Math.max(med, 60);
+  for (let i = 0; i < n; i++) {
+    const m = M[i]; if (!m) continue; const rel = L[i] / med; let cr, cg, cb;
+    if (rel < 1) { const k = Math.max(0.1, rel); cr = tr * k; cg = tg * k; cb = tb * k; } else { const k = Math.min(1, (rel - 1) * 1.1); cr = tr + (255 - tr) * k; cg = tg + (255 - tg) * k; cb = tb + (255 - tb) * k; }
+    p[i * 4] = p[i * 4] * (1 - m) + cr * m; p[i * 4 + 1] = p[i * 4 + 1] * (1 - m) + cg * m; p[i * 4 + 2] = p[i * 4 + 2] * (1 - m) + cb * m;
+  }
+  g.putImageData(d, 0, 0); TINT.set(key, c); return c;
+}
+// 손을 얼굴 피부색으로
+const SK = new Map();
+function skinOf(im) {
+  if (!im || !im.complete || !im.naturalWidth) return null; if (SK.has(im.src)) return SK.get(im.src);
+  const W = 120, H = Math.round(im.naturalHeight * W / im.naturalWidth), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const p = g.getImageData(0, 0, W, H).data, R = [], G = [], B = [];
+  for (let y = H * 0.45 | 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, r = p[i], gg = p[i + 1], b = p[i + 2]; if (p[i + 3] < 200) continue; if (r > gg && gg > b - 6 && r - b > 25 && r - b < 160 && r > 70) { R.push(r); G.push(gg); B.push(b); } }
+  const md = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; };
+  const v = R.length > 30 ? [md(R), md(G), md(B)] : null; SK.set(im.src, v); return v;
+}
+function skinHand(hand, head) {
+  if (!hand.complete || !hand.naturalWidth) return null;
+  const t = skinOf(head), h = skinOf(hand); if (!t || !h) return hand;
+  const key = hand.src + '|' + t.join(','); if (TINT.has(key)) return TINT.get(key);
+  const c = document.createElement('canvas'); c.width = hand.naturalWidth; c.height = hand.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(hand, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, k = [t[0] / h[0], t[1] / h[1], t[2] / h[2]];
+  for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * k[0]); p[i + 1] = Math.min(255, p[i + 1] * k[1]); p[i + 2] = Math.min(255, p[i + 2] * k[2]); }
+  g.putImageData(d, 0, 0); TINT.set(key, c); return c;
+}
+
+// ── 옷: places.js 의 look.wear 가 있으면 그것, 없으면 모자·옷 색으로 짐작
+const WEAR = { tee: 't_tee', hood: 't_hood', med: 't_med', suit: 't_suit', cardi: 't_cardi', vest: 't_vest', apron: 't_apron', jack: 't_jack' };
+const TINTABLE = { tee: 1, hood: 1, jack: 1 };   // 초록으로 그린 옷 (색을 칠함)
+function dress(look) {
+  const L = look || {}, sh = L.shirt;
+  if (L.wear) return L.wear;
+  if (L.hat === 'hard') return 'vest';
+  if (sh === 0x3a3f55) return 'suit';
+  if (L.hat === 'hair' || L.hat === 'none') return L.pl ? 'tee' : sh === 0xf4a6c0 ? 'hood' : 'cardi';
+  if (sh == null || sh === 0xf7f3ea || sh === 0xe9e4d6) return 'uni';   // 모자 + 흰 옷 = 유니폼
+  return 'tee';
+}
+
+// ── 우리 팀 명단: 한국 얼굴 중 28명을 늘 같은 순서로 (어느 장소에서든 같은 선수는 같은 얼굴)
+let ROSTER = null;
+function roster() {
+  if (ROSTER && ROSTER.length) return ROSTER;
+  const K = KCAP(); if (!K.length) return [];
+  const ord = (L) => L.slice().sort((a, b) => hashStr('두꺼비' + a.pid) - hashStr('두꺼비' + b.pid));
+  const FOR = ['f01', 'p19', 'p07'].map((id) => FACES.find((x) => x.pid === id)).filter(Boolean);   // 외국인 선수 3명 (KBO 한도)
+  ROSTER = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER;
+}
+
+let FOGC = null;
+export function rigLayer(L, stage) {
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';
+  L.appendChild(cv);
+  const g = cv.getContext('2d');
+  const live = new Map(), used = new Set();
+  let V3 = null;
+  const W = (o, x, y, z) => { const v = new V3(x, y, z); o.localToWorld(v); return [v.x, -v.y, v.z]; };   // 3D 자리 → 판 좌표 (직교 카메라: x = 판 x, y = -판 y)
+
+  const from = (P, seed) => { if (!P.length) return null; let i = seed % P.length; for (let k = 0; k < P.length && used.has(P[i].pid); k++) i = (i + 1) % P.length; return P[i]; };
+  function pick(look, seed, act) {
+    const L = look || {}, wear = dress(L);
+    const staff = !L.pl && (L.hat === 'hair' || L.hat === 'hard' || L.hat === 'none');
+    let f = null;
+    if (L.fix) f = FACES.find((x) => x.pid === L.fix) || null;   // 담당자: 정해진 얼굴
+    else if (L.role === 'kid') f = from(KIDF(), seed);
+    else if (act === 'fan' || act === 'vendor') { const R = new Set(roster().map((x) => x.pid)); f = from(staff ? BARE() : KCAP().filter((x) => !R.has(x.pid)), seed); }   // 관중·상인은 우리 선수 얼굴 말고
+    else if (staff) { const B = BARE(); if (B.length) { let i = seed % B.length; for (let k = 0; k < B.length && used.has(B[i].pid); k++) i = (i + 1) % B.length; f = B[i]; } }
+    else if (L.role === 'coach' || (L.cap === 0x24345c && L.shirt === 0x24345c)) { const Cf = COACHF(); if (Cf.length) { let i = seed % Cf.length; for (let k = 0; k < Cf.length && used.has(Cf[i].pid); k++) i = (i + 1) % Cf.length; f = Cf[i]; } }
+    if (!f) { const R = roster(); if (R.length) { let i = seed % R.length; for (let k = 0; k < R.length && used.has(R[i].pid); k++) i = (i + 1) % R.length; f = R[i]; } }
+    if (f && !L.fix) used.add(f.pid);
+    return { f, wear, staff, fog: L.skin != null && !L.ears, cap: hexS(L.cap ?? 0xb2423f), shirt: hexS(L.shirt ?? 0xf7f3ea), shoe: hexS(L.shoe ?? 0x24345c) };
+  }
+  return {
+    add(a, look, seed) {
+      if (!V3) V3 = a.t.position.constructor;
+      live.set(a, { look, seed: seed >>> 0, act: a.act, f: null }); return true;   // 얼굴 목록이 늦게 와도 자리만 잡아 두고, 오면 그때 얼굴을 정해요
+    },
+    drop(a) { const r = live.get(a); if (r && r.f) used.delete(r.f.pid); live.delete(a); },
+    clear() { live.clear(); used.clear(); },
+    has(a) { return live.has(a); },
+    sync() {
+      const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(stage.w * dpr), h = Math.round(stage.h * dpr);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+      if (!live.size) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      [...live.entries()].sort((p, q) => p[0].sy - q[0].sy).forEach(([a, r]) => { try { draw(a, r); } catch (e) {} });
+    },
+  };
+
+  function draw(a, r0) {
+    let r = r0;
+    if (!r.f) { if (!FACES.length) return; Object.assign(r, pick(r.look, r.seed, r.act)); if (!r.f) return; }
+    const u = a.t.userData, k = a.s * (1 + (a.pop > 0 ? a.pop * 0.2 : 0));
+    a.t.updateMatrixWorld(true);
+    const B0 = W(u.body, 0, 0.42, 0), BU = W(u.body, 0, 0.9, 0), HD = W(u.head, 0, 0.06, 0), HL = W(u.hL, 0, 0, 0), HR = W(u.hR, 0, 0, 0), FL = W(u.fL, 0, 0, 0), FR = W(u.fR, 0, 0, 0), FW = W(u.body, 0, 0.42, 1);
+    const up = Math.atan2(BU[0] - B0[0], -(BU[1] - B0[1]));   // 몸 기울기 (눕기·스트레칭)
+    const fx = FW[0] - B0[0], fz = FW[2] - B0[2];
+    if (Math.abs(fx) > k * 0.12) r.dir = fx > 0 ? 1 : -1; else if (r.dir == null) r.dir = 1;
+    const back = fz < -k * 0.55 && Math.abs(fx) < k * 0.5;   // 등을 보일 때
+    const dir = r.dir, f = r.f;
+    const headRaw = f.bare ? pl(f.bare) : pl(f.c[0]);
+    const headIm = f.bare ? (headRaw.complete && headRaw.naturalWidth ? headRaw : null) : tinted(headRaw, r.cap, 'green');
+    let torso;
+    if (r.wear === 'uni') torso = tinted(rg('pt0'), r.cap, 'body');
+    else { const nm = r.wear === 'tee' && back ? 't_teeB' : WEAR[r.wear] || 't_tee', im0 = pl(nm); torso = TINTABLE[r.wear] ? tinted(im0, r.shirt, 'green') : (im0.complete && im0.naturalWidth ? im0 : null); }
+    const hand = skinHand(rg('phand'), headRaw), shoe = tinted(rg('psh'), r.shoe, 'body');
+    const props = [].concat(a.prop || []);
+    const mitt = props.includes('mitt');
+    // 크기: 경기 화면 선수와 같은 비율 (머리 88 · 몸 44×46 · 손 18 · 신발 29×18), 3D 몸 키 1.5 ≈ 그림 110
+    const U = k / 80;
+    const items = [];
+    if (a.act === 'lie') {   // 침대에 누운 사람: 옆으로 눕혀 그려요 (머리는 베개 쪽, 얼굴은 위로)
+      const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.4) * 1.2 * U, cx = B0[0], cy = B0[1];
+      const one = (im, x, y, w, h, rot) => { if (im && (im.naturalWidth || im.width)) { g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(im, -w * U / 2, -h * U / 2, w * U, h * U); g.restore(); } };
+      one(shoe, cx + 46 * U, cy - 6 * U, 29, 18, -Math.PI / 2); one(shoe, cx + 50 * U, cy + 4 * U, 29, 18, -Math.PI / 2);
+      one(torso, cx + 8 * U, cy - br, 52, 52, -Math.PI / 2);
+      one(headIm, cx - 42 * U, cy - 22 * U, 70, 70 * ((headIm && (headIm.height || headIm.naturalHeight)) || 1) / ((headIm && (headIm.width || headIm.naturalWidth)) || 1), -0.5 + Math.sin(T * 0.7) * 0.04);   // 베개에 기댄 머리 (얼굴은 보이게)
+      one(hand, cx + 4 * U, cy - 22 * U - br, 20, 20, 0); one(hand, cx + 18 * U, cy - 20 * U - br, 20, 20, 0);
+      return;
+    }
+    const ok = (im) => im && (im.naturalWidth || im.width);
+    const put = (im, p, wv, hv, rot = 0, flip = dir, z = p[2]) => { if (ok(im)) items.push({ im, x: p[0], y: p[1], w: wv * U, h: hv * U, rot, flip, z }); };
+    put(shoe, FL, 29, 18, 0, dir, FL[2] - 5000);
+    put(shoe, FR, 29, 18, 0, dir, FR[2] - 5000);
+    const tz = B0[2];
+    put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up, dir, tz);
+    if (props.includes('towel')) put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, up + 0.15, dir, tz + 1);
+    let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }   // 얼굴 비율 그대로, 82 상자 안에
+    put(headIm, [HD[0] + dir * 2 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
+    const handZ = (p) => (p[1] > HD[1] + 30 * U || a.act === 'phone' || a.act === 'eat' ? Math.max(p[2], tz + 1) + (p[1] > HD[1] + 30 * U ? 0 : 3000) : Math.min(p[2], HD[2] + 1000));   // 손은 얼굴을 가리지 않게 (턱 아래에 있을 때만 몸 앞, 전화·먹기는 얼굴 옆)
+    put(mitt ? rg('pglove') : hand, HL, mitt ? 30 : 20, mitt ? 31 : 20, 0, dir, handZ(HL));
+    const HRp = a.act === 'phone' ? [HD[0] + dir * 40 * U, HD[1] + 10 * U, HR[2]] : HR;   // 전화: 귀 옆에 (얼굴 가리지 않게)
+    put(hand, HRp, 20, 20, 0, dir, a.act === 'phone' ? HD[2] + 3000 : handZ(HR));
+    const mid = [(HL[0] + HR[0]) / 2, (HL[1] + HR[1]) / 2, Math.max(HL[2], HR[2]) + 1];
+    for (const pk of props) {
+      if (pk === 'bar') { const span = Math.max(80, Math.abs(HL[0] - HR[0]) / U * 1.6); put(pl('o_bar'), mid, span, span * 0.34, 0, 1, mid[1] > HD[1] + 30 * U ? HD[2] + 3500 : HD[2] + 1000); }   // 턱 아래면 앞, 머리 높이면 머리 뒤
+      else if (pk === 'dumb') { put(pl('o_dumb'), [HL[0], HL[1], 0], 30, 17, 0.2, 1, handZ(HL) + 1); put(pl('o_dumb'), [HR[0], HR[1], 0], 30, 17, -0.2, 1, handZ(HR) + 1); }
+      else if (pk === 'bat' && u.bat) { const b0 = W(u.bat, 0, 0, 0), b1 = W(u.bat, 0, 0.95, 0), len = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]); const bi = rg('bat'); if (ok(bi)) items.push({ im: bi, x: (b0[0] + b1[0]) / 2, y: (b0[1] + b1[1]) / 2, w: Math.max(len, 50 * U), h: 12 * U, rot: Math.atan2(b1[1] - b0[1], b1[0] - b0[0]), flip: 1, z: Math.max(b0[1], b1[1]) > HD[1] + 20 * U ? HD[2] + 2500 : HD[2] + 1000 }); }
+      else if (pk === 'clip') put(pl('o_clip'), [B0[0] + dir * 22 * U, B0[1] - 4 * U, 0], 30, 34, -0.15 * dir, 1, tz + 1);
+      else if (pk === 'papers') put(pl('o_clip'), [HL[0], HL[1] - 6 * U, 0], 26, 30, 0.1, 1, handZ(HL) + 1);
+      else if (pk === 'box') put(pl('o_box'), [B0[0], B0[1] - 4 * U, 0], 54, 48, 0, 1, HD[2] + 2500);
+      else if (pk === 'plank') put(pl('o_plank'), [B0[0], B0[1] - 6 * U, 0], 120, 30, 0, 1, HD[2] + 2500);
+      else if (pk === 'hammer') put(pl('o_hammer'), [HR[0] + dir * 8 * U, HR[1] - 12 * U, 0], 26, 38, 0.4 * dir, 1, handZ(HR) + 1);
+      else if (pk === 'tray') put(pl('o_tray'), [HD[0], HD[1] - 50 * U, 0], 64, 40, 0, 1, HD[2] + 4000);
+      else if (pk === 'rake') put(pl('o_rake'), [B0[0] + dir * 30 * U, B0[1] + 4 * U, 0], 44, 64, 0, dir, tz - 1);
+      else if (pk === 'phone') put(pl('o_phone'), [HRp[0], HRp[1] - 8 * U, 0], 12, 20, 0.2 * dir, 1, a.act === 'phone' ? HD[2] + 3001 : handZ(HR) + 1);
+    }
+    items.sort((p, q) => p.z - q.z);
+    let G = g, off = null;
+    if (r.fog) {   // 아직 모르는 선수(드래프트 '???'): 같은 모양을 어두운 그림자로
+      off = FOGC || (FOGC = document.createElement('canvas')); const w = cv.width, h = cv.height; if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+      G = off.getContext('2d'); G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, w, h); G.setTransform(g.getTransform());
+    }
+    for (const it of items) {
+      G.save(); G.translate(it.x, it.y); if (it.rot) G.rotate(it.rot); if (it.flip < 0) G.scale(-1, 1);
+      G.drawImage(it.im, -it.w / 2, -it.h / 2, it.w, it.h); G.restore();
+    }
+    if (off) { G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.globalCompositeOperation = 'source-atop'; G.fillStyle = 'rgba(58,54,66,0.94)'; G.fillRect(0, 0, off.width, off.height); G.restore(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(off, 0, 0); g.restore(); }
+  }
+}

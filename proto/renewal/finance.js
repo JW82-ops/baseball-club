@@ -126,7 +126,7 @@ export function install(PLACES, R, X) {
   };
   function budgetPaper() {
     const M = R.budgetMeet(); document.body.classList.add('reading', 'mtg');
-    const face = (o) => (o.face === 'clerk' ? '../../assets/ui/chp/clerk.webp' : faceOf(o.name, 'headScout'));
+    const face = (o) => (o.face === 'clerk' ? '../../assets/ui/chp/clerk.webp?v=2' : faceOf(o.name, 'headScout'));
     const rows = M.ops.map((o) => `<div class="op v${o.act ? 1 : 0}"><img src="${face(o)}" alt=""><span><em>${o.ko} ${o.name} <span class="gr g${o.grade}">${o.grade}</span></em><br>${o.say}</span>${o.act ? `<b class="pk tap" data-tap="${o.act.key}">${o.act.label}</b>` : ''}</div>`).join('');
     return `<div class="pt letter cp mt"><div class="ttl">구단 예산 회의<small>입장권 ${M.F.won.toLocaleString()}원 · 남은 돈 ${man(M.F.cash)}</small></div>${mmsg ? `<div class="note">${mmsg}</div>` : ''}
       <div class="ops">${rows}</div><div class="bt"><b class="tap" data-tap="bx">장부로 돌아가기</b></div></div>`;

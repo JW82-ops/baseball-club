@@ -8,7 +8,7 @@
 //   cast: 캐릭터 한 명({ act, at | path, field, k, look, prop, say }) 또는 묶음 연습({ drill: 'catch'|'bp'|'fungo'|'line', ... })
 // 좌표: 판(844×390)에 그림이 가로로 꽉 차고 위아래는 40% 지점 기준으로 잘려요.
 import * as THREE from '../../lib/three/three.module.min.js';
-import { paintLayer } from './spr.js';
+import { paintLayer, STAFFRIG, PAINT } from './spr.js';
 
 export const STAGE = { w: 844, h: 390, imgH: 844 * 9 / 16 };
 STAGE.top = -(STAGE.imgH - STAGE.h) * 0.4;
@@ -326,7 +326,10 @@ export function createLife(host, opts = {}) {
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
     // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
     const pa = spec.paintAct && spec.paintAct[c.act], pk = c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
-    if (pk && PL.add(a, pk)) t.children[0].visible = false;
+    const own = c.paint || (c.look && c.look.paint), rl = own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
+    if (rl && PL.rig(a, rl, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, spec.floor || null])))) t.children[0].visible = false;
+    else if (pk && PL.add(a, pk)) t.children[0].visible = false;
+    else if (c.act !== 'dance' && !(c.look && c.look.ears) && PL.rig(a, c.look || {}, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, c.look || null, spec.floor || null])))) t.children[0].visible = false;   // 그 밖의 사람은 그림 조립 캐릭터로
     actors.push(a); return a;
   }
   function along(a, dist) {
