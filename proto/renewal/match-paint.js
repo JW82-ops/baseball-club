@@ -1,6 +1,6 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/', V = 10;
+const R = '../../assets/ui/rig/', V = 11;
 const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 dbt0 dbt1 dbt2 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 // 2.5D: 같은 그림 배경·같은 장면·같은 움직임에 사람만 3D 선수(둥근 머리·알 몸통·떠 있는 손발)를 저녁 빛으로 구운 그림으로 바꿔 끼움
@@ -221,7 +221,7 @@ const mkK = my => Object.assign(catchScene(4.6, true, my), {
   bFootB: track([[0,-20,0,0],[1.78,-20,0,0],[1.87,-18,-3,-22],[2.1,-18,-2,-16],[2.6,-20,0,0],[4.6,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,10,-11,8],[1.58,16,-8,0],[1.64,28,1,0],[2.15,28,1,0],[2.25,26,-12,10],[2.33,28,1,0],[4.1,26,1,0],[4.6,18,0,0]]),
   bHeadX: t => 9 * Math.sin((t - 2.05) * 30) * env(t, 2.05, 2.62) + 10 * env(t, 2.8, 4.3) ** 0.3,
-  bFace: t => pick(t, [[1.6,1.9,1],[1.9,2.02,2],[2.02,2.75,4],[2.75,4.15,5]], inW(t, [[0.5,0.62],[4.4,4.52]]) ? 7 : 0),
+  bFace: t => pick(t, [[1.6,1.9,1],[1.9,2.02,2],[2.02,2.6,4],[2.6,9,'cry']], inW(t, [[0.5,0.62]]) ? 7 : 0),   // 삼진: 소리친 뒤 끝까지 울상 (그림은 5번, 2.5D는 눈물 6번)
   dust: [[2.33, 28]],
 });
 const mkStrike = my => Object.assign(catchScene(4.6, false, my), {
@@ -232,7 +232,7 @@ const mkStrike = my => Object.assign(catchScene(4.6, false, my), {
   bFootB: track([[0,-20,0,0],[4.6,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,12,-9,6],[1.6,18,-6,0],[1.68,26,1,0],[3.4,26,1,0],[4.6,18,0,0]]),
   bHeadX: t => 5 * Math.sin((t - 2.1) * 26) * env(t, 2.1, 2.55) + 6 * env(t, 2.6, 3.4),
-  bFace: t => pick(t, [[1.86,1.98,2],[2.05,4.1,6]], inW(t, [[0.5,0.62],[4.1,4.22]]) ? 7 : 0),   // 삼진 뒤엔 끝까지 실망한 얼굴
+  bFace: t => pick(t, [[1.86,1.98,2],[2.05,9,5]], inW(t, [[0.5,0.62],[4.4,4.52]]) ? 7 : 0),   // 스트라이크 뒤엔 끝까지 아쉬운 얼굴
 });
 
 SC.k = squash(mkK()); SC.strike = squash(mkStrike());
@@ -328,7 +328,7 @@ function drawBatter(t) {
   drawTorso(IMG.bt0, IMG.bt1, mix, tx, ty, 39, 48, 40, 47, tl, sx, sy + br);
   part(IMG.bsh, ff[0], ff[1] - 9, 29, 18, ff[2]);
   const hv = rotv(3, -51 * HQ, lag[2]);
-  part(IMG['bh' + sc.bFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 40, 92, 79, lag[2] * 0.5 + sc.bHeadX(t));
+  part(IMG['bh' + (REPLAY && t > 1.6 && t < 3.0 ? 1 : (f => f === 'cry' ? (MODE3 ? 6 : 5) : f)(sc.bFace(t)))], lag[0] + hv[0], lag[1] + hv[1] - br * 40, 92, 79, lag[2] * 0.5 + sc.bHeadX(t));
   if (g.front) drawBats();
   if (!handsBehind) drawHands();
   ctx.restore();
@@ -424,7 +424,7 @@ function drawSide(variant, t, camOv, mirror) {   // t = 실제 시간, 사람 �
    2) 투수 뒤 화면 (가운데 외야 카메라): 투수 뒷모습, 멀리 타자·포수·심판 앞모습
    ========================================================= */
 const PB = { x: 372, y: 436 }, KB = 1.3;   // 투수 뒤 카메라는 살짝 옆에 있어 투수가 왼쪽에 보임 → 공이 날아가는 길이 길게 보임   // 투수는 투수판을 밟고 섬 (투수판은 배경에서 투수 발밑으로 옮겨 그림)
-const BF = { x: 600, y: 324 }, CF = { x: 528, y: 330 }, UF = { x: 516, y: 300 }, KF = 0.9;   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽 타석(흰 선 안)   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽(3루 쪽) 타석   // 타자·포수·심판을 크게 (예전 0.6)
+const BF = { x: 622, y: 326 }, CF = { x: 532, y: 334 }, UF = { x: 486, y: 302 }, KF = 1.16;   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽 타석(흰 선 안)   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽(3루 쪽) 타석   // 타자·포수·심판을 크게 (예전 0.6)
 const cf = {
   end: 3.3,
   torso: track([[0,0,-42,0,1,1],[0.5,0,-42,0,1,1],[0.85,3,-49,-3,1,1],[1.05,1,-47,-1,1,1],[1.25,-4,-40,0,1.04,0.96],[1.36,0,-46,3,1,0.97],[1.55,-7,-52,-6,0.97,0.93],[1.85,-3,-45,-2,1,1],[2.5,0,-42,0,1,1],[3.3,0,-42,0,1,1]]),
@@ -450,7 +450,7 @@ function cfMittT(t) { const k = PTYPE; if (!CFM[k]) { const [mx, my] = PITCH[k].
 function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + Yq(m[1], -2) * KF]; }
 function drawCF(tr) {
   const t = warpT(tr, BASE_C);   // 사람 동작 시간
-  camera('cf', 466, 300, 400, 228);   // 투수 어깨 너머로 타자·포수·심판이 잘 보이게
+  camera('cf', 474, 290, 430, 262);   // 투수 어깨 너머로 타자·포수·심판이 잘 보이게
   // 심판(제일 멀리) → 포수 → 타자 → 공 → 투수(제일 가까이)
   const call = env(t, 2.0, 2.8), up = sm(1.95, 2.15, t) * (1 - sm(2.7, 3.0, t));
   ctx.save(); ctx.translate(UF.x, UF.y); ctx.scale(KF * 0.92, KF * 0.92);
@@ -800,7 +800,7 @@ const FRONT = ['f1a', 'pt0', 'psh', 'phand', 'pglove'], BACK = ['pk0', 'pkt', 'p
 const NUM = { cf: 'pkt24', rf: 'pkt8', lf: 'pkt5', ss: 'pkt6', '2b': 'pkt11', p: 'pkt', '1b': 'pkt33', '3b': 'pkt9' };   // 뒷모습 등번호가 사람마다 다름 (투수만 17)
 // 수비: [이름, 처음 자리 x, y, 크기, 쫓아갈 자리(없으면 제자리), 출발, 도착]
 const STF = [['cf', 552, 214, 0.322, [648, 200], 0.25, 2.3, 'f1'], ['rf', 735, 216, 0.333, [772, 202], 0.3, 2.2, 'f3'], ['lf', 372, 216, 0.333, [420, 207], 0.4, 1.6, 'f2F'],   // 외야수는 담장 앞 흙길(y≈192)을 넘지 않음
-  ['ss', 452, 236, 0.391, [488, 228], 0.3, 1.0, 'f3F'], ['2b', 645, 236, 0.391, [675, 226], 0.3, 1.1, 'f1F'], ['p', 547, 274, 0.46, null, 0, 0, 'f1'], ['1b', 800, 268, 0.448, null, 0, 0, 'f3'], ['3b', 308, 268, 0.448, null, 0, 0, 'f2F']];   // 사람마다 얼굴이 다름
+  ['ss', 452, 236, 0.391, [488, 228], 0.3, 1.0, 'f3F'], ['2b', 645, 236, 0.391, [675, 226], 0.3, 1.1, 'f1F'], ['p', 547, 274, 0.46, null, 0, 0, 'f1'], ['1b', 800, 268, 0.448, null, 0, 0, 'f3'], ['3b', 322, 266, 0.448, null, 0, 0, 'f2F']];   // 사람마다 얼굴이 다름
 const FACE = (fc, ab) => IMG[fc.slice(0, 2) + ab];   // 얼굴 그림 (F가 붙으면 좌우를 뒤집어 다른 사람처럼)
 const FFLIP = fc => fc.endsWith('F');
 function standPeople(t) {   // 그라운드의 사람들: 거리에 맞는 크기로, 공이 뜨면 돌아서서 쳐다보거나 쫓아감
@@ -809,7 +809,7 @@ function standPeople(t) {   // 그라운드의 사람들: 거리에 맞는 크�
     const tt = to ? 0.35 : 1.4, sq = Math.max(0.15, Math.min(1, Math.abs(t - tt) / 0.09));   // 돌아설 때 몸을 좁혔다 펴서 한 번에 바뀌어 보이지 않게
     ctx.save(); ctx.translate(px0(x, to, a, b, t), 0); ctx.scale(sq, 1); ctx.translate(-px0(x, to, a, b, t), 0);
     const u = to ? sm(a, b, t) : 0, px = to ? lerp(x, to[0], u) : x, py = to ? lerp(y, to[1], u) : y, run = to && t > a && t < b + 0.1;
-    const [, bo, sh, ha, gl] = turn ? BACK : FRONT, face = turn ? IMG.pk0 : FACE(fc, t > 0.5 ? 'b' : 'a');
+    const [, bo, sh, ha, gl] = turn ? BACK : FRONT, face = turn ? IMG.pk0 : FACE(fc, 'a');   // 멀리 있는 얼굴은 단순한 표정 하나로
     drawRunner(px, py, k, t, run ? 15 : 0, face, IMG[turn ? NUM[n] : bo] || IMG[bo], IMG[sh], IMG[ha], IMG[gl], to ? to[0] < x : false, { headTilt: turn ? 0 : -10 * sm(0.2, 0.6, t), faceFlip: !turn && FFLIP(fc), back: turn });
     ctx.restore();
   }
@@ -835,22 +835,22 @@ function fansFront(t, hr = true) {   // 앞줄 관중 뒷모습: 공이 멀리 �
       const jj = i % 2 ? n - 1 - j : j;   // 이웃 줄은 좌우를 바꿔 같은 사람이 반복돼 보이지 않게
       ctx.save(); ctx.translate(x0 + (j + 0.5) * dw, VH - fh * 0.93 + bob); if (i % 2) ctx.scale(-1, 1);
       ctx.drawImage(im, jj * sw, 0, sw, im.height, -dw / 2 - 0.5, 0, dw + 1, fh); ctx.restore();
-      if (hands > 0 && (j + i) % 3 !== 1) for (const sd of [-1, 1]) {   // 두 손 번쩍 (떠 있는 동그란 손)
+      if (hands > 0 && (j + i) % 3 === 0) for (const sd of [-1, 1]) {   // 두 손 번쩍 (떠 있는 동그란 손)
         const hx = x0 + (j + 0.5) * dw + sd * dw * 0.4, hy = VH - fh * 0.86 + bob - fh * 0.08 * hands + Math.sin(t * 10 + j * 2 + sd) * VH * 0.01;
         part(IMGP.uopen, hx, hy, dw * 0.34, dw * 0.34, sd * (14 + 16 * Math.sin(t * 13 + j)), sd < 0 ? -1 : 1, 1); }
     }
   }
 }
-let LED = null;
+let LED = null, LEDQ = null;
 function ledBoard(t, on) {   // 배경 그림 속 전광판 화면(세계 좌표 661~742, 103~125)에 점으로 된 글자
   if (on <= 0) return;
   if (!LED) { const c = document.createElement('canvas'); c.width = 66; c.height = 14; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HOME RUN', 33, 7.5); const d = g.getImageData(0, 0, 66, 14).data; LED = []; for (let y = 0; y < 14; y++) for (let x = 0; x < 66; x++) if (d[(y * 66 + x) * 4 + 3] > 110) LED.push([x, y]); }
-  const x0 = 663, y0 = 104.5, cw = 77 / 66, chh = 19 / 14, fl = (Math.floor(t * 5) % 2) ? 1 : 0.9;
+  const x0 = 663, y0 = 104.5, cw = 77 / 66, chh = 19 / 14, u = t - 2.35, fl = u < 1.2 ? ((Math.floor(u * 7) % 2) ? 0.78 : 1) : 1;   // 켜지는 순간 번쩍번쩍
   ctx.save(); ctx.globalAlpha = on;
-  ctx.fillStyle = 'rgba(20,10,4,.82)'; ctx.fillRect(661, 103, 81, 22);
-  const glow = ctx.createRadialGradient(701, 114, 2, 701, 114, 60); glow.addColorStop(0, 'rgba(255,220,120,.55)'); glow.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = glow; ctx.fillRect(640, 80, 124, 68);   // 전광판 둘레가 환하게
-  ctx.shadowColor = 'rgba(255,230,120,1)'; ctx.shadowBlur = 6;
-  for (const [x, y] of LED) { const wv = 0.88 + 0.12 * Math.sin(t * 9 - x * 0.35); ctx.fillStyle = `rgba(255,${235 + 20 * wv | 0},${150 * wv | 0},${fl * wv})`; ctx.beginPath(); ctx.arc(x0 + x * cw, y0 + y * chh, 0.62, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#0b0805'; ctx.fillRect(661, 103, 81, 22);
+  const glow = ctx.createRadialGradient(701, 114, 2, 701, 114, 60); glow.addColorStop(0, `rgba(255,226,120,${0.35 + 0.45 * fl})`); glow.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = glow; ctx.fillRect(640, 80, 124, 68);   // 전광판 둘레가 환하게
+  ctx.shadowColor = 'rgba(255,170,40,1)'; ctx.shadowBlur = 9 * DPR * 0.6;
+  for (const [x, y] of LED) { const wv = 0.88 + 0.12 * Math.sin(t * 9 - x * 0.35); ctx.fillStyle = `rgba(255,${200 + 30 * wv | 0},${40 + 30 * wv | 0},${fl})`; ctx.beginPath(); ctx.arc(x0 + x * cw, y0 + y * chh, 0.66, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 function tossBat(t) {   // 타자가 배트를 옆으로 툭 던짐: 손에서 떠나 빙글 돌며 타석 옆 흙에 떨어져 멈춤
@@ -863,7 +863,7 @@ function tossBat(t) {   // 타자가 배트를 옆으로 툭 던짐: 손에서 �
 }
 function drawStand(t) {
   const e = sm(0.1, 2.3, t), b0 = standBall(Math.min(t, 2.3));
-  camera('stand', lerp(560, 690, e), lerp(300, 205, e), lerp(860, 600, e), lerp(380, 270, e));   // 공이 날아가는 오른쪽 가운데 담장 쪽으로 다가감   // 공을 따라 담장 쪽으로 다가감
+  camera('stand', lerp(560, 664, e), lerp(300, 205, e), lerp(860, 600, e), lerp(380, 270, e));   // 공이 날아가는 오른쪽 가운데 담장 쪽으로 다가감   // 공을 따라 담장 쪽으로 다가감
   standPeople(t);
   tossBat(t);
   const u = sm(0.34, 2.9, t) * 0.78;   // 타자는 배트를 던진 뒤 왼쪽 타석에서 1루(오른쪽)로 뛰어감
@@ -873,7 +873,7 @@ function drawStand(t) {
     const b = standBall(t); ballDot(b[0], b[1], b[2]);
   }
   standNear(t);
-  ledBoard(t, sm(2.35, 2.5, t));
+  LEDQ = [t, sm(2.35, 2.45, t), { ...CAM }];   // 전광판은 저녁 빛을 입힌 뒤에 그려 환하게 (renderShot)
   { const l = standBall(2.3); burst(l[0], l[1], t - 2.4, 0.3, true); }
   fansFront(t);
 }
@@ -930,7 +930,7 @@ function drawTrot(t) {
   camera('stand', 550 + (rx - 550) * 0.3, 292 + (ry - 289) * 0.25, 640, 288);
   const list = [];   // 멀리 있는 사람(위쪽)부터 그려야 가까운 사람이 앞에 섬
   for (const [n, , , k, , , , fc] of STF) { const [px, py] = TROTF[n];
-    list.push([py, () => drawRunner(px, py, k * (n === 'p' ? 0.95 : 1), t, 0, FACE(fc, 'b'), IMG.pt0, IMG.psh, IMG.phand, IMG.pglove, false, { lean: 0, headTilt: Math.sin(t * 1.3 + px) * 3, faceFlip: FFLIP(fc) })]); }
+    list.push([py, () => drawRunner(px, py, k * (n === 'p' ? 0.95 : 1), t, 0, FACE(fc, 'a'), IMG.pt0, IMG.psh, IMG.phand, IMG.pglove, false, { lean: 0, headTilt: Math.sin(t * 1.3 + px) * 3, faceFlip: FFLIP(fc) })]); }
   const mate = env(t, 4.5, 5.6);   // 홈에서 기다리던 다음 타자와 손뼉
   list.push([ST.plate[1] + 6, () => drawRunner(ST.plate[0] + 44, ST.plate[1] + 6, 0.5, t, 0, IMG[mate > 0.2 ? 'bh3' : 'bh0'], IMG.bt0, IMG.bsh, IMG.bhd, null, true, { lean: 0, gy: -60 - 60 * mate, gx: 20 })]);
   const k = 0.36 + 0.14 * clamp((ry - 237) / 103, 0, 1), up = env(t, 0.9, 2.0);
@@ -959,7 +959,7 @@ const SHOT = {
   swing: { draw: t => drawSide('hit', t), t0: 0.2, d: 1.95, pitch: 'h', sfx: SC.hit.sfx },
   of: { draw: drawOF, d: 2.8, sfx: OF.sfx, lines: [{ who:'A', t0:0.0, t1:2.7, text:'쳤습니다! 크다! 크다! 넘어갑니다!', loud:true }] },
   crowd: { draw: drawCrowd, d: 2.4, sfx: [[0.05,'cheer',0.5]], lines: [{ who:'A', t0:0.0, t1:2.3, text:'홈런!!! 동점 솔로 홈런!', loud:true }] },
-  replay: { draw: t => drawDug(t, [lerp(784, 764, sm(1.5, 2.2, t)), 322, 440, 220]), t0: 1.45, d: 3.2, speed: 0.25, replay: true, pitch: 'h', lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
+  replay: { draw: t => { REPLAY = true; drawDug(t, [lerp(784, 764, sm(1.5, 2.2, t)), 322, 440, 220]); REPLAY = false; }, t0: 1.45, d: 3.2, speed: 0.25, replay: true, pitch: 'h', lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
   trot: { draw: drawTrot, d: TROT.d, sfx: [[0.2,'cheer',0.35]], lines: [{ who:'A', t0:0.3, t1:2.9, text:'박한방 선수, 천천히 베이스를 돕니다.' }, { who:'B', t0:3.2, t1:5.4, text:'홈에서 동료들이 기다리고 있네요!' }] },
   booth2: { draw: t => drawBooth(t, L_OUT), noPip: true, d: 4.5, lines: L_OUT },
   strike: { draw: t => drawSide('strike', t), d: 4.6, pitch: 'c', sfx: SC.strike.sfx },
@@ -1019,21 +1019,24 @@ function eveLight(k) {   // 노을: 왼쪽 위에서 따뜻한 빛, 오른쪽 �
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.restore();
 }
+let lastSh = null, REPLAY = false;   // 느린 화면에선 맞힌 뒤에도 이를 악문 얼굴
 function renderShot(sh, l) {
   sizeCheck();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c160e'; ctx.fillRect(0, 0, cv.width, cv.height);
   sh.draw(shotTime(sh, l));
   if (!sh.noPip) eveLight(sh.eve == null ? 1 : sh.eve);
+  if (LEDQ) { const [lt0, on, C0] = LEDQ; LEDQ = null; ctx.save(); ctx.setTransform(DPR * C0.s, 0, 0, DPR * C0.s, DPR * (-C0.vx * C0.s), DPR * (-C0.vy * C0.s)); ledBoard(lt0, on); ctx.restore(); }
   // 장면 바뀔 때 아주 짧게 어두워졌다 밝아짐 (끊기지 않게)
   const fade = (sh.cut ? 0 : Math.max(0, 1 - l / 0.14) * 0.7) + (sh.replay ? Math.max(0, 1 - l / 0.3) * 0.3 : 0);
   if (fade > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(20,14,8,${fade})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   if (sh.replay) { ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.3, cv.width / 2, cv.height / 2, cv.width * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(30,20,10,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); }
   const al = animL(sh, l), line = (sh.lines || []).find(x => al >= x.t0 && al < x.t1) || null;
   drawPip(sh, al);
+  if (lastSh !== sh) { lastSh = sh; for (const el of [cap, tag]) { el.style.transition = 'none'; el.classList.remove('on'); el.textContent = ''; el.dataset.t = ''; void el.offsetWidth; el.style.transition = ''; } }   // 앞 장면 글자는 바로 지움
   const want = line && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
   if (cap.dataset.t !== want) { cap.dataset.t = want; if (want) cap.textContent = want; cap.classList.toggle('on', !!want); }   // 사라질 땐 글자를 둔 채 흐려지게 (빈 말풍선 안 보이게)
   const st = shotTime(sh, al), pt = PITCH[PTYPE];
-  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + pt.kmh + 'km/h' : '');   // 구종 이름과 속도
+  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && !sh.replay && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + pt.kmh + 'km/h' : '');   // 구종 이름과 속도
   if (tag.dataset.t !== tg) { tag.dataset.t = tg; if (tg) tag.textContent = tg; tag.classList.toggle('on', !!tg); }
   rep.classList.toggle('on', !!sh.replay);
 }
