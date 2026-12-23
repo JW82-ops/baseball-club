@@ -125,7 +125,7 @@ export async function ceremony(o) {
       if (ims.length) { q.globalAlpha = 0.88; let k = 0; for (let r = 0; r < 5; r++) for (let c = -1; c < 8; c++) { const x = c * 124 + (r % 2 ? 62 : 0) + 30, y = r * 88 + 22, im = ims[k++ % ims.length]; q.drawImage(im, x, y, 56, 56); } }
     }
     const jer = jersey && tint(jersey, team, 'green');
-    const GY = o.big ? 296 : 334, SC = o.big ? 0.62 : 0.66, XL = 362, XR = 482, prop = w.role === 'sponsor' ? 'logo' : w.role === 'coach' || w.role === 'manager' ? 'bouquet' : 'jersey';
+    const GY = o.big ? 296 : 334, SC = o.big ? 0.62 : 0.66, XL = 336, XR = 508, prop = w.role === 'sponsor' ? 'logo' : w.role === 'coach' || w.role === 'manager' ? 'bouquet' : 'jersey';
     let t0 = performance.now(), shot = false, done = false, flashes = 0, raf = 0;
     const play = (k, v) => { try { if (o.play) o.play(k, v); } catch (e) {} };
     const flash = () => { const f = el.querySelector('.fl'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); play('shutter', 0.5); };
@@ -151,8 +151,8 @@ export async function ceremony(o) {
       drawP(g, A, xl, GY, SC, true, handA, Math.sin(t * 2.4 + 1) * 1.2);
       if (pose <= 0 && A && B && hk > 0) {   // 악수: 두 사람의 오른손이 가운데에서 만나 위아래로 흔들림 (둥근 손 두 개를 엄지가 위로 오게 겹침)
         const hs = 50 * SC, sy0 = GY - 69 * SC, hy = GY - 84 * SC;
-        const ax = (xl + 69 * SC) + (mx - 7 - (xl + 69 * SC)) * hk, bx = (xr - 69 * SC) + (mx + 7 - (xr - 69 * SC)) * hk, y = sy0 + (hy - sy0) * hk + shake;
-        g.save(); g.translate(bx, y + 1); g.rotate(1.2 * hk); g.drawImage(B.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
+        const ax = (xl + 69 * SC) + (mx - 5 - (xl + 69 * SC)) * hk, bx = (xr - 69 * SC) + (mx + 5 - (xr - 69 * SC)) * hk, y = sy0 + (hy - sy0) * hk + shake;
+        g.save(); g.translate(bx, y - 3 * hk); g.rotate(1.2 * hk); g.drawImage(B.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
         g.save(); g.translate(ax, y); g.scale(-1, 1); g.rotate(1.2 * hk); g.drawImage(A.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
       }
       if (o.big && t > 1.1) {   // 기자석 카메라 플래시 반짝 (큰 계약)
