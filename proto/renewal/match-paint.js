@@ -106,13 +106,14 @@ function camera(bg, cx, cy, fw, fh, shake) {
    1) 옆에서 본 투구·스윙 (스트라이크 / 삼진 / 안타)
    ========================================================= */
 const K = 1.3, KC = 1.3, KU = 1.25;
-const P = { x: 262, y: 312 }, B = { x: 668, y: 393 }, C = { x: 800, y: 396 }, U = { x: 905, y: 386 };
+const P = { x: 262, y: 312 }, B = { x: 716, y: 372 }, C = { x: 832, y: 388 }, U = { x: 930, y: 378 };
 const T_REL = 1.40, T_HIT = 1.81, T_ARR = 1.86, T_THROW = 3.18, T_BACK = 3.78;
-const PT = [[0,0,-40,0,1,1],[0.5,0,-40,0,1,1],[0.85,-4,-50,-7,1,1],[1.05,-2,-46,-4,1,1],[1.25,8,-37,2,1.06,0.95],[1.36,16,-37,12,1,1],[1.55,20,-33,20,1.03,0.97],[1.85,12,-38,8,1,1]];
-const PH = [[0,12,-44],[0.5,12,-44],[0.85,6,-58],[0.98,-14,-42],[1.10,-32,-54],[1.22,-30,-88],[1.30,-8,-120],[1.36,26,-112],[1.40,46,-84],[1.52,40,-38],[1.66,16,-18],[1.95,6,-30]];
-const PG = [[0,17,-46],[0.5,17,-46],[0.85,12,-60],[1.05,24,-60],[1.22,32,-60],[1.36,20,-50],[1.55,10,-40],[1.95,16,-44]];
-const PFB = [[0,-16,0,0],[1.36,-16,0,0],[1.44,-14,-4,-25],[1.58,-2,-18,-10],[1.78,14,3,0]];
-const PFF = [[0,14,0,0],[0.5,14,0,0],[0.8,24,-14,16],[1.0,28,-13,10],[1.13,36,-7,-4],[1.25,42,5,0]];
+// 투구 단계: 0~0.5 두 손을 가슴 앞에 모으기 → 0.5~1.0 앞무릎 들며 몸을 옆으로 → 1.05~1.27 두 손이 갈라져 던지는 손은 뒤로·글러브는 앞으로 → 1.28 앞발 내딛기 → 1.40 머리 옆 앞쪽에서 공 놓기 → 1.5~1.7 던진 손은 앞무릎 쪽, 글러브는 가슴으로
+const PT = [[0,0,-40,0,1,1],[0.5,0,-40,0,1,1],[0.8,-2,-43,-4,0.86,1.02],[1.0,-3,-44,-5,0.82,1.03],[1.15,-4,-41,-3,0.84,1],[1.28,6,-38,6,0.9,0.97],[1.38,14,-36,14,0.98,0.95],[1.5,20,-33,20,1,0.96],[1.7,16,-36,12,1,1],[1.95,10,-38,6,1,1]];
+const PH = [[0,15,-33],[0.5,15,-33],[0.8,13,-39],[1.0,13,-39],[1.08,-14,-40],[1.18,-46,-56],[1.27,-56,-72],[1.33,-34,-104],[1.37,30,-118],[1.40,80,-80],[1.46,70,-40],[1.56,56,-20],[1.66,42,-10],[1.95,30,-22]];
+const PG = [[0,18,-32],[0.5,18,-32],[0.8,16,-39],[1.0,16,-39],[1.1,32,-50],[1.22,44,-56],[1.32,40,-44],[1.40,30,-28],[1.5,14,-24],[1.7,14,-24],[1.95,20,-29]];
+const PFB = [[0,-16,0,0],[1.36,-16,0,0],[1.44,-14,-5,-25],[1.56,0,-14,-10],[1.7,16,-4,0],[1.78,18,0,0]];
+const PFF = [[0,14,0,0],[0.5,14,0,0],[0.72,22,-12,20],[0.95,30,-24,30],[1.05,32,-22,20],[1.18,44,-10,0],[1.28,52,0,0]];
 const pFaceBase = t => pick(t, [[1.12,1.34,1],[1.34,1.62,2]], 0);
 const pRecvGlove = [[3.3,18,-48],[3.6,36,-58],[3.78,36,-58],[3.86,31,-55],[4.2,20,-50],[4.6,17,-46]];
 const SC = {};
@@ -127,15 +128,16 @@ SC.hit = {
   pFace: t => pick(t, [[1.98,3.3,3]], inW(t, [[0.3,0.42]]) ? 7 : pFaceBase(t)),
   pHandImg: t => t < T_REL ? 'pball' : 'phand', pGloveImg: () => 'pglove',
   bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.62,-3,-36,-4,1.04,0.96],[1.72,4,-35,6,1,1],[1.84,8,-36,11,1.02,0.98],[2.05,4,-38,5,1,1],[3.0,2,-38,2,1,1],[3.7,0,-38,0,1,1]]),
-  bHand: track([[0,-20,-62],[1.2,-20,-62],[1.5,-29,-67],[1.62,-27,-63],[1.70,-13,-51],[1.78,9,-45],[1.84,22,-51],[1.92,18,-74],[2.05,-8,-90],[2.4,-14,-88],[3.0,-32,-58],[3.7,-20,-62]]),
-  bBat: track([[0,175,72],[1.2,175,72],[1.5,170,58],[1.62,166,52],[1.70,122,20],[1.78,32,5],[1.81,6,3],[1.86,-38,10],[1.94,-108,30],[2.05,-158,45],[2.4,-170,50],[3.0,-180,58],[3.7,-185,72]]),
-  bBehind: [1.84, 2.98], bHandsBehind: [1.87, 2.98], smear: [1.64, 2.0],
+  // 타격: 두 손은 뒤 어깨 옆에서 배트를 위아래로 쥠 → 앞발 내딛기 → 몸통이 먼저 돌고 배트가 따라옴 → 몸 앞에서 맞힘 → 두 손이 함께 앞 어깨 너머로
+  bHand: track([[0,-46,-58],[1.2,-46,-58],[1.45,-52,-62],[1.62,-48,-60],[1.68,-38,-48],[1.74,-14,-38],[1.81,12,-34],[1.86,30,-36],[1.93,52,-46],[2.02,68,-56],[2.1,68,-57],[2.4,66,-58],[3.0,-16,-56],[3.7,-46,-58]]),
+  bBat: track([[0,215,70],[1.2,215,70],[1.45,212,62],[1.62,205,55],[1.68,190,22],[1.74,120,8],[1.78,50,4],[1.81,6,3],[1.86,-38,10],[1.94,-120,30],[2.05,-150,58],[2.4,-156,62],[3.0,-190,48],[3.7,-145,70]]),
+  bBehind: [1.84, 2.98], bHandsBehind: null, smear: [1.64, 2.0],
   bFootB: track([[0,-20,0,0],[1.78,-20,0,0],[1.87,-18,-3,-22],[2.3,-16,-2,-16],[3.0,-20,0,0],[3.7,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,10,-11,8],[1.58,16,-8,0],[1.64,28,1,0],[3.0,26,1,0],[3.7,18,0,0]]),
   bHeadX: t => -13 * clamp((t - 1.92) / 0.33, 0, 1) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.5)),
   bFace: t => pick(t, [[1.6,1.92,1],[1.92,2.04,2],[2.04,3.35,3]], inW(t, [[0.5,0.62]]) ? 7 : 0),
   cTorso: track([[0,0,-28,0],[1.5,0,-28,0],[1.85,1,-28,0],[2.1,-2,-46,-6],[3.0,-2,-46,-6],[3.7,0,-28,0]]),
-  cMitt: track([[0,24,-48],[1.2,24,-50],[1.6,26,-46],[1.85,26,-48],[2.1,18,-40],[3.0,18,-40],[3.7,24,-48]]),
+  cMitt: track([[0,48,-32],[1.2,48,-34],[1.6,50,-32],[1.85,50,-33],[2.1,40,-40],[3.0,40,-40],[3.7,48,-32]]),
   cHand: track([[0,8,-38],[3.7,8,-38]]),
   cFootB: track([[0,-20,0,0],[1.9,-20,0,0],[2.1,-14,0,0],[3.0,-14,0,0],[3.7,-20,0,0]]),
   cFootF: track([[0,22,0,0],[1.9,22,0,0],[2.1,16,0,0],[3.0,16,0,0],[3.7,22,0,0]]),
@@ -151,10 +153,10 @@ SC.hit = {
   uFace: t => pick(t, [[1.2,1.95,2],[1.95,3.0,3]], 0),
   sfx: [[T_HIT,'bat',0.8],[T_HIT + 0.3,'cheer',0.35]],
 };
-function catchScene(end, k) {
-  const my = k ? -22 : -46;
+function catchScene(end, k, myIn) {
+  const my = myIn != null ? myIn : (k ? -20 : -32);
   return {
-    end, drop: k ? 26 : 0, cam: [580, 290, 830, 300], catchPitch: true,
+    end, cam: [580, 290, 830, 300], catchPitch: true,
     pTorso: track(PT.concat(k ? [[2.05,8,-46,-6,1.02,1.03],[2.25,8,-44,-3,1,1],[2.45,8,-46,-6,1.02,1.03],[2.7,6,-42,-2,1,1],[3.4,4,-40,0,1,1],[3.78,4,-39,-3,1,1],[3.9,3,-38,-1,1.03,0.97],[4.6,0,-40,0,1,1]]
                                 : [[2.4,6,-40,2,1,1],[3.4,4,-40,0,1,1],[3.78,4,-39,-3,1,1],[3.9,3,-38,-1,1.03,0.97],[4.6,0,-40,0,1,1]])),
     pHand: track(PH.concat(k ? [[2.14,50,-112],[2.26,46,-98],[2.4,54,-120],[2.54,48,-102],[2.85,10,-42],[3.4,10,-40],[3.78,8,-44],[4.6,12,-44]]
@@ -168,7 +170,7 @@ function catchScene(end, k) {
     pHandImg: t => t < T_REL ? 'pball' : (k && t > 2.0 && t < 2.8 ? 'pfist' : 'phand'),
     pGloveImg: t => t > 3.45 && t < 3.95 ? 'pglove2' : 'pglove',
     cTorso: track([[0,0,-28,0],[1.5,0,-28,0],[1.8,1,-28,0],[1.86,-2,-27,-3],[1.95,0,-28,0],[2.5,0,-29,0],[2.85,-2,-44,-4],[3.05,-4,-44,-8],[3.18,4,-42,10],[3.4,2,-44,2],[3.9,0,-42,0],[4.4,0,-28,0],[end,0,-28,0]]),
-    cMitt: track([[0,24,-48],[1.2,24,-50],[1.6,26,-46],[1.80,28,my],[1.86,28,my],[1.92,22,my + 2],[2.6,24,-47],[2.75,14,-54],[2.9,20,-58],[3.1,32,-60],[3.3,22,-50],[3.9,18,-46],[4.4,24,-48],[end,24,-48]]),
+    cMitt: track([[0,48,-32],[1.2,48,-34],[1.6,50,-32],[1.80,52,my],[1.86,52,my],[1.92,46,my + 2],[2.6,48,-33],[2.75,14,-54],[2.9,20,-58],[3.1,32,-60],[3.3,22,-50],[3.9,30,-40],[4.4,48,-32],[end,48,-32]]),
     cHand: track([[0,8,-38],[1.86,8,-38],[2.55,10,-44],[2.75,14,-54],[2.9,-8,-70],[3.04,-20,-92],[3.12,4,-102],[3.18,30,-88],[3.32,36,-56],[3.8,8,-38],[end,8,-38]]),
     cHandImg: t => t > 2.76 && t < T_THROW ? 'cball' : 'chand',
     cFootB: track([[0,-20,0,0],[2.6,-20,0,0],[2.85,-14,0,0],[3.6,-14,0,0],[4.4,-20,0,0],[end,-20,0,0]]),
@@ -191,21 +193,21 @@ function catchScene(end, k) {
            : [[T_ARR,'mitt',0.7],[2.14,'ump_strike',0.9],[T_BACK,'mitt',0.25]],
   };
 }
-SC.k = Object.assign(catchScene(4.6, true), {
+const mkK = my => Object.assign(catchScene(4.6, true, my), {
   bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.62,-3,-36,-4,1.04,0.96],[1.72,4,-35,6,1,1],[1.84,8,-36,11,1.02,0.98],[2.05,4,-38,5,1,1],[2.2,5,-37,6,1,1],[2.32,6,-35,4,1.04,0.95],[2.6,3,-38,3,1,1],[2.95,2,-35,8,1,0.96],[4.1,2,-35,8,1,0.96],[4.6,0,-38,0,1,1]]),
-  bHand: track([[0,-20,-62],[1.2,-20,-62],[1.5,-29,-67],[1.62,-27,-63],[1.70,-13,-51],[1.78,9,-45],[1.84,22,-51],[1.92,18,-74],[2.05,-8,-90],[2.5,-10,-88],[2.72,-32,-58],[3.0,-8,-40],[4.1,-8,-40],[4.6,-20,-62]]),
-  bBat: track([[0,175,72],[1.2,175,72],[1.5,170,58],[1.62,166,52],[1.70,122,20],[1.78,32,5],[1.81,6,3],[1.86,-38,10],[1.94,-108,30],[2.05,-158,45],[2.5,-172,48],[2.72,-182,24],[3.0,-185,-55],[4.1,-185,-55],[4.6,-185,72]]),
-  bBehind: [1.84, 2.72], bHandsBehind: [1.87, 2.72], smear: [1.64, 2.0],
+  bHand: track([[0,-46,-58],[1.2,-46,-58],[1.45,-52,-62],[1.62,-48,-60],[1.68,-38,-48],[1.74,-14,-38],[1.81,12,-34],[1.86,30,-36],[1.93,52,-46],[2.02,68,-56],[2.5,66,-56],[2.72,24,-44],[3.0,4,-40],[4.1,4,-40],[4.6,-46,-58]]),
+  bBat: track([[0,215,70],[1.2,215,70],[1.45,212,62],[1.62,205,55],[1.68,190,22],[1.74,120,8],[1.78,50,4],[1.81,6,3],[1.86,-38,10],[1.94,-120,30],[2.05,-150,58],[2.5,-156,60],[2.72,-182,10],[3.0,-185,-55],[4.1,-185,-55],[4.6,-145,70]]),
+  bBehind: [1.84, 2.72], bHandsBehind: null, smear: [1.64, 2.0],
   bFootB: track([[0,-20,0,0],[1.78,-20,0,0],[1.87,-18,-3,-22],[2.1,-18,-2,-16],[2.6,-20,0,0],[4.6,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,10,-11,8],[1.58,16,-8,0],[1.64,28,1,0],[2.15,28,1,0],[2.25,26,-12,10],[2.33,28,1,0],[4.1,26,1,0],[4.6,18,0,0]]),
   bHeadX: t => 9 * Math.sin((t - 2.05) * 30) * env(t, 2.05, 2.62) + 10 * env(t, 2.8, 4.3) ** 0.3,
   bFace: t => pick(t, [[1.6,1.9,1],[1.9,2.02,2],[2.02,2.75,4],[2.75,4.15,5]], inW(t, [[0.5,0.62],[4.4,4.52]]) ? 7 : 0),
   dust: [[2.33, 28]],
 });
-SC.strike = Object.assign(catchScene(4.6, false), {
+const mkStrike = my => Object.assign(catchScene(4.6, false, my), {
   bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.72,-4,-38,-5,1,1],[1.86,-5,-37,-3,1.02,0.98],[2.3,-1,-38,0,1,1],[4.6,0,-38,0,1,1]]),
-  bHand: track([[0,-20,-62],[1.2,-20,-62],[1.5,-29,-67],[1.75,-27,-66],[2.2,-22,-63],[2.9,-24,-58],[3.6,-20,-62],[4.6,-20,-62]]),
-  bBat: track([[0,175,72],[1.2,175,72],[1.5,170,58],[1.75,168,56],[1.86,171,62],[2.2,172,64],[2.9,178,42],[3.6,175,72],[4.6,175,72]]),
+  bHand: track([[0,-46,-58],[1.2,-46,-58],[1.5,-52,-62],[1.75,-50,-61],[2.2,-46,-59],[2.9,-40,-54],[3.6,-46,-58],[4.6,-46,-58]]),
+  bBat: track([[0,215,70],[1.2,215,70],[1.5,212,62],[1.75,210,60],[1.86,212,64],[2.2,214,66],[2.9,220,48],[3.6,215,70],[4.6,215,70]]),
   bBehind: null, bHandsBehind: null, smear: null,
   bFootB: track([[0,-20,0,0],[4.6,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,12,-9,6],[1.6,18,-6,0],[1.68,26,1,0],[3.4,26,1,0],[4.6,18,0,0]]),
@@ -213,6 +215,27 @@ SC.strike = Object.assign(catchScene(4.6, false), {
   bFace: t => pick(t, [[1.86,1.98,2],[2.05,2.95,6]], inW(t, [[0.5,0.62],[4.1,4.22]]) ? 7 : 0),
 });
 
+SC.k = mkK(); SC.strike = mkStrike();
+/* 구종: 속도(공이 날아가는 시간)와 휘는 길, 포수가 미트를 대는 자리 */
+const PITCH = {
+  fast:   { name: '직구', kmh: 149, dur: 0.42, my: -36, cf: [0, -46], col: '255,252,240' },
+  curve:  { name: '커브', kmh: 117, dur: 0.76, my: -14, cf: [2, -24], col: '170,215,255' },
+  slider: { name: '슬라이더', kmh: 134, dur: 0.54, my: -22, cf: [-16, -30], col: '255,232,150' },
+  change: { name: '체인지업', kmh: 126, dur: 0.64, my: -18, cf: [0, -27], col: '255,190,205' },
+};
+let PTYPE = 'fast';
+const SCN = {};
+function getSC(v) {   // 구종마다 포수 미트 자리가 달라서 장면을 따로 만들어 둠
+  if (v === 'hit') return SC.hit;
+  const key = v + '|' + PTYPE;
+  if (!SCN[key]) SCN[key] = v === 'k' ? mkK(PITCH[PTYPE].my + 2) : mkStrike(PITCH[PTYPE].my);
+  return SCN[key];
+}
+const BASE_C = T_ARR - T_REL, BASE_H = T_HIT - T_REL;
+function pDur(base) { return PITCH[PTYPE].dur * base / BASE_C; }
+function warpT(t, base) { const d = pDur(base); if (t <= T_REL) return t; if (t < T_REL + d) return T_REL + (t - T_REL) * base / d; return t - (d - base); }   // 실제 시간 → 동작 시간
+function unwarpT(ta, base) { const d = pDur(base); if (ta <= T_REL) return ta; if (ta < T_REL + base) return T_REL + (ta - T_REL) * d / base; return ta + (d - base); }
+function pFrac(u) { return PTYPE === 'change' ? 1 - Math.pow(1 - u, 1.45) : u; }   // 체인지업은 오다가 느려짐
 let sc = SC.strike;
 const pW = (t, tr, ox = 0, oy = 0) => { const h = tr(t); return [P.x + (h[0] + ox) * K, P.y + (h[1] + oy) * K]; };
 const mW = (root, k, t, tr, ox = 0, oy = 0) => { const h = tr(t); return [root.x - (h[0] + ox) * k, root.y + (h[1] + oy) * k]; };
@@ -225,15 +248,16 @@ function drawPitcher(t) {
   part(IMG.psh, fb[0], fb[1] - 9, 30, 18, fb[2]);
   const mix = mixAt(t, [1.27, 1.34, 2.15, 2.32]);
   const hi = sc.pHandImg(t), hand = IMG[hi], hw = hi === 'pfist' ? 23 : 21, hh = hi === 'pball' ? 23 : 21;
-  const ballBack = t > 0.9 && t < 1.33;
-  if (ballBack) part(hand, hb[0], hb[1], hw, hh, -20);
+  const layer = t < 1.05 ? 'glove' : (t < 1.385 ? 'back' : 'front');   // 손 그리는 순서: 처음엔 글러브 속, 뒤로 젖힐 땐 몸 뒤, 공 놓을 땐 얼굴 앞
+  const hrot = layer === 'back' ? -20 : (t < T_REL + 0.06 && layer === 'front' ? 15 : 0);
+  if (layer === 'back') part(hand, hb[0], hb[1], hw, hh, hrot);
   drawTorso(IMG.pt0, IMG.pt1, mix, tx, ty, 41, 49, 43, 48, tl, sx, sy + br);
   part(IMG.psh, ff[0], ff[1] - 9, 30, 18, ff[2]);
   const hv = rotv(2, -51, lag[2]);
   part(IMG['ph' + sc.pFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 40, 83, 79, lag[2] * 0.55 + sc.pHeadX(t));
-  if (!ballBack && t < 0.9) part(hand, hb[0], hb[1], hw, hh, 0);
+  if (layer === 'glove') part(hand, hb[0], hb[1], hw, hh, 0);
   if (sc.pGloveImg(t) === 'pglove2') part(IMG.pglove2, gl[0], gl[1], 31, 30, -6); else part(IMG.pglove, gl[0], gl[1], 29, 30, -8);
-  if (!ballBack && t >= 0.9) part(hand, hb[0], hb[1], hw, hh, t < 1.5 ? 25 : 0);
+  if (layer === 'front') part(hand, hb[0], hb[1], hw, hh, hrot);
   ctx.restore();
 }
 function batGeom(t) {
@@ -241,7 +265,7 @@ function batGeom(t) {
   const ee = (e + wave) * D, aa = a * D;
   const dx = Math.cos(ee) * Math.cos(aa), dz = Math.cos(ee) * Math.sin(aa), dy = -Math.sin(ee);
   let front = dz > -0.15;
-  if (sc.bBehind && t >= sc.bBehind[0]) front = t >= sc.bBehind[1];
+  if (sc.bBehind && t >= sc.bBehind[0] && t < sc.bBehind[1]) front = false;
   return { ang: Math.atan2(dy, dx), L: Math.max(0.2, Math.hypot(dx, dy)), front, dx, dy };
 }
 function batTip(t, f) { const h = sc.bHand(t), g = batGeom(t), len = 112 * 0.86 * f; return [B.x - (h[0] + g.dx * len) * K, B.y + (h[1] + g.dy * len) * K]; }
@@ -319,13 +343,20 @@ function pts() {
   else PTS.arr = batTip(T_HIT, 0.82);
   return PTS;
 }
-function ballAt(t) {
-  if (t < T_REL || t > sc.end) return null;
-  const q = pts(), te = sc.catchPitch ? T_ARR : T_HIT;
-  if (t <= te) { const u = (t - T_REL) / (te - T_REL), dr = sc.drop || 0; return [q.rel[0] + (q.arr[0] - q.rel[0]) * u, q.rel[1] + (q.arr[1] - dr - q.rel[1]) * u - 16 * u * (1 - u) + dr * u * u, 1]; }
-  if (!sc.catchPitch) { const s = t - T_HIT; return [q.arr[0] - 560 * s, q.arr[1] - 430 * s + 260 * s * s, 1 + s * 0.15]; }
-  if (t < T_THROW || t > T_BACK) return null;
-  const u = (t - T_THROW) / (T_BACK - T_THROW);
+function ballAt(t) {   // t = 실제 시간
+  const base = sc.catchPitch ? BASE_C : BASE_H, d = pDur(base);
+  if (t < T_REL || t > sc.end + (d - base)) return null;
+  const q = pts();
+  if (t <= T_REL + d) {
+    const x = pFrac((t - T_REL) / d), sy = q.rel[1] + (q.arr[1] - q.rel[1]) * x;
+    const bend = PTYPE === 'curve' ? -44 * 6.75 * x * (1 - x) * (1 - x)   // 떠올랐다가 크게 떨어짐
+      : PTYPE === 'change' ? -18 * 4 * x * (1 - x) : PTYPE === 'slider' ? -9 * 4 * x * (1 - x) : -11 * 4 * x * (1 - x);
+    return [q.rel[0] + (q.arr[0] - q.rel[0]) * x, sy + bend, 1];
+  }
+  const ta = warpT(t, base);
+  if (!sc.catchPitch) { const s2 = ta - T_HIT; return [q.arr[0] - 560 * s2, q.arr[1] - 430 * s2 + 260 * s2 * s2, 1 + s2 * 0.15]; }
+  if (ta < T_THROW || ta > T_BACK) return null;
+  const u = (ta - T_THROW) / (T_BACK - T_THROW);
   return [q.thr[0] + (q.back[0] - q.thr[0]) * u, q.thr[1] + (q.back[1] - q.thr[1]) * u - 70 * 4 * u * (1 - u), 1];
 }
 function groundY(x) { if (x > B.x) return B.y; return P.y + (B.y - P.y) * clamp((x - P.x) / (B.x - P.x), 0, 1); }
@@ -333,19 +364,24 @@ function drawSideBall(t) {
   const b = ballAt(t); if (!b) return;
   const gy = groundY(b[0]), hgt = Math.max(0, gy - b[1]);
   shadow(b[0], gy, 9, Math.max(0.15, 1 - hgt / 260));
-  for (let k = 5; k >= 1; k--) { const p = ballAt(t - k * 0.012); if (!p) continue; ctx.fillStyle = `rgba(255,252,240,${0.09 * (6 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 4.2 * p[2], 0, 7); ctx.fill(); }
+  const col = PITCH[PTYPE].col, base = sc.catchPitch ? BASE_C : BASE_H, inFlight = t <= T_REL + pDur(base);
+  if (inFlight) { ctx.save(); ctx.strokeStyle = `rgba(${col},0.8)`; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.beginPath(); let first = true;   // 공이 지나간 자국
+    for (let tt = Math.max(T_REL, t - 0.22); tt <= t; tt += 0.01) { const p = ballAt(tt); if (!p) continue; if (first) { ctx.moveTo(p[0], p[1]); first = false; } else ctx.lineTo(p[0], p[1]); }
+    ctx.stroke(); ctx.restore(); }
+  else for (let k = 5; k >= 1; k--) { const p = ballAt(t - k * 0.012); if (!p) continue; ctx.fillStyle = `rgba(255,252,240,${0.09 * (6 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 4.2 * p[2], 0, 7); ctx.fill(); }
   ballDot(b[0], b[1], 5 * b[2]);
 }
-function drawSide(variant, t, camOv) {
-  if (sc !== SC[variant]) { sc = SC[variant]; PTS = null; }
-  const c = camOv || sc.cam, shk = !sc.catchPitch && t > T_HIT && t < T_HIT + 0.2 ? (1 - (t - T_HIT) / 0.2) * 3 : 0;
+function drawSide(variant, t, camOv) {   // t = 실제 시간, 사람 동작은 공이 도착하는 때에 맞춰 늘이고 줄임
+  const nsc = getSC(variant); if (sc !== nsc) { sc = nsc; PTS = null; }
+  const ta = warpT(t, sc.catchPitch ? BASE_C : BASE_H);
+  const c = camOv || sc.cam, shk = !sc.catchPitch && ta > T_HIT && ta < T_HIT + 0.2 ? (1 - (ta - T_HIT) / 0.2) * 3 : 0;
   camera('side', c[0], c[1], c[2], c[3], shk);
-  drawUmpire(t); drawCatcher(t); drawUmpireHand(t); drawPitcher(t); drawBatter(t);
+  drawUmpire(ta); drawBatter(ta); drawCatcher(ta); drawUmpireHand(ta); drawPitcher(ta);   // 타자는 홈플레이트 건너편 타석: 공이 타자 앞으로 지나 미트에
   drawSideBall(t);
   const q = pts();
-  if (sc.catchPitch) { burst(q.arr[0], q.arr[1], t - T_ARR, 0.16, false); burst(q.back[0], q.back[1], t - T_BACK, 0.12, false); }
-  else burst(q.arr[0], q.arr[1], t - T_HIT, 0.22, true);
-  if (sc.dust) for (const [dt, fx] of sc.dust) dust(B.x - fx * K, B.y, t - dt);
+  if (sc.catchPitch) { burst(q.arr[0], q.arr[1], ta - T_ARR, 0.16, false); burst(q.back[0], q.back[1], ta - T_BACK, 0.12, false); }
+  else burst(q.arr[0], q.arr[1], ta - T_HIT, 0.22, true);
+  if (sc.dust) for (const [dt, fx] of sc.dust) dust(B.x - fx * K, B.y, ta - dt);
 }
 
 /* =========================================================
@@ -363,14 +399,20 @@ const cf = {
   head: t => pick(t, [[1.45,1.9,2]], 0),
   sfx: [[T_ARR,'mitt',0.6],[2.05,'ump_strike',0.9]],
 };
-function cfBallW(t) {   // 원근: 가까운 투수 손에서 먼 포수 미트로 (화면에선 처음에 빨리, 나중에 천천히)
+function cfBallW(t) {   // 원근: 가까운 투수 손에서 먼 포수 미트로. 구종마다 속도와 휘는 길이 다름 (t = 실제 시간)
   const h = cf.hand(T_REL), r0 = [PB.x + (h[0] + 2) * KB, PB.y + (h[1] - 4) * KB], m = cfMitt(T_ARR);
-  const u = clamp((t - T_REL) / (T_ARR - T_REL), 0, 1), z0 = 1, z1 = 6, z = z0 + (z1 - z0) * u, f = (1 / z0 - 1 / z) / (1 / z0 - 1 / z1);
-  return [lerp(r0[0], m[0], f), lerp(r0[1], m[1], f) - 18 * Math.sin(Math.PI * f), 6.2 / z];
+  const u = pFrac(clamp((t - T_REL) / pDur(BASE_C), 0, 1)), z0 = 1, z1 = 6, z = z0 + (z1 - z0) * u, f = (1 / z0 - 1 / z) / (1 / z0 - 1 / z1);
+  let dx = 0, dy = -14 * Math.sin(Math.PI * f);
+  if (PTYPE === 'curve') dy = -78 * 6.75 * f * (1 - f) * (1 - f);            // 위로 떴다가 뚝 떨어짐
+  if (PTYPE === 'slider') { dx = 62 * (f - Math.pow(f, 6)) / 0.58; dy = -10 * Math.sin(Math.PI * f); }   // 끝에서 옆으로 꺾임
+  if (PTYPE === 'change') dy = -34 * Math.sin(Math.PI * f) * (1 - f * 0.3);  // 직구처럼 오다가 느려지며 가라앉음
+  return [lerp(r0[0], m[0], f) + dx, lerp(r0[1], m[1], f) + dy, 6.2 / z];
 }
-const cfMittT = track([[0,0,-40],[1.3,0,-40],[1.7,4,-38],[1.86,4,-37],[1.92,4,-33],[2.3,3,-38],[3.3,0,-40]]);
+const CFM = {};
+function cfMittT(t) { const k = PTYPE; if (!CFM[k]) { const [mx, my] = PITCH[k].cf; CFM[k] = track([[0,0,-40],[1.3,0,-40],[1.7,mx,my + 2],[1.86,mx,my],[1.92,mx,my + 4],[2.3,mx * 0.6,my + 2],[3.3,0,-40]]); } return CFM[k](t); }
 function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + m[1] * KF]; }
-function drawCF(t) {
+function drawCF(tr) {
+  const t = warpT(tr, BASE_C);   // 사람 동작 시간
   camera('cf', 470, 302, 420, 240);   // 투수 어깨 너머로 타자·포수·심판이 잘 보이게
   // 심판(제일 멀리) → 포수 → 타자 → 공 → 투수(제일 가까이)
   const call = env(t, 2.0, 2.8), up = sm(1.95, 2.15, t) * (1 - sm(2.7, 3.0, t));
@@ -394,11 +436,15 @@ function drawCF(t) {
   const fl = env(t, 1.7, 1.95), br = breathe(t, true, 1), ang = t > 2.05 && t < 2.8;
   part(IMG.bfs, -15, -8, 27, 18); part(IMG.bfs, 15, -8, 27, 18, 0, -1, 1);
   part(IMG.bft, -fl * 3, -38, 38, 45, -fl * 4, 1, 1 + br);
-  drawBat({ ang: (-100 - fl * 8 + Math.sin(t * 5) * 3) * D, L: 1, dx: 0, dy: 0 }, 16, -62, 1);
-  part(IMG.bfh, 14, -60, 17, 17); part(IMG.bfh, 20, -66, 17, 17);
+  drawBat({ ang: (-98 - fl * 8 + Math.sin(t * 5) * 3) * D, L: 1, dx: 0, dy: 0 }, -27, -60, 1);   // 두 손은 뒤 어깨 옆에서 배트를 위아래로
+  part(IMG.bfh, -29, -56, 17, 17); part(IMG.bfh, -26, -64, 17, 17);
   part(IMG[ang ? 'bf2' : 'bf0'], -fl * 3, -86 - br * 40, 86, 75, (ang ? 6 * Math.sin((t - 2.05) * 20) * env(t, 2.05, 2.6) : 0));
   ctx.restore();
-  if (t >= T_REL && t <= T_ARR) { const b = cfBallW(t); for (let k = 4; k >= 1; k--) { const p = cfBallW(t - k * 0.012); if (t - k * 0.012 >= T_REL) { ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], p[2] * 0.9, 0, 7); ctx.fill(); } } ballDot(b[0], b[1], b[2]); }
+  if (tr >= T_REL && tr <= T_REL + pDur(BASE_C)) {
+    const b = cfBallW(tr), col = PITCH[PTYPE].col;
+    ctx.save(); ctx.strokeStyle = `rgba(${col},0.85)`; ctx.lineCap = 'round'; let prev = null;   // 공이 지나간 자국 (가까울수록 굵게)
+    for (let tt = T_REL; tt <= tr; tt += 0.008) { const p = cfBallW(tt); if (prev) { ctx.lineWidth = Math.max(2.4, p[2] * 1.1); ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); } prev = p; }
+    ctx.restore(); ballDot(b[0], b[1], b[2]); }
   const m = cfMitt(T_ARR); burst(m[0], m[1], t - T_ARR, 0.16, false);
   // 투수 뒷모습
   const [tx, ty, tl, sx, sy] = cf.torso(t), lag = cf.torso(t - 0.04), h = cf.hand(t), g = cf.glove(t), f1 = cf.footF(t), f2 = cf.footB(t);
@@ -594,18 +640,18 @@ const L_OUT = [{ who:'B', t0:0.2, t1:2.0, text:'제가 뭐랬어요! 하하하!'
 const SHOT = {
   booth1: { draw: t => drawBooth(t, L_INTRO), d: 5.5, lines: L_INTRO },
   cub: { draw: drawCloseBatter, d: 2.6, tag: '4번 타자 · 박한방  타율 .312  홈런 21' },
-  cf: { draw: drawCF, d: 3.2, sfx: cf.sfx, lines: [{ who:'A', t0:1.95, t1:3.1, text:'초구… 스트라이크! 바깥쪽 꽉 찼어요.' }] },
+  cf: { draw: drawCF, d: 3.2, pitch: 'c', sfx: cf.sfx, lines: [{ who:'A', t0:1.95, t1:3.1, text:'초구… 스트라이크! 바깥쪽 꽉 찼어요.' }] },
   cup: { draw: drawClosePitcher, d: 2.2, tag: '투수 · 최강속  평균자책 2.85', lines: [{ who:'B', t0:0.3, t1:2.1, text:'상대 투수, 지금 진땀 좀 나겠는데요?' }] },
-  swing: { draw: t => drawSide('hit', t), t0: 0.2, d: 1.95, sfx: SC.hit.sfx },
+  swing: { draw: t => drawSide('hit', t), t0: 0.2, d: 1.95, pitch: 'h', sfx: SC.hit.sfx },
   of: { draw: drawOF, d: 2.8, sfx: OF.sfx, lines: [{ who:'A', t0:0.0, t1:2.7, text:'쳤습니다! 크다! 크다! 넘어갑니다!', loud:true }] },
   crowd: { draw: drawCrowd, d: 2.4, sfx: [[0.05,'cheer',0.5]], lines: [{ who:'A', t0:0.0, t1:2.3, text:'홈런!!! 동점 솔로 홈런!', loud:true }] },
-  replay: { draw: t => drawSide('hit', t, [lerp(790, 770, sm(1.5, 2.2, t)), 308, 420, 205]), t0: 1.45, d: 3.2, speed: 0.25, replay: true, lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
+  replay: { draw: t => drawSide('hit', t, [lerp(790, 770, sm(1.5, 2.2, t)), 308, 420, 205]), t0: 1.45, d: 3.2, speed: 0.25, replay: true, pitch: 'h', lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
   trot: { draw: t => drawFirst('trot', t), d: 3.6, sfx: D1.trot.sfx, lines: [{ who:'A', t0:0.3, t1:3.2, text:'박한방 선수, 천천히 베이스를 돕니다.' }] },
   booth2: { draw: t => drawBooth(t, L_OUT), d: 4.5, lines: L_OUT },
-  strike: { draw: t => drawSide('strike', t), d: 4.6, sfx: SC.strike.sfx },
-  k: { draw: t => drawSide('k', t), d: 4.6, sfx: SC.k.sfx },
-  hit: { draw: t => drawSide('hit', t), d: 3.7, sfx: SC.hit.sfx },
-  cfLoop: { draw: drawCF, d: 3.3, sfx: cf.sfx },
+  strike: { draw: t => drawSide('strike', t), d: 4.6, pitch: 'c', sfx: SC.strike.sfx },
+  k: { draw: t => drawSide('k', t), d: 4.6, pitch: 'c', sfx: SC.k.sfx },
+  hit: { draw: t => drawSide('hit', t), d: 3.7, pitch: 'h', sfx: SC.hit.sfx },
+  cfLoop: { draw: drawCF, d: 3.3, pitch: 'c', sfx: cf.sfx },
   out: { draw: t => drawFirst('out', t), d: 3.2, sfx: D1.out.sfx, lines: [{ who:'A', t0:1.7, t1:3.1, text:'1루에서… 아웃! 한 발 늦었어요.' }] },
   booth: { draw: t => drawBooth(t, L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 })))), d: 10.2, lines: L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 }))) },
 };
@@ -619,6 +665,9 @@ function sfx(n, v) { if (!unlocked) return; try { const a = snd[n] || (snd[n] = 
 const $ = id => document.getElementById(id);
 const cap = $('cap'), tag = $('ltag'), rep = $('rep');
 function shotTime(sh, l) { return (sh.t0 || 0) + l * (sh.speed || 1); }
+const shotBase = sh => sh.pitch === 'h' ? BASE_H : BASE_C;
+function shotDur(sh) { return sh.d + (sh.pitch ? (pDur(shotBase(sh)) - shotBase(sh)) / (sh.speed || 1) : 0); }   // 느린 구종이면 장면이 그만큼 길어짐
+function animL(sh, l) { return sh.pitch ? (warpT(shotTime(sh, l), shotBase(sh)) - (sh.t0 || 0)) / (sh.speed || 1) : l; }
 function renderShot(sh, l) {
   sizeCheck();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c160e'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -627,10 +676,11 @@ function renderShot(sh, l) {
   const fade = Math.max(0, 1 - l / 0.14) * 0.7 + (sh.replay ? Math.max(0, 1 - l / 0.3) * 0.3 : 0);
   if (fade > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(20,14,8,${fade})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   if (sh.replay) { ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.3, cv.width / 2, cv.height / 2, cv.width * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(30,20,10,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); }
-  const line = (sh.lines || []).find(x => l >= x.t0 && l < x.t1) || null;
+  const al = animL(sh, l), line = (sh.lines || []).find(x => al >= x.t0 && al < x.t1) || null;
   const want = line && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
   if (cap.dataset.t !== want) { cap.dataset.t = want; if (want) cap.textContent = want; cap.classList.toggle('on', !!want); }   // 사라질 땐 글자를 둔 채 흐려지게 (빈 말풍선 안 보이게)
-  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : '';
+  const st = shotTime(sh, al), pt = PITCH[PTYPE];
+  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + pt.kmh + 'km/h' : '');   // 구종 이름과 속도
   if (tag.dataset.t !== tg) { tag.dataset.t = tg; if (tg) tag.textContent = tg; tag.classList.toggle('on', !!tg); }
   rep.classList.toggle('on', !!sh.replay);
 }
@@ -640,17 +690,19 @@ function frame(now) {
   if (!paused && !document.body.classList.contains('three')) {
     let sh = SHOT[PROG[prog][si]];
     const prevT = shotTime(sh, lt); lt += dt * speed; const curT = shotTime(sh, lt);
-    for (const [tt, n, v] of sh.sfx || []) if (prevT < tt && curT >= tt) sfx(n, v);
+    for (const [tt0, n, v] of sh.sfx || []) { const tt = sh.pitch ? unwarpT(tt0, shotBase(sh)) : tt0; if (prevT < tt && curT >= tt) sfx(n, v); }
     const hold = PROG[prog].length === 1 ? 0.6 : 0;
-    if (lt > sh.d + hold) { lt = 0; si = (si + 1) % PROG[prog].length; sh = SHOT[PROG[prog][si]]; }
-    renderShot(sh, Math.min(lt, sh.d));
+    if (lt > shotDur(sh) + hold) { lt = 0; si = (si + 1) % PROG[prog].length; sh = SHOT[PROG[prog][si]]; }
+    renderShot(sh, Math.min(lt, shotDur(sh)));
   }
   requestAnimationFrame(frame);
 }
-function setProg(p) { prog = p; si = 0; lt = 0; document.querySelectorAll('#scn button').forEach(b => b.classList.toggle('cur', b.dataset.p === p)); $('bAll').classList.toggle('on', p === 'all'); }
+function setProg(p) { prog = p; si = 0; lt = 0; document.querySelectorAll('#scn button[data-p]').forEach(b => b.classList.toggle('cur', b.dataset.p === p)); $('bAll').classList.toggle('on', p === 'all'); }
 let left = NAMES.length;
 for (const n of NAMES) { const im = new Image(); im.onload = im.onerror = () => { if (--left === 0) { setProg('all'); requestAnimationFrame(frame); } }; im.src = R + n + '.webp?v=' + V; IMG[n] = im; }
-document.querySelectorAll('#scn button').forEach(b => b.onclick = () => { unlocked = true; setProg(b.dataset.p); document.body.classList.remove('menu'); });
+document.querySelectorAll('#scn button[data-p]').forEach(b => b.onclick = () => { unlocked = true; setProg(b.dataset.p); document.body.classList.remove('menu'); });
+function setPitch(k) { PTYPE = k; PTS = null; document.querySelectorAll('#scn button[data-pt]').forEach(b => b.classList.toggle('cur', b.dataset.pt === k)); }
+document.querySelectorAll('#scn button[data-pt]').forEach(b => b.onclick = () => { unlocked = true; setPitch(b.dataset.pt); if (prog === 'all' || prog === 'out' || prog === 'trot' || prog === 'booth') setProg('cf'); si = 0; lt = 0; });   // 구종 고르면 그 공부터 다시
 $('bAll').onclick = () => { unlocked = true; setProg('all'); document.body.classList.remove('menu'); };
 $('bMenu').onclick = () => { unlocked = true; document.body.classList.toggle('menu'); };
 $('bAgain').onclick = () => { unlocked = true; si = 0; lt = 0; };
@@ -662,7 +714,10 @@ $('bCmp').onclick = () => {
 };
 /* 점검용 */
 window.__ready = () => left === 0;
+window.__cam = () => CAM;
 window.__shot = (name, l) => { paused = true; const sh = SHOT[name]; renderShot(sh, l); };
+window.__pitch = k => setPitch(k);
+window.__dur = name => shotDur(SHOT[name]);
 window.__shots = () => Object.fromEntries(Object.entries(SHOT).map(([k, v]) => [k, v.d]));
 window.__prog = p => PROG[p];
 window.__probe = (variant, t) => { sc = SC[variant]; PTS = null; const out = { pHand: pW(t, sc.pHand), pGlove: pW(t, sc.pGlove), bHand: mW(B, K, t, sc.bHand), bTip: batTip(t, 0.82), cMitt: mW(C, KC, t, sc.cMitt), cHand: mW(C, KC, t, sc.cHand), uHand: mW(U, KU, t, sc.uHandA), ball: ballAt(t) }; return out; };
