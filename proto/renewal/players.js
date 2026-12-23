@@ -1,6 +1,6 @@
 // 그림 선수: 선수 id마다 얼굴(그린 머리 그림)과 체격이 정해지고, 팀 색은 코드로 칠함
 // 머리 그림은 모자·헬멧을 초록으로 그려 두고, 초록 부분만 팀 색으로 바꿈. 몸통은 남색(원정)·빨강(홈) 부분을 팀 색으로 바꿈
-const PLR = '../../assets/ui/pl/', PLV = 2;
+const PLR = '../../assets/ui/pl/', PLV = 3;
 const TEAMS_PL = {   // js/data/teams.js 의 팀 색 그대로 (가상 구단)
   phoenix: { name: '대구 피닉스', c: '#d9342b', c2: '#222222' }, fox: { name: '광주 붉은여우', c: '#e8662f', c2: '#fff1dc' },
   whale: { name: '부산 블루웨일즈', c: '#2f7fd6', c2: '#ffffff' }, owl: { name: '수원 미드나잇아울즈', c: '#3b3a78', c2: '#c0c6cf' },
@@ -79,7 +79,7 @@ let FACES = [];
 const facePick = (f, gear, e) => { const L = f[gear] || f[gear === 'c' ? 'h' : 'c'] || []; return L[e] || L.find(Boolean); };
 // 선수 id → 얼굴: 같은 id는 늘 같은 얼굴 (엔진 선수 id를 그대로 넣으면 됨)
 function hashId(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-function faceOf(pid) { const f = FACES.find(x => x.pid === pid); return f || FACES[hashId(pid) % FACES.length]; }
+function faceOf(pid) { const f = FACES.find(x => x.pid === pid); if (f) return f; const P = FACES.filter(x => (x.c || x.h) && !x.coach && !x.kid); return P[hashId(pid) % P.length]; }
 function playerHead(pid, team, gear, e) { const f = faceOf(pid); if (!f) return null; const nm = facePick(f, gear, e); return tinted(plImg(nm), (TEAMS_PL[team] || TEAMS_PL.user).c, 'green', 86 / 80); }
 window.PL = { TEAMS_PL, tinted, skinHand, skinOf, faceOf, playerHead, plImg, get FACES() { return FACES; } };
 fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; for (const f of FACES) for (const g of ['c', 'h']) for (const nm of f[g] || []) if (nm) plImg(nm); if (window.__rosterInit) window.__rosterInit(); }).catch(() => {});
