@@ -1,7 +1,7 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
 const R = '../../assets/ui/rig/', V = 5;
-const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
+const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b f4a f4b fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], stand: [1100, 471], crowd: [1100, 619], blur: [1100, 471] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -42,6 +42,18 @@ const pick = (t, list, dflt) => { for (const [a, b, v] of list) if (t >= a && t 
 const env = (t, a, b) => (t <= a || t >= b) ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
 const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 const lerp = (a, b, u) => a + (b - a) * u;
+/* 몸통 줄이기: 큰 머리·떠 있는 손발은 그대로, 몸통만 짧게. 몸통 아래(pv)보다 위에 있는 것은 모두 SQ만큼 아래로 당김 */
+const SQ = 0.74, HQ = 0.88;
+const Yq = (y, pv) => y < pv ? pv + (y - pv) * SQ : y;
+function sqTrack(f, pv, torso) { return t => { const v = f(t).slice(); v[1] = Yq(v[1], pv); if (torso && v.length > 4) v[4] *= SQ; return v; }; }
+function squash(o) {
+  if (!o || o._sq) return o; o._sq = 1;
+  o.pTorso = sqTrack(o.pTorso, -15, 1); o.pHand = sqTrack(o.pHand, -15); o.pGlove = sqTrack(o.pGlove, -15);
+  o.bTorso = sqTrack(o.bTorso, -14, 1); o.bHand = sqTrack(o.bHand, -14);
+  o.cTorso = sqTrack(o.cTorso, -4); o.cMitt = sqTrack(o.cMitt, -4); o.cHand = sqTrack(o.cHand, -4);
+  o.uTorso = sqTrack(o.uTorso, -18); o.uHandA = sqTrack(o.uHandA, -18); o.uHandB = sqTrack(o.uHandB, -18);
+  return o;
+}
 
 /* ---------- 그리기 도구 ---------- */
 function part(img, x, y, w, h, rot, sx, sy, a) {
@@ -108,7 +120,7 @@ function camera(bg, cx, cy, fw, fh, shake, mirror) {   // mirror: 반대편(1루
    1) 옆에서 본 투구·스윙 (스트라이크 / 삼진 / 안타)
    ========================================================= */
 const K = 1.3, KC = 1.3, KU = 1.25;
-const P = { x: 262, y: 312 }, B = { x: 716, y: 372 }, C = { x: 832, y: 388 }, U = { x: 930, y: 378 };
+const P = { x: 262, y: 312 }, B = { x: 698, y: 372 }, C = { x: 826, y: 388 }, U = { x: 946, y: 378 };   // 머리가 서로 닿지 않게 간격을 벌림
 const T_REL = 1.40, T_HIT = 1.81, T_ARR = 1.86, T_THROW = 3.18, T_BACK = 3.78;
 // 투구 단계: 0~0.5 두 손을 가슴 앞에 모으기 → 0.5~1.0 앞무릎 들며 몸을 옆으로 → 1.05~1.27 두 손이 갈라져 던지는 손은 뒤로·글러브는 앞으로 → 1.28 앞발 내딛기 → 1.40 머리 옆 앞쪽에서 공 놓기 → 1.5~1.7 던진 손은 앞무릎 쪽, 글러브는 가슴으로
 const PT = [[0,0,-40,0,1,1],[0.5,0,-40,0,1,1],[0.8,-2,-43,-4,0.86,1.02],[1.0,-3,-44,-5,0.82,1.03],[1.15,-4,-41,-3,0.84,1],[1.28,6,-38,6,0.9,0.97],[1.38,14,-36,14,0.98,0.95],[1.5,20,-33,20,1,0.96],[1.7,16,-36,12,1,1],[1.95,10,-38,6,1,1]];
@@ -120,7 +132,7 @@ const pFaceBase = t => pick(t, [[1.12,1.34,1],[1.34,1.62,2]], 0);
 const pRecvGlove = [[3.3,18,-48],[3.6,36,-58],[3.78,36,-58],[3.86,31,-55],[4.2,20,-50],[4.6,17,-46]];
 const SC = {};
 SC.hit = {
-  end: 3.7, cam: [580, 290, 830, 300],
+  end: 3.7, cam: [600, 290, 860, 310],
   pTorso: track(PT.concat([[2.5,4,-40,2,1,1],[3.7,0,-40,0,1,1]])),
   pHand: track(PH.concat([[2.5,12,-42],[3.7,12,-44]])),
   pGlove: track(PG.concat([[2.5,18,-46],[3.7,17,-46]])),
@@ -129,13 +141,13 @@ SC.hit = {
   pHeadX: t => -16 * clamp((t - 1.95) / 0.35, 0, 1) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.6)),
   pFace: t => pick(t, [[1.98,3.3,3]], inW(t, [[0.3,0.42]]) ? 7 : pFaceBase(t)),
   pHandImg: t => t < T_REL ? 'pball' : 'phand', pGloveImg: () => 'pglove',
-  bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.5,-6,-39,-7,1,1],[1.62,-3,-36,-4,1.04,0.96],[1.72,4,-35,6,1,1],[1.84,8,-36,11,1.02,0.98],[2.05,4,-38,5,1,1],[3.0,2,-38,2,1,1],[3.7,0,-38,0,1,1]]),
+  bTorso: track([[0,0,-38,0,1,1],[1.2,0,-38,0,1,1],[1.45,-10,-40,-12,0.96,1.03],[1.62,-6,-35,-7,1.03,0.96],[1.72,3,-34,5,0.88,1],[1.81,11,-35,15,1.07,0.97],[1.95,14,-37,20,1.04,1],[2.2,9,-38,11,1,1],[3.0,2,-38,2,1,1],[3.7,0,-38,0,1,1]]),   // 뒤로 꼬았다가 → 내딛고 → 몸통이 확 돌며(좁아졌다 넓어짐) → 앞으로 쏠림
   // 타격: 두 손은 뒤 어깨 옆에서 배트를 위아래로 쥠 → 앞발 내딛기 → 몸통이 먼저 돌고 배트가 따라옴 → 몸 앞에서 맞힘 → 두 손이 함께 앞 어깨 너머로
-  bHand: track([[0,-46,-58],[1.2,-46,-58],[1.45,-52,-62],[1.62,-48,-60],[1.68,-38,-48],[1.74,-14,-38],[1.81,12,-34],[1.86,30,-36],[1.93,52,-46],[2.02,68,-56],[2.1,68,-57],[2.4,66,-58],[3.0,-16,-56],[3.7,-46,-58]]),
-  bBat: track([[0,215,70],[1.2,215,70],[1.45,212,62],[1.62,205,55],[1.68,190,22],[1.74,120,8],[1.78,50,4],[1.81,6,3],[1.86,-38,10],[1.94,-120,30],[2.05,-150,58],[2.4,-156,62],[3.0,-190,48],[3.7,-145,70]]),
+  bHand: track([[0,-46,-58],[1.2,-46,-58],[1.45,-56,-63],[1.62,-50,-60],[1.68,-38,-48],[1.74,-14,-38],[1.81,12,-34],[1.86,32,-36],[1.93,56,-48],[2.02,66,-64],[2.12,58,-80],[2.45,54,-82],[3.0,-16,-56],[3.7,-46,-58]]),
+  bBat: track([[0,215,70],[1.2,215,70],[1.45,214,64],[1.62,205,55],[1.68,190,22],[1.74,120,8],[1.78,50,4],[1.81,6,3],[1.86,-38,10],[1.94,-120,30],[2.05,-158,58],[2.15,-178,66],[2.45,-182,66],[3.0,-200,48],[3.7,-145,70]]),
   bBehind: [1.84, 2.98], bHandsBehind: null, smear: [1.64, 2.0],
-  bFootB: track([[0,-20,0,0],[1.78,-20,0,0],[1.87,-18,-3,-22],[2.3,-16,-2,-16],[3.0,-20,0,0],[3.7,-20,0,0]]),
-  bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,10,-11,8],[1.58,16,-8,0],[1.64,28,1,0],[3.0,26,1,0],[3.7,18,0,0]]),
+  bFootB: track([[0,-20,0,0],[1.76,-20,0,0],[1.85,-17,-6,-32],[2.3,-14,-4,-26],[3.0,-20,0,0],[3.7,-20,0,0]]),   // 뒷발은 뒤꿈치를 들고 비틂
+  bFootF: track([[0,18,0,0],[1.32,18,0,0],[1.45,8,-17,12],[1.56,22,-12,4],[1.64,34,1,0],[3.0,32,1,0],[3.7,18,0,0]]),   // 앞발을 들었다가 크게 내딛음
   bHeadX: t => -13 * clamp((t - 1.92) / 0.33, 0, 1) * (t < 3.1 ? 1 : Math.max(0, 1 - (t - 3.1) / 0.5)),
   bFace: t => pick(t, [[1.6,1.92,1],[1.92,2.04,2],[2.04,3.35,3]], inW(t, [[0.5,0.62]]) ? 7 : 0),
   cTorso: track([[0,0,-28,0],[1.5,0,-28,0],[1.85,1,-28,0],[2.1,-2,-46,-6],[3.0,-2,-46,-6],[3.7,0,-28,0]]),
@@ -147,18 +159,19 @@ SC.hit = {
   cFace: t => pick(t, [[1.9,3.2,2]], 0), cHandImg: () => 'chand',
   uTorso: track([[0,0,-42,0],[0.9,0,-42,0],[1.2,6,-36,8],[1.9,6,-36,8],[2.15,0,-46,-6],[3.0,0,-46,-6],[3.6,0,-42,0],[3.7,0,-42,0]]),
   uMix: [1.0, 1.15, 1.95, 2.1],
-  uHandA: track([[0,12,-34],[1.2,18,-30],[1.9,18,-30],[2.2,40,-108],[2.9,40,-108],[3.4,12,-34],[3.7,12,-34]]),
+  uHandA: track([[0,12,-34],[1.2,18,-30],[1.9,18,-30],[2.2,48,-152],[2.9,48,-152],[3.4,12,-34],[3.7,12,-34]]),   // 페어 신호: 팔을 앞으로 높이 (포수 머리·자기 마스크 안 가림)
   uHandAImg: t => t > 2.05 && t < 3.0 ? 'upoint' : 'uopen',
   uHandB: track([[0,-6,-32],[1.2,0,-28],[1.9,0,-28],[2.2,-6,-34],[3.7,-6,-32]]),
   uFootB: track([[0,-16,0,0],[3.7,-16,0,0]]), uFootF: track([[0,16,0,0],[3.7,16,0,0]]),
   uHeadX: t => -14 * env(t, 1.95, 3.3) ** 0.4,
   uFace: t => pick(t, [[1.2,1.95,2],[1.95,3.0,3]], 0),
+  dust: [[1.64, 34], [1.85, -18]],
   sfx: [[T_HIT,'bat',0.8],[T_HIT + 0.3,'cheer',0.35]],
 };
 function catchScene(end, k, myIn) {
   const my = myIn != null ? myIn : (k ? -20 : -32);
   return {
-    end, cam: [580, 290, 830, 300], catchPitch: true,
+    end, cam: [600, 290, 860, 310], catchPitch: true,
     pTorso: track(PT.concat(k ? [[2.05,8,-46,-6,1.02,1.03],[2.25,8,-44,-3,1,1],[2.45,8,-46,-6,1.02,1.03],[2.7,6,-42,-2,1,1],[3.4,4,-40,0,1,1],[3.78,4,-39,-3,1,1],[3.9,3,-38,-1,1.03,0.97],[4.6,0,-40,0,1,1]]
                                 : [[2.4,6,-40,2,1,1],[3.4,4,-40,0,1,1],[3.78,4,-39,-3,1,1],[3.9,3,-38,-1,1.03,0.97],[4.6,0,-40,0,1,1]])),
     pHand: track(PH.concat(k ? [[2.14,50,-112],[2.26,46,-98],[2.4,54,-120],[2.54,48,-102],[2.85,10,-42],[3.4,10,-40],[3.78,8,-44],[4.6,12,-44]]
@@ -217,7 +230,7 @@ const mkStrike = my => Object.assign(catchScene(4.6, false, my), {
   bFace: t => pick(t, [[1.86,1.98,2],[2.05,2.95,6]], inW(t, [[0.5,0.62],[4.1,4.22]]) ? 7 : 0),
 });
 
-SC.k = mkK(); SC.strike = mkStrike();
+SC.k = squash(mkK()); SC.strike = squash(mkStrike());
 /* 구종: 속도(공이 날아가는 시간)와 휘는 길, 포수가 미트를 대는 자리 */
 // 구종표 (오른손 투수 기준). 모든 공은 처음엔 포심 길로 오다가 구종마다 다른 때에 자기 자리로 꺾임.
 // n = 위아래 꺾임이 늦은 정도, m = 옆 꺾임이 늦은 정도(클수록 늦게), R·Rc = 옆 화면·투수 뒤 화면의 떠오름.
@@ -235,12 +248,15 @@ const PITCH = {
   split:  { name: '스플리터', kmh: 136, dur: 0.52, my: -18, cf: [3, -24],  col: '255,120,160', n: 4,   m: 4,   R: 6,  Rc: 14 },
   fork:   { name: '포크', kmh: 127, dur: 0.61, my: -11, cf: [0, -16],   col: '205,160,255', n: 4.5, m: 4,   R: 6,  Rc: 14, slow: 1 },
 };
+// 휘는 길: [옆(+팔 쪽=투수 뒤에서 오른쪽, -글러브 쪽=왼쪽), 아래로 떨어짐, 꺾이는 때(클수록 늦게)]. 포심은 곧게 쭉.
+const BRK = { fast: [0, 0, 1], two: [12, 9, 2.2], sinker: [13, 18, 2.3], cutter: [-13, 4, 4.2], slider: [-22, 16, 3], sweep: [-44, 7, 1.8],
+  curve: [6, 0, 2], kcurve: [-6, 40, 3.2], change: [12, 21, 2.6], split: [2, 27, 5.5], fork: [0, 37, 4.5] };
 let PTYPE = 'fast';
 const SCN = {};
 function getSC(v) {   // 구종마다 포수 미트 자리가 달라서 장면을 따로 만들어 둠
-  if (v === 'hit') return SC.hit;
+  if (v === 'hit') return squash(SC.hit);
   const key = v + '|' + PTYPE;
-  if (!SCN[key]) SCN[key] = v === 'k' ? mkK(PITCH[PTYPE].my + 2) : mkStrike(PITCH[PTYPE].my);
+  if (!SCN[key]) SCN[key] = squash(v === 'k' ? mkK(PITCH[PTYPE].my + 2) : mkStrike(PITCH[PTYPE].my));
   return SCN[key];
 }
 const BASE_C = T_ARR - T_REL, BASE_H = T_HIT - T_REL;
@@ -265,7 +281,7 @@ function drawPitcher(t) {
   if (layer === 'back') part(hand, hb[0], hb[1], hw, hh, hrot);
   drawTorso(IMG.pt0, IMG.pt1, mix, tx, ty, 41, 49, 43, 48, tl, sx, sy + br);
   part(IMG.psh, ff[0], ff[1] - 9, 30, 18, ff[2]);
-  const hv = rotv(2, -51, lag[2]);
+  const hv = rotv(2, -51 * HQ, lag[2]);
   part(IMG['ph' + sc.pFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 40, 83, 79, lag[2] * 0.55 + sc.pHeadX(t));
   if (layer === 'glove') part(hand, hb[0], hb[1], hw, hh, 0);
   if (sc.pGloveImg(t) === 'pglove2') part(IMG.pglove2, gl[0], gl[1], 31, 30, -6); else part(IMG.pglove, gl[0], gl[1], 29, 30, -8);
@@ -306,7 +322,7 @@ function drawBatter(t) {
   const mix = sc.smear ? mixAt(t, [1.70, 1.77, sc.end - 0.75, sc.end - 0.58]) : 0;
   drawTorso(IMG.bt0, IMG.bt1, mix, tx, ty, 39, 48, 40, 47, tl, sx, sy + br);
   part(IMG.bsh, ff[0], ff[1] - 9, 29, 18, ff[2]);
-  const hv = rotv(3, -51, lag[2]);
+  const hv = rotv(3, -51 * HQ, lag[2]);
   part(IMG['bh' + sc.bFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 40, 92, 79, lag[2] * 0.5 + sc.bHeadX(t));
   if (g.front) drawBats();
   if (!handsBehind) drawHands();
@@ -320,9 +336,9 @@ function drawCatcher(t) {
   part(IMG.csh, fb[0], fb[1] - 9, 30, 19, fb[2]);
   const hi = sc.cHandImg(t), behind = hi === 'chand' && (t < 2.6 || t > 3.6);
   if (behind) part(IMG.chand, h[0], h[1], 21, 19, 0);
-  part(IMG.ct, tx, ty, 40, 48, tl, 1, 1 + br);
+  part(IMG.ct, tx, ty, 40, 48 * SQ, tl, 1, (1 + br));
   part(IMG.csh, ff[0], ff[1] - 9, 30, 19, ff[2]);
-  const hv = rotv(3, -48, lag[2]);
+  const hv = rotv(3, -48 * HQ, lag[2]);
   part(IMG['ch' + sc.cFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 30, 81, 78, lag[2] * 0.5 + sc.cHeadX(t));
   part(IMG.cmitt, m[0], m[1], 33, 29, -10);
   if (!behind) part(IMG[hi], h[0], h[1], 21, hi === 'cball' ? 21 : 19, 0);
@@ -335,9 +351,9 @@ function drawUmpire(t) {
   const br = breathe(t, true, 3);
   part(IMG.ush, fb[0], fb[1] - 8, 29, 17, fb[2]);
   part(IMG.uopen, b[0], b[1], 22, 20, 0);
-  drawTorso(IMG.ut0, IMG.ut1, mixAt(t, sc.uMix), tx, ty, 40, 49, 44, 48, tl, 1, 1 + br);
+  drawTorso(IMG.ut0, IMG.ut1, mixAt(t, sc.uMix), tx, ty, 40, 49, 44, 48, tl, 1, (1 + br) * SQ);
   part(IMG.ush, ff[0], ff[1] - 8, 29, 17, ff[2]);
-  const hv = rotv(2, -52, lag[2]);
+  const hv = rotv(2, -52 * HQ, lag[2]);
   part(IMG['uh' + sc.uFace(t)], lag[0] + hv[0], lag[1] + hv[1] - br * 30, 80, 83, lag[2] * 0.5 + sc.uHeadX(t));
   ctx.restore();
 }
@@ -363,8 +379,8 @@ function ballAt(t) {   // t = 실제 시간
     const x = pFrac((t - T_REL) / d), dy0 = q.arr[1] - q.rel[1];
     const pt = PITCH[PTYPE]; let y;
     if (pt.para) { const A = pt.para; y = q.rel[1] - A * x + (dy0 + A) * x * x; }               // 커브: 위로 뜨듯 나갔다가 포물선으로 크게 떨어짐
-    else { const fy = q.arr[1] - (pt.my - PITCH.fast.my) * KC;                                  // 포심이 갔을 높이
-      y = q.rel[1] + (fy - q.rel[1]) * x + (q.arr[1] - fy) * Math.pow(x, pt.n) - pt.R * 4 * x * (1 - x); }   // 포심처럼 오다가 늦게 자기 자리로
+    else { const [, by, n] = BRK[PTYPE], fy = q.arr[1] - by * KC * 1.15;                       // 처음 향하던 높이 (포심은 미트로 곧장)
+      y = q.rel[1] + (fy - q.rel[1]) * x + (q.arr[1] - fy) * Math.pow(x, n); }   // 곧게 오다가 구종마다 다른 때에 떨어짐
     return [q.rel[0] + (q.arr[0] - q.rel[0]) * x, y, 1];
   }
   const ta = warpT(t, base);
@@ -387,8 +403,9 @@ function drawSideBall(t) {
 }
 function drawSide(variant, t, camOv, mirror) {   // t = 실제 시간, 사람 동작은 공이 도착하는 때에 맞춰 늘이고 줄임
   const nsc = getSC(variant); if (sc !== nsc) { sc = nsc; PTS = null; }
-  const ta = warpT(t, sc.catchPitch ? BASE_C : BASE_H);
-  const c = camOv || sc.cam, shk = !sc.catchPitch && ta > T_HIT && ta < T_HIT + 0.2 ? (1 - (ta - T_HIT) / 0.2) * 3 : 0;
+  let ta = warpT(t, sc.catchPitch ? BASE_C : BASE_H);
+  if (!sc.catchPitch && ta > T_HIT) ta = Math.max(T_HIT, ta - 0.05);   // 맞는 순간 아주 잠깐 멈칫 (힘이 실린 느낌)
+  const c = camOv || sc.cam, shk = !sc.catchPitch && ta > T_HIT && ta < T_HIT + 0.25 ? (1 - (ta - T_HIT) / 0.25) * 7 : 0;
   camera('side', c[0], c[1], c[2], c[3], shk, mirror);
   drawUmpire(ta); drawBatter(ta); drawCatcher(ta); drawUmpireHand(ta); drawPitcher(ta);   // 타자는 홈플레이트 건너편 타석: 공이 타자 앞으로 지나 미트에
   drawSideBall(t);
@@ -402,7 +419,7 @@ function drawSide(variant, t, camOv, mirror) {   // t = 실제 시간, 사람 �
    2) 투수 뒤 화면 (가운데 외야 카메라): 투수 뒷모습, 멀리 타자·포수·심판 앞모습
    ========================================================= */
 const PB = { x: 424, y: 436 }, KB = 1.3;   // 투수는 투수판을 밟고 섬 (투수판은 배경에서 투수 발밑으로 옮겨 그림)
-const BF = { x: 593, y: 324 }, CF = { x: 535, y: 330 }, UF = { x: 524, y: 300 }, KF = 0.9;   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽 타석(흰 선 안)   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽(3루 쪽) 타석   // 타자·포수·심판을 크게 (예전 0.6)
+const BF = { x: 600, y: 324 }, CF = { x: 528, y: 330 }, UF = { x: 516, y: 300 }, KF = 0.9;   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽 타석(흰 선 안)   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽(3루 쪽) 타석   // 타자·포수·심판을 크게 (예전 0.6)
 const cf = {
   end: 3.3,
   torso: track([[0,0,-42,0,1,1],[0.5,0,-42,0,1,1],[0.85,3,-49,-3,1,1],[1.05,1,-47,-1,1,1],[1.25,-4,-40,0,1.04,0.96],[1.36,0,-46,3,1,0.97],[1.55,-7,-52,-6,0.97,0.93],[1.85,-3,-45,-2,1,1],[2.5,0,-42,0,1,1],[3.3,0,-42,0,1,1]]),
@@ -413,18 +430,18 @@ const cf = {
   head: t => pick(t, [[1.45,1.9,2]], 0),
   sfx: [[T_ARR,'mitt',0.6],[2.05,'ump_strike',0.9]],
 };
+for (const [k, n] of [['torso', 1], ['hand', 0], ['glove', 0]]) cf[k] = sqTrack(cf[k], -17, n);
 function cfBallW(t) {   // 원근: 가까운 투수 손에서 먼 포수 미트로. 구종마다 속도와 휘는 길이 다름 (t = 실제 시간)
   const h = cf.hand(T_REL), r0 = [PB.x + (h[0] + 2) * KB, PB.y + (h[1] - 4) * KB], m = cfMitt(T_ARR);
   const u = pFrac(clamp((t - T_REL) / pDur(BASE_C), 0, 1)), z0 = 1, z1 = 6, z = z0 + (z1 - z0) * u, f = (1 / z0 - 1 / z) / (1 / z0 - 1 / z1);
-  const pt = PITCH[PTYPE], fm = [CF.x + PITCH.fast.cf[0] * KF, CF.y + PITCH.fast.cf[1] * KF];   // 포심이 갔을 자리
-  if (pt.para) return [lerp(r0[0], m[0], f), lerp(r0[1], m[1], f) - 78 * 6.75 * f * (1 - f) * (1 - f), 6.2 / z];   // 커브: 위로 떴다가 뚝 떨어짐
-  const x = lerp(r0[0], fm[0], f) + (m[0] - fm[0]) * Math.pow(f, pt.m);    // 옆: 포심 길에서 늦게 글러브 쪽/팔 쪽으로
-  const y = lerp(r0[1], fm[1], f) + (m[1] - fm[1]) * Math.pow(f, pt.n) - pt.Rc * Math.sin(Math.PI * f);   // 위아래: 늦게 떨어짐
-  return [x, y, 6.2 / z];
+  const pt = PITCH[PTYPE], [bx, by, n] = BRK[PTYPE], A = KF * 1.9, Ay = KF * 1.25;
+  if (pt.para) return [lerp(r0[0], m[0], f) + bx * A * (Math.pow(f, 2) - f), lerp(r0[1], m[1], f) - 78 * 6.75 * f * (1 - f) * (1 - f), 6.2 / z];   // 커브: 위로 떴다가 뚝 떨어짐
+  const aim = [m[0] - bx * A, m[1] - by * Ay];   // 처음엔 이쪽으로 오는 것처럼 보임
+  return [lerp(r0[0], aim[0], f) + bx * A * Math.pow(f, n), lerp(r0[1], aim[1], f) + by * Ay * Math.pow(f, n), 6.2 / z];
 }
 const CFM = {};
 function cfMittT(t) { const k = PTYPE; if (!CFM[k]) { const [mx, my] = PITCH[k].cf; CFM[k] = track([[0,0,-40],[1.3,0,-40],[1.7,mx,my + 2],[1.86,mx,my],[1.92,mx,my + 4],[2.3,mx * 0.6,my + 2],[3.3,0,-40]]); } return CFM[k](t); }
-function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + m[1] * KF]; }
+function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + Yq(m[1], -2) * KF]; }
 function drawCF(tr) {
   const t = warpT(tr, BASE_C);   // 사람 동작 시간
   camera('cf', 470, 302, 420, 240);   // 투수 어깨 너머로 타자·포수·심판이 잘 보이게
@@ -433,32 +450,30 @@ function drawCF(tr) {
   ctx.save(); ctx.translate(UF.x, UF.y); ctx.scale(KF * 0.92, KF * 0.92);
   shadow(0, 2, 40, 0.8);
   part(IMG.ufs, -14, -8, 26, 17); part(IMG.ufs, 14, -8, 26, 17, 0, -1, 1);
-  part(IMG.uft, 0, -40 - up * 8, 40, 48);
-  part(IMG[t > 2.02 && t < 2.75 ? 'uf1' : 'uf0'], 0, -92 - up * 10, 80, 85, call * -6);
-  if (up > 0.05) part(IMG.uff, 30 + 10 * call, -70 - 40 * call, 24, 22, 0);
+  const uy = Yq(-40, -16);
+  part(IMG.uft, 0, uy - up * 6, 40, 48 * SQ);
+  part(IMG[t > 2.02 && t < 2.75 ? 'uf1' : 'uf0'], 0, uy - 52 * HQ - up * 8, 80, 85, call * -6);
+  if (up > 0.05) part(IMG.uff, 34 + 10 * call, Yq(-70 - 40 * call, -16), 24, 22, 0);
   ctx.restore();
   ctx.save(); ctx.translate(CF.x, CF.y); ctx.scale(KF, KF);
   shadow(0, 2, 42, 0.9);
   part(IMG.cfs, -18, -8, 28, 18); part(IMG.cfs, 18, -8, 28, 18, 0, -1, 1);
   const pop = env(t, 1.86, 1.98);
-  part(IMG.cft, 0, -26 + pop * 2, 42, 48);
-  part(IMG[t > 2.0 && t < 2.6 ? 'cf1' : 'cf0'], 0, -72 + pop * 2, 80, 82);
-  const mm = cfMittT(t); part(IMG.cfm, mm[0], mm[1], 36, 31);
+  const cy = Yq(-26, -2);
+  part(IMG.cft, 0, cy + pop * 2, 42, 48 * SQ);
+  part(IMG[t > 2.0 && t < 2.6 ? 'cf1' : 'cf0'], 0, cy - 46 * HQ + pop * 2, 80, 82);
+  const mm = cfMittT(t); part(IMG.cfm, mm[0], Yq(mm[1], -2), 36, 31);
   ctx.restore();
   ctx.save(); ctx.translate(BF.x, BF.y); ctx.scale(-KF, KF);   // 좌우를 바꿔 홈플레이트(왼쪽)를 보게, 배트는 뒤 어깨(오른쪽) 위
   shadow(0, 2, 40, 0.9);
   const fl = env(t, 1.7, 1.95), br = breathe(t, true, 1), ang = t > 2.05 && t < 2.8;
   part(IMG.bfs, -15, -8, 27, 18); part(IMG.bfs, 15, -8, 27, 18, 0, -1, 1);
-  part(IMG.bft, -fl * 3, -38, 38, 45, -fl * 4, 1, 1 + br);
-  drawBat({ ang: (-98 - fl * 8 + Math.sin(t * 5) * 3) * D, L: 1, dx: 0, dy: 0 }, -27, -60, 1);   // 두 손은 뒤 어깨 옆에서 배트를 위아래로
-  part(IMG.bfh, -29, -56, 17, 17); part(IMG.bfh, -26, -64, 17, 17);
-  part(IMG[ang ? 'bf2' : 'bf0'], -fl * 3, -86 - br * 40, 86, 75, (ang ? 6 * Math.sin((t - 2.05) * 20) * env(t, 2.05, 2.6) : 0));
+  const bty = Yq(-38, -15);
+  part(IMG.bft, -fl * 3, bty, 38, 45 * SQ, -fl * 4, 1, 1 + br);
+  drawBat({ ang: (-98 - fl * 8 + Math.sin(t * 5) * 3) * D, L: 1, dx: 0, dy: 0 }, -29, Yq(-60, -15), 1);   // 두 손은 뒤 어깨 옆에서 배트를 위아래로
+  part(IMG.bfh, -31, Yq(-56, -15), 17, 17); part(IMG.bfh, -28, Yq(-64, -15), 17, 17);
+  part(IMG[ang ? 'bf2' : 'bf0'], -6 - fl * 3, bty - 48 * HQ - br * 40, 86, 75, (ang ? 6 * Math.sin((t - 2.05) * 20) * env(t, 2.05, 2.6) : 0));
   ctx.restore();
-  if (tr >= T_REL && tr <= T_REL + pDur(BASE_C)) {
-    const b = cfBallW(tr), col = PITCH[PTYPE].col;
-    ctx.save(); ctx.strokeStyle = `rgba(${col},0.85)`; ctx.lineCap = 'round'; let prev = null;   // 공이 지나간 자국 (가까울수록 굵게)
-    for (let tt = T_REL; tt <= tr; tt += 0.008) { const p = cfBallW(tt); if (prev) { ctx.lineWidth = Math.max(2.4, p[2] * 1.1); ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); } prev = p; }
-    ctx.restore(); ballDot(b[0], b[1], b[2]); }
   const m = cfMitt(T_ARR); burst(m[0], m[1], t - T_ARR, 0.16, false);
   // 투수 뒷모습
   const [tx, ty, tl, sx, sy] = cf.torso(t), lag = cf.torso(t - 0.04), h = cf.hand(t), g = cf.glove(t), f1 = cf.footF(t), f2 = cf.footB(t);
@@ -470,9 +485,15 @@ function drawCF(tr) {
   part(IMG.pks, f2[0], f2[1] - 10, 30 * f2[3], 27 * f2[3], f2[2], -1, 1);
   const pbr = breathe(t, t < 0.5 || t > 2.4, 0);
   part(IMG.pkt, tx, ty, 44, 50, tl, sx, sy + pbr);
-  part(IMG['pk' + cf.head(t)], lag[0], lag[1] - 50 - pbr * 40, 88, 82, lag[2] * 0.5);
+  part(IMG['pk' + cf.head(t)], lag[0], lag[1] - 50 * HQ - pbr * 40, 88, 82, lag[2] * 0.5);
   if (!hidden) { part(IMG.pkg, g[0], g[1], 33, 32, -10); part(IMG[t < T_REL ? 'pkb' : 'pkh'], h[0], h[1], 24, 25, t < T_REL ? 0 : 10); }
   ctx.restore();
+  // 공은 투수 몸 위에 그려 처음부터 끝까지 길이 다 보이게
+  if (tr >= T_REL && tr <= T_REL + pDur(BASE_C)) {
+    const b = cfBallW(tr), col = PITCH[PTYPE].col;
+    ctx.save(); ctx.strokeStyle = `rgba(${col},0.85)`; ctx.lineCap = 'round'; let prev = null;   // 공이 지나간 자국 (가까울수록 굵게)
+    for (let tt = T_REL; tt <= tr; tt += 0.008) { const p = cfBallW(tt); if (prev) { ctx.lineWidth = Math.max(2.6, p[2] * 1.25); ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); } prev = p; }
+    ctx.restore(); ballDot(b[0], b[1], b[2]); }
 }
 
 /* =========================================================
@@ -515,12 +536,13 @@ function drawRunner(x, y, k, t, speed, faceImg, bodyImg, shoe, hand, glove, mirr
   shadow(0, 2 + lift, 44, lift > 0 ? 0.5 : 1);
   const lean = opt.lean != null ? opt.lean : 10, bob = -Math.abs(c1) * 4 - lift;
   part(shoe, -14 * s1 - 2, -9 - Math.max(0, -c1) * 10 - lift, 29, 18, -15 * s1);
-  part(hand, -14 * s1 - 8, -44 + bob - 8 * c1, 18, 18);
-  part(bodyImg, 4, -38 + bob, 40, 48, lean);
+  const by = Yq(-38, -14), hy = Yq(-44, -14);
+  part(hand, -14 * s1 - 8, hy + bob - 8 * c1, 18, 18);
+  part(bodyImg, 4, by + bob, 40, 48 * SQ, lean);
   part(shoe, 14 * s1 + 2, -9 - Math.max(0, c1) * 10 - lift, 29, 18, 15 * s1);
-  part(faceImg, 10, -88 + bob, 86, 80, lean * 0.4 + (opt.headTilt || 0));
-  if (glove) part(glove, opt.gx != null ? opt.gx : 22 + 10 * s1, opt.gy != null ? opt.gy : -44 + bob + 8 * c1, 30, 31, -10);
-  else part(hand, 14 * s1 + 14, -44 + bob + 8 * c1, 18, 18);
+  part(faceImg, 10, by - 50 * HQ + bob, 86, 80, lean * 0.4 + (opt.headTilt || 0));
+  if (glove) part(glove, opt.gx != null ? opt.gx : 22 + 10 * s1, opt.gy != null ? Yq(opt.gy, -14) : hy + bob + 8 * c1, 30, 31, -10);
+  else part(hand, 14 * s1 + 14, hy + bob + 8 * c1, 18, 18);
   ctx.restore();
 }
 function drawOF(t) {
@@ -571,9 +593,9 @@ function drawFirst(kind, t) {
   shadow(0, 2, 40, 1);
   const call = kind === 'out' ? env(t, 1.85, 2.9) : 0, hammer = kind === 'out' ? sm(1.85, 2.0, t) * (1 - sm(2.6, 2.9, t)) : 0;
   part(IMG.ush, -14, -8, 29, 17); part(IMG.ush, 14, -8, 29, 17);
-  part(IMG.ut1, 4 - hammer * 6, -38, 44, 48, 8 - hammer * 14);
-  part(IMG[call > 0.2 ? 'uh1' : 'uh0'], 6 - hammer * 6, -88, 80, 83, -hammer * 6);
-  part(IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), lerp(-30, -110, hammer) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
+  part(IMG.ut1, 4 - hammer * 6, Yq(-38, -14), 44, 48 * SQ, 8 - hammer * 14);
+  part(IMG[call > 0.2 ? 'uh1' : 'uh0'], 6 - hammer * 6, Yq(-38, -14) - 50 * HQ, 80, 83, -hammer * 6);
+  part(IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), Yq(lerp(-30, -110, hammer), -14) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
   ctx.restore();
   }
   // 1루수 (왼쪽을 봄)
@@ -582,11 +604,12 @@ function drawFirst(kind, t) {
   ctx.save(); ctx.translate(fbx, FB1.y); ctx.scale(-1.1, 1.1);
   shadow(0, 2, 44, 1);
   part(IMG.psh, -16, -9, 30, 18); part(IMG.psh, kind === 'out' ? (fbx - BAG.x) / 1.1 : 16, -9, 30, 18);   // 앞발은 1루 베이스 위
-  part(IMG[s > 0.3 ? 'pt1' : 'pt0'], lerp(0, 12, s), -40 + s * 4, 42, 48, lerp(0, 18, s));
+  const fty = Yq(-40 + s * 4, -16);
+  part(IMG[s > 0.3 ? 'pt1' : 'pt0'], lerp(0, 12, s), fty, 42, 48 * SQ, lerp(0, 18, s));
   const sad = kind === 'trot' && t > 1.6;
-  part(IMG[sad ? 'f2b' : (s > 0.3 ? 'f2b' : 'f2a')], lerp(2, 18, s), -90 + s * 6, 86, 82, lerp(0, 10, s) + (sad ? 8 : 0));
-  if (kind === 'out') { part(IMG.pglove, g[0], g[1], 30, 31, -10); part(IMG.phand, -6, -42, 20, 20); }
-  else { part(IMG.pglove, 16, -44, 30, 31, -10); part(IMG.phand, -6, -42, 20, 20); }
+  part(IMG[sad ? 'f2b' : (s > 0.3 ? 'f2b' : 'f2a')], lerp(2, 18, s), fty - 50 * HQ + s * 2, 86, 82, lerp(0, 10, s) + (sad ? 8 : 0));
+  if (kind === 'out') { part(IMG.pglove, g[0], Yq(g[1], -16), 30, 31, -10); part(IMG.phand, -6, Yq(-42, -16), 20, 20); }
+  else { part(IMG.pglove, 16, Yq(-44, -16), 30, 31, -10); part(IMG.phand, -6, Yq(-42, -16), 20, 20); }
   ctx.restore();
   // 달리는 타자 (오른쪽으로)
   const done = kind === 'out' && t > 1.9, slow = kind === 'out' ? (t < 1.75 ? 17 : lerp(17, 6, sm(1.75, 2.4, t))) : 11;
@@ -596,7 +619,7 @@ function drawFirst(kind, t) {
   if (kind === 'trot') { const up = env(t, 1.6, 2.6); if (up > 0.02) { ctx.save(); ctx.translate(x, 406); ctx.scale(1.3, 1.3); part(IMG.bhd, 18, -96 - up * 20, 20, 20); ctx.restore(); } }
   // 공: 왼쪽 밖에서 날아와 1루수 글러브로
   if (kind === 'out' && t > 1.15 && t < 1.66) {
-    const u = (t - 1.15) / 0.5, gw = [FB1.x - g[0] * 1.1, FB1.y + g[1] * 1.1], s0 = [CAM.vx - 20, 300];
+    const u = (t - 1.15) / 0.5, gw = [FB1.x - g[0] * 1.1, FB1.y + Yq(g[1], -16) * 1.1], s0 = [CAM.vx - 20, 300];
     const bx = lerp(s0[0], gw[0], u), by = lerp(s0[1], gw[1], u) - 30 * Math.sin(Math.PI * u);
     for (let k = 4; k >= 1; k--) { const uu = u - k * 0.03; if (uu < 0) continue; ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(lerp(s0[0], gw[0], uu), lerp(s0[1], gw[1], uu) - 30 * Math.sin(Math.PI * uu), 4.5, 0, 7); ctx.fill(); }
     ballDot(bx, by, 5);
@@ -654,12 +677,12 @@ function drawBooth(t, lines) {
    실제 배치: 1루 덕아웃에서 보면 홈이 왼쪽, 투수가 오른쪽. 오른손 타자는 홈플레이트 건너편(3루 쪽) 타석에서 이쪽을 보고 서고,
    포수·심판은 홈 쪽(왼쪽)에서 투수(오른쪽)를 봄. 옆 화면 세상을 좌우로 바꿔 그리되, 투수는 화면 밖(오른쪽)에 둠.
    ========================================================= */
-const DUG_CAM = [800, 300, 440, 220];
+const DUG_CAM = [772, 318, 470, 235];   // 맞는 자리가 화면 안쪽에, 사람들은 조금 위로 (아래는 난간·감독 자리)
 function dugFront() {   // 화면 앞쪽 가장자리: 덕아웃 난간 + 오른쪽 아래 감독 뒷모습 (타자·공은 가리지 않게 아래쪽만)
   const im = IMG.dug_rail; if (!im || !im.width) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const w = im.width, h = im.height, rh = VH * 0.11;
-  const mh = VH * 0.29, mw = mh * (w * 0.28) / (h * 0.74);   // 감독은 난간 뒤에 서 있고(난간 위쪽만 그림), 난간을 그 앞에 한 번에 그려 이음새가 없게
+  const mh = VH * 0.34, mw = mh * (w * 0.28) / (h * 0.74);   // 감독은 난간 뒤에 서 있고(난간 위쪽만 그림), 난간을 그 앞에 한 번에 그려 이음새가 없게
   ctx.drawImage(im, w * 0.72, 0, w * 0.28, h * 0.74, VW - mw - VW * 0.015, VH - rh * 0.5 - mh, mw, mh);
   ctx.drawImage(im, 0, h * 0.69, w * 0.7, h * 0.31, 0, VH - rh, VW, rh);                 // 난간은 화면 폭만큼
 }
@@ -668,22 +691,22 @@ function drawDug(t, cam) { drawSide('hit', t, cam || DUG_CAM, true); dugFront();
 /* =========================================================
    9) 큰 타구·홈런: 홈 뒤 관중석에서 보는 화면 (앞줄 관중 뒷모습 + 타구가 뻗는 길)
    ========================================================= */
-const ST = { plate: [550, 340], first: [772, 288], box: [506, 345] };   // 홈 뒤에서 보면 오른손 타자는 홈 왼쪽(3루 쪽) 타석
+const ST = { plate: [550, 340], first: [754, 271], second: [550, 237], third: [345, 271], box: [500, 347] };   // 배경 그림의 베이스 자리   // 홈 뒤에서 보면 오른손 타자는 홈 왼쪽(3루 쪽) 타석
 const FRONT = ['f1a', 'pt0', 'psh', 'phand', 'pglove'], BACK = ['pk0', 'pkt', 'pks', 'pkh', 'pkg'];
 // 수비: [이름, 처음 자리 x, y, 크기, 쫓아갈 자리(없으면 제자리), 출발, 도착]
-const STF = [['cf', 552, 212, 0.19, [648, 198], 0.25, 2.3], ['rf', 735, 214, 0.2, [772, 200], 0.3, 2.2], ['lf', 372, 214, 0.2, [420, 205], 0.4, 1.6],   // 외야수는 담장 앞 흙길(y≈192)을 넘지 않음
-  ['ss', 455, 232, 0.24, [490, 224], 0.3, 1.0], ['2b', 642, 232, 0.24, [672, 222], 0.3, 1.1], ['p', 547, 272, 0.28], ['1b', 792, 262, 0.27], ['3b', 316, 262, 0.27]];
+const STF = [['cf', 552, 214, 0.28, [648, 200], 0.25, 2.3, 'f1'], ['rf', 735, 216, 0.29, [772, 202], 0.3, 2.2, 'f3'], ['lf', 372, 216, 0.29, [420, 207], 0.4, 1.6, 'f4'],   // 외야수는 담장 앞 흙길(y≈192)을 넘지 않음
+  ['ss', 452, 236, 0.34, [488, 228], 0.3, 1.0, 'f2'], ['2b', 645, 236, 0.34, [675, 226], 0.3, 1.1, 'f4'], ['p', 547, 274, 0.4, null, 0, 0, 'f1'], ['1b', 800, 268, 0.39, null, 0, 0, 'f3'], ['3b', 308, 268, 0.39, null, 0, 0, 'f2']];   // 사람마다 얼굴이 다름
 function standPeople(t) {   // 그라운드의 사람들: 거리에 맞는 크기로, 공이 뜨면 돌아서서 쳐다보거나 쫓아감
-  const turn = t > 0.35;
-  for (const [n, x, y, k, to, a, b] of STF) {
+  for (const [n, x, y, k, to, a, b, fc] of STF) {
+    const turn = t > (to ? 0.35 : 1.4);   // 외야는 바로 돌아서 쫓아가고, 내야는 처음엔 얼굴을 든 채 공을 올려다봄
     const u = to ? sm(a, b, t) : 0, px = to ? lerp(x, to[0], u) : x, py = to ? lerp(y, to[1], u) : y, run = to && t > a && t < b + 0.1;
-    const [f, bo, sh, ha, gl] = turn ? BACK : FRONT;
-    drawRunner(px, py, k, t, run ? 15 : 0, IMG[n === 'p' && !turn ? 'f1b' : f], IMG[bo], IMG[sh], IMG[ha], IMG[gl], to ? to[0] < x : false, {});
+    const [, bo, sh, ha, gl] = turn ? BACK : FRONT, f = turn ? 'pk0' : fc + (t > 0.5 ? 'b' : 'a');
+    drawRunner(px, py, k, t, run ? 15 : 0, IMG[f], IMG[bo], IMG[sh], IMG[ha], IMG[gl], to ? to[0] < x : false, { headTilt: turn ? 0 : -10 * sm(0.2, 0.6, t) });
   }
 }
 function standNear(t) {   // 포수·심판: 홈 바로 뒤라 공보다 카메라에 가까움 → 공 다음에 그림 (이쪽으로 등을 보임)
-  drawRunner(ST.plate[0] + 6, ST.plate[1] + 14, 0.36, t, 0, IMG.pk0, IMG.pkt, IMG.pks, IMG.pkh, IMG.pkg, false, { air: 0 });
-  drawRunner(ST.plate[0] + 24, ST.plate[1] + 27, 0.39, t, 0, IMG.pk0, IMG.ut0, IMG.ush, IMG.pkh, null, false, {});
+  drawRunner(ST.plate[0] + 10, ST.plate[1] + 18, 0.5, t, 0, IMG.pk0, IMG.pkt, IMG.pks, IMG.pkh, IMG.pkg, false, { air: 0 });
+  drawRunner(ST.plate[0] + 38, ST.plate[1] + 36, 0.54, t, 0, IMG.pk0, IMG.ut0, IMG.ush, IMG.pkh, null, false, {});
 }
 function standBall(t) {   // 홈에서 가운데 담장 너머로: 멀어질수록 작아지고, 높이 떴다가 관중석에 떨어짐
   const s = clamp(t / 2.3, 0, 1.15), g = Math.min(s, 1), sc = 1 - 0.64 * Math.min(s, 1.1);
@@ -709,7 +732,7 @@ function drawStand(t) {
   camera('stand', lerp(560, 690, e), lerp(300, 205, e), lerp(860, 600, e), lerp(380, 270, e));   // 공이 날아가는 오른쪽 가운데 담장 쪽으로 다가감   // 공을 따라 담장 쪽으로 다가감
   standPeople(t);
   const u = sm(0.15, 2.8, t) * 0.78;   // 타자는 왼쪽 타석에서 치고 1루(오른쪽)로 뛰어감
-  drawRunner(lerp(ST.box[0], ST.first[0], u), lerp(ST.box[1], ST.first[1], u), 0.36, t, 13, IMG.bh0, IMG.bt0, IMG.bsh, IMG.bhd, null, false);
+  drawRunner(lerp(ST.box[0], ST.first[0], u), lerp(ST.box[1], ST.first[1], u), lerp(0.5, 0.42, u), t, 13, IMG[t < 0.6 ? 'bh2' : 'bh3'], IMG.bt0, IMG.bsh, IMG.bhd, null, false);
   if (t < 2.65) {
     ctx.save(); ctx.strokeStyle = 'rgba(255,252,240,0.75)'; ctx.lineCap = 'round'; ctx.beginPath(); for (let tt = Math.max(0, t - 0.9); tt <= t; tt += 0.02) { const p = standBall(tt); ctx.lineWidth = p[2] * 0.7; tt === Math.max(0, t - 0.9) ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); } ctx.stroke(); ctx.restore();   // 타구가 뻗어 가는 길
     const b = standBall(t); ballDot(b[0], b[1], b[2]);
@@ -719,6 +742,29 @@ function drawStand(t) {
   fansFront(t);
 }
 
+/* 10) 홈런 뒤 베이스 돌기: 관중석 화면 그대로, 1루 → 2루 → 3루 → 홈. 멀어질수록 작게 */
+const TROT = { d: 5.6, path: track([[0, 0], [5.0, 3]]) };
+function trotAt(t) {   // 0~3: 1루→2루→3루→홈
+  const u = clamp(TROT.path(t)[0], 0, 3), i = Math.min(2, Math.floor(u)), f = u - i, B4 = [ST.first, ST.second, ST.third, ST.plate];
+  const a = B4[i], b = B4[i + 1], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+  const bow = 10 * Math.sin(Math.PI * f);   // 베이스 사이는 살짝 바깥으로 둥글게
+  const nx = cx - 550, ny = cy - 289, nl = Math.hypot(nx, ny) || 1;
+  return [lerp(a[0], b[0], f) + nx / nl * bow, lerp(a[1], b[1], f) + ny / nl * bow, i];
+}
+function drawTrot(t) {
+  const [rx, ry, leg] = trotAt(t);
+  camera('stand', 550 + (rx - 550) * 0.3, 292 + (ry - 289) * 0.25, 640, 288);
+  for (const [n, x, y, k, to, , , fc] of STF) {   // 수비수들은 아쉬워하며 제자리에 서 있음
+    const px = to ? to[0] : x, py = to ? to[1] : y, face = n === 'p' ? 'f1b' : fc + 'b';
+    drawRunner(px, py, k, t, 0, IMG[face], IMG.pt0, IMG.psh, IMG.phand, IMG.pglove, rx < px, { lean: 0, headTilt: Math.sin(t * 1.3 + x) * 3 });
+  }
+  const mate = env(t, 4.5, 5.6);   // 홈에서 기다리던 다음 타자와 손뼉
+  drawRunner(ST.plate[0] + 44, ST.plate[1] + 6, 0.5, t, 0, IMG[mate > 0.2 ? 'bh3' : 'bh0'], IMG.bt0, IMG.bsh, IMG.bhd, null, true, { lean: 0, gy: -60 - 60 * mate, gx: 20 });
+  const k = 0.36 + 0.14 * clamp((ry - 237) / 103, 0, 1), up = env(t, 0.9, 2.0);
+  drawRunner(rx, ry, k, t, 10, IMG[up > 0.2 ? 'bh7' : 'bh3'], IMG.bt0, IMG.bsh, IMG.bhd, null, leg === 2 ? false : (leg === 0), { lean: 6 });
+  if (up > 0.02) { ctx.save(); ctx.translate(rx, ry); ctx.scale(k, k); part(IMG.bhd, 22, Yq(-100, -14) - up * 24, 20, 20); ctx.restore(); }   // 2루로 가며 주먹을 번쩍
+  fansFront(t + 3);
+}
 const L_INTRO = [{ who:'A', t0:0.3, t1:2.9, text:'7회 말 투아웃, 한 점 뒤진 상황! 4번 타자 박한방 선수가 들어섭니다!', loud:true }, { who:'B', t0:3.1, t1:5.2, text:'오늘 감이 아주 좋아요. 하나만 걸리면 넘어갑니다!' }];
 const L_OUT = [{ who:'B', t0:0.2, t1:2.0, text:'제가 뭐랬어요! 하하하!', loud:true }, { who:'A', t0:2.2, t1:4.2, text:'경기는 다시 원점입니다! 대단한 한 방!', loud:true }];
 const CUT = 0.5;   // 공이 반쯤 왔을 때 투수 뒤 화면 → 덕아웃 화면으로 (맞는 순간은 덕아웃 화면 안에서)
@@ -732,22 +778,22 @@ const SHOT = {
   kDug: { draw: t => { drawSide('k', t, DUG_CAM, true); dugFront(); }, pitch: 'c', cut: true, get t0() { return unwarpT(T_ARR + 0.2, BASE_C); }, get d() { return 3.6 - this.t0; }, sfx: [[2.05,'ump_strike',0.9]] },
   // 안타: 투수 뒤 → (공 반쯤) 덕아웃 화면에서 맞히고 공이 뻗어 나감 (전환 한 번)
   hDug: { draw: t => drawDug(t), pitch: 'h', cut: true, get t0() { return T_REL + CUT * pDur(BASE_H); }, get d() { return 2.9 - this.t0; }, sfx: [[T_HIT,'bat',0.8],[T_HIT + 0.3,'cheer',0.35]] },
-  booth1: { draw: t => drawBooth(t, L_INTRO), d: 5.5, lines: L_INTRO },
+  booth1: { draw: t => drawBooth(t, L_INTRO), noPip: true, d: 5.5, lines: L_INTRO },
   cub: { draw: drawCloseBatter, d: 2.6, tag: '4번 타자 · 박한방  타율 .312  홈런 21' },
   cf: { draw: drawCF, d: 3.2, pitch: 'c', sfx: cf.sfx, lines: [{ who:'A', t0:1.95, t1:3.1, text:'초구… 스트라이크! 바깥쪽 꽉 찼어요.' }] },
   cup: { draw: drawClosePitcher, d: 2.2, tag: '투수 · 최강속  평균자책 2.85', lines: [{ who:'B', t0:0.3, t1:2.1, text:'상대 투수, 지금 진땀 좀 나겠는데요?' }] },
   swing: { draw: t => drawSide('hit', t), t0: 0.2, d: 1.95, pitch: 'h', sfx: SC.hit.sfx },
   of: { draw: drawOF, d: 2.8, sfx: OF.sfx, lines: [{ who:'A', t0:0.0, t1:2.7, text:'쳤습니다! 크다! 크다! 넘어갑니다!', loud:true }] },
   crowd: { draw: drawCrowd, d: 2.4, sfx: [[0.05,'cheer',0.5]], lines: [{ who:'A', t0:0.0, t1:2.3, text:'홈런!!! 동점 솔로 홈런!', loud:true }] },
-  replay: { draw: t => drawDug(t, [lerp(790, 770, sm(1.5, 2.2, t)), 308, 420, 205]), t0: 1.45, d: 3.2, speed: 0.25, replay: true, pitch: 'h', lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
-  trot: { draw: t => drawFirst('trot', t), d: 3.6, sfx: D1.trot.sfx, lines: [{ who:'A', t0:0.3, t1:3.2, text:'박한방 선수, 천천히 베이스를 돕니다.' }] },
-  booth2: { draw: t => drawBooth(t, L_OUT), d: 4.5, lines: L_OUT },
+  replay: { draw: t => drawDug(t, [lerp(784, 764, sm(1.5, 2.2, t)), 322, 440, 220]), t0: 1.45, d: 3.2, speed: 0.25, replay: true, pitch: 'h', lines: [{ who:'B', t0:0.2, t1:3.0, text:'다시 보시죠. 몸쪽 공을 그대로 잡아당겼어요!' }] },
+  trot: { draw: drawTrot, d: TROT.d, sfx: [[0.2,'cheer',0.35]], lines: [{ who:'A', t0:0.3, t1:2.9, text:'박한방 선수, 천천히 베이스를 돕니다.' }, { who:'B', t0:3.2, t1:5.4, text:'홈에서 동료들이 기다리고 있네요!' }] },
+  booth2: { draw: t => drawBooth(t, L_OUT), noPip: true, d: 4.5, lines: L_OUT },
   strike: { draw: t => drawSide('strike', t), d: 4.6, pitch: 'c', sfx: SC.strike.sfx },
   k: { draw: t => drawSide('k', t), d: 4.6, pitch: 'c', sfx: SC.k.sfx },
   hit: { draw: t => drawSide('hit', t), d: 3.7, pitch: 'h', sfx: SC.hit.sfx },
   cfLoop: { draw: drawCF, d: 3.3, pitch: 'c', sfx: cf.sfx },
   out: { draw: t => drawFirst('out', t), d: 3.2, sfx: D1.out.sfx, lines: [{ who:'A', t0:1.7, t1:3.1, text:'1루에서… 아웃! 한 발 늦었어요.' }] },
-  booth: { draw: t => drawBooth(t, L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 })))), d: 10.2, lines: L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 }))) },
+  booth: { noPip: true, draw: t => drawBooth(t, L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 })))), d: 10.2, lines: L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 }))) },
 };
 const PROG = {
   all: ['booth1', 'cub', 'cup', 'abCF', 'abDug', 'abStand', 'replay', 'trot', 'booth2'],   // 한 타석: 투수 뒤 → 덕아웃 → 관중석 (전환 두 번)
@@ -762,6 +808,31 @@ function shotTime(sh, l) { return (sh.t0 || 0) + l * (sh.speed || 1); }
 const shotBase = sh => sh.pitch === 'h' ? BASE_H : BASE_C;
 function shotDur(sh) { return sh.d + (sh.pitch ? (pDur(shotBase(sh)) - shotBase(sh)) / (sh.speed || 1) : 0); }   // 느린 구종이면 장면이 그만큼 길어짐
 function animL(sh, l) { return sh.pitch ? (warpT(shotTime(sh, l), shotBase(sh)) - (sh.t0 || 0)) / (sh.speed || 1) : l; }
+/* 작은 중계석 창: 캐스터·해설 얼굴 두 개를 동그란 창에, 말하는 사람은 테두리가 밝아지고 입이 자막 글자를 따라 움직임 */
+function pipBubble(cx, cy, d, who, m, talk) {
+  const img = IMG.bg_booth; if (!img || !img.width) return;
+  const r = d / 2 * (talk ? 1.07 : 1), X = who === 'A' ? 318 : 790, face = who === 'A' ? 1 : -1, s = d / 250;
+  ctx.save();
+  ctx.fillStyle = 'rgba(40,24,8,.28)'; ctx.beginPath(); ctx.arc(cx, cy + 3, r, 0, 7); ctx.fill();
+  ctx.fillStyle = talk ? '#f2a23a' : '#fff1d2'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, r - Math.max(2.5, d * 0.045), 0, 7); ctx.clip();
+  ctx.translate(cx - (X + face * 6) * s, cy - 0.06 * d - 205 * s); ctx.scale(s, s);
+  ctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, 1100, 471);
+  part(IMG[who === 'A' ? 'catA' : 'catB'], X, 352, 158, 168);
+  part(IMG[(who === 'A' ? 'caA' : 'caB') + m], X + face * 6, 205 + (talk ? -Math.abs(Math.sin(performance.now() / 160)) * 3 : 0), 210, who === 'A' ? 200 : 197, 0);
+  boothFront();
+  ctx.restore();
+}
+function drawPip(sh, al) {
+  if (sh.noPip) return;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const d = clamp(VH * 0.17, 52, 104), y = VH - 52 - d / 2, x0 = 14 + d / 2;
+  for (const [i, who] of [[0, 'A'], [1, 'B']]) {
+    const l = (sh.lines || []).find(x => x.who === who && al >= x.t0 && al < x.t1);
+    const m = l ? mouthAt(l, al) : (inW((al + i * 1.7) % 3.7, [[1.2, 1.33]]) ? 3 : 0);
+    pipBubble(x0 + i * d * 1.06, y, d, who, m, !!l);
+  }
+}
 function renderShot(sh, l) {
   sizeCheck();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c160e'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -771,6 +842,7 @@ function renderShot(sh, l) {
   if (fade > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(20,14,8,${fade})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   if (sh.replay) { ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.3, cv.width / 2, cv.height / 2, cv.width * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(30,20,10,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); }
   const al = animL(sh, l), line = (sh.lines || []).find(x => al >= x.t0 && al < x.t1) || null;
+  drawPip(sh, al);
   const want = line && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
   if (cap.dataset.t !== want) { cap.dataset.t = want; if (want) cap.textContent = want; cap.classList.toggle('on', !!want); }   // 사라질 땐 글자를 둔 채 흐려지게 (빈 말풍선 안 보이게)
   const st = shotTime(sh, al), pt = PITCH[PTYPE];
