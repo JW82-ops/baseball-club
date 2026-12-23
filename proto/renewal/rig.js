@@ -293,3 +293,16 @@ export function rigLayer(L, stage) {
     if (off) { G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.globalCompositeOperation = 'source-atop'; G.fillStyle = 'rgba(58,54,66,0.94)'; G.fillRect(0, 0, off.width, off.height); G.restore(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(off, 0, 0); g.restore(); }
   }
 }
+
+// 한 경기 두 팀의 얼굴: 승격한 선수 등으로 상대 팀 선수와 얼굴이 같으면, 그 경기에서만 두 팀 모두 안 쓰는 얼굴로 바꿔 보여 줘요 (저장된 얼굴은 그대로)
+export function matchFaces(pa, pb) {
+  const out = new Map(), used = new Set();
+  for (const p of pa) { const f = faceForPlayer(p); if (f) { out.set(p.id, f); used.add(f); } }
+  const usedB = new Set();
+  for (const p of pb) {
+    let f = faceForPlayer(p); if (!f) continue;
+    if (used.has(f) || usedB.has(f)) { const pool = poolOf(p), h = hashStr(p.id + 'm'); for (let i = 0; i < pool.length; i++) { const g = pool[(h + i) % pool.length]; if (!used.has(g) && !usedB.has(g)) { f = g; break; } } }
+    out.set(p.id, f); usedB.add(f);
+  }
+  return out;
+}
