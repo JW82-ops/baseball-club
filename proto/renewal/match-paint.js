@@ -402,7 +402,7 @@ function drawSide(variant, t, camOv, mirror) {   // t = 실제 시간, 사람 �
    2) 투수 뒤 화면 (가운데 외야 카메라): 투수 뒷모습, 멀리 타자·포수·심판 앞모습
    ========================================================= */
 const PB = { x: 380, y: 492 }, KB = 1.45;
-const BF = { x: 486, y: 322 }, CF = { x: 556, y: 330 }, UF = { x: 588, y: 300 }, KF = 0.9;   // 타자·포수·심판을 크게 (예전 0.6)
+const BF = { x: 640, y: 322 }, CF = { x: 556, y: 330 }, UF = { x: 562, y: 300 }, KF = 0.9;   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽(3루 쪽) 타석   // 타자·포수·심판을 크게 (예전 0.6)
 const cf = {
   end: 3.3,
   torso: track([[0,0,-42,0,1,1],[0.5,0,-42,0,1,1],[0.85,3,-49,-3,1,1],[1.05,1,-47,-1,1,1],[1.25,-4,-40,0,1.04,0.96],[1.36,0,-46,3,1,0.97],[1.55,-7,-52,-6,0.97,0.93],[1.85,-3,-45,-2,1,1],[2.5,0,-42,0,1,1],[3.3,0,-42,0,1,1]]),
@@ -445,7 +445,7 @@ function drawCF(tr) {
   part(IMG[t > 2.0 && t < 2.6 ? 'cf1' : 'cf0'], 0, -72 + pop * 2, 80, 82);
   const mm = cfMittT(t); part(IMG.cfm, mm[0], mm[1], 36, 31);
   ctx.restore();
-  ctx.save(); ctx.translate(BF.x, BF.y); ctx.scale(KF, KF);
+  ctx.save(); ctx.translate(BF.x, BF.y); ctx.scale(-KF, KF);   // 좌우를 바꿔 홈플레이트(왼쪽)를 보게, 배트는 뒤 어깨(오른쪽) 위
   shadow(0, 2, 40, 0.9);
   const fl = env(t, 1.7, 1.95), br = breathe(t, true, 1), ang = t > 2.05 && t < 2.8;
   part(IMG.bfs, -15, -8, 27, 18); part(IMG.bfs, 15, -8, 27, 18, 0, -1, 1);
@@ -659,20 +659,36 @@ function dugFront() {   // 화면 앞쪽 가장자리: 덕아웃 난간 + 오른
   const im = IMG.dug_rail; if (!im || !im.width) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const w = im.width, h = im.height, rh = VH * 0.11;
+  const mh = VH * 0.29, mw = mh * (w * 0.28) / (h * 0.74);   // 감독은 난간 뒤에 서 있고(난간 위쪽만 그림), 난간을 그 앞에 한 번에 그려 이음새가 없게
+  ctx.drawImage(im, w * 0.72, 0, w * 0.28, h * 0.74, VW - mw - VW * 0.015, VH - rh * 0.5 - mh, mw, mh);
   ctx.drawImage(im, 0, h * 0.69, w * 0.7, h * 0.31, 0, VH - rh, VW, rh);                 // 난간은 화면 폭만큼
-  const mh = VH * 0.34, mw = mh * (w * 0.28) / h;
-  ctx.drawImage(im, w * 0.72, 0, w * 0.28, h, VW - mw - VW * 0.015, VH - mh, mw, mh);     // 감독 뒷모습
 }
 function drawDug(t, cam) { drawSide('hit', t, cam || DUG_CAM, true); dugFront(); }
 
 /* =========================================================
    9) 큰 타구·홈런: 홈 뒤 관중석에서 보는 화면 (앞줄 관중 뒷모습 + 타구가 뻗는 길)
    ========================================================= */
-const ST = { plate: [550, 340], first: [772, 288] };
+const ST = { plate: [550, 340], first: [772, 288], box: [518, 344] };   // 홈 뒤에서 보면 오른손 타자는 홈 왼쪽(3루 쪽) 타석
+const FRONT = ['f1a', 'pt0', 'psh', 'phand', 'pglove'], BACK = ['pk0', 'pkt', 'pks', 'pkh', 'pkg'];
+// 수비: [이름, 처음 자리 x, y, 크기, 쫓아갈 자리(없으면 제자리), 출발, 도착]
+const STF = [['cf', 552, 174, 0.19, [705, 160], 0.25, 2.3], ['rf', 735, 196, 0.2, [770, 164], 0.3, 2.2], ['lf', 370, 196, 0.2, [430, 186], 0.4, 1.6],
+  ['ss', 455, 232, 0.24, [490, 222], 0.3, 1.0], ['2b', 642, 232, 0.24, [672, 220], 0.3, 1.1], ['p', 547, 272, 0.28], ['1b', 792, 262, 0.27], ['3b', 316, 262, 0.27]];
+function standPeople(t) {   // 그라운드의 사람들: 거리에 맞는 크기로, 공이 뜨면 돌아서서 쳐다보거나 쫓아감
+  const turn = t > 0.35;
+  for (const [n, x, y, k, to, a, b] of STF) {
+    const u = to ? sm(a, b, t) : 0, px = to ? lerp(x, to[0], u) : x, py = to ? lerp(y, to[1], u) : y, run = to && t > a && t < b + 0.1;
+    const [f, bo, sh, ha, gl] = turn ? BACK : FRONT;
+    drawRunner(px, py, k, t, run ? 15 : 0, IMG[n === 'p' && !turn ? 'f1b' : f], IMG[bo], IMG[sh], IMG[ha], IMG[gl], to ? to[0] < x : false, {});
+  }
+}
+function standNear(t) {   // 포수·심판: 홈 바로 뒤라 공보다 카메라에 가까움 → 공 다음에 그림 (이쪽으로 등을 보임)
+  drawRunner(ST.plate[0] + 2, ST.plate[1] + 14, 0.36, t, 0, IMG.pk0, IMG.pkt, IMG.pks, IMG.pkh, IMG.pkg, false, { air: 0 });
+  drawRunner(ST.plate[0] - 17, ST.plate[1] + 27, 0.39, t, 0, IMG.pk0, IMG.ut0, IMG.ush, IMG.pkh, null, false, {});
+}
 function standBall(t) {   // 홈에서 가운데 담장 너머로: 멀어질수록 작아지고, 높이 떴다가 관중석에 떨어짐
   const s = clamp(t / 2.3, 0, 1.15), g = Math.min(s, 1), sc = 1 - 0.64 * Math.min(s, 1.1);
   const gp = 1 - Math.pow(1 - g, 1.5);   // 땅 위 그림자 자리: 처음엔 빨리, 담장 가까이선 천천히 (원근)
-  const gy = ST.plate[1] - 222 * gp - (s > 1 ? 14 * (s - 1) / 0.15 : 0), hh = 120 * s * (1.15 - s) / (0.575 * 0.575);
+  const gy = ST.plate[1] - 16 - 206 * gp - (s > 1 ? 14 * (s - 1) / 0.15 : 0), hh = 120 * s * (1.15 - s) / (0.575 * 0.575);
   return [ST.plate[0] + 235 * gp + (s > 1 ? 20 * (s - 1) / 0.15 : 0), gy - hh * sc, Math.max(4, 11 * sc)];   // 오른쪽 가운데 담장 너머로
 }
 function fansFront(t) {   // 앞줄 관중 뒷모습: 공이 멀리 갈수록 펄쩍펄쩍
@@ -691,12 +707,14 @@ function fansFront(t) {   // 앞줄 관중 뒷모습: 공이 멀리 갈수록 �
 function drawStand(t) {
   const e = sm(0.1, 2.3, t), b0 = standBall(Math.min(t, 2.3));
   camera('stand', lerp(560, 690, e), lerp(300, 205, e), lerp(860, 600, e), lerp(380, 270, e));   // 공이 날아가는 오른쪽 가운데 담장 쪽으로 다가감   // 공을 따라 담장 쪽으로 다가감
-  const u = sm(0.15, 2.8, t) * 0.75;   // 타자가 1루 쪽으로 뛰어감 (작게)
-  drawRunner(lerp(ST.plate[0] + 8, ST.first[0], u), lerp(ST.plate[1], ST.first[1], u), 0.26, t, 13, IMG.bh0, IMG.bt0, IMG.bsh, IMG.bhd, null, false);
+  standPeople(t);
+  const u = sm(0.15, 2.8, t) * 0.78;   // 타자는 왼쪽 타석에서 치고 1루(오른쪽)로 뛰어감
+  drawRunner(lerp(ST.box[0], ST.first[0], u), lerp(ST.box[1], ST.first[1], u), 0.36, t, 13, IMG.bh0, IMG.bt0, IMG.bsh, IMG.bhd, null, false);
   if (t < 2.65) {
     ctx.save(); ctx.strokeStyle = 'rgba(255,252,240,0.75)'; ctx.lineCap = 'round'; ctx.beginPath(); for (let tt = Math.max(0, t - 0.9); tt <= t; tt += 0.02) { const p = standBall(tt); ctx.lineWidth = p[2] * 0.7; tt === Math.max(0, t - 0.9) ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); } ctx.stroke(); ctx.restore();   // 타구가 뻗어 가는 길
     const b = standBall(t); ballDot(b[0], b[1], b[2]);
   }
+  standNear(t);
   { const l = standBall(2.3); burst(l[0], l[1], t - 2.4, 0.3, true); }
   fansFront(t);
 }
@@ -709,6 +727,11 @@ const SHOT = {
   abDug: { draw: t => drawDug(t), pitch: 'h', cut: true, get t0() { return T_REL + CUT * pDur(BASE_H); }, get d() { return unwarpT(T_HIT + 0.45, BASE_H) - this.t0 - (pDur(BASE_H) - BASE_H); }, sfx: [[T_HIT,'bat',0.8]], lines: [{ who:'A', t0:0.2, t1:9, text:'쳤습니다!', loud:true }] },
   abStand: { draw: drawStand, cut: true, d: 3.4, sfx: [[0.05,'cheer',0.5],[2.55,'homerun',0.8]], lines: [{ who:'A', t0:0.0, t1:2.4, text:'크다! 크다! 넘어갑니다!', loud:true }, { who:'A', t0:2.4, t1:3.4, text:'홈런!!! 동점 솔로 홈런!', loud:true }] },
   dugOnly: { draw: t => drawDug(t), t0: 0.9, d: 2.8, pitch: 'h', sfx: [[T_HIT,'bat',0.8]] },
+  // 삼진: 투수 뒤에서 미트에 꽂히는 것까지 → 덕아웃 화면에서 타자 표정·심판 삼진 동작 (전환 한 번)
+  kCF: { draw: drawCF, pitch: 'c', get d() { return unwarpT(T_ARR + 0.2, BASE_C) - (pDur(BASE_C) - BASE_C); }, sfx: [[T_ARR,'mitt',0.6]] },
+  kDug: { draw: t => { drawSide('k', t, DUG_CAM, true); dugFront(); }, pitch: 'c', cut: true, get t0() { return unwarpT(T_ARR + 0.2, BASE_C); }, get d() { return 3.6 - this.t0; }, sfx: [[2.05,'ump_strike',0.9]] },
+  // 안타: 투수 뒤 → (공 반쯤) 덕아웃 화면에서 맞히고 공이 뻗어 나감 (전환 한 번)
+  hDug: { draw: t => drawDug(t), pitch: 'h', cut: true, get t0() { return T_REL + CUT * pDur(BASE_H); }, get d() { return 2.9 - this.t0; }, sfx: [[T_HIT,'bat',0.8],[T_HIT + 0.3,'cheer',0.35]] },
   booth1: { draw: t => drawBooth(t, L_INTRO), d: 5.5, lines: L_INTRO },
   cub: { draw: drawCloseBatter, d: 2.6, tag: '4번 타자 · 박한방  타율 .312  홈런 21' },
   cf: { draw: drawCF, d: 3.2, pitch: 'c', sfx: cf.sfx, lines: [{ who:'A', t0:1.95, t1:3.1, text:'초구… 스트라이크! 바깥쪽 꽉 찼어요.' }] },
@@ -728,7 +751,7 @@ const SHOT = {
 };
 const PROG = {
   all: ['booth1', 'cub', 'cup', 'abCF', 'abDug', 'abStand', 'replay', 'trot', 'booth2'],   // 한 타석: 투수 뒤 → 덕아웃 → 관중석 (전환 두 번)
-  strike: ['strike'], k: ['k'], hit: ['hit'], cf: ['cfLoop'], hr: ['abCF', 'abDug', 'abStand', 'replay'], dug: ['dugOnly'], stand: ['abStand'], out: ['out'], trot: ['trot'], booth: ['booth'],
+  strike: ['cfLoop'], k: ['kCF', 'kDug'], hit: ['abCF', 'hDug'], cf: ['cfLoop'], hr: ['abCF', 'abDug', 'abStand', 'replay'], dug: ['dugOnly'], stand: ['abStand'], out: ['out'], trot: ['trot'], booth: ['booth'],
 };
 let prog = 'all', si = 0, lt = 0, speed = 1, paused = false, last = null;
 const snd = {}; let unlocked = false;
