@@ -938,7 +938,7 @@ function openInterview(x, y) {
     if (S.money < p.pay) { bubble(700, 260, '돈이 조금 모자라요!'); return; }
     if (R) {   // 이어 하는 게임: 진짜 2군 선수로 들어와요 (돈도 여기서 한 번만 빠져요)
       const r = R.signProspect(p); if (!r.ok) { tip(r.msg); return; }
-      S.money = R.me().cash; closeFac(); confetti(); play('applause', 0.5); $('coin').textContent = fmtMoney(S.money);
+      S.money = R.me().cash; closeFac(); confetti(); play('applause', 0.5); $('coin').textContent = fmtMoney(S.money); import('./ceremony.js?v=1').then((m) => m.ceremony({ play, kind: 'prospect', big: false, title: '유망주 계약', sub: p.name, who: { role: 'player', pid: r.pid, name: p.name } })).catch(() => {});
       tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 사무실 <b>선수단</b>의 <b>2군</b> 카드 벽에서 볼 수 있어요.`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null; return;
     }
     closeFac(); spend(p.pay); confetti(); play('applause', 0.5);

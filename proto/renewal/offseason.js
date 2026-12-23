@@ -21,6 +21,7 @@ function navH(cur, btns = [], note = '') {
 }
 
 export function install(PLACES, R, X) {
+  const cer = (o) => import('./ceremony.js?v=1').then((m) => m.ceremony({ play: X.play, ...o })).catch(() => {});   // 계약 뒤 악수·기념사진 장면
   const fmt = X.fmt, M16 = '../../assets/ui/m16/';
   const st = { ni: 0, fi: 0, ci: 0, offer: {} };
   const mode = () => (R.pre() === 'resign' ? 'nego' : R.pre() === 'fa' ? 'fa' : null);
@@ -100,7 +101,7 @@ export function install(PLACES, R, X) {
       <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px">${p.pos} · ${p.age}세 · ${p.origin}</span></h3>
       <div class="row"><span class="chip">가능성 ${p.fog ? '??' : `${gr(p.lo)}~${gr(p.hi)}`}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span><span class="chip">연봉 ${fmt(p.salary)}</span><span class="chip">계약금 ${fmt(p.fee)}</span></div>
       <div class="row b">${p.why ? `<span class="chip" style="border-color:#c0392b;color:#c0392b">${p.why}</span>` : '<button class="cb" id="fr_ok" style="font-size:14px">1년 계약하기</button>'}<button class="cb or" id="fr_bk" style="font-size:14px">목록으로</button></div>`);
-    const ok = X.$('fr_ok'); if (ok) ok.onclick = () => { const r = R.foreignSign(p.pid); X.play(r.ok ? 'applause' : 'mitt', 0.45); if (r.ok) { X.confetti && X.confetti(); X.close(); X.repaint(); X.tip(`<b>${p.name}</b> 영입! 2군에서 시작해요. 클럽하우스 작전판에서 1군으로 올릴 수 있어요.`); } else X.tip(r.msg); };
+    const ok = X.$('fr_ok'); if (ok) ok.onclick = () => { const r = R.foreignSign(p.pid); X.play(r.ok ? 'applause' : 'mitt', 0.45); if (r.ok) { X.confetti && X.confetti(); X.close(); X.repaint(); cer({ kind: 'foreign', big: true, title: '외국인 선수 영입', sub: p.name, who: { role: 'player', pid: p.pid, name: p.name } }); X.tip(`<b>${p.name}</b> 영입! 2군에서 시작해요. 클럽하우스 작전판에서 1군으로 올릴 수 있어요.`); } else X.tip(r.msg); };
     X.$('fr_bk').onclick = () => foreignSheet(x, y, pg);
   }
   const gface = (p) => (p.fog ? '' : pface(p.name));
@@ -216,7 +217,7 @@ export function install(PLACES, R, X) {
       if (m === 'fa' && R.roomLeft() <= 0) { X.close(); releaseSheet(x, y, () => X.repaint()); X.tip('정원이 꽉 차서 먼저 한 명을 정리해야 해요.'); return; }
       const r = m === 'fa' ? R.faSign(p.pid, o.sal, o.yrs) : R.negoMulti(p.pid, o.sal, o.yrs);
       X.refresh();
-      if (r.ok) { X.close(); X.play('applause', 0.5); X.confetti(); delete st.offer[p.pid]; X.repaint(); X.bubble(x, y - 40, '사인!'); X.tip(r.msg); return; }
+      if (r.ok) { X.close(); X.play('applause', 0.5); X.confetti(); delete st.offer[p.pid]; cer({ kind: m === 'fa' ? 'fa' : 'resign', big: m === 'fa' || o.sal >= 30000, title: m === 'fa' ? 'FA 계약' : '재계약', sub: `${p.name} · ${o.yrs}년`, who: { role: 'player', pid: p.pid, name: p.name } }); X.repaint(); X.bubble(x, y - 40, '사인!'); X.tip(r.msg); return; }
       if (r.left || r.gone) { X.close(); X.repaint(); X.bubble(x, y - 40, '안녕히…'); X.tip(r.msg); return; }
       if (r.beat) { X.repaint(); again(r.msg); return; }
       const v = peek(p, m, o); again(`${r.msg}${v && v.counter ? ` 에이전트는 <b>${fmt(Math.max(v.counter, o.sal + 100))}</b>면 사인할 것 같대요.` : ''}`);
@@ -313,7 +314,7 @@ export function install(PLACES, R, X) {
     X.$('dr_mt').onclick = () => meetingSheet(p.fog ? { ...p, name: `${p.origin} ${p.pos}` } : p, 'draft', x, y, () => candSheet(p, x, y), '지명하기', () => { candSheet(p, x, y); X.$('dr_ok').click(); });
     X.$('dr_ok').onclick = () => {
       if (R.roomLeft() <= 0) { X.close(); releaseSheet(x, y, () => X.repaint()); X.tip('정원이 꽉 차서 지명할 수 없어요. 먼저 한 명을 정리해요.'); return; }
-      const r = R.draftMine(p.pid); X.close(); st.ci = 0; X.play('applause', 0.5); X.confetti(); X.repaint(); X.bubble(x, y - 40, '지명!');
+      const rd = R.draftView(), r = R.draftMine(p.pid); X.close(); st.ci = 0; X.play('applause', 0.5); X.confetti(); X.repaint(); X.bubble(x, y - 40, '지명!'); cer({ kind: 'draft', big: !rd || !rd.round || rd.round === 1, title: rd && rd.round ? `${rd.round}라운드 지명` : '우선지명', sub: r.name, who: { role: 'player', pid: p.pid, name: r.name } });
       const nv = R.draftView();
       X.tip(r.done ? `<b>${r.name}</b> 지명! ${r.react?.line || ''} 드래프트가 끝났어요. 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.` : `<b>${r.name}</b> 지명! 다른 구단이 지명하고 다시 우리 차례예요${nv?.picks?.length ? ` (방금 ${nv.picks.slice(-2).map((k) => `${k.team.short} ${k.name}`).join(', ')})` : ''}.`);
     };
@@ -323,8 +324,8 @@ export function install(PLACES, R, X) {
     if (k === 'dx') { st.dm = false; st.dmsg = ''; X.repaint(); return ['이름표를 누르면 후보를 하나씩 볼 수 있어요. 오른쪽 <b>지명 회의</b>로 다시 열어요.', null]; }
     if (k.startsWith('dp:')) {
       if (R.roomLeft() <= 0) { st.dm = false; X.repaint(); const [x, y] = c.at(50, 60); releaseSheet(x, y, () => X.repaint()); return ['정원이 꽉 차서 먼저 한 명을 정리해요.', null]; }
-      const r = R.draftMine(k.slice(3)); if (!r) return null;
-      X.play('applause', 0.5); X.confetti();
+      const rd = R.draftView(), r = R.draftMine(k.slice(3)); if (!r) return null;
+      X.play('applause', 0.5); X.confetti(); cer({ kind: 'draft', big: !rd || !rd.round || rd.round === 1, title: rd && rd.round ? `${rd.round}라운드 지명` : '우선지명', sub: r.name, who: { role: 'player', pid: k.slice(3), name: r.name } });
       if (r.done) { st.dm = false; X.repaint(); return [`<b>${r.name}</b> 지명! 드래프트가 끝났어요. ${r.react?.line || ''} 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.`, '지명!']; }
       st.dmsg = `${r.name} 지명! ${r.react?.line || ''}`; st.ci = 0; X.repaint(); return [`<b>${r.name}</b> 지명! ${r.react?.line || ''} 다른 구단이 뽑고 다시 우리 차례예요.`, null];
     }
