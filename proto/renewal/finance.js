@@ -13,6 +13,7 @@ export function install(PLACES, R, X) {
   let kick = null;  // 진열장이 꽉 찼을 때 내보내려고 한 번 누른 간판 (한 번 더 누르면 바꿔요)
   const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 71.5], [50, 71.5], [70, 71.5]];   // 가운데 선반 · 아래 선반
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };   // 받침 따라 과/와, 을/를
+  const cer = (o) => import('./ceremony.js?v=1').then((m) => m.ceremony({ play: X.play, ...o })).catch(() => {});   // 계약 뒤 악수·기념사진 장면
   const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
   // 계약 장면: 계약서 종이가 책상 위로 미끄러져 와서 우리 도장·회사 도장이 쾅쾅 찍히고 날아가요 (2.6초, 눌러도 닫혀요)
   const contractScene = (d) => {
@@ -39,7 +40,7 @@ export function install(PLACES, R, X) {
       host.appendChild(el);
       if (X.play) { setTimeout(() => X.play('mitt', 0.45), 850); setTimeout(() => X.play('mitt', 0.45), 1300); }
       const bye = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 420); };
-      el.addEventListener('pointerdown', bye); setTimeout(bye, 2600);
+      el.addEventListener('pointerdown', bye); setTimeout(bye, 1900);
     } catch (e) {}
   };
   const fans = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만 명` : `${Math.round(n).toLocaleString()}명`);
@@ -99,7 +100,7 @@ export function install(PLACES, R, X) {
       const fee = Math.round(d.per * 0.3);
       if (kick !== d.slot) { kick = d.slot; X.repaint(); return [`<b>${d.name}</b>(${d.slotKo}) 계약을 끝내고 <b>${jo(o.name, '과', '와')}</b>(${o.slotKo}, 연 ${man(o.per)} × ${o.years}년) 새로 계약할까요? 계약을 중간에 끝내면 위약금 <b>${man(fee)}</b>이 나가요. <b>한 번 더 누르면 바꿔요.</b>`, '한 번 더!']; }
       const r = R.sponsorSwap(d.slot, sel); sel = null; kick = null;
-      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); }
+      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); contractScene(o); setTimeout(() => cer({ kind: 'sponsor', big: o.tier >= 2 || /메인|유니폼/.test(o.slotKo || ''), title: '스폰서 계약', sub: o.name, who: { role: 'sponsor', name: o.name, logo: spLogo(o.name) } }), 1750); }
       X.repaint(); X.hud(); return [r.ok ? `<b>${d.name}</b> 간판을 내리고 <b>${o.name}</b>${jo(o.name, '과', '와').slice(-1)} 계약했어요! 위약금 ${man(r.fee)}이 나갔어요.` : r.msg, r.ok ? '바꿨어요!' : '못 바꿨어요'];
     }
     if (k.startsWith('d:')) {
@@ -116,7 +117,7 @@ export function install(PLACES, R, X) {
       if (sel !== id) { sel = id; X.repaint(); return [`${info} <b>한 번 더 누르면 계약</b>해요.`, '한 번 더!'];
       }
       sel = null; const r = R.sponsorSign(id, s.limit);
-      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); contractScene(d); }
+      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); contractScene(d); setTimeout(() => cer({ kind: 'sponsor', big: d.tier >= 2 || /메인|유니폼/.test(d.slotKo || ''), title: '스폰서 계약', sub: d.name, who: { role: 'sponsor', name: d.name, logo: spLogo(d.name) } }), 1750); }
       X.repaint(); X.hud(); return [r.msg, r.ok ? '계약!' : '자리 없음'];
     }
     return null;

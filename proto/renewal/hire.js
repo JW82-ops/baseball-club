@@ -45,6 +45,7 @@ export function install(PLACES, R, X) {
   const firstNeed = () => R.staffNeed().find((r) => r !== 'manager') || COACHES.find((r) => !R.staffOf(r)) || 'hitCoach';   // 비어 있는 분야부터 면접
   const chips = (stats) => stats.map((x) => `<span class="chip"${x.spec ? ' style="border-color:#c99a2a"' : ''}>${x.spec ? '★' : ''}${x.ko} ${x.v}</span>`).join('');
   const needLine = () => { const n = R.staffNeed(); return n.length ? `개막 전까지 <b>${n.map(R.roleKo).join('·')}</b>${jo(R.roleKo(n.at(-1)), '을', '를')} 더 뽑아야 해요.` : '이제 개막에 필요한 사람은 다 모였어요. 사무실 홈에서 <b>스프링캠프</b>로 출발해요!'; };
+  const cer = (o) => import('./ceremony.js?v=1').then((m) => m.ceremony({ play: X.play, ...o })).catch(() => {});   // 계약 뒤 악수·기념사진 장면
   const done = (r, x, y) => { st.role = null; st.i = 0; X.refresh(); X.confetti(); X.play('applause', 0.5); X.close(); X.bubble(x, y - 52, '계약!'); X.tip(`${r.msg} ${needLine()}`); };
   const picCss = (name, role) => { const f = faceOf(name, role); return f ? `background-image:url(${f});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/ch/${pic(role)}.webp);background-size:150%;background-position:50% 18%`; };
   const pic = (role) => (role === 'manager' ? 'cond' : role === 'trainer' ? 'clerk' : role === 'headScout' ? 'scout' : 'pcoach');
@@ -74,7 +75,7 @@ export function install(PLACES, R, X) {
     const offer = (raise) => {
       if (short) { const t = X.$('sheet').querySelector('.talk'); if (t) t.innerHTML = `<span class="nm">비서</span>지금 돈으로는 계약할 수 없어요.${shortLine} 경영실에서 스폰서 계약을 맺거나 다른 후보를 보세요.${sw ? ' 지금 코치를 그대로 두는 것도 방법이에요.' : ''}`; X.bubble(x, y - 52, '돈이 모자라요'); return; }
       const r = R.hire(role, c.id, { raise });
-      if (r.ok) { done(r, x, y); if (r.swap) X.tip(`${r.msg} ${r.swap.mgr < 0 ? '감독이 반대했던 교체라 조금 서운해해요. ' : r.swap.mgr > 0 ? '감독도 반기는 교체예요. ' : ''}${r.swap.fans ? `전 코치를 따르던 선수 ${r.swap.fans}명은 2주쯤 기분이 가라앉아요.` : ''}`); X.repaint(); return; }
+      if (r.ok) { done(r, x, y); cer({ kind: role, big: mgr, title: mgr ? '감독 취임' : `${R.roleKo ? R.roleKo(role) : '코치'} 계약`, sub: c.name, who: { role: mgr ? 'manager' : 'coach', name: c.name } }); if (r.swap) X.tip(`${r.msg} ${r.swap.mgr < 0 ? '감독이 반대했던 교체라 조금 서운해해요. ' : r.swap.mgr > 0 ? '감독도 반기는 교체예요. ' : ''}${r.swap.fans ? `전 코치를 따르던 선수 ${r.swap.fans}명은 2주쯤 기분이 가라앉아요.` : ''}`); X.repaint(); return; }
       if (r.counter) { c.counter = true; candSheet(role, c, x, y, onNext); X.tip(r.msg); return; }
       X.tip(r.msg); X.bubble(x, y - 52, r.refused ? '거절했어요' : '돈이 모자라요'); if (r.refused) { X.close(); X.repaint(); }
     };

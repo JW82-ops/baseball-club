@@ -373,6 +373,8 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .pn.info .flag { background: linear-gradient(#34497a, #1f2c4a); filter: drop-shadow(0 2px 0 #0d1526); }
 .pn.info .pole::before { background: radial-gradient(circle at 35% 35%, #e6f2ff, #6fa0d8 60%, #2c4a7a); }
 /* 김 모락모락 */
+.cph { position: absolute; transform: translate(-50%, -50%) rotate(-2deg); width: 66px; padding: 3px 3px 1px; background: #fffdf6; border: 3px solid #6a4422; border-radius: 2px; box-shadow: 0 3px 5px rgba(0,0,0,.45); text-align: center; font-family: 'Jua', sans-serif; color: #3a2208; pointer-events: none; }
+.cph img { display: block; width: 100%; } .cph b { display: block; font-weight: normal; font-size: 7.5px; line-height: 10px; white-space: nowrap; overflow: hidden; }
 .adb { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; justify-content: center; gap: 2px; padding: 1px 3px; border-radius: 2px; background: linear-gradient(#fffaf0, #efe3c8); border: 1px solid #5a3a20; box-shadow: 0 1px 2px rgba(40,20,10,.45); font-family: 'Jua', sans-serif; color: #5a3a20; white-space: nowrap; overflow: hidden; }
 .adb img { height: 100%; aspect-ratio: 1; object-fit: contain; }
 .adb b { font-weight: normal; line-height: 1; }
@@ -792,9 +794,19 @@ function adBoards() {
     return `<div class="adb ${kind || ''} ${nm ? '' : 'empty'}" style="left:${sx}px;top:${sy}px;width:${W}px;height:${H}px">${inner}</div>`;
   }).join('');
 }
+// 구단 사무실 벽 액자: 가장 최근 계약 기념사진 (ceremony.js 가 찍어 둔 'rn_photos')
+const PHW = { 1: [47, 30, 66], 2: [66, 22, 66], 3: [19, 28, 74], 4: [48.5, 40.5, 104], 5: [48.5, 40.5, 104] };   // 3~5단계는 벽에 걸린 액자 자리에 걸어요
+function photoWall() {
+  if (S.k !== 'office' || S.room || S.building) return;
+  let L = []; try { L = JSON.parse(localStorage.getItem('rn_photos') || '[]'); } catch (e) {}
+  const ph = L[0], at = PHW[st().lv]; if (!ph || !at) return;
+  const [sx, sy] = toStage(at[0], at[1]);
+  $('ads').insertAdjacentHTML('beforeend', `<div class="cph" style="left:${sx}px;top:${sy}px;width:${at[2]}px"><img src="${ph.img}" alt=""><b>${ph.t}</b></div>`);
+}
 function deco() {
   try { ambFx(); } catch (e) {}
   try { adBoards(); } catch (e) {}
+  try { photoWall(); } catch (e) {}
   const p = P(), lv = st().lv;
   $('sky').style.display = outdoor() ? '' : 'none';
   $('lights').innerHTML = S.building || S.room ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
@@ -938,7 +950,7 @@ function openInterview(x, y) {
     if (S.money < p.pay) { bubble(700, 260, '돈이 조금 모자라요!'); return; }
     if (R) {   // 이어 하는 게임: 진짜 2군 선수로 들어와요 (돈도 여기서 한 번만 빠져요)
       const r = R.signProspect(p); if (!r.ok) { tip(r.msg); return; }
-      S.money = R.me().cash; closeFac(); confetti(); play('applause', 0.5); $('coin').textContent = fmtMoney(S.money);
+      S.money = R.me().cash; closeFac(); confetti(); play('applause', 0.5); $('coin').textContent = fmtMoney(S.money); import('./ceremony.js?v=1').then((m) => m.ceremony({ play, kind: 'prospect', big: false, title: '유망주 계약', sub: p.name, who: { role: 'player', pid: r.pid, name: p.name } })).catch(() => {});
       tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 사무실 <b>선수단</b>의 <b>2군</b> 카드 벽에서 볼 수 있어요.`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null; return;
     }
     closeFac(); spend(p.pay); confetti(); play('applause', 0.5);
