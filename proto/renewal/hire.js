@@ -34,7 +34,7 @@ const effNum = (role, s) => {
   if (role === 'headScout') return `잠재력 정확도 ${v >= 70 ? '높음' : v >= 55 ? '보통' : '낮음'}`;
   const g = grow(v); return `성장 속도 ${g >= 0 ? '+' : ''}${g}%`;
 };
-export const faceOf = (name, role) => headShot(name, role === 'manager' ? { cap: C.navy, shirt: C.navy } : { hat: 'hair', shirt: role === 'headScout' ? 0x3a3f55 : role === 'trainer' ? 0xe9e4d6 : C.navy });   // 감독은 모자, 코치·직원은 머리 모양이 보이게
+export const faceOf = (name, role) => headShot(name, role === 'manager' ? { cap: C.navy, shirt: C.navy } : { hat: 'hair', male: 1, shirt: role === 'headScout' ? 0x3a3f55 : role === 'trainer' ? 0xe9e4d6 : C.navy });   // 감독은 모자, 코치·직원은 머리 모양이 보이게
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 
@@ -209,6 +209,7 @@ export function install(PLACES, R, X) {
   F.paint = (c) => {
     const role = (st.role ||= firstNeed()), L = R.staffCands(role); if (!L.length) return fPaint(c);
     const a = L[st.i % L.length], b = L[(st.i + 1) % L.length];
+    window.__RIGWHO = { ...(window.__RIGWHO || {}), cd: { names: [a.name, b && b !== a ? b.name : null], look: { hat: 'hair', male: 1 } } };   // 그림 사람 얼굴 = 이름표 사람 얼굴
     const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum(role, p).replace('성장 속도', '성장')}</small><span class="go">면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(H[1], b, 'b') : '')
       + X.tapAt(c, 31, 40, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>${R.staffOf(role) ? `지금 ${R.staffOf(role).name} 코치 있음 · 뽑으면 교체` : '눌러서 다른 분야'}</small>`, 'tag2' + (R.staffOf(role) ? ' swp' : ''), 'role');
@@ -241,9 +242,11 @@ export function install(PLACES, R, X) {
   Object.defineProperty(O.lines, 'mgr', { get: () => { if (R.mgrWaiting()) return ['구단주님, 잠깐 시간 좀 내 주십시오', '드릴 말씀이 있습니다']; const rl = R.mgrInfo()?.rel ?? 55; if (rl < 45) return ['요즘 구단주님과 생각이 좀 다릅니다', '현장 일은 저한테 맡겨 주십시오', '…선수들 앞에서 체면이 안 섭니다']; const g = R.staffGaps().filter((x) => x.role !== 'manager'); return g.length ? [`${g[0].ko} 좀 뽑아 주십시오!`, `${g[0].ko}가 없어서 애들이 안 큽니다`, '이번 주 선발은 제가 정했습니다'] : ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다']; }, enumerable: true });
   O.paint = (c) => {
     const m = R.staffOf('manager');
+    if (m) window.__RIGWHO = { ...(window.__RIGWHO || {}), mgr: { names: [m.name], look: MLOOK } };   // 우리 감독: 방의 그림 얼굴 = 얼굴 사진
     if (m) { const h = X.heads('mgr')[0], i = R.mgrInfo(), w = R.mgrWaiting(); return h ? X.tapPx(h[0], h[1], `${gr(m.grade)}감독 ${m.name}<br><small>관계 ${i.rel} · ${i.lab}</small>${w ? `<span class="go">${i.mails.some((x) => x.kind === 'mgrQuit') ? '사퇴 의사' : '면담 요청'}</span>` : ''}`, 'tag2' + (w ? ' hot' : ''), 'now') : ''; }
     const L = R.staffCands('manager').filter((x) => !x.refused); if (!L.length) return '';
     const a = L[st.mi % L.length], b = L[(st.mi + 1) % L.length];
+    window.__RIGWHO = { ...(window.__RIGWHO || {}), cand: { names: [a.name, b && b !== a ? b.name : null], look: MLOOK } };
     const H = X.heads('cand'), tg = (h, p, k) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name} ${p.age}세<br><small>${p.willKo} · ${fmt(p.sign)}</small><span class="go">감독 면접</span>`, 'tag2' + (k === 'a' ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a') + (b && b !== a ? tg(H[1], b, 'b') : '');
   };
