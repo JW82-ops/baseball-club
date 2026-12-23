@@ -120,10 +120,11 @@ function dress(look) {
 }
 
 // ── 우리 팀 명단: 한국 얼굴 중 28명을 늘 같은 순서로 (어느 장소에서든 같은 선수는 같은 얼굴)
-let ROSTER = null;
+let ROSTER = null, ROSTER0 = null;
 function roster() {
   if (ROSTER && ROSTER.length) return ROSTER;
   const K = KCAP(); if (!K.length) return [];
+  if (ROSTER0) { const S0 = typeof window !== 'undefined' && window.RN && window.RN.S; if (!(S0 && S0.teams)) return ROSTER0; }
   // 게임 중이면 진짜 우리 1군 선수들의 얼굴 (얼굴 사진과 같은 얼굴), 아니면 정해 둔 28명
   const S = typeof window !== 'undefined' && window.RN && window.RN.S, T = S && S.teams && S.teams[S.userTeamId];
   if (T && T.roster && T.roster.length) {
@@ -133,7 +134,7 @@ function roster() {
   }
   const ord = (L) => L.slice().sort((a, b) => hashStr('두꺼비' + a.pid) - hashStr('두꺼비' + b.pid));
   const FOR = ['f01', 'p19', 'p07'].map((id) => FACES.find((x) => x.pid === id)).filter(Boolean);   // 외국인 선수 3명 (KBO 한도)
-  ROSTER = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER;
+  ROSTER0 = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER0;   // 게임 밖(시험 화면): 정해 둔 28명
 }
 
 let FOGC = null;
