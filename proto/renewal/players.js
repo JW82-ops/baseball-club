@@ -1,0 +1,127 @@
+// 그림 선수: 선수 id마다 얼굴(그린 머리 그림)과 체격이 정해지고, 팀 색은 코드로 칠함
+// 머리 그림은 모자·헬멧을 초록으로 그려 두고, 초록 부분만 팀 색으로 바꿈. 몸통은 남색(원정)·빨강(홈) 부분을 팀 색으로 바꿈
+const PLR = '../../assets/ui/pl/', PLV = 2;
+const TEAMS_PL = {   // js/data/teams.js 의 팀 색 그대로 (가상 구단)
+  phoenix: { name: '대구 피닉스', c: '#d9342b', c2: '#222222' }, fox: { name: '광주 붉은여우', c: '#e8662f', c2: '#fff1dc' },
+  whale: { name: '부산 블루웨일즈', c: '#2f7fd6', c2: '#ffffff' }, owl: { name: '수원 미드나잇아울즈', c: '#3b3a78', c2: '#c0c6cf' },
+  wolf: { name: '춘천 아이스울브즈', c: '#5aa9d6', c2: '#c0c6cf' }, beaver: { name: '인천 아이언비버즈', c: '#7d879b', c2: '#ff7a2f' },
+  rocket: { name: '대전 로켓츠', c: '#16a3a8', c2: '#ffffff' }, tanger: { name: '제주 탠저린즈', c: '#ff9a1f', c2: '#2f8a3c' },
+  bunny: { name: '창원 블로섬버니즈', c: '#ff8fb1', c2: '#ffffff' }, user: { name: '한강 두꺼비', c: '#c8302a', c2: '#1d2a44' },
+};
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const PLIMG = {};   // 파일 이름 → Image
+function plImg(name) { if (!PLIMG[name]) { const im = new Image(); im.src = PLR + name + '.webp?v=' + PLV; PLIMG[name] = im; } return PLIMG[name]; }
+const TINT = new Map();
+// kind: 'green' = 머리의 초록 모자·헬멧, 'body' = 몸통의 남색·빨강 / aspect: 그림 비율 맞추기(빈칸 채움)
+function tinted(img, hex, kind = 'green', aspect = 0) {
+  if (!img || !img.complete || !img.width) return null;
+  const key = img.src + '|' + hex + '|' + kind + '|' + aspect;
+  if (TINT.has(key)) return TINT.get(key);
+  let W = img.width, H = img.height, ox = 0, oy = 0;
+  if (aspect) { if (W / H > aspect) { const h2 = Math.round(W / aspect); oy = h2 - H; H = h2; } else { const w2 = Math.round(H * aspect); ox = (w2 - W) / 2 | 0; W = w2; } }
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, ox, oy);
+  const d = g.getImageData(0, 0, W, H), p = d.data, [tr, tg, tb] = hexRGB(hex), n = W * H;
+  const M = new Float32Array(n), L = new Float32Array(n), hist = new Uint32Array(256); let cnt = 0;
+  for (let i = 0; i < n; i++) {
+    const r = p[i * 4], gg = p[i * 4 + 1], b = p[i * 4 + 2], a = p[i * 4 + 3]; if (a < 8) continue;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = (mx - mn) / Math.max(mx, 1);
+    let m = 0, l = 0;
+    if (kind === 'green') {
+      const d0 = gg - Math.max(r, b);
+      const q = (gg - r) / Math.max(gg, 1); if (gg > r + 18 && b < gg + 24) m = Math.min(1, Math.max(0, (q - 0.1) / 0.12));   // 초록·청록 반사까지 (피부·머리는 초록이 빨강보다 크지 않음)   // 초록 비율로: 밝은 반사·어두운 그늘까지
+      l = gg * 0.75 + r * 0.125 + b * 0.125;
+    } else {   // 몸통: 남색 천과 빨간 줄
+      if (b > r + 10 && b >= gg - 4 && sat > 0.18 && mx < 170) { m = 1; l = (r + gg + b) / 3 * 2.2; }
+      else if (r - gg > 90 && gg < 120 && r - b > 70) { m = 1; l = r * 0.75 + gg * 0.25; }
+    }
+    M[i] = m; L[i] = l; if (m > 0.6) { hist[Math.min(255, l | 0)]++; cnt++; }
+  }
+  let med = 150; if (cnt > 30) { let s = 0; for (let k = 0; k < 256; k++) { s += hist[k]; if (s >= cnt / 2) { med = k || 1; break; } } }
+  if (kind === 'body') med = Math.max(med, 60);
+  for (let i = 0; i < n; i++) {
+    const m = M[i]; if (!m) continue;
+    const rel = L[i] / med; let cr, cg, cb;
+    if (rel < 1) { const k = Math.max(0.1, rel); cr = tr * k; cg = tg * k; cb = tb * k; }
+    else { const k = Math.min(1, (rel - 1) * 1.1); cr = tr + (255 - tr) * k; cg = tg + (255 - tg) * k; cb = tb + (255 - tb) * k; }
+    p[i * 4] = p[i * 4] * (1 - m) + cr * m; p[i * 4 + 1] = p[i * 4 + 1] * (1 - m) + cg * m; p[i * 4 + 2] = p[i * 4 + 2] * (1 - m) + cb * m;
+  }
+  g.putImageData(d, 0, 0); TINT.set(key, c); return c;
+}
+// 얼굴 목록: id → 그림 이름(gear c=모자, h=헬멧, 표정 0 노려봄 1 이악묾 2 기쁨 3 실망 4 놀람), 체격, 나이 등
+// FACES 는 pl/faces.json 이 정함 (없는 표정은 있는 표정으로)
+let FACES = [];
+const facePick = (f, gear, e) => { const L = f[gear] || f[gear === 'c' ? 'h' : 'c'] || []; return L[e] || L.find(Boolean); };
+// 선수 id → 얼굴: 같은 id는 늘 같은 얼굴 (엔진 선수 id를 그대로 넣으면 됨)
+function hashId(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function faceOf(pid) { const f = FACES.find(x => x.pid === pid); return f || FACES[hashId(pid) % FACES.length]; }
+function playerHead(pid, team, gear, e) { const f = faceOf(pid); if (!f) return null; const nm = facePick(f, gear, e); return tinted(plImg(nm), (TEAMS_PL[team] || TEAMS_PL.user).c, 'green', 86 / 80); }
+window.PL = { TEAMS_PL, tinted, faceOf, playerHead, plImg, get FACES() { return FACES; } };
+fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; for (const f of FACES) for (const g of ['c', 'h']) for (const nm of f[g] || []) if (nm) plImg(nm); if (window.__rosterInit) window.__rosterInit(); }).catch(() => {});
+// ── 인물 시안 화면 (?roster=1): 실제 게임과 같은 부위·같은 그리기로 선수 20명을 세움
+const MP = window.__MP, ctx = MP.ctx, { part, shadow, Yq, SQ, HQ, IMG } = MP;
+function standPlayer(f, x, y, k, t, e = 0) {
+  const tm = (TEAMS_PL[f.team] || TEAMS_PL.user).c, bw = f.bw || 1, bh = f.bh || 1, bat = f.pos === 'b';
+  const gear = bat ? 'h' : 'c', head = tinted(plImg(facePick(f, gear, e)), tm, 'green', 86 / 80);
+  const bodyImg = tinted(f.pos === 'c' ? IMG.ct : bat ? IMG.bt0 : IMG.pt0, tm, 'body');
+  const shoe = tinted(bat ? IMG.bsh : IMG.psh, tm, 'body'), hand = IMG.phand, glove = IMG.pglove;
+  const br = Math.sin(t * 2.2 + f.n) * 1.2;   // 숨쉬기
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  shadow(0, 2, 44 * bw, 1);
+  const by = Yq(-38, -14) - (bh - 1) * 10, hy = Yq(-44, -14) - (bh - 1) * 6, L = f.lefty ? -1 : 1;
+  part(shoe, -13 * bw, -9, 29, 18);
+  if (!bat) part(hand, -24 * bw * L, hy + 2 + br * 0.5, 18, 18);
+  part(bodyImg, 4, by + br * 0.4, 40 * bw, 48 * SQ * bh);
+  part(shoe, 13 * bw, -9, 29, 18);
+  if (bat) part(IMG.bat, -4 * bw, by - 40, 76, 14, 58);   // 어깨에 멘 배트 (머리 뒤로)
+  part(head, 10, by - 50 * HQ * bh + 4 * (1 - bw) + br, 86, 80, Math.sin(t * 1.3 + f.n) * 2);
+  if (bat) { part(hand, 14 * bw, hy + 4 + br * 0.5, 18, 18); part(hand, 20 * bw, hy - 2 + br * 0.5, 18, 18); }
+  else part(glove, 24 * bw * L, hy + 6 + br * 0.5, 30, 31, -10 * L, -L, 1);
+  ctx.restore();
+}
+function drawRoster(t) {
+  const W = MP.VW, H = MP.VH, DPR = MP.DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#f3e7cf'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#3b2a18'; ctx.font = "26px 'Cafe24Ssurround', sans-serif"; ctx.textAlign = 'center';
+  ctx.fillText('인물 시안 · 선수 20명 (게임과 같은 그림 부위로 세움)', W / 2, 46);
+  ctx.font = "15px 'Cafe24Ssurround', sans-serif"; ctx.fillStyle = '#6b5236';
+  ctx.fillText('얼굴은 선수마다 하나로 고정 · 모자·헬멧·유니폼 색은 팀 색으로 칠함 · 글러브는 던지는 손 반대쪽', W / 2, 74);
+  const cols = 3, cw = W / cols, ch = 400, top = 100;
+  FACES.slice(0, 20).forEach((f, i) => {
+    const cx = (i % cols) * cw + cw / 2, cy = top + Math.floor(i / cols) * ch;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const tm = TEAMS_PL[f.team] || TEAMS_PL.user;
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; roundRect(cx - cw / 2 + 10, cy + 6, cw - 20, ch - 14, 18); ctx.fill();
+    ctx.fillStyle = tm.c; roundRect(cx - cw / 2 + 22, cy + 18, 54, 40, 12); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = "26px 'Cafe24Ssurround', sans-serif"; ctx.textAlign = 'center'; ctx.fillText(f.n, cx - cw / 2 + 49, cy + 48);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#2e2014'; ctx.font = "21px 'Cafe24Ssurround', sans-serif"; ctx.fillText(f.name, cx - cw / 2 + 86, cy + 38);
+    ctx.font = "13px 'Cafe24Ssurround', sans-serif"; ctx.fillStyle = '#6b5236'; ctx.fillText(tm.name + ' · ' + f.role, cx - cw / 2 + 86, cy + 58);
+    ctx.textAlign = 'center'; ctx.font = "15px 'Cafe24Ssurround', sans-serif"; ctx.fillStyle = '#4a3420'; ctx.fillText(f.type, cx, cy + ch - 24);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); standPlayer(f, cx - 8, cy + ch - 52, 2.25, t);
+  });
+  // 같은 사람 표정 (모자 / 헬멧) — 표정 그림이 있는 선수만
+  const ex = FACES.filter(f => (f.c || []).length >= 4 || (f.h || []).length >= 4).slice(0, 2), lab = ['노려봄', '이 악묾', '기쁨', '실망', '놀람'];
+  let y0 = top + Math.ceil(Math.min(20, FACES.length) / cols) * ch + 20;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (ex.length) { ctx.fillStyle = '#3b2a18'; ctx.textAlign = 'center'; ctx.font = "24px 'Cafe24Ssurround', sans-serif"; ctx.fillText('같은 사람, 표정 다섯 가지 (위: 수비 모자 · 아래: 타석 헬멧, 팀 색만 바꿈)', W / 2, y0 + 10); y0 += 30; }
+  for (const f of ex) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#2e2014'; ctx.textAlign = 'left'; ctx.font = "20px 'Cafe24Ssurround', sans-serif"; ctx.fillText(f.n + '. ' + f.name, 24, y0 + 24);
+    const teams = [f.team, 'tanger'];
+    ['c', 'h'].forEach((g, r) => lab.forEach((lb, e) => {
+      const im = tinted(plImg(facePick(f, g, e)), TEAMS_PL[teams[r]].c, 'green');
+      const bx = 30 + e * (W - 60) / 5, by = y0 + 36 + r * 200, s = 176;
+      if (im) { const a = im.width / im.height; ctx.drawImage(im, bx + (s - s * Math.min(1, a)) / 2, by, s * Math.min(1, a), s / Math.max(1, a)); }
+      if (r === 0) { ctx.fillStyle = '#6b5236'; ctx.textAlign = 'center'; ctx.font = "15px 'Cafe24Ssurround', sans-serif"; ctx.fillText(lb, bx + s / 2, by + s + 18); }
+    }));
+    y0 += 440;
+  }
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+if (/[?&]roster=1/.test(location.search)) {
+  document.body.classList.add('roster'); MP.pause(true);
+  const st = document.createElement('style'); st.textContent = 'body.roster #top,body.roster #cap,body.roster #ltag,body.roster #rep,body.roster #pip,body.roster button,body.roster #scn{display:none!important}'; document.head.appendChild(st);
+  let t0 = performance.now();
+  const loop = now => { MP.sizeCheck(); if (FACES.length && MP.left === 0) drawRoster((now - t0) / 1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}

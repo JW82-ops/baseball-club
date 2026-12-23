@@ -1079,4 +1079,5 @@ window.__prog = p => PROG[p];
 window.__probe = (variant, t) => { sc = SC[variant]; PTS = null; const out = { pHand: pW(t, sc.pHand), pGlove: pW(t, sc.pGlove), bHand: mW(B, K, t, sc.bHand), bTip: batTip(t, 0.82), cMitt: mW(C, KC, t, sc.cMitt), cHand: mW(C, KC, t, sc.cHand), uHand: mW(U, KU, t, sc.uHandA), ball: ballAt(t) }; return out; };
 window.__pts = v => { sc = SC[v]; PTS = null; const q = pts(); return { rel: q.rel, arr: q.arr, thr: q.thr, back: q.back }; };
 window.__cf = t => ({ ball: t >= T_REL && t <= T_ARR ? cfBallW(t) : null, mitt: cfMitt(t), hand: (() => { const h = cf.hand(t); return [PB.x + h[0] * KB, PB.y + h[1] * KB]; })() });
+window.__MP = { ctx, part, shadow, Yq, SQ, HQ, IMG, sizeCheck, pause: v => { paused = v; }, get VW() { return VW; }, get VH() { return VH; }, get DPR() { return DPR; }, get left() { return left; } };   // players.js 가 같은 그리기를 씀
 })();
