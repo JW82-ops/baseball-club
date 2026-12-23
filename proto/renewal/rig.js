@@ -1,8 +1,9 @@
+import { FP } from './facepool.js?v=1';
 // 그림 조립 캐릭터 — 2.5D 장소의 3D 사람을 그림으로 바꿔요.
 // 3D 몸(머리·몸통·손·발)은 그대로 움직이되 숨겨 두고, 매 장면 그 부위들의 화면 자리를 읽어 그림 부위(Higgsfield)를 그 자리에 그려요.
 // 그래서 훈련·치료·식사 등 장소마다 하던 동작이 그대로 그림으로 움직여요.
 // 얼굴: assets/ui/pl (선수는 모자 얼굴, 직원·시민은 맨머리 얼굴). 모자·옷 색은 코드로 칠해요.
-const PL = '../../assets/ui/pl/', RIG = '../../assets/ui/rig/', V = 3;
+const PL = '../../assets/ui/pl/', RIG = '../../assets/ui/rig/', V = 4;
 const IM = {};
 const img = (src) => IM[src] || (IM[src] = Object.assign(new Image(), { src, decoding: 'async' }));
 const pl = (n) => img(PL + n + '.webp?v=' + V);
@@ -21,14 +22,41 @@ export const rigReady = ready;
 // 이름 → 얼굴 (얼굴 사진 headShot·전신 bodyShot과 장소의 그림 사람이 같은 얼굴): 한글 이름은 한국 얼굴, 그 밖은 외국 얼굴,
 // 맨머리(직원)는 직원 얼굴, 남색 모자·옷(감독·코치)은 코치 얼굴 (외국 이름 코치는 외국 얼굴에 남색 모자)
 const rng = (p, a, b, skip = []) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0')).filter((x) => !skip.includes(x));
-const HS_K = rng('k', 1, 54, ['k10', 'k32', 'k49', 'k50', 'k18', 'k26', 'k45', 'k38']).concat(['p13']);
-const HS_F = rng('p', 1, 20, ['p13']).concat(['f01', 'f02', 'f03']);
-const HS_C = ['k10', 'k32', 'k49', 'k50'], HS_S = rng('s', 1, 12), HS_SM = HS_S.filter((x) => !['s01', 's04', 's06', 's10'].includes(x));   // 코치·스카우트 후보는 남자 얼굴
+// 얼굴 무리 (facepool.js = faces.json에서 뽑은 목록): K 한국 프로, H 고교, U 대학, F 외국인(그룹별), C 코치(한국), CF 코치(외국), S 맨머리
+const HS_K = FP.K, HS_F = [...FP.F.lat, ...FP.F.w, ...FP.F.blk, ...FP.F.jp];
+const HS_C = FP.C, HS_S = rng('s', 1, 12), HS_SM = HS_S.filter((x) => !['s01', 's04', 's06', 's10'].includes(x));   // 코치·스카우트 후보는 남자 얼굴
+// 진짜 선수 → 얼굴: 한 번 정하면 그 게임 내내 그대로 (localStorage 'rn_face'). 고교·대학 아마추어는 고교·대학 얼굴 → 프로에 와도 같은 얼굴.
+// 같은 팀 안에서는 겹치지 않게, 여러 팀에 걸쳐서는 가장 덜 쓴 얼굴부터.
+const GRP = { KR: 'k', JP: 'jp', TW: 'jp' };
+const grpOf = (p) => { if (!p.foreign && (!p.nat || p.nat === 'KR')) return 'k'; if (GRP[p.nat]) return GRP[p.nat]; if (p.eth === 'b') return 'blk'; if (p.nat === 'US' || p.nat === 'CA' || p.nat === 'AU') return 'w'; return 'lat'; };
+let FM = null, FMkey = '', FMt = 0;
+function fmap(S) {
+  const key = (S.teamOrder || []).join() + '|' + (Object.values(S.players || {})[0]?.name || '');
+  if (!FM || FMkey !== key) { FMkey = key; try { const j = JSON.parse(localStorage.getItem('rn_face') || '{}'); FM = j.k === key ? j.m : {}; } catch (e) { FM = {}; } }
+  return FM;
+}
+const fsave = () => { clearTimeout(FMt); FMt = setTimeout(() => { try { localStorage.setItem('rn_face', JSON.stringify({ k: FMkey, m: FM })); } catch (e) {} }, 400); };
+export function faceForPlayer(p) {
+  const S = typeof window !== 'undefined' && window.RN && window.RN.S; if (!S || !p || !p.id) return null;
+  const M = fmap(S); if (M[p.id]) return M[p.id];
+  const g = grpOf(p);
+  const pool = p.amateur ? ((p.age || 18) <= 19 ? FP.H : FP.U) : g === 'k' ? ((p.age || 30) <= 23 ? [...FP.K, ...FP.U] : FP.K) : g === 'jp' ? [...FP.F.jp, ...FP.K] : FP.F[g] || HS_F;
+  const mates = new Set(), cnt = {};
+  const t = p.team && S.teams && S.teams[p.team];
+  if (t) for (const id of [...(t.roster || []), ...(t.farm || []), ...(t.minors || [])]) if (M[id]) mates.add(M[id]);
+  for (const v of Object.values(M)) cnt[v] = (cnt[v] || 0) + 1;
+  const h = hashStr(p.id); let best = null, bc = 1e9;
+  for (let i = 0; i < pool.length; i++) { const f = pool[(h + i) % pool.length]; if (mates.has(f)) continue; const c = cnt[f] || 0; if (c < bc) { bc = c; best = f; } }
+  M[p.id] = best || pool[h % pool.length]; fsave(); return M[p.id];
+}
+let NIDX = null, NN = 0;
+const byName = (nm) => { const S = typeof window !== 'undefined' && window.RN && window.RN.S; if (!S || !S.players) return null; const P = S.players, n = Object.keys(P).length; if (!NIDX || NN !== n) { NIDX = new Map(); NN = n; for (const x of Object.values(P)) if (!NIDX.has(x.name)) NIDX.set(x.name, x); } return NIDX.get(nm) || null; };
 export function hsPick(name, look = {}) {
   const nm = String(name || ''), h = hashStr(nm), kr = /[가-힣]/.test(nm), staff = look.hat === 'hair' || look.hat === 'none', coach = look.cap === 0x24345c && look.shirt === 0x24345c;
-  if ((staff || coach) && !kr && nm) return { id: HS_F[h % HS_F.length], coach: 1 };
+  if ((staff || coach) && !kr && nm) return { id: FP.CF[h % FP.CF.length], coach: 1 };
   if (staff) { const P = look.male ? HS_SM : HS_S; return { id: P[h % P.length], staff: 1 }; }
   if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
+  const pl = nm && byName(nm), fid = pl && faceForPlayer(pl); if (fid) return { id: fid };
   return { id: (kr || !nm ? HS_K : HS_F)[h % (kr || !nm ? HS_K : HS_F).length] };
 }
 
@@ -92,13 +120,21 @@ function dress(look) {
 }
 
 // ── 우리 팀 명단: 한국 얼굴 중 28명을 늘 같은 순서로 (어느 장소에서든 같은 선수는 같은 얼굴)
-let ROSTER = null;
+let ROSTER = null, ROSTER0 = null;
 function roster() {
   if (ROSTER && ROSTER.length) return ROSTER;
   const K = KCAP(); if (!K.length) return [];
+  if (ROSTER0) { const S0 = typeof window !== 'undefined' && window.RN && window.RN.S; if (!(S0 && S0.teams)) return ROSTER0; }
+  // 게임 중이면 진짜 우리 1군 선수들의 얼굴 (얼굴 사진과 같은 얼굴), 아니면 정해 둔 28명
+  const S = typeof window !== 'undefined' && window.RN && window.RN.S, T = S && S.teams && S.teams[S.userTeamId];
+  if (T && T.roster && T.roster.length) {
+    const P = T.roster.map((id) => S.players[id]).filter(Boolean), one = P.filter((x) => x.level === 1);
+    const L = (one.length >= 9 ? one : P).slice(0, 28).map((pl) => FACES.find((x) => x.pid === faceForPlayer(pl))).filter((f) => f && f.c);
+    if (L.length >= 9) { ROSTER = L; return ROSTER; }
+  }
   const ord = (L) => L.slice().sort((a, b) => hashStr('두꺼비' + a.pid) - hashStr('두꺼비' + b.pid));
   const FOR = ['f01', 'p19', 'p07'].map((id) => FACES.find((x) => x.pid === id)).filter(Boolean);   // 외국인 선수 3명 (KBO 한도)
-  ROSTER = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER;
+  ROSTER0 = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER0;   // 게임 밖(시험 화면): 정해 둔 28명
 }
 
 let FOGC = null;
