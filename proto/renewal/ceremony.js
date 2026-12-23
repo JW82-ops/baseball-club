@@ -75,7 +75,7 @@ function css() {
   const st = document.createElement('style'); st.textContent = `
 .cer { position: absolute; inset: 0; z-index: 36; overflow: hidden; pointer-events: auto; cursor: pointer; }
 .cer .bg { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
-.cer.small .bg { background: radial-gradient(ellipse 34% 62% at 50% 62%, rgba(255,236,190,.18), rgba(20,10,4,.66)); }
+.cer.small .bg { background: radial-gradient(ellipse 30% 58% at 50% 64%, rgba(255,236,190,.16), rgba(18,9,3,.5) 62%, rgba(12,6,2,.86)); }
 .cer.big .bg { background-size: 844px 474.75px; background-position: 0 -40px; }
 .cer.on .bg { opacity: 1; }
 .cer canvas.cv { position: absolute; left: 0; top: 0; width: 844px; height: 390px; }
@@ -143,8 +143,8 @@ export async function ceremony(o) {
       if (pose > 0) {   // 들고 있는 것: 두 사람 사이 가슴 높이 (단장 몸 뒤, 손 앞)
         const py = GY - 104 * SC - 14 * pose;
         g.save(); g.globalAlpha = pose;
-        if (prop === 'jersey' && jer) { const w2 = 96 * SC * 1.3, h2 = w2 * jer.height / jer.width; g.drawImage(jer, mx - w2 / 2, py - h2 * 0.35, w2, h2); }
-        if (prop === 'bouquet' && bouquet) { const w2 = 70 * SC * 1.3, h2 = w2 * bouquet.height / bouquet.width; g.drawImage(bouquet, mx - w2 / 2, py - h2 * 0.45, w2, h2); }
+        if (prop === 'jersey' && jer) { const w2 = 96 * SC * 1.6, h2 = w2 * jer.height / jer.width; g.drawImage(jer, mx - w2 / 2, py - h2 * 0.35, w2, h2); }
+        if (prop === 'bouquet' && bouquet) { const w2 = 70 * SC * 1.6, h2 = w2 * bouquet.height / bouquet.width; g.drawImage(bouquet, mx - w2 / 2, py - h2 * 0.45, w2, h2); }
         if (prop === 'logo') { const W2 = 112 * SC * 1.3, H2 = W2 * 0.62; g.fillStyle = '#fffdf6'; g.strokeStyle = '#5a3a20'; g.lineWidth = 2; g.beginPath(); if (g.roundRect) g.roundRect(mx - W2 / 2, py - H2 * 0.4, W2, H2, 6); else g.rect(mx - W2 / 2, py - H2 * 0.4, W2, H2); g.fill(); g.stroke(); if (logo) { const s2 = H2 * 0.62; g.drawImage(logo, mx - s2 / 2, py - H2 * 0.4 + 5, s2, s2); } g.fillStyle = '#5a3a20'; g.font = `${Math.round(H2 * 0.16)}px Jua, sans-serif`; g.textAlign = 'center'; g.fillText(w.name || '', mx, py + H2 * 0.55); }
         g.restore();
       }
