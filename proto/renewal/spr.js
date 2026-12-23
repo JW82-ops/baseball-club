@@ -3,6 +3,14 @@
 // 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
 import { rigLayer } from './rig.js?v=1';
 export const SPR = '../../assets/ui/spr/';
+// 담당자 → 그림 조립 캐릭터 (얼굴 고정: 어느 장소에서든 같은 얼굴). 비서 한별·민재는 고른 그림 그대로 둬요.
+export const STAFFRIG = {
+  scout: { fix: 's09', wear: 'suit', hat: 'hair' }, clerk: { fix: 's01', wear: 'cardi', hat: 'hair' }, agent: { fix: 's07', wear: 'suit', hat: 'hair' },
+  keeper: { fix: 's11', wear: 'vest', hat: 'hair' }, shop: { fix: 's10', wear: 'apron', hat: 'hair' },
+  cond: { fix: 'k38', wear: 'med', cap: 0x2fa39a }, fut: { fix: 'k50', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
+  camp: { fix: 'k32', wear: 'jack', cap: 0x24345c, shirt: 0x24345c }, pcoach: { fix: 'k49', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
+  mgr: { fix: 'k10', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
+};
 const W = { scout: 380, sec_f: 345, sec_m: 315, clerk: 289, agent: 331, keeper: 401, cond: 393, fut: 400, camp: 399, pcoach: 387, shop: 372, mgr: 387 };
 const BLINK = new Set(['scout', 'sec_f', 'sec_m', 'clerk', 'keeper', 'cond']);
 // 사람: 한 장 + (눈 감은 그림). h = 3D 캐릭터 크기(s) 대비 그림 키

@@ -12,10 +12,10 @@ const rg = (n) => img(RIG + n + '.webp?v=11');
 let FACES = [];
 const ready = fetch(PL + 'faces.json?v=' + V).then((r) => r.json()).then((j) => { FACES = j; }).catch(() => {});
 const pool = (f) => FACES.filter(f);
-const KCAP = () => pool((x) => (x.g === 'k' || x.g === 'jp') && !x.coach && !x.kid && x.c && x.c.length);
+const KCAP = () => pool((x) => (x.g === 'k' || x.g === 'jp') && !x.coach && !x.kid && !x.staff && x.c && x.c.length);
 const KIDF = () => pool((x) => x.kid);
 const COACHF = () => pool((x) => x.coach && x.c && x.c.length);
-const BARE = () => pool((x) => x.bare);
+const BARE = () => pool((x) => x.bare && !x.staff);
 function hashStr(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export const rigReady = ready;
 
@@ -100,12 +100,13 @@ export function rigLayer(L, stage) {
     const L = look || {}, wear = dress(L);
     const staff = !L.pl && (L.hat === 'hair' || L.hat === 'hard' || L.hat === 'none');
     let f = null;
-    if (L.role === 'kid') f = from(KIDF(), seed);
+    if (L.fix) f = FACES.find((x) => x.pid === L.fix) || null;   // 담당자: 정해진 얼굴
+    else if (L.role === 'kid') f = from(KIDF(), seed);
     else if (act === 'fan' || act === 'vendor') { const R = new Set(roster().map((x) => x.pid)); f = from(staff ? BARE() : KCAP().filter((x) => !R.has(x.pid)), seed); }   // 관중·상인은 우리 선수 얼굴 말고
     else if (staff) { const B = BARE(); if (B.length) { let i = seed % B.length; for (let k = 0; k < B.length && used.has(B[i].pid); k++) i = (i + 1) % B.length; f = B[i]; } }
     else if (L.role === 'coach' || (L.cap === 0x24345c && L.shirt === 0x24345c)) { const Cf = COACHF(); if (Cf.length) { let i = seed % Cf.length; for (let k = 0; k < Cf.length && used.has(Cf[i].pid); k++) i = (i + 1) % Cf.length; f = Cf[i]; } }
     if (!f) { const R = roster(); if (R.length) { let i = seed % R.length; for (let k = 0; k < R.length && used.has(R[i].pid); k++) i = (i + 1) % R.length; f = R[i]; } }
-    if (f) used.add(f.pid);
+    if (f && !L.fix) used.add(f.pid);
     return { f, wear, staff, cap: hexS(L.cap ?? 0xb2423f), shirt: hexS(L.shirt ?? 0xf7f3ea), shoe: hexS(L.shoe ?? 0x24345c) };
   }
   return {
@@ -153,13 +154,13 @@ export function rigLayer(L, stage) {
     put(shoe, FL, 29, 18, 0, dir, FL[2] - 5000);
     put(shoe, FR, 29, 18, 0, dir, FR[2] - 5000);
     const tz = B0[2];
-    put(torso, B0, 46, 46, up, dir, tz);
+    put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up, dir, tz);
     if (props.includes('towel')) put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, up + 0.15, dir, tz + 1);
-    const hh = headIm ? 88 * (headIm.height || headIm.naturalHeight) / (headIm.width || headIm.naturalWidth) : 82;
-    put(headIm, [HD[0], HD[1] - 4 * U], 88, hh, up * 0.9, dir, HD[2] + 2000);   // 머리는 몸 위
-    const handZ = (p) => (p[2] > HD[2] + k * 0.25 ? HD[2] + 3000 : p[2]);   // 얼굴보다 앞에 나온 손만 얼굴 위에
-    put(mitt ? rg('pglove') : hand, HL, mitt ? 30 : 18, mitt ? 31 : 18, 0, dir, handZ(HL));
-    put(hand, HR, 18, 18, 0, dir, handZ(HR));
+    let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }   // 얼굴 비율 그대로, 82 상자 안에
+    put(headIm, [HD[0] + dir * 2 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
+    const handZ = (p) => (p[1] > HD[1] + 30 * U || a.act === 'phone' || a.act === 'eat' ? Math.max(p[2], tz + 1) + (p[1] > HD[1] + 30 * U ? 0 : 3000) : Math.min(p[2], HD[2] + 1000));   // 손은 얼굴을 가리지 않게 (턱 아래에 있을 때만 몸 앞, 전화·먹기는 얼굴 옆)
+    put(mitt ? rg('pglove') : hand, HL, mitt ? 30 : 20, mitt ? 31 : 20, 0, dir, handZ(HL));
+    put(hand, HR, 20, 20, 0, dir, handZ(HR));
     const mid = [(HL[0] + HR[0]) / 2, (HL[1] + HR[1]) / 2, Math.max(HL[2], HR[2]) + 1];
     for (const pk of props) {
       if (pk === 'bar') { const span = Math.max(80, Math.abs(HL[0] - HR[0]) / U * 1.6); put(pl('o_bar'), mid, span, span * 0.34, 0, 1, HD[2] + 3500); }
