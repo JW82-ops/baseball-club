@@ -13,15 +13,15 @@ const BASES = [[0, 0], [1.03, 0], [1.03, 1.03], [0, 1.03], [0, 0]];
 
 // 옷차림
 const TEAM = { cap: C.brick };
-const GYM = { hat: 'hair', shirt: 0x9aa3b5, hand: C.skin, shoe: C.navy };
-const GYM2 = { hat: 'hair', hairC: 0x1a1a1a, shirt: C.brick, hand: C.skin, shoe: C.navy };
-const TRAINER = { cap: C.teal, shirt: C.teal, hand: C.skin };
-const COACH = { cap: C.navy, shirt: C.navy, hand: C.skin };
+const GYM = { pl: 1, hat: 'hair', shirt: 0x9aa3b5, hand: C.skin, shoe: C.navy };
+const GYM2 = { pl: 1, hat: 'hair', hairC: 0x1a1a1a, shirt: C.brick, hand: C.skin, shoe: C.navy };
+const TRAINER = { wear: 'med', cap: C.teal, shirt: C.teal, hand: C.skin };
+const COACH = { role: 'coach', cap: C.navy, shirt: C.navy, hand: C.skin };
 const WORK = { hat: 'hard', shirt: C.orange, hand: C.white, shoe: 0x5a4636 };
 const SEC = sec().look;   // 비서: 새 게임 때 고른 여성·남성 (stadium.js SECS)
 const STAFF = { hat: 'hair', shirt: C.white, hand: C.skin, shoe: C.black };
 const CAT = { skin: 0xf2a35e, hat: 'none', shirt: 0xf2a35e, hand: 0xf2a35e, shoe: 0xf2a35e, ears: true };
-const KID = { cap: C.orange, shirt: C.sky };
+const KID = { role: 'kid', cap: C.orange, shirt: C.sky };
 const FUT = { cap: C.green, shirt: 0xe9e4d6 };
 
 // 공사 중 인부들 (땅 / 바닥 그림 공통)
@@ -357,7 +357,7 @@ const camp = {
 // 그림: assets/ui/<장소>/room/<pre><단계 1~3>.webp — 사람 없는 방 그림 위에 캐릭터가 움직여요.
 const FAN = { hat: 'hair', shirt: C.pink, hand: C.skin, shoe: C.navy };
 const FAN2 = { cap: C.navy, shirt: C.brick, hand: C.skin };
-const CHEF = { hat: 'hair', shirt: C.white, hand: C.skin, shoe: C.black };
+const CHEF = { wear: 'apron', hat: 'hair', shirt: C.white, hand: C.skin, shoe: C.black };
 const UP = Math.PI;   // 뒤돌아 앉기 (화면·칠판을 보는 자세)
 const R = (pre, cast, tip, lines) => ({ pre, cast, tip, lines });
 const ROOM_LINES = {

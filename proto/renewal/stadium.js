@@ -327,6 +327,7 @@ export function createLife(host, opts = {}) {
     // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
     const pa = spec.paintAct && spec.paintAct[c.act], pk = c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
     if (pk && PL.add(a, pk)) t.children[0].visible = false;
+    else if (c.act !== 'dance' && !(c.look && (c.look.ears || c.look.skin)) && PL.rig(a, c.look || {}, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, c.look || null, spec.floor || null])))) t.children[0].visible = false;   // 그 밖의 사람은 그림 조립 캐릭터로
     actors.push(a); return a;
   }
   function along(a, dist) {

@@ -1,6 +1,7 @@
 // 그림 캐릭터 (Higgsfield 그림을 오려 낸 것) — 방 담당자(팀장·비서·코치 등)와 캠프 장면의 선수.
 // 3D 몸은 숨기고(그림자만 남김) 같은 자리·같은 키로 그림을 세워요. 숨 쉬듯 들썩이고, 눈을 깜빡이고, 말할 때 고개를 까딱여요.
 // 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
+import { rigLayer } from './rig.js?v=1';
 export const SPR = '../../assets/ui/spr/';
 const W = { scout: 380, sec_f: 345, sec_m: 315, clerk: 289, agent: 331, keeper: 401, cond: 393, fut: 400, camp: 399, pcoach: 387, shop: 372, mgr: 387 };
 const BLINK = new Set(['scout', 'sec_f', 'sec_m', 'clerk', 'keeper', 'cond']);
@@ -30,7 +31,9 @@ export function paintLayer(host, stage) {
   L.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
   host.appendChild(L);
   const live = new Map();
+  const RG = rigLayer(L, stage);   // 그림 조립 캐릭터 (rig.js): 담당자 그림이 없는 사람 모두
   return {
+    rig(a, look, seed) { return RG.add(a, look, seed); },
     add(a, key) {
       const p = PAINT[key]; if (!p) return false;
       const el = document.createElement('img'); el.alt = ''; el.draggable = false; el.dataset.k = key;
@@ -40,10 +43,10 @@ export function paintLayer(host, stage) {
       live.set(a, r); place(a, r, 0, 0);   // 그리기 전에도 제 자리·제 키로 (첫 화면이 늦게 그려져도 크게 보이지 않게)
       return true;
     },
-    clear() { live.forEach((r) => r.el.remove()); live.clear(); },
-    drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } },
+    clear() { live.forEach((r) => r.el.remove()); live.clear(); RG.clear(); },
+    drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } RG.drop(a); },
     has(a) { return live.has(a); },
-    sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); },
+    sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); RG.sync(); },
     dispose() { this.clear(); L.remove(); },
   };
   function place(a, r, dt, T) {
