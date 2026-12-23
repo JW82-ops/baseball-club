@@ -18,6 +18,19 @@ const COACHF = () => pool((x) => x.coach && x.c && x.c.length);
 const BARE = () => pool((x) => x.bare && !x.staff);
 function hashStr(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export const rigReady = ready;
+// 이름 → 얼굴 (얼굴 사진 headShot·전신 bodyShot과 장소의 그림 사람이 같은 얼굴): 한글 이름은 한국 얼굴, 그 밖은 외국 얼굴,
+// 맨머리(직원)는 직원 얼굴, 남색 모자·옷(감독·코치)은 코치 얼굴 (외국 이름 코치는 외국 얼굴에 남색 모자)
+const rng = (p, a, b, skip = []) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0')).filter((x) => !skip.includes(x));
+const HS_K = rng('k', 1, 54, ['k10', 'k32', 'k49', 'k50', 'k18', 'k26', 'k45', 'k38']).concat(['p13']);
+const HS_F = rng('p', 1, 20, ['p13']).concat(['f01', 'f02', 'f03']);
+const HS_C = ['k10', 'k32', 'k49', 'k50'], HS_S = rng('s', 1, 12), HS_SM = HS_S.filter((x) => !['s01', 's04', 's06', 's10'].includes(x));   // 코치·스카우트 후보는 남자 얼굴
+export function hsPick(name, look = {}) {
+  const nm = String(name || ''), h = hashStr(nm), kr = /[가-힣]/.test(nm), staff = look.hat === 'hair' || look.hat === 'none', coach = look.cap === 0x24345c && look.shirt === 0x24345c;
+  if ((staff || coach) && !kr && nm) return { id: HS_F[h % HS_F.length], coach: 1 };
+  if (staff) { const P = look.male ? HS_SM : HS_S; return { id: P[h % P.length], staff: 1 }; }
+  if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
+  return { id: (kr || !nm ? HS_K : HS_F)[h % (kr || !nm ? HS_K : HS_F).length] };
+}
 
 // ── 색 칠하기 (players.js 와 같은 방법): 초록 모자·옷 → 정한 색, 유니폼 남색 줄 → 팀 색
 const hexS = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
@@ -133,6 +146,11 @@ export function rigLayer(L, stage) {
   function draw(a, r0) {
     let r = r0;
     if (!r.f) { if (!FACES.length) return; Object.assign(r, pick(r.look, r.seed, r.act)); if (!r.f) return; }
+    const WHO = window.__RIGWHO && a.say && window.__RIGWHO[a.say];   // 이름표가 붙은 사람(면접 후보 등): 이름표 이름과 같은 얼굴로
+    if (WHO && WHO.names) {
+      const same = [...live.keys()].filter((b) => b.say === a.say).sort((p, q) => p.sx - q.sx), nm = WHO.names[same.indexOf(a)];
+      if (nm && nm !== r.who) { const hp = hsPick(nm, WHO.look || {}), f2 = FACES.find((x) => x.pid === hp.id); if (f2) { r.who = nm; r.f = f2; r.cap = '#24345c'; r.wear = hp.staff ? (r.wear === 'uni' ? 'suit' : r.wear) : 'jack'; r.shirt = '#24345c'; } }
+    }
     const u = a.t.userData, k = a.s * (1 + (a.pop > 0 ? a.pop * 0.2 : 0));
     a.t.updateMatrixWorld(true);
     const B0 = W(u.body, 0, 0.42, 0), BU = W(u.body, 0, 0.9, 0), HD = W(u.head, 0, 0.06, 0), HL = W(u.hL, 0, 0, 0), HR = W(u.hR, 0, 0, 0), FL = W(u.fL, 0, 0, 0), FR = W(u.fR, 0, 0, 0), FW = W(u.body, 0, 0.42, 1);
@@ -163,13 +181,23 @@ export function rigLayer(L, stage) {
     }
     const ok = (im) => im && (im.naturalWidth || im.width);
     const put = (im, p, wv, hv, rot = 0, flip = dir, z = p[2]) => { if (ok(im)) items.push({ im, x: p[0], y: p[1], w: wv * U, h: hv * U, rot, flip, z }); };
-    put(shoe, FL, 29, 18, 0, dir, FL[2] - 5000);
-    put(shoe, FR, 29, 18, 0, dir, FR[2] - 5000);
     const tz = B0[2];
-    put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up, dir, tz);
+    // 걷기·달리기: 3D 발은 앞뒤로만 움직여 그림에선 서 있는 듯 보여서, 앞으로 나간 발을 들어 올리고 몸을 앞으로 기울여요
+    const mv = !!a.pts && /run|walk|carry|vendor|rake|wander/.test(a.act || ''), lift = (f) => (mv ? Math.max(0, f.position.z - 0.05) * k * (a.act === 'run' ? 1.6 : 1.1) : 0);
+    const lean = mv ? dir * (a.act === 'run' ? 0.16 : 0.06) : 0;
+    const LF = [FL[0] + (mv ? dir * (u.fL.position.z - 0.05) * k * 0.6 : 0), FL[1] - lift(u.fL), FL[2]], RF = [FR[0] + (mv ? dir * (u.fR.position.z - 0.05) * k * 0.6 : 0), FR[1] - lift(u.fR), FR[2]];
+    const fb = LF[2] < RF[2] ? [LF, RF] : [RF, LF];   // 뒤 발은 몸 뒤, 앞 발은 몸 앞 (발이 몸통 밑으로 보이게)
+    put(shoe, [fb[0][0], fb[0][1] + 5 * U], 29, 18, mv ? -lean : 0, dir, tz - 5000);
+    put(shoe, [fb[1][0], fb[1][1] + 5 * U], 29, 18, mv ? -lean : 0, dir, tz + 1);
+    put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up + lean, dir, tz);
+    const SP = window.__RIGSP;   // 우리 팀(빨간 모자) 유니폼에 스폰서 로고: 가슴 한가운데, 소매 동그란 패치
+    if (SP && r.wear === 'uni' && r.cap === '#b2423f' && !back) {
+      if (SP.main) { const li = img(SP.main); if (ok(li)) { const ar = li.naturalWidth / li.naturalHeight; put(li, [B0[0] + dir * 2 * U, B0[1] - 3 * U], Math.min(22, 13 * ar), Math.min(22, 13 * ar) / ar, up, 1, tz + 0.5); } }
+      if (SP.sleeve) { const li = img(SP.sleeve); if (ok(li)) put(li, [B0[0] - dir * 17 * U, B0[1] - 10 * U], 9, 9, up, 1, tz + 0.6); }
+    }
     if (props.includes('towel')) put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, up + 0.15, dir, tz + 1);
     let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }   // 얼굴 비율 그대로, 82 상자 안에
-    put(headIm, [HD[0] + dir * 2 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
+    put(headIm, [HD[0] + dir * 2 * U + lean * 30 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9 + lean * 0.8, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
     const handZ = (p) => (p[1] > HD[1] + 30 * U || a.act === 'phone' || a.act === 'eat' ? Math.max(p[2], tz + 1) + (p[1] > HD[1] + 30 * U ? 0 : 3000) : Math.min(p[2], HD[2] + 1000));   // 손은 얼굴을 가리지 않게 (턱 아래에 있을 때만 몸 앞, 전화·먹기는 얼굴 옆)
     put(mitt ? rg('pglove') : hand, HL, mitt ? 30 : 20, mitt ? 31 : 20, 0, dir, handZ(HL));
     const HRp = a.act === 'phone' ? [HD[0] + dir * 40 * U, HD[1] + 10 * U, HR[2]] : HR;   // 전화: 귀 옆에 (얼굴 가리지 않게)
@@ -178,7 +206,7 @@ export function rigLayer(L, stage) {
     for (const pk of props) {
       if (pk === 'bar') { const span = Math.max(80, Math.abs(HL[0] - HR[0]) / U * 1.6); put(pl('o_bar'), mid, span, span * 0.34, 0, 1, mid[1] > HD[1] + 30 * U ? HD[2] + 3500 : HD[2] + 1000); }   // 턱 아래면 앞, 머리 높이면 머리 뒤
       else if (pk === 'dumb') { put(pl('o_dumb'), [HL[0], HL[1], 0], 30, 17, 0.2, 1, handZ(HL) + 1); put(pl('o_dumb'), [HR[0], HR[1], 0], 30, 17, -0.2, 1, handZ(HR) + 1); }
-      else if (pk === 'bat' && u.bat) { const b0 = W(u.bat, 0, 0, 0), b1 = W(u.bat, 0, 0.95, 0), len = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]); const bi = rg('bat'); if (ok(bi)) items.push({ im: bi, x: (b0[0] + b1[0]) / 2, y: (b0[1] + b1[1]) / 2, w: Math.max(len, 50 * U), h: 12 * U, rot: Math.atan2(b1[1] - b0[1], b1[0] - b0[0]), flip: 1, z: Math.max(b0[1], b1[1]) > HD[1] + 20 * U ? HD[2] + 2500 : HD[2] + 1000 }); }
+      else if (pk === 'bat' && u.bat) { const b0 = W(u.bat, 0, 0, 0), b1 = W(u.bat, 0, 0.95, 0), len = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]); const bi = rg('bat'); if (ok(bi)) items.push({ im: bi, x: (b0[0] + b1[0]) / 2, y: (b0[1] + b1[1]) / 2, w: Math.max(len, 50 * U), h: 12 * U, rot: Math.atan2(b1[1] - b0[1], b1[0] - b0[0]), flip: 1, z: Math.min(b0[1], b1[1]) > HD[1] + 36 * U ? HD[2] + 2500 : HD[2] + 1000 }); }   // 배트가 얼굴 높이에 걸치면 머리 뒤로
       else if (pk === 'clip') put(pl('o_clip'), [B0[0] + dir * 22 * U, B0[1] - 4 * U, 0], 30, 34, -0.15 * dir, 1, tz + 1);
       else if (pk === 'papers') put(pl('o_clip'), [HL[0], HL[1] - 6 * U, 0], 26, 30, 0.1, 1, handZ(HL) + 1);
       else if (pk === 'box') put(pl('o_box'), [B0[0], B0[1] - 4 * U, 0], 54, 48, 0, 1, HD[2] + 2500);
