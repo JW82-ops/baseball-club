@@ -3,6 +3,11 @@
 const R = '../../assets/ui/rig/', V = 9;
 const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
+// 2.5D: 같은 그림 배경·같은 장면·같은 움직임에 사람만 3D 선수(둥근 머리·알 몸통·떠 있는 손발)를 저녁 빛으로 구운 그림으로 바꿔 끼움
+const R3 = '../../assets/ui/rig3d/', NAMES3 = 'bf0 bf2 bfh bfs bft bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhd bhdL bsh bt0 bt1 caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cbF0 cbF1 cbH0 cbH1 cbH2 cbS cbT cbh cbt cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt cpG cpGB cpH0 cpH1 cpH2 cpS cpT csh ct dh0 dh1 dh2 dh3 dh4 dh5 f1a f1b f2a f2b f3a f3b fhd pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph7 phand pk0 pk2 pkb pkg pkh pks pkt pkt11 pkt24 pkt33 pkt5 pkt6 pkt8 pkt9 psh pt0 pt1 ub0 ub1 ubh ubt uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
+const IMGP = {}, IMG3 = {};
+let MODE3 = /[?&]m=3/.test(location.search);
+function setMode(m) { MODE3 = !!m; for (const n of NAMES3) IMG[n] = MODE3 ? IMG3[n] : IMGP[n]; const b = document.getElementById('bCmp'); if (b) { b.textContent = MODE3 ? '그림으로 보기' : '2.5D로 보기'; b.classList.toggle('on', MODE3); } }
 const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], stand: [1100, 471], crowd: [1100, 619], blur: [1100, 471], cub: [1100, 468], cubF: [1100, 468], cup: [1100, 468], cupF: [1100, 468] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
@@ -831,7 +836,7 @@ function fansFront(t, hr = true) {   // 앞줄 관중 뒷모습: 공이 멀리 �
       ctx.drawImage(im, jj * sw, 0, sw, im.height, -dw / 2 - 0.5, 0, dw + 1, fh); ctx.restore();
       if (hands > 0 && (j + i) % 3 !== 1) for (const sd of [-1, 1]) {   // 두 손 번쩍 (떠 있는 동그란 손)
         const hx = x0 + (j + 0.5) * dw + sd * dw * 0.4, hy = VH - fh * 0.86 + bob - fh * 0.08 * hands + Math.sin(t * 10 + j * 2 + sd) * VH * 0.01;
-        part(IMG.uopen, hx, hy, dw * 0.34, dw * 0.34, sd * (14 + 16 * Math.sin(t * 13 + j)), sd < 0 ? -1 : 1, 1); }
+        part(IMGP.uopen, hx, hy, dw * 0.34, dw * 0.34, sd * (14 + 16 * Math.sin(t * 13 + j)), sd < 0 ? -1 : 1, 1); }
     }
   }
 }
@@ -1044,8 +1049,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function setProg(p) { prog = p; si = 0; lt = 0; document.querySelectorAll('#scn button[data-p]').forEach(b => b.classList.toggle('cur', b.dataset.p === p)); $('bAll').classList.toggle('on', p === 'all'); }
-let left = NAMES.length;
-for (const n of NAMES) { const im = new Image(); im.onload = im.onerror = () => { if (--left === 0) { setProg('all'); requestAnimationFrame(frame); } }; im.src = R + n + '.webp?v=' + V; IMG[n] = im; }
+let left = NAMES.length + NAMES3.length;
+const loaded = () => { if (--left === 0) { setMode(MODE3); setProg('all'); requestAnimationFrame(frame); } };
+for (const n of NAMES) { const im = new Image(); im.onload = im.onerror = loaded; im.src = R + n + '.webp?v=' + V; IMG[n] = IMGP[n] = im; }
+for (const n of NAMES3) { const im = new Image(); im.onload = im.onerror = loaded; im.src = R3 + n + '.webp?v=' + V; IMG3[n] = im; }
 document.querySelectorAll('#scn button[data-p]').forEach(b => b.onclick = () => { unlocked = true; setProg(b.dataset.p); document.body.classList.remove('menu'); });
 function setPitch(k) { PTYPE = k; PTS = null; document.querySelectorAll('#scn button[data-pt]').forEach(b => b.classList.toggle('cur', b.dataset.pt === k)); }
 document.querySelectorAll('#scn button[data-pt]').forEach(b => b.onclick = () => { unlocked = true; setPitch(b.dataset.pt); document.body.classList.remove('menu'); if (prog === 'all' || prog === 'out' || prog === 'trot' || prog === 'booth') setProg('cf'); si = 0; lt = 0; });   // 구종 고르면 그 공부터 다시
@@ -1053,13 +1060,11 @@ $('bAll').onclick = () => { unlocked = true; setProg('all'); document.body.class
 $('bMenu').onclick = () => { unlocked = true; document.body.classList.toggle('menu'); };
 $('bAgain').onclick = () => { unlocked = true; si = 0; lt = 0; };
 $('bSlow').onclick = () => { unlocked = true; speed = speed === 1 ? 0.25 : 1; $('bSlow').classList.toggle('on', speed !== 1); $('bSlow').textContent = speed === 1 ? '느리게' : '보통 속도'; };
-$('bCmp').onclick = () => {
-  const on = document.body.classList.toggle('three');
-  if (on && !$('cmp').firstChild) { const f = document.createElement('iframe'); f.src = 'atbat.html?auto'; $('cmp').appendChild(f); }
-  $('bCmp').textContent = on ? '그림으로 보기' : '3D와 비교';
-};
+$('bCmp').onclick = () => { unlocked = true; setMode(!MODE3); };   // 그림 ↔ 2.5D: 보던 장면·시간 그대로 이어서
 /* 점검용 */
 window.__ready = () => left === 0;
+window.__mode = m => setMode(m);
+window.__st = () => [prog, si, +lt.toFixed(2), MODE3];
 window.__cam = () => CAM;
 window.__shot = (name, l) => { paused = true; const sh = SHOT[name]; renderShot(sh, l); };
 window.__pitch = k => setPitch(k);
