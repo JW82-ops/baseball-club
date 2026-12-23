@@ -795,13 +795,13 @@ function adBoards() {
   }).join('');
 }
 // 구단 사무실 벽 액자: 가장 최근 계약 기념사진 (ceremony.js 가 찍어 둔 'rn_photos')
-const PHW = { 1: [47, 30], 2: [66, 22], 3: [64, 25], 4: [62, 13], 5: [59, 30] };
+const PHW = { 1: [47, 30, 66], 2: [66, 22, 66], 3: [19, 28, 74], 4: [48.5, 40.5, 104], 5: [48.5, 40.5, 104] };   // 3~5단계는 벽에 걸린 액자 자리에 걸어요
 function photoWall() {
   if (S.k !== 'office' || S.room || S.building) return;
   let L = []; try { L = JSON.parse(localStorage.getItem('rn_photos') || '[]'); } catch (e) {}
   const ph = L[0], at = PHW[st().lv]; if (!ph || !at) return;
   const [sx, sy] = toStage(at[0], at[1]);
-  $('ads').insertAdjacentHTML('beforeend', `<div class="cph" style="left:${sx}px;top:${sy}px"><img src="${ph.img}" alt=""><b>${ph.t}</b></div>`);
+  $('ads').insertAdjacentHTML('beforeend', `<div class="cph" style="left:${sx}px;top:${sy}px;width:${at[2]}px"><img src="${ph.img}" alt=""><b>${ph.t}</b></div>`);
 }
 function deco() {
   try { ambFx(); } catch (e) {}
