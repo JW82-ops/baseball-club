@@ -98,7 +98,10 @@ async function realTeams() {
   const hit = (tid) => { const T = S.teams[tid], L = (T.lineup || []).map((x) => S.players[x.pid || x]).filter(Boolean); const H = first(tid).filter((p) => p.type !== 'P'); return L.length >= 3 ? L : H; };
   const U = first(uid), O = first(oid), bat = hit(uid), def = hit(oid);
   const sp = O.filter((p) => p.type === 'P').sort((a, b) => (b.pos === 'SP') - (a.pos === 'SP'))[0] || O[0];
-  const FM = RG.matchFaces(U, O), uc = S.teams[uid].color || TEAMS_PL.user.c, oc = S.teams[oid].color || '#24345c';
+  const FM = RG.matchFaces(U, O), uc = S.teams[uid].color || TEAMS_PL.user.c;
+  const dist = (a, b) => { const x = hexRGB(a), y = hexRGB(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }, lum = (h) => { const x = hexRGB(h); return x[0] * 0.3 + x[1] * 0.59 + x[2] * 0.11; };
+  let oc = S.teams[oid].color || '#24345c';   // 두 팀 색이 비슷하면 상대는 둘째 색 원정복 (흰색에 가까우면 남색)
+  if (dist(uc, oc) < 130) { const c2 = S.teams[oid].color2; oc = c2 && lum(c2) < 200 && dist(uc, c2) >= 130 ? c2 : '#24345c'; }
   const faceImg = (p) => { const id = FM.get(p.id), f = FACES.find((x) => x.pid === id); return f ? plImg((f.c && f.c[0]) || f.bare) : null; };
   const flip = (c) => { if (!c) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return k; };
   const IMG = MP.IMG, orig = {};
@@ -125,6 +128,8 @@ async function realTeams() {
   const tag = document.createElement('div'); tag.id = 'vs';
   tag.style.cssText = 'position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:4px 12px;border-radius:999px;background:rgba(58,40,22,.72);color:#ffe9bf;font-size:11px;pointer-events:none;white-space:nowrap';
   tag.textContent = `${S.teams[uid].name} 공격 · ${S.teams[oid].name} 수비`; document.body.appendChild(tag);
+  const bn = bat[0] && bat[0].name;   // 자막 속 시안 이름(박한방)을 진짜 타자 이름으로
+  if (bn) { const fix = (el) => { if (el && el.textContent.includes('박한방')) el.innerHTML = el.innerHTML.split('박한방').join(bn); }; for (const id of ['cap', 'ltag']) { const el = document.getElementById(id); if (el) { fix(el); new MutationObserver(() => fix(el)).observe(el, { childList: true, characterData: true, subtree: true }); } } }
 }
 // ── 인물 시안 화면 (?roster=1): 실제 게임과 같은 부위·같은 그리기로 선수 20명을 세움
 const MP = window.__MP, ctx = MP.ctx, { part, shadow, Yq, SQ, HQ, IMG } = MP;
