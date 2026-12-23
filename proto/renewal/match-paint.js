@@ -1,6 +1,6 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/', V = 4;
+const R = '../../assets/ui/rig/', V = 5;
 const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], stand: [1100, 471], crowd: [1100, 619], blur: [1100, 471] };
@@ -428,9 +428,6 @@ function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + m[1]
 function drawCF(tr) {
   const t = warpT(tr, BASE_C);   // 사람 동작 시간
   camera('cf', 470, 302, 420, 240);   // 투수 어깨 너머로 타자·포수·심판이 잘 보이게
-  { const bg = IMG.bg_cf; if (bg && bg.width) { const k = bg.width / 1100;   // 배경의 투수판(홈과 일직선)을 흙으로 덮고, 투수 발밑에 같은 그림으로 옮김
-    ctx.drawImage(bg, 503 * k, 428 * k, 96 * k, 14 * k, 503, 413, 96, 14);
-    ctx.drawImage(bg, 503 * k, 412 * k, 96 * k, 15 * k, PB.x - 48, PB.y - 15, 96, 15); } }
   // 심판(제일 멀리) → 포수 → 타자 → 공 → 투수(제일 가까이)
   const call = env(t, 2.0, 2.8), up = sm(1.95, 2.15, t) * (1 - sm(2.7, 3.0, t));
   ctx.save(); ctx.translate(UF.x, UF.y); ctx.scale(KF * 0.92, KF * 0.92);
