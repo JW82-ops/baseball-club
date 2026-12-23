@@ -373,6 +373,13 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .pn.info .flag { background: linear-gradient(#34497a, #1f2c4a); filter: drop-shadow(0 2px 0 #0d1526); }
 .pn.info .pole::before { background: radial-gradient(circle at 35% 35%, #e6f2ff, #6fa0d8 60%, #2c4a7a); }
 /* 김 모락모락 */
+.adb { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; justify-content: center; gap: 2px; padding: 1px 3px; border-radius: 2px; background: linear-gradient(#fffaf0, #efe3c8); border: 1px solid #5a3a20; box-shadow: 0 1px 2px rgba(40,20,10,.45); font-family: 'Jua', sans-serif; color: #5a3a20; white-space: nowrap; overflow: hidden; }
+.adb img { height: 100%; aspect-ratio: 1; object-fit: contain; }
+.adb b { font-weight: normal; line-height: 1; }
+.adb.rope { border-radius: 1px; background: linear-gradient(#fff, #f3ecdc); transform: translate(-50%, -100%) rotate(-1.5deg); }
+.adb.rope::before, .adb.rope::after { content: ''; position: absolute; top: 1px; width: 3px; height: 3px; border-radius: 50%; background: #6b5a4a; }
+.adb.rope::before { left: 1px; } .adb.rope::after { right: 1px; }
+.adb.empty { background: linear-gradient(#e9e2d2, #d9cfb8); color: #8a7a60; }
 .amb { position: absolute; width: 0; height: 0; pointer-events: none; }
 .amb.puff img { position: absolute; left: -22px; bottom: 0; width: 44px; opacity: 0; animation: ambPuff 2.4s ease-out forwards; }
 .amb.puff.dust img { width: 54px; left: -27px; animation-duration: 1.6s; }
@@ -546,6 +553,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
   <div id="wfill"><div id="world">
     <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
     <div id="decal" style="position:absolute;inset:0;pointer-events:none"></div>
+    <div id="ads" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="sky"></div>
     <div id="lights"></div><div id="deco" style="position:absolute;inset:0;pointer-events:none"></div><div id="amb" style="position:absolute;inset:0;pointer-events:none;z-index:3"></div>
     <div id="flashes" style="position:absolute;inset:0;pointer-events:none"></div>
@@ -603,7 +611,7 @@ const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { local
 // 이어 하는 게임(rn.js) 저장이 있으면 진짜 돈·시설 단계로 (주소에 ?lv= 나 ?demo 가 있으면 예전 시험 화면처럼)
 const R = !Q.has('demo') && (await import('./rn.js')).load() ? window.RN : null;
 // 우리 팀 유니폼 스폰서: 가슴 한가운데(main)·소매 패치(sleeve) 로고를 그림 선수 옷에 붙여요 (rig.js 가 읽어요)
-if (R) { try { const { spLogo } = await import('./splogo.js'), d = R.sponsorInfo(6).deals || [], m = d.find((x) => x.slot === 'main'), sl = d.find((x) => x.slot === 'sleeve'); window.__RIGSP = { main: m ? spLogo(m.name) : null, sleeve: sl ? spLogo(sl.name) : null }; } catch (e) {} }
+if (R) { try { const { spLogo } = await import('./splogo.js'), d = R.sponsorInfo(6).deals || [], m = d.find((x) => x.slot === 'main'), sl = d.find((x) => x.slot === 'sleeve'); window.__SPL = spLogo; window.__SPD = d; window.__RIGSP = { main: m ? spLogo(m.name) : null, sleeve: sl ? spLogo(sl.name) : null };  try { adBoards(); } catch (e) {} } catch (e) {} }
 liveBadge(document.getElementById('mgrImg'), document.getElementById('tip'));   // 담당자 얼굴: 눈 깜빡임·말할 때 고개 까딱
 if (R) import('./release.js').catch(() => {});   // 방출 확인 종이 (드래프트 방 '구단 정원'·선수 카드 아래 방출)   // 저장이 있으면 늘 진짜 게임 (주소의 lv는 시험용, 저장 없을 때만)
 if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); document.querySelector('#emb .med').innerHTML = `<img src="../../assets/ui/m16/e_${R.S.rn.emblem}.webp" alt="" style="width:100%;height:100%">`; }
@@ -770,8 +778,23 @@ function ambFx() {
     const at = castAt(/^(eat|sit)$/); if (at) ambLoop(() => puff(at[0] + 4, at[1] - 12, 'steam', 1), 300, () => 1400 + Math.random() * 800);
   }
 }
+// 구장 광고판: 계약한 스폰서 로고를 외야 담장(1단계는 철망 현수막)에 걸어요. 빈 자리는 '광고 모집'
+const ADW = { 1: [[30, 37.6, 6.2, 'rope'], [68, 37.8, 6.2, 'rope']], 2: [[31, 37.6, 5.4], [51, 37.3, 5.4], [72, 37.6, 5.4]], 3: [[42, 36.6, 5], [64, 36.6, 5]], 4: [[31.5, 40.4, 4.4], [61.5, 40.3, 4.4], [70.5, 40.4, 4.4]], 5: [[31.5, 40.2, 4.4], [61.5, 40.1, 4.4], [70.5, 40.2, 4.4]] };
+function adBoards() {
+  const el = $('ads'); if (!el) return; el.innerHTML = '';
+  if (S.k !== 'stadium' || S.room || S.building) return;
+  const spots = ADW[st().lv] || []; if (!spots.length) return;
+  let names = (window.__SPTEST || (window.__SPD || []).map((d) => d.name)).filter(Boolean);
+  const L = window.__SPL; if (!L) { import('./splogo.js').then((m) => { window.__SPL = m.spLogo; adBoards(); }).catch(() => {}); }
+  el.innerHTML = spots.map(([x, y, w, kind], i) => {
+    const [sx, sy] = toStage(x, y), W = w / 100 * 844, H = Math.max(9, W * 0.36), nm = names.length ? names[i % names.length] : null;
+    const inner = nm && L ? `<img src="${L(nm)}" alt=""><b style="font-size:${Math.max(6, H * 0.5)}px">${nm}</b>` : `<b style="font-size:${Math.max(6, H * 0.5)}px">광고 모집</b>`;
+    return `<div class="adb ${kind || ''} ${nm ? '' : 'empty'}" style="left:${sx}px;top:${sy}px;width:${W}px;height:${H}px">${inner}</div>`;
+  }).join('');
+}
 function deco() {
   try { ambFx(); } catch (e) {}
+  try { adBoards(); } catch (e) {}
   const p = P(), lv = st().lv;
   $('sky').style.display = outdoor() ? '' : 'none';
   $('lights').innerHTML = S.building || S.room ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
