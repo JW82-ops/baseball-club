@@ -164,13 +164,17 @@ export function rigLayer(L, stage) {
     const ok = (im) => im && (im.naturalWidth || im.width);
     const put = (im, p, wv, hv, rot = 0, flip = dir, z = p[2]) => { if (ok(im)) items.push({ im, x: p[0], y: p[1], w: wv * U, h: hv * U, rot, flip, z }); };
     const tz = B0[2];
-    const fb = FL[2] < FR[2] ? [FL, FR] : [FR, FL];   // 뒤 발은 몸 뒤, 앞 발은 몸 앞 (발이 몸통 밑으로 보이게)
-    put(shoe, [fb[0][0], fb[0][1] + 5 * U], 29, 18, 0, dir, tz - 5000);
-    put(shoe, [fb[1][0], fb[1][1] + 5 * U], 29, 18, 0, dir, tz + 1);
-    put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up, dir, tz);
+    // 걷기·달리기: 3D 발은 앞뒤로만 움직여 그림에선 서 있는 듯 보여서, 앞으로 나간 발을 들어 올리고 몸을 앞으로 기울여요
+    const mv = !!a.pts && /run|walk|carry|vendor|rake|wander/.test(a.act || ''), lift = (f) => (mv ? Math.max(0, f.position.z - 0.05) * k * (a.act === 'run' ? 1.6 : 1.1) : 0);
+    const lean = mv ? dir * (a.act === 'run' ? 0.16 : 0.06) : 0;
+    const LF = [FL[0] + (mv ? dir * (u.fL.position.z - 0.05) * k * 0.6 : 0), FL[1] - lift(u.fL), FL[2]], RF = [FR[0] + (mv ? dir * (u.fR.position.z - 0.05) * k * 0.6 : 0), FR[1] - lift(u.fR), FR[2]];
+    const fb = LF[2] < RF[2] ? [LF, RF] : [RF, LF];   // 뒤 발은 몸 뒤, 앞 발은 몸 앞 (발이 몸통 밑으로 보이게)
+    put(shoe, [fb[0][0], fb[0][1] + 5 * U], 29, 18, mv ? -lean : 0, dir, tz - 5000);
+    put(shoe, [fb[1][0], fb[1][1] + 5 * U], 29, 18, mv ? -lean : 0, dir, tz + 1);
+    put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up + lean, dir, tz);
     if (props.includes('towel')) put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, up + 0.15, dir, tz + 1);
     let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }   // 얼굴 비율 그대로, 82 상자 안에
-    put(headIm, [HD[0] + dir * 2 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
+    put(headIm, [HD[0] + dir * 2 * U + lean * 30 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9 + lean * 0.8, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
     const handZ = (p) => (p[1] > HD[1] + 30 * U || a.act === 'phone' || a.act === 'eat' ? Math.max(p[2], tz + 1) + (p[1] > HD[1] + 30 * U ? 0 : 3000) : Math.min(p[2], HD[2] + 1000));   // 손은 얼굴을 가리지 않게 (턱 아래에 있을 때만 몸 앞, 전화·먹기는 얼굴 옆)
     put(mitt ? rg('pglove') : hand, HL, mitt ? 30 : 20, mitt ? 31 : 20, 0, dir, handZ(HL));
     const HRp = a.act === 'phone' ? [HD[0] + dir * 40 * U, HD[1] + 10 * U, HR[2]] : HR;   // 전화: 귀 옆에 (얼굴 가리지 않게)
