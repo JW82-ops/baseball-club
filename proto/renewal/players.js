@@ -108,7 +108,7 @@ async function realTeams() {
   want.push([['cpH0', 'cpH1', 'cpH2'], sp, oc, 0]);
   want.push([['f1a', 'f1b'], def[0], oc, 1]); want.push([['f2a', 'f2b'], def[1], oc, 1]); want.push([['f3a', 'f3b'], def[2], oc, 1]);
   const bodyU = ['bt0', 'bt1', 'btL', 'cbT', 'dbt0', 'dbt1', 'dbt2'], bodyO = ['pt0', 'pt1', 'ptL', 'cpT', 'pkt', 'pkt5', 'pkt8', 'pkt9', 'pkt24', 'pkt33', 'pkt6', 'pkt11', 'pk0', 'pk1', 'pk2', 'pkh'];
-  const ready = (im) => new Promise((ok) => { if (!im || (im.complete && im.width)) return ok(); im.onload = im.onerror = () => ok(); });
+  const ready = (im) => new Promise((ok) => { if (!im || (im.complete && im.width)) return ok(); im.addEventListener('load', () => ok(), { once: true }); im.addEventListener('error', () => ok(), { once: true }); setTimeout(ok, 8000); });   // 그림의 원래 onload(장면 시작 신호)는 그대로 두고 듣기만
   const heads = want.filter((w) => w[1]).map((w) => [w, faceImg(w[1])]);
   await Promise.all([...heads.map((h) => ready(h[1])), ...[...bodyU, ...bodyO].map((n) => ready(IMG[n]))]);
   const put = {};
