@@ -1,4 +1,4 @@
-// 계약 장면: 도장 뒤에 두 사람이 악수 → 카메라 플래시 → 기념사진 한 장 (약 3.7초, 화면을 누르면 바로 넘어가요)
+// 계약 장면: 도장 뒤에 두 사람이 악수 → 카메라 플래시 → 기념사진 한 장 (약 4초, 화면을 누르면 바로 넘어가요)
 // 큰 계약(FA 대형·외국인·감독·큰 스폰서)은 기자회견장, 작은 계약은 지금 있는 방에서 조명만 비춰요.
 // 사람은 Higgsfield 그림 부위(얼굴·몸통·신발·둥근 손)를 그 자리에서 이어 그려요. 선수 얼굴은 그 선수의 고정 얼굴(rig.js faceForPlayer).
 // 찍은 사진은 localStorage 'rn_photos'(최근 8장)에 남아 사무실 액자에 걸려요. 게임 저장 파일은 건드리지 않아요.
@@ -130,11 +130,11 @@ export async function ceremony(o) {
     const play = (k, v) => { try { if (o.play) o.play(k, v); } catch (e) {} };
     const flash = () => { const f = el.querySelector('.fl'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); play('shutter', 0.5); };
     function frame(now) {
-      const t = (now - t0) / 1000; g.clearRect(0, 0, 844, 390);
+      const t = window.__CERT != null ? window.__CERT : (now - t0) / 1000; g.clearRect(0, 0, 844, 390);
       const inK = ease(t / 0.5), xl = XL - (1 - inK) * 260, xr = XR + (1 - inK) * 260;
-      const hk = ease((t - 0.45) / 0.35) * (1 - ease((t - 1.55) / 0.3));   // 악수 손이 가운데로 나왔다 돌아감
-      const shake = Math.sin(Math.max(0, t - 0.8) * 16) * 5 * (t > 0.8 && t < 1.55 ? 1 : 0);
-      const pose = ease((t - 1.6) / 0.35);   // 기념 촬영 자세: 저지·꽃다발·로고판을 함께 듦
+      const hk = ease((t - 0.5) / 0.35) * (1 - ease((t - 1.95) / 0.3));   // 악수 손이 가운데로 나왔다 돌아감
+      const shake = Math.sin(Math.max(0, t - 0.85) * 14) * 4 * (t > 0.85 && t < 1.95 ? 1 : 0);
+      const pose = ease((t - 2.0) / 0.35);   // 기념 촬영 자세: 저지·꽃다발·로고판을 함께 듦
       const mx = (xl + xr) / 2;
       // 상대(오른쪽, 왼쪽을 봄) 먼저, 우리 단장(왼쪽, 오른쪽을 봄)은 앞에. 기념 촬영 땐 안쪽 손이 들고 있는 것의 양 끝을 잡음
       const handB = pose > 0 ? [[-46 - 10 * pose, -86 - 12 * pose, -0.3], [69, -69, 0]] : [[null, 0, 0], [69, -69, 0]];
@@ -158,19 +158,20 @@ export async function ceremony(o) {
       if (o.big && t > 1.1) {   // 기자석 카메라 플래시 반짝 (큰 계약)
         g.save(); for (const [bx2, by2] of [[150, 352], [282, 360], [560, 358], [700, 350]]) { if (Math.sin(t * 13 + bx2) < 0.86) continue; const r = g.createRadialGradient(bx2, by2, 0, bx2, by2, 46); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(bx2 - 46, by2 - 46, 92, 92); } g.restore();
       }
-      if (t > 1.05 && flashes === 0) { flashes = 1; flash(); }
-      if (o.big && t > 1.35 && flashes === 1) { flashes = 2; flash(); }
-      if (t > 2.15 && !shot) { shot = true; flash(); snap(); }
-      if (t > 3.7) return end();
+      if (t > 1.1 && flashes === 0) { flashes = 1; flash(); }
+      if (o.big && t > 1.5 && flashes === 1) { flashes = 2; flash(); }
+      if (t > 2.55 && !shot) { shot = true; flash(); snap(); }
+      if (t > 4.2 && window.__CERT == null) return end();
       raf = requestAnimationFrame(frame);
     }
-    function snap() {   // 기념사진: 지금 장면(배경+사람)을 작은 사진으로
+    function snap() {   // 기념사진: 지금 장면(배경+백드롭+사람)을 작은 사진으로
       try {
-        const W = 480, H = 222, c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d');
-        const sx = 422 - 150, sy = GY - 175;   // 두 사람 둘레를 잘라 냄 (무대 좌표 가로 300 × 세로 139)
-        if (bg) q.drawImage(bg, sx / 844 * bg.width, (sy + 40) / 474.75 * bg.height, 300 / 844 * bg.width, 139 / 474.75 * bg.height, 0, 0, W, H);
+        const W = 480, H = 291, c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d');
+        const sx = 422 - 165, sy = GY - 196;   // 두 사람 둘레를 잘라 냄 (무대 좌표 가로 330 × 세로 200)
+        if (bg) q.drawImage(bg, sx / 844 * bg.width, (sy + 40) / 474.75 * bg.height, 330 / 844 * bg.width, 200 / 474.75 * bg.height, 0, 0, W, H);
+        const bdc = el.querySelector('canvas.bd'); if (o.big && bdc) q.drawImage(bdc, (202 - sx) * W / 330, (28 - sy) * H / 200, 439 * W / 330, 219 * H / 200);
         else { const gr = q.createRadialGradient(W / 2, H * 0.7, 10, W / 2, H * 0.6, W * 0.7); gr.addColorStop(0, '#f6e6c4'); gr.addColorStop(1, '#a8876a'); q.fillStyle = gr; q.fillRect(0, 0, W, H); }
-        q.drawImage(cv, sx * 2, sy * 2, 600, 278, 0, 0, W, H);
+        q.drawImage(cv, sx * 2, sy * 2, 660, 400, 0, 0, W, H);
         const url = c.toDataURL('image/jpeg', 0.78);
         const ph = el.querySelector('.ph'); ph.querySelector('img').src = url; setTimeout(() => ph.classList.add('go'), 260);
         let L = []; try { L = JSON.parse(localStorage.getItem('rn_photos') || '[]'); } catch (e) {}
