@@ -373,6 +373,20 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .pn.info .flag { background: linear-gradient(#34497a, #1f2c4a); filter: drop-shadow(0 2px 0 #0d1526); }
 .pn.info .pole::before { background: radial-gradient(circle at 35% 35%, #e6f2ff, #6fa0d8 60%, #2c4a7a); }
 /* 김 모락모락 */
+.amb { position: absolute; width: 0; height: 0; pointer-events: none; }
+.amb.puff img { position: absolute; left: -22px; bottom: 0; width: 44px; opacity: 0; animation: ambPuff 2.4s ease-out forwards; }
+.amb.puff.dust img { width: 54px; left: -27px; animation-duration: 1.6s; }
+@keyframes ambPuff { 0% { transform: translateY(0) scale(.45); opacity: 0 } 18% { opacity: .9 } 100% { transform: translateY(-46px) scale(1.25); opacity: 0 } }
+.amb.puff.dust img { animation-name: ambDust; }
+@keyframes ambDust { 0% { transform: translateY(0) scale(.4); opacity: 0 } 15% { opacity: .95 } 100% { transform: translateY(-14px) scale(1.3); opacity: 0 } }
+.amb.ring img { position: absolute; left: -30px; bottom: 0; width: 60px; transform-origin: 50% 100%; animation: ambRing .12s linear infinite alternate; filter: drop-shadow(0 3px 3px rgba(40,20,10,.35)); }
+@keyframes ambRing { from { transform: rotate(-9deg) translateY(0) } to { transform: rotate(9deg) translateY(-4px) } }
+.amb.ring b { position: absolute; left: -40px; bottom: 58px; width: 80px; text-align: center; font: 15px 'Cafe24Ssurround', sans-serif; color: #fff; -webkit-text-stroke: 4px #b3262b; paint-order: stroke; animation: ambTxt .5s ease-in-out infinite alternate; }
+@keyframes ambTxt { from { transform: translateY(0) rotate(-4deg) } to { transform: translateY(-4px) rotate(4deg) } }
+.amb.ring .arc { position: absolute; bottom: 18px; width: 30px; height: 30px; border: 3px solid #ffe08a; border-color: transparent #ffe08a transparent transparent; border-radius: 50%; animation: ambArc .6s ease-out infinite; }
+.amb.ring .a1 { left: 20px; } .amb.ring .a2 { left: -50px; transform: scaleX(-1); animation-name: ambArcL; }
+@keyframes ambArc { from { opacity: 1; transform: scale(.6) } to { opacity: 0; transform: scale(1.5) } }
+@keyframes ambArcL { from { opacity: 1; transform: scaleX(-1) scale(.6) } to { opacity: 0; transform: scaleX(-1) scale(1.5) } }
 .steam { position: absolute; width: 0; height: 0; pointer-events: none; }
 .steam i { position: absolute; left: -4px; bottom: 0; width: 8px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(3px); animation: steam 2.6s ease-out infinite; }
 .steam i:nth-child(2) { left: 2px; animation-delay: -.9s; } .steam i:nth-child(3) { left: -8px; animation-delay: -1.7s; }
@@ -523,7 +537,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
     <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
     <div id="decal" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="sky"></div>
-    <div id="lights"></div><div id="deco" style="position:absolute;inset:0;pointer-events:none"></div>
+    <div id="lights"></div><div id="deco" style="position:absolute;inset:0;pointer-events:none"></div><div id="amb" style="position:absolute;inset:0;pointer-events:none;z-index:3"></div>
     <div id="flashes" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="life"></div>
     <div class="bg" id="fore" style="pointer-events:none;transition:none;display:none"></div>
@@ -703,7 +717,40 @@ for (let i = 0; i < 5; i++) { const c = document.createElement('div'); c.classNa
 for (let i = 0; i < 40; i++) { const s = document.createElement('div'); s.className = 'star'; s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 70 + 'px'; s.style.animationDelay = -Math.random() * 3 + 's'; $('sky').appendChild(s); }
 const outdoor = () => !S.room && ['stadium', 'futures', 'camp'].includes(S.k) && !(S.k === 'stadium' && st().lv >= 5);
 setInterval(() => { if (st().night || !outdoor() || document.hidden) return; const b = document.createElement('div'); b.className = 'bird'; b.textContent = 'ᵛ ᵛ ᵛ'; b.style.left = '-60px'; b.style.top = (20 + Math.random() * 60) + 'px'; b.style.animationDuration = (12 + Math.random() * 6) + 's'; $('sky').appendChild(b); setTimeout(() => b.remove(), 20000); }, 9000);
+// 장소마다 살아 있는 표현 (그림 + 소리, 소리는 게임 소리 켜기·끄기를 따라요)
+// 사무실: 전화가 따르릉 들썩여요 (답장할 소식이 있으면 자주, 없으면 가끔) · 훈련장: 배팅 케이지에 딱 소리와 흙먼지, 주루 길에 흙먼지
+// 치료실·회복실: 찜질 김 · 식당: 라면 김 · 클럽하우스 TV: 화면 깜빡임
+const AMB = '../../assets/ui/amb/', AMBV = 1;
+let ambT = [];
+function ambClear() { ambT.forEach(clearTimeout); ambT = []; const a = $('amb'); if (a) a.innerHTML = ''; }
+function ambEl(html, x, y, cls) { const a = $('amb'); if (!a) return null; const [sx, sy] = toStage(x, y); const d = document.createElement('div'); d.className = 'amb ' + cls; d.style.left = sx + 'px'; d.style.top = sy + 'px'; d.innerHTML = html; a.appendChild(d); return d; }
+function ambLoop(fn, first, every) { const go = () => { if (!document.hidden) fn(); ambT.push(setTimeout(go, every())); }; ambT.push(setTimeout(go, first)); }
+function puff(x, y, kind, n = 3) { for (let i = 0; i < n; i++) { const d = ambEl(`<img src="${AMB}a_${kind}.webp?v=${AMBV}" alt="">`, x + (Math.random() - 0.5) * 3, y, 'puff ' + kind); if (d) { d.style.animationDelay = (i * 0.18) + 's'; setTimeout(() => d.remove(), 2600); } } }
+function ambFx() {
+  ambClear(); if (S.building) return;
+  const p = P(), lv = st().lv, room = S.room, ip = p.infoPins ? (p.infoPins[lv] || p.infoPins.all || {}) : {};
+  if (!room && S.k === 'office' && ip.phone) {   // 사무실 전화
+    const [x, y] = ip.phone, hot = () => { try { return !!(R && R.letters().some((l) => l.need)); } catch (e) { return false; } };
+    ambLoop(() => {
+      const d = ambEl(`<i class="arc a1"></i><i class="arc a2"></i><img src="${AMB}a_phoneR.webp?v=${AMBV}" alt=""><b>따르릉</b>`, x, y + 7, 'ring'); if (!d) return;
+      play('ring', 0.32); setTimeout(() => play('ring', 0.32), 1300); setTimeout(() => d.remove(), 2700);
+    }, hot() ? 1800 : 6000, () => (hot() ? 9000 : 32000 + Math.random() * 18000));
+  }
+  if (!room && S.k === 'train') {   // 훈련장: 배팅 케이지 딱 + 흙먼지, 주루 길 흙먼지
+    const cg = ip.cage || p.infoPins?.[lv]?.cage, tr = ip.track;
+    if (cg) ambLoop(() => { puff(cg[0] + 2, cg[1] + 26, 'dust', 2); play('bat', 0.12); }, 1500, () => 3200 + Math.random() * 2600);
+    if (tr) ambLoop(() => puff(tr[0] + (Math.random() - 0.5) * 8, tr[1] + 14, 'dust', 2), 2600, () => 2400 + Math.random() * 2000);
+  }
+  const castAt = (re) => { try { const c = (RM() ? RM().cast(subL()) : []).find((c) => re.test(c.act || '') && c.at); return c ? c.at : null; } catch (e) { return null; } };
+  if (room && /^(medical|recovery|rehab|mental)$/.test(room)) {   // 치료실·회복실: 찜질 김 (치료받는 사람 위로)
+    const at = castAt(/^(lie|patient|treat|rest)$/); if (at) ambLoop(() => puff(at[0] + (Math.random() - 0.5) * 6, at[1] - 10, 'steam', 2), 400, () => 1700 + Math.random() * 900);
+  }
+  if (room === 'dining') {   // 식당: 밥그릇 김 모락모락
+    const at = castAt(/^(eat|sit)$/); if (at) ambLoop(() => puff(at[0] + 4, at[1] - 12, 'steam', 1), 300, () => 1400 + Math.random() * 800);
+  }
+}
 function deco() {
+  try { ambFx(); } catch (e) {}
   const p = P(), lv = st().lv;
   $('sky').style.display = outdoor() ? '' : 'none';
   $('lights').innerHTML = S.building || S.room ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
