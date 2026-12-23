@@ -1,7 +1,7 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/', V = 8;
-const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
+const R = '../../assets/ui/rig/', V = 9;
+const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], stand: [1100, 471], crowd: [1100, 619], blur: [1100, 471], cub: [1100, 468], cubF: [1100, 468], cup: [1100, 468], cupF: [1100, 468] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -64,8 +64,8 @@ function part(img, x, y, w, h, rot, sx, sy, a) {
 }
 const rotv = (x, y, deg) => { const c = Math.cos(deg*D), s = Math.sin(deg*D); return [x*c - y*s, x*s + y*c]; };
 function shadow(x, y, w, a) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.28);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, `rgba(40,25,10,${0.38*a})`); g.addColorStop(1, 'rgba(40,25,10,0)');
+  ctx.save(); ctx.translate(x + w * 0.32, y); ctx.scale(1.45, 0.26);   // 저녁 해가 왼쪽 위에 있어 그림자가 오른쪽으로 길게 누움
+  const g = ctx.createRadialGradient(-w * 0.2, 0, 0, 0, 0, w); g.addColorStop(0, `rgba(48,22,12,${0.44*a})`); g.addColorStop(0.55, `rgba(48,22,12,${0.22*a})`); g.addColorStop(1, 'rgba(48,22,12,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, w, 0, 7); ctx.fill(); ctx.restore();
 }
 function mixAt(t, w) { if (!w) return 0; const [a0, a1, b0, b1] = w; if (t < a0) return 0; if (t < a1) return (t - a0) / (a1 - a0); if (t < b0) return 1; if (t < b1) return 1 - (t - b0) / (b1 - b0); return 0; }
@@ -535,21 +535,37 @@ function drawCloseBatter(t) {   // 오른손 타자: 투수 쪽(화면 오른쪽
   lampGlow(t, [[721, 55], [931, 59]]);
   const X = 430, Y = 424, br = Math.sin(t * 2.4) * 0.022, bob = Math.sin(t * 2.4 - 0.4) * 2.6;
   ctx.save(); ctx.translate(X, Y); ctx.scale(0.86, 0.86);
+  boxMarks();
   shadow(0, -4, 160, 1.2);
   const dg = env(t, 0.25, 1.05) * Math.sin((t - 0.25) * 21);   // 앞발로 흙 고르기
   part(IMG.cbS, -44, -24, 98, 59);   // 신발 앞코는 투수 쪽(화면 오른쪽)
   part(IMG.cbS, 56 + dg * 7, -22 - Math.abs(dg) * 5, 98, 59, dg * 12);
   dust(60, -8, t - 0.42, 1.5); dust(64, -8, t - 0.8, 1.3);
   const th = 160 * 0.84, tw = 134, ty = -30 - th / 2 + 12;
-  const w = t * 4.4, hx = -76 + 4 * Math.sin(w), hy = -150 + 3 * Math.cos(w) + bob;
-  drawBat({ ang: (-108 + 9 * Math.sin(w - 0.7)) * D, L: 1, dx: 0, dy: 0 }, hx + 2, hy - 10, 1, IMG.batL, 262, 50);   // 배트는 헬멧 뒤로
+  const w = t * 4.4, hx = -98 + 4 * Math.sin(w), hy = -146 + 3 * Math.cos(w) + bob;
+  const ba = (-114 + 8 * Math.sin(w - 0.7)) * D, ux = Math.cos(ba), uy = Math.sin(ba);   // 배트는 뒤 어깨 위로 비스듬히
+  drawBat({ ang: ba, L: 1, dx: 0, dy: 0 }, hx, hy, 1, IMG.batL, 262, 50);
   part(IMG.cbT, 0, ty - th * br / 2, tw, th * (1 + br));
   const face = inW(t, [[0.62, 0.72], [2.02, 2.1]]) ? 'cbH1' : (t > 1.45 ? 'cbH2' : 'cbH0');
   const hw = 238, hh = hw * 438 / 505, nod = 4 * sm(1.4, 1.6, t);
   part(IMG[face], 10, ty - th / 2 - hh / 2 + 36 + bob * 1.3 + nod * 0.6, hw, hh, nod + Math.sin(t * 1.3) * 1.2);
-  part(IMG.cbF0, hx, hy + 12, 60, 63, -20); part(IMG.cbF1, hx + 6, hy - 16, 56, 64, -25);
+  // 두 손이 손잡이를 위아래로 붙여 쥠 (배트 줄기 위에 손이 겹쳐 이어져 보이게)
+  part(IMG.cbF0, hx - ux * 6, hy - uy * 6, 58, 61, -30); part(IMG.cbF1, hx + ux * 34, hy + uy * 34, 54, 61, -24);
   ctx.restore();
   motes(t, 1); vignette();
+}
+function boxMarks() {   // 타석: 발을 둘러싼 분필 선 + 투수 쪽 앞의 홈플레이트 (같은 흙 위에 낮게 깔림)
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(250,244,228,.78)'; ctx.lineWidth = 5;
+  ctx.shadowColor = 'rgba(250,240,220,.35)'; ctx.shadowBlur = 3;
+  ctx.beginPath(); ctx.moveTo(-182, -46); ctx.lineTo(118, -46); ctx.moveTo(-200, 26); ctx.lineTo(132, 26); ctx.moveTo(-182, -46); ctx.lineTo(-200, 26); ctx.stroke();
+  ctx.shadowBlur = 0;
+  const px = 238, py = -6;   // 홈플레이트: 오각형을 땅에 눕힘 (앞이 넓고 뒤가 뾰족)
+  ctx.fillStyle = 'rgba(70,40,20,.35)'; ctx.beginPath(); ctx.ellipse(px + 6, py + 6, 74, 16, 0, 0, 7); ctx.fill();
+  const g = ctx.createLinearGradient(px - 60, py - 14, px + 60, py + 14); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#e8dcc6');
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(120,80,50,.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px - 64, py + 6); ctx.lineTo(px - 50, py - 10); ctx.lineTo(px + 50, py - 10); ctx.lineTo(px + 64, py + 6); ctx.lineTo(px, py + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(150,100,60,.35)'; ctx.beginPath(); ctx.moveTo(px - 64, py + 6); ctx.lineTo(px, py + 16); ctx.lineTo(px + 64, py + 6); ctx.lineTo(px, py + 20); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
 function drawClosePitcher(t) {   // 오른손 투수: 마운드에서 모자챙 아래로 포수 사인을 노려봄. 던지는 손(오른손)으로 공을 굴리고, 글러브는 왼손
   const push = sm(0, 2.5, t) + 0.05 * sm(1.25, 1.45, t);
@@ -564,13 +580,12 @@ function drawClosePitcher(t) {   // 오른손 투수: 마운드에서 모자챙 
   // 고개: 사인 하나는 고개 저어 거르고(0.45~0.95), 다음 사인에 끄덕(1.2~1.5)
   const shake = env(t, 0.45, 0.95) * Math.sin((t - 0.45) * 26) * 6, nod = env(t, 1.2, 1.5) * 9;
   const face = inW(t, [[0.28, 0.37], [2.08, 2.16]]) ? 'cpH1' : (t > 1.5 ? 'cpH2' : 'cpH0');
-  const hw = 226, hh = hw * 373 / 387, hx = -6 + shake, hy = ty - th / 2 - hh / 2 + 34 + bob * 1.2 + nod;
+  const hw = 236, hh = hw * 438 / 490, hx = -6 + shake, hy = ty - th / 2 - hh / 2 + 34 + bob * 1.2 + nod;
   part(IMG[face], hx, hy, hw, hh, -nod * 0.5 + shake * 0.3);
   // 오른손 투수가 화면 왼쪽을 보고 섬: 가까운 쪽(화면 오른쪽)이 왼손 = 글러브, 먼 쪽(화면 왼쪽)이 오른손 = 공
   // 공 굴리기: 손가락 자리를 바꿔 쥐며 살짝 돌림
-  const roll = Math.floor(t / 0.18) % 3, rw = Math.sin(t * 9) * 5;
-  part(IMG['cpB' + roll], -50, ty + 8 + bob * 0.5, 80, 101, -8 + rw);
-  part(IMG.cpG, 60, ty + 14 + bob * 0.4, 96, 102, 6 + Math.sin(t * 2.2) * 2);
+  const fid = Math.sin(t * 7) * 1.6 * (1 - env(t, 1.2, 1.6));   // 글러브 안에서 공을 만지작
+  part(IMG.cpGB, 6 + fid, ty + 6 + bob * 0.5, 106, 107, -4 + fid * 1.5);
   // 진땀: 해설이 말할 때 관자놀이에서 흘러내림
   for (const t0 of [0.6, 1.55]) { const u = (t - t0) / 1.0; if (u > 0 && u < 1) sweatDrop(hx + 56 + u * 4, hy - 30 + u * u * 70, 1.25, Math.min(1, u * 6) * (1 - sm(0.8, 1, u))); }
   ctx.restore();
@@ -738,15 +753,38 @@ function drawBooth(t, lines) {
    포수·심판은 홈 쪽(왼쪽)에서 투수(오른쪽)를 봄. 옆 화면 세상을 좌우로 바꿔 그리되, 투수는 화면 밖(오른쪽)에 둠.
    ========================================================= */
 const DUG_CAM = [772, 318, 470, 235];   // 맞는 자리가 화면 안쪽에, 사람들은 조금 위로 (아래는 난간·감독 자리)
-function dugFront() {   // 화면 앞쪽 가장자리: 덕아웃 난간 + 오른쪽 아래 감독 뒷모습 (타자·공은 가리지 않게 아래쪽만)
+// 덕아웃 동료: 난간 뒤에서 머리만 내밀고 두 손은 난간 위. 맞는 순간 벌떡 뛰며 두 손을 번쩍, 삼진이면 고개를 떨굼
+const MATES = [[0.575, 'dh0', 0.0], [0.665, 'dh2', 1.3], [0.745, 'dh3', 2.1]];   // [화면 x, 뒷머리, 박자 어긋남]
+function dugMates(t, mood, rh, front) {
+  const hitT = unwarpT(T_HIT, BASE_H), kT = 2.0;
+  const up = mood === 'hit' ? sm(hitT + 0.04, hitT + 0.2, t) : 0, down = mood === 'k' ? sm(kT, kT + 0.45, t) : 0;
+  const hs = VH * 0.2, railY = VH - rh;
+  for (const [fx, nm, ph] of MATES) {
+    const tt = t - ph * 0.04, bounce = up * (VH * 0.03 + VH * 0.022 * Math.abs(Math.sin((tt - hitT) * 8.5 + ph)));
+    const idle = Math.sin(t * 1.7 + ph) * VH * 0.004;
+    const x = VW * fx + Math.sin(t * 0.9 + ph) * 2, hy = railY - hs * 0.3 - bounce + down * VH * 0.035 + idle;
+    const head = up > 0.5 && nm === 'dh2' ? 'dh5' : (down > 0.5 && nm !== 'dh3' ? 'dh4' : nm), tilt = down * (nm === 'dh0' ? -10 : 8);
+    if (!front) { const im = IMG[head]; if (im && im.width) part(im, x, hy, hs * im.width / im.height, hs, tilt + up * Math.sin((tt - hitT) * 9 + ph) * 6); continue; }
+    // 손: 평소엔 난간 위에 얹고, 맞으면 머리 위로 흔들고, 삼진이면 난간 아래로 축 늘어짐
+    const hsz = VH * 0.075;
+    for (const sd of [-1, 1]) {
+      const rx = x + sd * hs * 0.42, ry = railY + VH * 0.008 + down * VH * 0.03;
+      const ux = x + sd * hs * 0.56, uy = hy - hs * 0.42 + Math.sin((tt - hitT) * 11 + sd + ph) * VH * 0.02;
+      part(IMG[up > 0.4 ? 'uopen' : 'pkh'], lerp(rx, ux, up), lerp(ry, uy, up), hsz, hsz, sd * (12 + up * 18 * Math.sin(tt * 12 + ph)), sd < 0 ? -1 : 1, 1);
+    }
+  }
+}
+function dugFront(t = 0, mood = 'hit') {   // 화면 앞쪽 가장자리: 덕아웃 난간 + 동료들 + 오른쪽 아래 감독 뒷모습 (타자·공은 가리지 않게 아래쪽만)
   const im = IMG.dug_rail; if (!im || !im.width) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const w = im.width, h = im.height, rh = VH * 0.11;
+  dugMates(t, mood, rh, false);
   const mh = VH * 0.34, mw = mh * (w * 0.28) / (h * 0.74);   // 감독은 난간 뒤에 서 있고(난간 위쪽만 그림), 난간을 그 앞에 한 번에 그려 이음새가 없게
   ctx.drawImage(im, w * 0.72, 0, w * 0.28, h * 0.74, VW - mw - VW * 0.015, VH - rh * 0.5 - mh, mw, mh);
   ctx.drawImage(im, 0, h * 0.69, w * 0.7, h * 0.31, 0, VH - rh, VW, rh);                 // 난간은 화면 폭만큼
+  dugMates(t, mood, rh, true);
 }
-function drawDug(t, cam) { drawSide('hit', t, cam || DUG_CAM, true); dugFront(); }
+function drawDug(t, cam) { drawSide('hit', t, cam || DUG_CAM, true); dugFront(t, 'hit'); }
 
 /* =========================================================
    9) 큰 타구·홈런: 홈 뒤 관중석에서 보는 화면 (앞줄 관중 뒷모습 + 타구가 뻗는 길)
@@ -781,30 +819,54 @@ function standBall(t) {   // 홈에서 가운데 담장 너머로: 멀어질수�
   const gy = ST.plate[1] - 16 - 206 * gp - (s > 1 ? 14 * (s - 1) / 0.15 : 0), hh = 120 * s * (1.15 - s) / (0.575 * 0.575);
   return [ST.plate[0] + 235 * gp + (s > 1 ? 20 * (s - 1) / 0.15 : 0), gy - hh * sc, Math.max(4, 11 * sc)];   // 오른쪽 가운데 담장 너머로
 }
-function fansFront(t) {   // 앞줄 관중 뒷모습: 공이 멀리 갈수록 펄쩍펄쩍
+function fansFront(t, hr = true) {   // 앞줄 관중 뒷모습: 공이 멀리 갈수록 펄쩍펄쩍
   const im = IMG.fans_back; if (!im || !im.width) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const fh = VH * 0.27, fw = fh * im.width / im.height, n = 9, sw = im.width / n, dw = fw / n, cheer = sm(0.7, 1.5, t);
+  const fh = VH * 0.27, fw = fh * im.width / im.height, n = 9, sw = im.width / n, dw = fw / n, cheer = sm(0.7, 1.5, t), hands = hr ? sm(1.6, 2.1, t) : 0, rise = hr ? sm(2.3, 2.6, t) : 0;
   for (let i = 0, x0 = -fw * 0.08; x0 < VW; i++, x0 += fw) {
     for (let j = 0; j < n; j++) {
-      const bob = -Math.abs(Math.sin(t * (7 + (j % 3)) + j * 1.7 + i * 2.3)) * VH * 0.035 * cheer - Math.sin(t * 2 + j) * 1.5;
+      const bob = -Math.abs(Math.sin(t * (7 + (j % 3)) + j * 1.7 + i * 2.3)) * VH * 0.035 * cheer - Math.sin(t * 2 + j) * 1.5 - rise * VH * 0.03;   // 홈런이면 다 일어섬
       const jj = i % 2 ? n - 1 - j : j;   // 이웃 줄은 좌우를 바꿔 같은 사람이 반복돼 보이지 않게
       ctx.save(); ctx.translate(x0 + (j + 0.5) * dw, VH - fh * 0.93 + bob); if (i % 2) ctx.scale(-1, 1);
       ctx.drawImage(im, jj * sw, 0, sw, im.height, -dw / 2 - 0.5, 0, dw + 1, fh); ctx.restore();
+      if (hands > 0 && (j + i) % 3 !== 1) for (const sd of [-1, 1]) {   // 두 손 번쩍 (떠 있는 동그란 손)
+        const hx = x0 + (j + 0.5) * dw + sd * dw * 0.4, hy = VH - fh * 0.86 + bob - fh * 0.08 * hands + Math.sin(t * 10 + j * 2 + sd) * VH * 0.01;
+        part(IMG.uopen, hx, hy, dw * 0.34, dw * 0.34, sd * (14 + 16 * Math.sin(t * 13 + j)), sd < 0 ? -1 : 1, 1); }
     }
   }
+}
+let LED = null;
+function ledBoard(t, on) {   // 배경 그림 속 전광판 화면(세계 좌표 661~742, 103~125)에 점으로 된 글자
+  if (on <= 0) return;
+  if (!LED) { const c = document.createElement('canvas'); c.width = 66; c.height = 14; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HOME RUN', 33, 7.5); const d = g.getImageData(0, 0, 66, 14).data; LED = []; for (let y = 0; y < 14; y++) for (let x = 0; x < 66; x++) if (d[(y * 66 + x) * 4 + 3] > 110) LED.push([x, y]); }
+  const x0 = 663, y0 = 104.5, cw = 77 / 66, chh = 19 / 14, fl = (Math.floor(t * 6) % 2) ? 1 : 0.78;
+  ctx.save(); ctx.globalAlpha = on;
+  ctx.fillStyle = 'rgba(20,10,4,.82)'; ctx.fillRect(661, 103, 81, 22);
+  ctx.shadowColor = 'rgba(255,190,60,.9)'; ctx.shadowBlur = 4;
+  for (const [x, y] of LED) { const wv = 0.75 + 0.25 * Math.sin(t * 9 - x * 0.35); ctx.fillStyle = `rgba(255,${200 + 40 * wv | 0},${70 * wv | 0},${fl * wv})`; ctx.beginPath(); ctx.arc(x0 + x * cw, y0 + y * chh, 0.52, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function tossBat(t) {   // 타자가 배트를 옆으로 툭 던짐: 손에서 떠나 빙글 돌며 타석 옆 흙에 떨어져 멈춤
+  const [bx, by] = ST.box, k = 0.56;
+  if (t < 0.3) { ctx.save(); ctx.translate(bx + 30 * k, by - 72 * k); ctx.rotate(-1.15); ctx.drawImage(IMG.bat, -10, -4.5, 64, 9); ctx.restore(); return; }
+  const u = clamp((t - 0.3) / 0.5, 0, 1), x = bx + 30 * k - 46 * u, y = lerp(by - 72 * k, by + 10, u) - 34 * Math.sin(Math.PI * u), r = -1.15 - 7.6 * (1 - Math.pow(1 - u, 2));
+  if (u >= 1) shadow(x + 18, by + 12, 28, 0.6);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(IMG.bat, -10, -4.5, 64, 9); ctx.restore();
+  if (t > 0.8 && t < 1.2) dust(x + 18, by + 12, t - 0.8, 0.6);
 }
 function drawStand(t) {
   const e = sm(0.1, 2.3, t), b0 = standBall(Math.min(t, 2.3));
   camera('stand', lerp(560, 690, e), lerp(300, 205, e), lerp(860, 600, e), lerp(380, 270, e));   // 공이 날아가는 오른쪽 가운데 담장 쪽으로 다가감   // 공을 따라 담장 쪽으로 다가감
   standPeople(t);
-  const u = sm(0.15, 2.8, t) * 0.78;   // 타자는 왼쪽 타석에서 치고 1루(오른쪽)로 뛰어감
+  tossBat(t);
+  const u = sm(0.34, 2.9, t) * 0.78;   // 타자는 배트를 던진 뒤 왼쪽 타석에서 1루(오른쪽)로 뛰어감
   drawRunner(lerp(ST.box[0], ST.first[0], u), lerp(ST.box[1], ST.first[1], u), lerp(0.56, 0.47, u), t, 13, IMG[t < 0.6 ? 'bh2' : 'bh3'], IMG.bt0, IMG.bsh, IMG.bhd, null, false);
   if (t < 2.65) {
     ctx.save(); ctx.strokeStyle = 'rgba(255,252,240,0.75)'; ctx.lineCap = 'round'; ctx.beginPath(); for (let tt = Math.max(0, t - 0.9); tt <= t; tt += 0.02) { const p = standBall(tt); ctx.lineWidth = p[2] * 0.7; tt === Math.max(0, t - 0.9) ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); } ctx.stroke(); ctx.restore();   // 타구가 뻗어 가는 길
     const b = standBall(t); ballDot(b[0], b[1], b[2]);
   }
   standNear(t);
+  ledBoard(t, sm(2.35, 2.5, t));
   { const l = standBall(2.3); burst(l[0], l[1], t - 2.4, 0.3, true); }
   fansFront(t);
 }
@@ -844,7 +906,7 @@ function drawOut(t) {
   const b = outBall(t); if (b) ballDot(b[0], b[1], b[2]);
   burst(FBG[0] + 4, FBG[1], t - 1.62, 0.16, false);
   dust(OUTS.bag[0], OUTS.bag[1] + 4, t - 1.78, 0.5);
-  fansFront(t);
+  fansFront(t, false);
 }
 /* 10) 홈런 뒤 베이스 돌기: 관중석 화면 그대로, 1루 → 2루 → 3루 → 홈. 멀어질수록 작게 */
 const TROT = { d: 5.6, path: track([[0, 0], [5.0, 3]]) };
@@ -880,13 +942,13 @@ const SHOT = {
   dugOnly: { draw: t => drawDug(t), t0: 0.9, d: 2.8, pitch: 'h', sfx: [[T_HIT,'bat',0.8]] },
   // 삼진: 투수 뒤에서 미트에 꽂히는 것까지 → 덕아웃 화면에서 타자 표정·심판 삼진 동작 (전환 한 번)
   kCF: { draw: drawCF, pitch: 'c', get d() { return unwarpT(T_ARR + 0.2, BASE_C) - (pDur(BASE_C) - BASE_C); }, sfx: [[T_ARR,'mitt',0.6]] },
-  kDug: { draw: t => { drawSide('k', t, DUG_CAM, true); dugFront(); }, pitch: 'c', cut: true, get t0() { return unwarpT(T_ARR + 0.2, BASE_C); }, get d() { return 3.6 - this.t0; }, sfx: [[2.05,'ump_strike',0.9]] },
+  kDug: { draw: t => { drawSide('k', t, DUG_CAM, true); dugFront(t, 'k'); }, pitch: 'c', cut: true, get t0() { return unwarpT(T_ARR + 0.2, BASE_C); }, get d() { return 3.6 - this.t0; }, sfx: [[2.05,'ump_strike',0.9]] },
   // 안타: 투수 뒤 → (공 반쯤) 덕아웃 화면에서 맞히고 공이 뻗어 나감 (전환 한 번)
   hDug: { draw: t => drawDug(t), pitch: 'h', cut: true, get t0() { return T_REL + CUT * pDur(BASE_H); }, get d() { return 2.9 - this.t0; }, sfx: [[T_HIT,'bat',0.8],[T_HIT + 0.3,'cheer',0.35]] },
   booth1: { draw: t => drawBooth(t, L_INTRO), noPip: true, d: 5.5, lines: L_INTRO },
-  cub: { draw: drawCloseBatter, d: 2.7, tag: '4번 타자 · 박한방  타율 .312  홈런 21' },
+  cub: { draw: drawCloseBatter, eve: 0.6, d: 2.7, tag: '4번 타자 · 박한방  타율 .312  홈런 21' },
   cf: { draw: drawCF, d: 3.2, pitch: 'c', sfx: cf.sfx, lines: [{ who:'A', t0:1.95, t1:3.1, text:'초구… 스트라이크! 바깥쪽 꽉 찼어요.' }] },
-  cup: { draw: drawClosePitcher, d: 2.4, tag: '투수 · 최강속  평균자책 2.85', lines: [{ who:'B', t0:0.3, t1:2.1, text:'상대 투수, 지금 진땀 좀 나겠는데요?' }] },
+  cup: { draw: drawClosePitcher, eve: 0.6, d: 2.4, tag: '투수 · 최강속  평균자책 2.85', lines: [{ who:'B', t0:0.3, t1:2.1, text:'상대 투수, 지금 진땀 좀 나겠는데요?' }] },
   swing: { draw: t => drawSide('hit', t), t0: 0.2, d: 1.95, pitch: 'h', sfx: SC.hit.sfx },
   of: { draw: drawOF, d: 2.8, sfx: OF.sfx, lines: [{ who:'A', t0:0.0, t1:2.7, text:'쳤습니다! 크다! 크다! 넘어갑니다!', loud:true }] },
   crowd: { draw: drawCrowd, d: 2.4, sfx: [[0.05,'cheer',0.5]], lines: [{ who:'A', t0:0.0, t1:2.3, text:'홈런!!! 동점 솔로 홈런!', loud:true }] },
@@ -939,10 +1001,22 @@ function drawPip(sh, al) {
     pipBubble(x0 + i * d * 1.06, y, d, who, m, !!l);
   }
 }
+function eveLight(k) {   // 노을: 왼쪽 위에서 따뜻한 빛, 오른쪽 아래는 살짝 그늘 (배경·사람 모두 같은 빛을 받게)
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height;
+  ctx.globalCompositeOperation = 'soft-light';
+  let g = ctx.createRadialGradient(W * 0.05, -H * 0.1, 0, W * 0.05, -H * 0.1, W * 0.95);
+  g.addColorStop(0, `rgba(255,186,96,${0.55 * k})`); g.addColorStop(0.6, `rgba(255,170,90,${0.22 * k})`); g.addColorStop(1, 'rgba(255,170,90,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'multiply';
+  g = ctx.createLinearGradient(W * 0.35, H * 0.2, W, H); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(150,110,140,${0.32 * k})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
 function renderShot(sh, l) {
   sizeCheck();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c160e'; ctx.fillRect(0, 0, cv.width, cv.height);
   sh.draw(shotTime(sh, l));
+  if (!sh.noPip) eveLight(sh.eve == null ? 1 : sh.eve);
   // 장면 바뀔 때 아주 짧게 어두워졌다 밝아짐 (끊기지 않게)
   const fade = (sh.cut ? 0 : Math.max(0, 1 - l / 0.14) * 0.7) + (sh.replay ? Math.max(0, 1 - l / 0.3) * 0.3 : 0);
   if (fade > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(20,14,8,${fade})`; ctx.fillRect(0, 0, cv.width, cv.height); }
