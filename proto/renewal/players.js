@@ -128,8 +128,8 @@ async function realTeams() {
   const tag = document.createElement('div'); tag.id = 'vs';
   tag.style.cssText = 'position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:4px 12px;border-radius:999px;background:rgba(58,40,22,.72);color:#ffe9bf;font-size:11px;pointer-events:none;white-space:nowrap';
   tag.textContent = `${S.teams[uid].name} 공격 · ${S.teams[oid].name} 수비`; document.body.appendChild(tag);
-  const bn = bat[0] && bat[0].name;   // 자막 속 시안 이름(박한방)을 진짜 타자 이름으로
-  if (bn) { const fix = (el) => { if (el && el.textContent.includes('박한방')) el.innerHTML = el.innerHTML.split('박한방').join(bn); }; for (const id of ['cap', 'ltag']) { const el = document.getElementById(id); if (el) { fix(el); new MutationObserver(() => fix(el)).observe(el, { childList: true, characterData: true, subtree: true }); } } }
+  const NM = [['박한방', bat[0] && bat[0].name], ['최강속', sp && sp.name]].filter((x) => x[1]);   // 자막 속 시안 이름을 진짜 타자·투수 이름으로
+  if (NM.length) { const fix = (el) => { if (!el) return; let h = el.innerHTML, ch = false; for (const [a, b] of NM) if (h.includes(a)) { h = h.split(a).join(b); ch = true; } if (ch) el.innerHTML = h; }; for (const id of ['cap', 'ltag']) { const el = document.getElementById(id); if (el) { fix(el); new MutationObserver(() => fix(el)).observe(el, { childList: true, characterData: true, subtree: true }); } } }
 }
 // ── 인물 시안 화면 (?roster=1): 실제 게임과 같은 부위·같은 그리기로 선수 20명을 세움
 const MP = window.__MP, ctx = MP.ctx, { part, shadow, Yq, SQ, HQ, IMG } = MP;
