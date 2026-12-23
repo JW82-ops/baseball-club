@@ -18,6 +18,19 @@ const COACHF = () => pool((x) => x.coach && x.c && x.c.length);
 const BARE = () => pool((x) => x.bare && !x.staff);
 function hashStr(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export const rigReady = ready;
+// 이름 → 얼굴 (얼굴 사진 headShot·전신 bodyShot과 장소의 그림 사람이 같은 얼굴): 한글 이름은 한국 얼굴, 그 밖은 외국 얼굴,
+// 맨머리(직원)는 직원 얼굴, 남색 모자·옷(감독·코치)은 코치 얼굴 (외국 이름 코치는 외국 얼굴에 남색 모자)
+const rng = (p, a, b, skip = []) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0')).filter((x) => !skip.includes(x));
+const HS_K = rng('k', 1, 54, ['k10', 'k32', 'k49', 'k50', 'k18', 'k26', 'k45', 'k38']).concat(['p13']);
+const HS_F = rng('p', 1, 20, ['p13']).concat(['f01', 'f02', 'f03']);
+const HS_C = ['k10', 'k32', 'k49', 'k50'], HS_S = rng('s', 1, 12);
+export function hsPick(name, look = {}) {
+  const nm = String(name || ''), h = hashStr(nm), kr = /[가-힣]/.test(nm), staff = look.hat === 'hair' || look.hat === 'none', coach = look.cap === 0x24345c && look.shirt === 0x24345c;
+  if ((staff || coach) && !kr && nm) return { id: HS_F[h % HS_F.length], coach: 1 };
+  if (staff) return { id: HS_S[h % HS_S.length], staff: 1 };
+  if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
+  return { id: (kr || !nm ? HS_K : HS_F)[h % (kr || !nm ? HS_K : HS_F).length] };
+}
 
 // ── 색 칠하기 (players.js 와 같은 방법): 초록 모자·옷 → 정한 색, 유니폼 남색 줄 → 팀 색
 const hexS = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
@@ -133,6 +146,11 @@ export function rigLayer(L, stage) {
   function draw(a, r0) {
     let r = r0;
     if (!r.f) { if (!FACES.length) return; Object.assign(r, pick(r.look, r.seed, r.act)); if (!r.f) return; }
+    const WHO = window.__RIGWHO && a.say && window.__RIGWHO[a.say];   // 이름표가 붙은 사람(면접 후보 등): 이름표 이름과 같은 얼굴로
+    if (WHO && WHO.names) {
+      const same = [...live.keys()].filter((b) => b.say === a.say).sort((p, q) => p.sx - q.sx), nm = WHO.names[same.indexOf(a)];
+      if (nm && nm !== r.who) { const hp = hsPick(nm, WHO.look || {}), f2 = FACES.find((x) => x.pid === hp.id); if (f2) { r.who = nm; r.f = f2; r.cap = '#24345c'; r.wear = hp.staff ? (r.wear === 'uni' ? 'suit' : r.wear) : 'jack'; r.shirt = '#24345c'; } }
+    }
     const u = a.t.userData, k = a.s * (1 + (a.pop > 0 ? a.pop * 0.2 : 0));
     a.t.updateMatrixWorld(true);
     const B0 = W(u.body, 0, 0.42, 0), BU = W(u.body, 0, 0.9, 0), HD = W(u.head, 0, 0.06, 0), HL = W(u.hL, 0, 0, 0), HR = W(u.hR, 0, 0, 0), FL = W(u.fL, 0, 0, 0), FR = W(u.fR, 0, 0, 0), FW = W(u.body, 0, 0.42, 1);

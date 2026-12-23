@@ -9,6 +9,7 @@
 // 좌표: 판(844×390)에 그림이 가로로 꽉 차고 위아래는 40% 지점 기준으로 잘려요.
 import * as THREE from '../../lib/three/three.module.min.js';
 import { paintLayer, STAFFRIG, PAINT } from './spr.js';
+import { hsPick } from './rig.js?v=2';
 
 export const STAGE = { w: 844, h: 390, imgH: 844 * 9 / 16 };
 STAGE.top = -(STAGE.imgH - STAGE.h) * 0.4;
@@ -593,18 +594,8 @@ export function createLife(host, opts = {}) {
 // 얼굴 사진 (그림): 이름마다 늘 같은 얼굴 — 한글 이름은 한국 얼굴, 그 밖은 외국 얼굴, 맨머리(직원)는 직원 얼굴, 남색 모자·옷(감독·코치)은 코치 얼굴.
 // 그림은 assets/ui/pl/hs 에 미리 칠해 둠 (_b 빨간 모자, _n 남색 모자, _bb 빨간 유니폼 전신, _bn 코치 점퍼 전신, _bd 직원 전신)
 const HS = '../../assets/ui/pl/hs/', HSV = 1;
-const rng = (p, a, b, skip = []) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0')).filter((x) => !skip.includes(x));
-const HS_K = rng('k', 1, 54, ['k10', 'k32', 'k49', 'k50', 'k18', 'k26', 'k45', 'k38']).concat(['p13']);
-const HS_F = rng('p', 1, 20, ['p13']).concat(['f01', 'f02', 'f03']);
-const HS_C = ['k10', 'k32', 'k49', 'k50'], HS_S = rng('s', 1, 12);
-function hsPick(name, look) {
-  const h = hashStr(String(name || '')), staff = look.hat === 'hair' || look.hat === 'none', coach = look.cap === C.navy && look.shirt === C.navy;
-  if (staff) return { id: HS_S[h % HS_S.length], staff: 1 };
-  if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
-  const P = /[가-힣]/.test(String(name || '')) ? HS_K : HS_F; return { id: P[h % P.length] };
-}
 export function headShot(name, look = {}) {
-  const f = hsPick(name, look); return HS + f.id + (f.staff ? '' : look.cap === C.navy ? '_n' : '_b') + '.webp?v=' + HSV;
+  const f = hsPick(name, look); return HS + f.id + (f.staff ? '' : look.cap === C.navy || f.coach ? '_n' : '_b') + '.webp?v=' + HSV;
 }
 // 머리부터 손발까지 한 장 (면담 판 왼쪽 아래 말하는 사람). headShot과 같은 얼굴이에요.
 export function bodyShot(name, look = {}) {
