@@ -602,6 +602,8 @@ const FACS = (() => { try { return JSON.parse(localStorage.getItem('proto-fac'))
 const saveFac = (k, lv) => { if (k === 'camp') return; FACS[k] = lv; try { localStorage.setItem('proto-fac', JSON.stringify(FACS)); } catch {} if (R && k !== 'scout') rnSave(); };
 // 이어 하는 게임(rn.js) 저장이 있으면 진짜 돈·시설 단계로 (주소에 ?lv= 나 ?demo 가 있으면 예전 시험 화면처럼)
 const R = !Q.has('demo') && (await import('./rn.js')).load() ? window.RN : null;
+// 우리 팀 유니폼 스폰서: 가슴 한가운데(main)·소매 패치(sleeve) 로고를 그림 선수 옷에 붙여요 (rig.js 가 읽어요)
+if (R) { try { const { spLogo } = await import('./splogo.js'), d = R.sponsorInfo(6).deals || [], m = d.find((x) => x.slot === 'main'), sl = d.find((x) => x.slot === 'sleeve'); window.__RIGSP = { main: m ? spLogo(m.name) : null, sleeve: sl ? spLogo(sl.name) : null }; } catch (e) {} }
 liveBadge(document.getElementById('mgrImg'), document.getElementById('tip'));   // 담당자 얼굴: 눈 깜빡임·말할 때 고개 까딱
 if (R) import('./release.js').catch(() => {});   // 방출 확인 종이 (드래프트 방 '구단 정원'·선수 카드 아래 방출)   // 저장이 있으면 늘 진짜 게임 (주소의 lv는 시험용, 저장 없을 때만)
 if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); document.querySelector('#emb .med').innerHTML = `<img src="../../assets/ui/m16/e_${R.S.rn.emblem}.webp" alt="" style="width:100%;height:100%">`; }
@@ -1146,7 +1148,7 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
   fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; },
   tapAt: (c, x, y, html, cls, key) => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px">${html}</div>`; },
   refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); },
-  heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.55]),   // 그 사람 머리 위 (판 좌표)
+  heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.78]),   // 그 사람 머리 위 (판 좌표, 그림 머리 꼭대기 위)
   tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>`,
 });
 // 선수 기용(타순·수비 자리·선발 로테이션·마무리·셋업)은 클럽하우스 벽 작전판에서: 칠판에 분필로 적고 두 사람을 눌러 바꿔요

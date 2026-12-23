@@ -172,6 +172,11 @@ export function rigLayer(L, stage) {
     put(shoe, [fb[0][0], fb[0][1] + 5 * U], 29, 18, mv ? -lean : 0, dir, tz - 5000);
     put(shoe, [fb[1][0], fb[1][1] + 5 * U], 29, 18, mv ? -lean : 0, dir, tz + 1);
     put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up + lean, dir, tz);
+    const SP = window.__RIGSP;   // 우리 팀(빨간 모자) 유니폼에 스폰서 로고: 가슴 한가운데, 소매 동그란 패치
+    if (SP && r.wear === 'uni' && r.cap === '#b2423f' && !back) {
+      if (SP.main) { const li = img(SP.main); if (ok(li)) { const ar = li.naturalWidth / li.naturalHeight; put(li, [B0[0] + dir * 2 * U, B0[1] - 3 * U], Math.min(22, 13 * ar), Math.min(22, 13 * ar) / ar, up, 1, tz + 0.5); } }
+      if (SP.sleeve) { const li = img(SP.sleeve); if (ok(li)) put(li, [B0[0] - dir * 17 * U, B0[1] - 10 * U], 9, 9, up, 1, tz + 0.6); }
+    }
     if (props.includes('towel')) put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, up + 0.15, dir, tz + 1);
     let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }   // 얼굴 비율 그대로, 82 상자 안에
     put(headIm, [HD[0] + dir * 2 * U + lean * 30 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9 + lean * 0.8, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
@@ -183,7 +188,7 @@ export function rigLayer(L, stage) {
     for (const pk of props) {
       if (pk === 'bar') { const span = Math.max(80, Math.abs(HL[0] - HR[0]) / U * 1.6); put(pl('o_bar'), mid, span, span * 0.34, 0, 1, mid[1] > HD[1] + 30 * U ? HD[2] + 3500 : HD[2] + 1000); }   // 턱 아래면 앞, 머리 높이면 머리 뒤
       else if (pk === 'dumb') { put(pl('o_dumb'), [HL[0], HL[1], 0], 30, 17, 0.2, 1, handZ(HL) + 1); put(pl('o_dumb'), [HR[0], HR[1], 0], 30, 17, -0.2, 1, handZ(HR) + 1); }
-      else if (pk === 'bat' && u.bat) { const b0 = W(u.bat, 0, 0, 0), b1 = W(u.bat, 0, 0.95, 0), len = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]); const bi = rg('bat'); if (ok(bi)) items.push({ im: bi, x: (b0[0] + b1[0]) / 2, y: (b0[1] + b1[1]) / 2, w: Math.max(len, 50 * U), h: 12 * U, rot: Math.atan2(b1[1] - b0[1], b1[0] - b0[0]), flip: 1, z: Math.max(b0[1], b1[1]) > HD[1] + 20 * U ? HD[2] + 2500 : HD[2] + 1000 }); }
+      else if (pk === 'bat' && u.bat) { const b0 = W(u.bat, 0, 0, 0), b1 = W(u.bat, 0, 0.95, 0), len = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]); const bi = rg('bat'); if (ok(bi)) items.push({ im: bi, x: (b0[0] + b1[0]) / 2, y: (b0[1] + b1[1]) / 2, w: Math.max(len, 50 * U), h: 12 * U, rot: Math.atan2(b1[1] - b0[1], b1[0] - b0[0]), flip: 1, z: Math.min(b0[1], b1[1]) > HD[1] + 36 * U ? HD[2] + 2500 : HD[2] + 1000 }); }   // 배트가 얼굴 높이에 걸치면 머리 뒤로
       else if (pk === 'clip') put(pl('o_clip'), [B0[0] + dir * 22 * U, B0[1] - 4 * U, 0], 30, 34, -0.15 * dir, 1, tz + 1);
       else if (pk === 'papers') put(pl('o_clip'), [HL[0], HL[1] - 6 * U, 0], 26, 30, 0.1, 1, handZ(HL) + 1);
       else if (pk === 'box') put(pl('o_box'), [B0[0], B0[1] - 4 * U, 0], 54, 48, 0, 1, HD[2] + 2500);
