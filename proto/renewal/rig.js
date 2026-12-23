@@ -163,9 +163,10 @@ export function rigLayer(L, stage) {
     }
     const ok = (im) => im && (im.naturalWidth || im.width);
     const put = (im, p, wv, hv, rot = 0, flip = dir, z = p[2]) => { if (ok(im)) items.push({ im, x: p[0], y: p[1], w: wv * U, h: hv * U, rot, flip, z }); };
-    put(shoe, FL, 29, 18, 0, dir, FL[2] - 5000);
-    put(shoe, FR, 29, 18, 0, dir, FR[2] - 5000);
     const tz = B0[2];
+    const fb = FL[2] < FR[2] ? [FL, FR] : [FR, FL];   // 뒤 발은 몸 뒤, 앞 발은 몸 앞 (발이 몸통 밑으로 보이게)
+    put(shoe, [fb[0][0], fb[0][1] + 5 * U], 29, 18, 0, dir, tz - 5000);
+    put(shoe, [fb[1][0], fb[1][1] + 5 * U], 29, 18, 0, dir, tz + 1);
     put(torso, [B0[0], B0[1] + 2 * U, tz], 52, 52, up, dir, tz);
     if (props.includes('towel')) put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, up + 0.15, dir, tz + 1);
     let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }   // 얼굴 비율 그대로, 82 상자 안에

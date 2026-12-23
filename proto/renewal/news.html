@@ -41,6 +41,11 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .t4 #bug { background: linear-gradient(90deg, #d0342c, #8a1f1a); box-shadow: 0 0 12px rgba(255,80,60,.5); }
 .t5 #bug { background: linear-gradient(90deg, #111a33, #2a3a6a); border: 1.5px solid var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(255,207,61,.4); }
 #bug .lg { letter-spacing: .06em; padding-right: 4px; border-right: 1px solid rgba(255,255,255,.5); }
+#onair { position: absolute; left: 31%; top: 5%; width: 9%; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }   /* 스튜디오 벽 ON AIR 불: 방송 중이면 켜졌다 살짝 깜빡여요 */
+#onair img { display: block; width: 100%; } #onair .off { position: absolute; inset: 0; opacity: 0; animation: oaOff 2.4s steps(1) infinite; }
+#onair b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); text-align: center; font: 800 clamp(7px, 1.35vw, 13px)/1 'Cafe24Ssurround', sans-serif; color: #fff6e0; letter-spacing: .04em; text-shadow: 0 0 6px #ff7a5a, 0 0 2px #fff; animation: oaTx 2.4s steps(1) infinite; }
+@keyframes oaOff { 0%, 88% { opacity: 0 } 90%, 94% { opacity: 1 } 96% { opacity: 0 } }
+@keyframes oaTx { 0%, 88% { opacity: 1 } 90%, 94% { opacity: .35 } 96% { opacity: 1 } }
 #live { position: absolute; right: 12px; top: 10px; z-index: 6; display: flex; gap: 6px; align-items: center; font-size: 12px; color: #fff; }
 #live .r { background: #d0342c; border-radius: 4px; padding: 3px 7px 2px; }
 #live .r::before { content: '● '; animation: rec 1s infinite; } @keyframes rec { 50% { opacity: .3 } }
@@ -183,7 +188,8 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
     <div class="wld"><div class="bg" id="bg"></div>
     <div id="life"></div>
     <div id="desk"><div class="mk"><em>🌸</em><span id="deskTx"></span></div></div>
-    <div id="fans"></div></div>
+    <div id="fans"></div>
+    <div id="onair"><img class="on" src="../../assets/ui/amb/a_onair.webp?v=1" alt=""><img class="off" src="../../assets/ui/amb/a_onairOff.webp?v=1" alt=""><b>ON AIR</b></div></div>
     <div id="pip"></div>
     <div id="bug"></div>
     <div id="live"><span class="r">LIVE</span><span class="c" id="clock"></span></div>
