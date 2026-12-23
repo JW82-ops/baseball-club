@@ -1,9 +1,9 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/', V = 3;
+const R = '../../assets/ui/rig/', V = 4;
 const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct f1a f1b f2a f2b fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
-const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], crowd: [1100, 619], blur: [1100, 323] };
+const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], crowd: [1100, 619], blur: [1100, 471] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
 function sizeCheck() {   // 앱 안 브라우저에서 화면 높이가 바뀌어도 늘 꽉 차게 (매 장면 확인)
@@ -89,10 +89,13 @@ function dust(x, y, s, k = 1) {
 }
 /* 카메라: 배경 bg, 꼭 보여야 할 상자(cx, cy, fw, fh). 화면이 아무리 길어도 이 상자는 보이고, 배경 밖은 안 보이게 */
 let CAM = { s: 1, vx: 0, vy: 0 };
+/* 위 버튼 줄과 아래 자막 자리를 비워 두고, 꼭 보여야 할 상자는 그 사이에 들어가게 */
+const PAD_T = 46, PAD_B = 44;
 function camera(bg, cx, cy, fw, fh, shake) {
   const [BW, BH] = BGS[bg];
-  const cover = Math.max(VW / BW, VH / BH), s = Math.max(cover, Math.min(VW / fw, VH / fh));
-  const vx = clamp(cx - VW / s / 2, 0, BW - VW / s), vy = clamp(cy - VH / s / 2, 0, BH - VH / s);
+  const aH = Math.max(VH * 0.6, VH - PAD_T - PAD_B), midY = aH < VH - PAD_T - PAD_B + 0.5 ? PAD_T + aH / 2 : VH / 2;
+  const cover = Math.max(VW / BW, VH / BH), s = Math.max(cover, Math.min(VW / fw, aH / fh));
+  const vx = clamp(cx - VW / s / 2, 0, BW - VW / s), vy = clamp(cy - midY / s, 0, BH - VH / s);
   const jx = shake ? shake * Math.sin(performance.now() * 0.19) : 0, jy = shake ? shake * Math.cos(performance.now() * 0.23) : 0;
   CAM = { s, vx, vy };
   ctx.setTransform(DPR * s, 0, 0, DPR * s, DPR * (-vx * s + jx), DPR * (-vy * s + jy));
@@ -348,8 +351,8 @@ function drawSide(variant, t, camOv) {
 /* =========================================================
    2) 투수 뒤 화면 (가운데 외야 카메라): 투수 뒷모습, 멀리 타자·포수·심판 앞모습
    ========================================================= */
-const PB = { x: 410, y: 492 }, KB = 1.45;
-const BF = { x: 500, y: 322 }, CF = { x: 552, y: 330 }, UF = { x: 556, y: 318 }, KF = 0.6;
+const PB = { x: 380, y: 492 }, KB = 1.45;
+const BF = { x: 486, y: 322 }, CF = { x: 556, y: 330 }, UF = { x: 588, y: 300 }, KF = 0.9;   // 타자·포수·심판을 크게 (예전 0.6)
 const cf = {
   end: 3.3,
   torso: track([[0,0,-42,0,1,1],[0.5,0,-42,0,1,1],[0.85,3,-49,-3,1,1],[1.05,1,-47,-1,1,1],[1.25,-4,-40,0,1.04,0.96],[1.36,0,-46,3,1,0.97],[1.55,-7,-52,-6,0.97,0.93],[1.85,-3,-45,-2,1,1],[2.5,0,-42,0,1,1],[3.3,0,-42,0,1,1]]),
@@ -368,7 +371,7 @@ function cfBallW(t) {   // 원근: 가까운 투수 손에서 먼 포수 미트�
 const cfMittT = track([[0,0,-40],[1.3,0,-40],[1.7,4,-38],[1.86,4,-37],[1.92,4,-33],[2.3,3,-38],[3.3,0,-40]]);
 function cfMitt(t) { const m = cfMittT(t); return [CF.x + m[0] * KF, CF.y + m[1] * KF]; }
 function drawCF(t) {
-  camera('cf', 480, 340, 560, 290);
+  camera('cf', 470, 302, 420, 240);   // 투수 어깨 너머로 타자·포수·심판이 잘 보이게
   // 심판(제일 멀리) → 포수 → 타자 → 공 → 투수(제일 가까이)
   const call = env(t, 2.0, 2.8), up = sm(1.95, 2.15, t) * (1 - sm(2.7, 3.0, t));
   ctx.save(); ctx.translate(UF.x, UF.y); ctx.scale(KF * 0.92, KF * 0.92);
@@ -415,24 +418,25 @@ function drawCF(t) {
 /* =========================================================
    3) 클로즈업 (타자 / 투수)
    ========================================================= */
-function drawCloseBatter(t) {
-  camera('blur', 520, 170, 560, 290);
-  const br = Math.sin(t * 2.6) * 0.012, bob = Math.sin(t * 2.6) * 2, wag = Math.sin(t * 4.2) * 4;
-  part(IMG.btL, 520, 360 + bob * 0.5, 175, 214, 0, -1, 1 + br);
-  drawBat({ ang: (-130 + wag) * D, L: 1, dx: 0, dy: 0 }, 585, 300 + bob, 1, IMG.batL, 300, 58);
-  part(IMG.bhdL, 588, 300 + bob, 50, 50); part(IMG.bhdL, 600, 286 + bob, 50, 50);
+function drawCloseBatter(t) {   // 가슴 위로: 헬멧 얼굴 + 몸통 + 뒤 어깨 쪽에 세운 배트
+  camera('blur', 600, 245, 460, 320);
+  const br = Math.sin(t * 2.6) * 0.012, bob = Math.sin(t * 2.6) * 2, wag = Math.sin(t * 4.2) * 3;
+  part(IMG.btL, 530, 392 + bob * 0.5, 200, 245, 0, -1, 1 + br);
+  const hx = 652, hy = 332 + bob;
+  drawBat({ ang: (-56 + wag) * D, L: 1, dx: 0, dy: 0 }, hx + 6, hy - 8, 1, IMG.batL, 300, 58);
+  part(IMG.bhdL, hx, hy, 54, 54); part(IMG.bhdL, hx + 13, hy - 16, 54, 54);
   const face = inW(t, [[0.9,1.02],[2.3,2.42]]) ? 'bhL7' : (t > 1.6 ? 'bhL1' : 'bhL0');
-  part(IMG[face], 505, 190 + bob, 300, 260, Math.sin(t * 1.7) * 1.5, -1, 1);
+  part(IMG[face], 520, 200 + bob, 262, 227, Math.sin(t * 1.7) * 1.5, -1, 1);
 }
-function drawClosePitcher(t) {
-  camera('blur', 520, 170, 560, 290);
-  const br = Math.sin(t * 2.4) * 0.012, nod = 7 * env(t, 0.9, 1.3) + 5 * env(t, 1.35, 1.65);
-  part(IMG.ptL, 560, 360, 175, 212, 0, 1, 1 + br);
-  part(IMG.pgL, 615, 315, 120, 126, -8 + nod * 0.3);
+function drawClosePitcher(t) {   // 가슴 위로: 모자 얼굴 + 몸통 + 가슴 앞 글러브
+  camera('blur', 565, 245, 460, 320);
+  const br = Math.sin(t * 2.4) * 0.012, nod = 6 * env(t, 0.9, 1.3) + 4 * env(t, 1.35, 1.65);
+  part(IMG.ptL, 565, 398, 210, 255, 0, 1, 1 + br);
+  part(IMG.pgL, 508, 372 + nod * 0.4, 112, 118, -8 + nod * 0.3);
   const face = inW(t, [[0.5,0.62],[1.8,1.92]]) ? 'phL7' : (t > 1.3 ? 'phL3' : 'phL0');
-  part(IMG[face], 560, 185 + nod * 1.2, 300, 286, nod * 0.8);
+  part(IMG[face], 565, 200 + nod * 1.0, 270, 257, nod * 0.8);
   // 이마의 땀 한 방울
-  const s = (t * 0.6) % 1; ctx.save(); ctx.globalAlpha = 0.85 * (1 - s); ctx.fillStyle = '#bfe6ff'; ctx.beginPath(); ctx.ellipse(640, 140 + s * 40, 5, 8, 0, 0, 7); ctx.fill(); ctx.restore();
+  const sw = (t * 0.6) % 1; ctx.save(); ctx.globalAlpha = 0.85 * (1 - sw); ctx.fillStyle = '#bfe6ff'; ctx.beginPath(); ctx.ellipse(648, 150 + sw * 36, 4.5, 7, 0, 0, 7); ctx.fill(); ctx.restore();
 }
 
 /* =========================================================
@@ -492,18 +496,28 @@ function drawCrowd(t) {
    6) 1루: 땅볼 아웃(수비) / 홈런 뒤 베이스 돌기(주루)
    ========================================================= */
 const BAG = { x: 885, y: 384 };
-const FB1 = { x: 935, y: 371 }, BU = { x: 1035, y: 366 };
+const FB1 = { x: 935, y: 356 }, BU = { x: 790, y: 348 };   // 1루심은 주자가 가리지 않게 뒤쪽 왼편에
 const D1 = {
-  out: { end: 3.2, run: track([[0,360],[1.75,890],[2.4,1010],[3.2,1030]]), sfx: [[1.65,'mitt',0.7],[1.9,'ump_out',0.9]] },
+  out: { end: 3.2, run: track([[0,360],[1.75,890],[2.1,975],[2.6,1000],[3.2,1008]]), sfx: [[1.65,'mitt',0.7],[1.9,'ump_out',0.9]] },
   trot: { end: 3.6, run: track([[0,300],[2.0,880],[3.6,1100]]), sfx: [[0.2,'cheer',0.35]] },
 };
 function d1Glove(t) { const s = sm(1.2, 1.58, t) * (1 - sm(2.2, 2.6, t)); return [lerp(14, 50, s), lerp(-44, -40, s)]; }
 function drawFirst(kind, t) {
   const d = D1[kind], x = d.run(t)[0];
   camera('1b', clamp(x + 60, 550, 820), 300, 720, 320);
+  // 1루심 (왼쪽을 봄)
+  ctx.save(); ctx.translate(BU.x, BU.y); ctx.scale(-1.0, 1.0);
+  shadow(0, 2, 40, 1);
+  const call = kind === 'out' ? env(t, 1.85, 2.9) : 0, hammer = kind === 'out' ? sm(1.85, 2.0, t) * (1 - sm(2.6, 2.9, t)) : 0;
+  part(IMG.ush, -14, -8, 29, 17); part(IMG.ush, 14, -8, 29, 17);
+  part(IMG.ut1, 4 - hammer * 6, -38, 44, 48, 8 - hammer * 14);
+  part(IMG[call > 0.2 ? 'uh1' : 'uh0'], 6 - hammer * 6, -88, 80, 83, -hammer * 6);
+  part(IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), lerp(-30, -110, hammer) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
+  ctx.restore();
   // 1루수 (왼쪽을 봄)
   const s = kind === 'out' ? sm(1.2, 1.58, t) * (1 - sm(2.2, 2.6, t)) : 0, g = d1Glove(t);
-  ctx.save(); ctx.translate(FB1.x, FB1.y); ctx.scale(-1.2, 1.2);
+  const fbx = FB1.x - (kind === 'out' ? 36 * sm(2.2, 2.8, t) : 0);   // 잡은 뒤 1루수가 한 걸음 비켜 섬
+  ctx.save(); ctx.translate(fbx, FB1.y); ctx.scale(-1.1, 1.1);
   shadow(0, 2, 44, 1);
   part(IMG.psh, -16, -9, 30, 18); part(IMG.psh, lerp(16, 40, s), -9, 30, 18);
   part(IMG[s > 0.3 ? 'pt1' : 'pt0'], lerp(0, 12, s), -40 + s * 4, 42, 48, lerp(0, 18, s));
@@ -512,54 +526,62 @@ function drawFirst(kind, t) {
   if (kind === 'out') { part(IMG.pglove, g[0], g[1], 30, 31, -10); part(IMG.phand, -6, -42, 20, 20); }
   else { part(IMG.pglove, 16, -44, 30, 31, -10); part(IMG.phand, -6, -42, 20, 20); }
   ctx.restore();
-  // 1루심 (왼쪽을 봄)
-  ctx.save(); ctx.translate(BU.x, BU.y); ctx.scale(-1.1, 1.1);
-  shadow(0, 2, 40, 1);
-  const call = kind === 'out' ? env(t, 1.85, 2.9) : 0, hammer = kind === 'out' ? sm(1.85, 2.0, t) * (1 - sm(2.6, 2.9, t)) : 0;
-  part(IMG.ush, -14, -8, 29, 17); part(IMG.ush, 14, -8, 29, 17);
-  part(IMG.ut1, 4 - hammer * 6, -38, 44, 48, 8 - hammer * 14);
-  part(IMG[call > 0.2 ? 'uh1' : 'uh0'], 6 - hammer * 6, -88, 80, 83, -hammer * 6);
-  part(IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), lerp(-30, -110, hammer) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
-  ctx.restore();
   // 달리는 타자 (오른쪽으로)
   const done = kind === 'out' && t > 1.9, slow = kind === 'out' ? (t < 1.75 ? 17 : lerp(17, 6, sm(1.75, 2.4, t))) : 11;
   const face = kind === 'out' ? (t < 1.75 ? 'bh1' : 'bh6') : (inW(t, [[1.2,1.32]]) ? 'bh7' : 'bh3');
-  drawRunner(x, 392, 1.25, t, slow, IMG[face], IMG.bt0, IMG.bsh, IMG.bhd, kind === 'trot' ? null : null, false,
+  drawRunner(x, 406, 1.3, t, slow, IMG[face], IMG.bt0, IMG.bsh, IMG.bhd, kind === 'trot' ? null : null, false,
     { lean: done ? 2 : (kind === 'trot' ? 6 : 12), headTilt: done ? 10 : 0 });
-  if (kind === 'trot') { const up = env(t, 1.6, 2.6); if (up > 0.02) { ctx.save(); ctx.translate(x, 392); ctx.scale(1.25, 1.25); part(IMG.pfist && IMG.bhd, 18, -96 - up * 20, 20, 20); ctx.restore(); } }
+  if (kind === 'trot') { const up = env(t, 1.6, 2.6); if (up > 0.02) { ctx.save(); ctx.translate(x, 406); ctx.scale(1.3, 1.3); part(IMG.bhd, 18, -96 - up * 20, 20, 20); ctx.restore(); } }
   // 공: 왼쪽 밖에서 날아와 1루수 글러브로
   if (kind === 'out' && t > 1.15 && t < 1.66) {
-    const u = (t - 1.15) / 0.5, gw = [FB1.x - g[0] * 1.2, FB1.y + g[1] * 1.2], s0 = [CAM.vx - 20, 300];
+    const u = (t - 1.15) / 0.5, gw = [FB1.x - g[0] * 1.1, FB1.y + g[1] * 1.1], s0 = [CAM.vx - 20, 300];
     const bx = lerp(s0[0], gw[0], u), by = lerp(s0[1], gw[1], u) - 30 * Math.sin(Math.PI * u);
     for (let k = 4; k >= 1; k--) { const uu = u - k * 0.03; if (uu < 0) continue; ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(lerp(s0[0], gw[0], uu), lerp(s0[1], gw[1], uu) - 30 * Math.sin(Math.PI * uu), 4.5, 0, 7); ctx.fill(); }
     ballDot(bx, by, 5);
   }
-  if (kind === 'out') { burst(FB1.x - 50 * 1.2, FB1.y - 40 * 1.2, t - 1.66, 0.16, false); dust(BAG.x, BAG.y + 6, t - 1.75); }
+  if (kind === 'out') { burst(FB1.x - 50 * 1.1, FB1.y - 40 * 1.1, t - 1.66, 0.16, false); dust(BAG.x, BAG.y + 6, t - 1.75); }
 }
 
 /* =========================================================
    7) 중계석: 캐스터·해설, 말할 때 입이 움직여요
    ========================================================= */
-function mouth(t, seed) { const k = Math.floor(t * 11 + seed); const r = Math.sin(k * 12.9898 + seed * 78.233) * 43758.5453; return (r - Math.floor(r)); }
+/* 입 모양: 자막 글자를 한 자씩 따라가며 열고 닫음 (아·애·야처럼 큰 모음은 크게) */
+const WIDE = new Set([0, 1, 2, 3, 9, 10]);   // ㅏ ㅐ ㅑ ㅒ ㅘ ㅙ
+function mouthAt(l, t) {
+  const chars = Array.from(l.text), dur = l.t1 - l.t0, per = dur / chars.length, u = (t - l.t0) / per, k = Math.floor(u), f = u - k;
+  const ch = chars[Math.min(k, chars.length - 1)] || ' ', c = ch.codePointAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    if (f > 0.72) return 0;                          // 글자 사이 잠깐 닫기
+    const jung = Math.floor(((c - 0xAC00) % 588) / 28);
+    return WIDE.has(jung) ? (l.loud ? 2 : 1) : (f < 0.5 ? 1 : 0);
+  }
+  if (/[0-9A-Za-z]/.test(ch)) return f < 0.6 ? 1 : 0;
+  return 0;                                          // 띄어쓰기·문장부호
+}
+const DESK = 346;   // 책상 뒤 모서리 (사람 몸은 여기서 책상 뒤로 숨음)
+const DESK_FRONT = [[395, 280, 50, 66], [653, 280, 58, 66]];   // 사람보다 앞에 있는 두 마이크
+function boothFront() {
+  const img = IMG.bg_booth; if (!img || !img.width) return;
+  const k = img.height / 471;
+  ctx.drawImage(img, 0, DESK * k, img.width, img.height - DESK * k, 0, DESK, 1100, 471 - DESK);
+  for (const [x, y, w, h] of DESK_FRONT) ctx.drawImage(img, x * k, y * k, w * k, h * k, x, y, w, h);
+}
 function drawBooth(t, lines) {
-  camera('booth', 550, 300, 760, 330);
+  camera('booth', 550, 262, 800, 330);
   const talk = who => (lines || []).find(l => l.who === who && t >= l.t0 && t < l.t1);
+  const SEAT = { A: 318, B: 790 };
   for (const who of ['A', 'B']) {
-    const l = talk(who), x = who === 'A' ? 395 : 715, f = who === 'A' ? 'caA' : 'caB', face = who === 'A' ? 1 : -1;
+    const l = talk(who), x = SEAT[who], f = who === 'A' ? 'caA' : 'caB', face = who === 'A' ? 1 : -1;
     let m = 0;
-    if (l) { const r = mouth(t, who === 'A' ? 1 : 7); m = r > 0.45 ? (l.loud && r > 0.8 ? 2 : 1) : 0; }
+    if (l) m = mouthAt(l, t);
     else if (inW(t % 3.7, [[who === 'A' ? 1.2 : 2.6, (who === 'A' ? 1.2 : 2.6) + 0.13]])) m = 3;
     const lean = l ? Math.sin(t * 3 + (who === 'A' ? 0 : 1)) * 2 : 0, bob = l ? -Math.abs(Math.sin(t * 6)) * 2 : Math.sin(t * 2) * 1;
-    part(IMG[who === 'A' ? 'catA' : 'catB'], x, 392 + bob * 0.4, 150, 160);
-    part(IMG[f + m], x + face * 6, 268 + bob, 200, who === 'A' ? 190 : 173, lean);
-    const gest = l ? Math.sin(t * 7 + (who === 'A' ? 0 : 2)) : 0;
-    part(IMG.cahand, x + face * 70, 402 - Math.max(0, gest) * 26, 44, 43);
-    part(IMG.cahand, x - face * 52, 408, 44, 43);
+    part(IMG[who === 'A' ? 'catA' : 'catB'], x, 352 + bob * 0.4, 158, 168);
+    part(IMG[f + m], x + face * 6, 205 + bob, 210, who === 'A' ? 200 : 197, lean);
   }
-  // 책상 앞쪽을 다시 그려 몸 아래를 가림
-  const img = IMG.bg_booth; if (img && img.width) { const sy = 392 / 471 * img.height; ctx.drawImage(img, 0, sy, img.width, img.height - sy, 0, 392, 1100, 471 - 392); }
-  for (const who of ['A', 'B']) { const x = who === 'A' ? 395 : 715, face = who === 'A' ? 1 : -1, l = talk(who), gest = l ? Math.sin(t * 7 + (who === 'A' ? 0 : 2)) : 0;
-    part(IMG.cahand, x + face * 70, 402 - Math.max(0, gest) * 26, 44, 43); part(IMG.cahand, x - face * 52, 408, 44, 43); }
+  boothFront();   // 책상 앞쪽·마이크를 다시 그려 몸 아래를 가림
+  for (const who of ['A', 'B']) { const x = SEAT[who], face = who === 'A' ? 1 : -1, l = talk(who), gest = l ? Math.sin(t * 7 + (who === 'A' ? 0 : 2)) : 0;
+    part(IMG.cahand, x + face * 62, 350 - Math.max(0, gest) * 24, 44, 43); part(IMG.cahand, x - face * 56, 356, 44, 43); }
 }
 
 /* =========================================================
@@ -605,9 +627,9 @@ function renderShot(sh, l) {
   if (sh.replay) { ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.3, cv.width / 2, cv.height / 2, cv.width * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(30,20,10,.45)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); }
   const line = (sh.lines || []).find(x => l >= x.t0 && l < x.t1) || null;
   const want = line && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
-  if (cap.dataset.t !== want) { cap.dataset.t = want; cap.textContent = want; cap.classList.toggle('on', !!want); }
+  if (cap.dataset.t !== want) { cap.dataset.t = want; if (want) cap.textContent = want; cap.classList.toggle('on', !!want); }   // 사라질 땐 글자를 둔 채 흐려지게 (빈 말풍선 안 보이게)
   const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : '';
-  if (tag.dataset.t !== tg) { tag.dataset.t = tg; tag.textContent = tg; tag.classList.toggle('on', !!tg); }
+  if (tag.dataset.t !== tg) { tag.dataset.t = tg; if (tg) tag.textContent = tg; tag.classList.toggle('on', !!tg); }
   rep.classList.toggle('on', !!sh.replay);
 }
 function frame(now) {
