@@ -1,10 +1,10 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/', V = 9;
-const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
+const R = '../../assets/ui/rig/', V = 10;
+const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 dbt0 dbt1 dbt2 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 // 2.5D: 같은 그림 배경·같은 장면·같은 움직임에 사람만 3D 선수(둥근 머리·알 몸통·떠 있는 손발)를 저녁 빛으로 구운 그림으로 바꿔 끼움
-const R3 = '../../assets/ui/rig3d/', NAMES3 = 'bf0 bf2 bfh bfs bft bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhd bhdL bsh bt0 bt1 caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cbF0 cbF1 cbH0 cbH1 cbH2 cbS cbT cbh cbt cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt cpG cpGB cpH0 cpH1 cpH2 cpS cpT csh ct dh0 dh1 dh2 dh3 dh4 dh5 f1a f1b f2a f2b f3a f3b fhd pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph7 phand pk0 pk2 pkb pkg pkh pks pkt pkt11 pkt24 pkt33 pkt5 pkt6 pkt8 pkt9 psh pt0 pt1 ub0 ub1 ubh ubt uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
+const R3 = '../../assets/ui/rig3d/', NAMES3 = 'bf0 bf2 bfh bfs bft bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhd bhdL bsh bt0 bt1 caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cbF0 cbF1 cbH0 cbH1 cbH2 cbS cbT cbh cbt cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt cpG cpGB cpH0 cpH1 cpH2 cpS cpT csh ct dbt0 dbt1 dbt2 dh0 dh1 dh2 dh3 dh4 dh5 f1a f1b f2a f2b f3a f3b fhd pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph7 phand pk0 pk2 pkb pkg pkh pks pkt pkt11 pkt24 pkt33 pkt5 pkt6 pkt8 pkt9 psh pt0 pt1 ub0 ub1 ubh ubt uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMGP = {}, IMG3 = {};
 let MODE3 = /[?&]m=3/.test(location.search);
 function setMode(m) { MODE3 = !!m; for (const n of NAMES3) IMG[n] = MODE3 ? IMG3[n] : IMGP[n]; const b = document.getElementById('bCmp'); if (b) { b.textContent = MODE3 ? '그림으로 보기' : '2.5D로 보기'; b.classList.toggle('on', MODE3); } }
@@ -232,7 +232,7 @@ const mkStrike = my => Object.assign(catchScene(4.6, false, my), {
   bFootB: track([[0,-20,0,0],[4.6,-20,0,0]]),
   bFootF: track([[0,18,0,0],[1.35,18,0,0],[1.48,12,-9,6],[1.6,18,-6,0],[1.68,26,1,0],[3.4,26,1,0],[4.6,18,0,0]]),
   bHeadX: t => 5 * Math.sin((t - 2.1) * 26) * env(t, 2.1, 2.55) + 6 * env(t, 2.6, 3.4),
-  bFace: t => pick(t, [[1.86,1.98,2],[2.05,2.95,6]], inW(t, [[0.5,0.62],[4.1,4.22]]) ? 7 : 0),
+  bFace: t => pick(t, [[1.86,1.98,2],[2.05,4.1,6]], inW(t, [[0.5,0.62],[4.1,4.22]]) ? 7 : 0),   // 삼진 뒤엔 끝까지 실망한 얼굴
 });
 
 SC.k = squash(mkK()); SC.strike = squash(mkStrike());
@@ -392,7 +392,7 @@ function ballAt(t) {   // t = 실제 시간
   if (!sc.catchPitch) { const s2 = ta - T_HIT; return [q.arr[0] - 560 * s2, q.arr[1] - 430 * s2 + 260 * s2 * s2, 1 + s2 * 0.15]; }
   if (ta < T_THROW || ta > T_BACK) return null;
   const u = (ta - T_THROW) / (T_BACK - T_THROW);
-  return [q.thr[0] + (q.back[0] - q.thr[0]) * u, q.thr[1] + (q.back[1] - q.thr[1]) * u - 70 * 4 * u * (1 - u), 1];
+  return [q.thr[0] + (q.back[0] - q.thr[0]) * u, q.thr[1] + (q.back[1] - q.thr[1]) * u - 165 * 4 * u * (1 - u), 1];   // 포수가 투수에게 높게 던져 줌 (타자 머리 위로 비켜 감)
 }
 function groundY(x) { if (x > B.x) return B.y; return P.y + (B.y - P.y) * clamp((x - P.x) / (B.x - P.x), 0, 1); }
 function drawSideBall(t) {
@@ -759,17 +759,18 @@ function drawBooth(t, lines) {
    ========================================================= */
 const DUG_CAM = [772, 318, 470, 235];   // 맞는 자리가 화면 안쪽에, 사람들은 조금 위로 (아래는 난간·감독 자리)
 // 덕아웃 동료: 난간 뒤에서 머리만 내밀고 두 손은 난간 위. 맞는 순간 벌떡 뛰며 두 손을 번쩍, 삼진이면 고개를 떨굼
-const MATES = [[0.575, 'dh0', 0.0], [0.665, 'dh2', 1.3], [0.745, 'dh3', 2.1]];   // [화면 x, 뒷머리, 박자 어긋남]
+const MATES = [[0.575, 'dh0', 0.0, 'dbt0'], [0.665, 'dh2', 1.3, 'dbt1'], [0.745, 'dh3', 2.1, 'dbt2']];   // [화면 x, 뒷머리, 박자 어긋남]
 function dugMates(t, mood, rh, front) {
   const hitT = unwarpT(T_HIT, BASE_H), kT = 2.0;
   const up = mood === 'hit' ? sm(hitT + 0.04, hitT + 0.2, t) : 0, down = mood === 'k' ? sm(kT, kT + 0.45, t) : 0;
   const hs = VH * 0.2, railY = VH - rh;
-  for (const [fx, nm, ph] of MATES) {
+  for (const [fx, nm, ph, bd] of MATES) {
     const tt = t - ph * 0.04, bounce = up * (VH * 0.03 + VH * 0.022 * Math.abs(Math.sin((tt - hitT) * 8.5 + ph)));
     const idle = Math.sin(t * 1.7 + ph) * VH * 0.004;
     const x = VW * fx + Math.sin(t * 0.9 + ph) * 2, hy = railY - hs * 0.3 - bounce + down * VH * 0.035 + idle;
     const head = up > 0.5 && nm === 'dh2' ? 'dh5' : (down > 0.5 && nm !== 'dh3' ? 'dh4' : nm), tilt = down * (nm === 'dh0' ? -10 : 8);
-    if (!front) { const im = IMG[head]; if (im && im.width) part(im, x, hy, hs * im.width / im.height, hs, tilt + up * Math.sin((tt - hitT) * 9 + ph) * 6); continue; }
+    if (!front) { const bi = IMG[bd]; if (bi && bi.width) part(bi, x, hy + hs * 0.6, hs * 0.74, hs * 0.86, tilt * 0.4);   // 몸통: 평소엔 난간 뒤, 뛰면 같이 올라와 보임
+      const im = IMG[head]; if (im && im.width) part(im, x, hy, hs * im.width / im.height, hs, tilt + up * Math.sin((tt - hitT) * 9 + ph) * 6); continue; }
     // 손: 평소엔 난간 위에 얹고, 맞으면 머리 위로 흔들고, 삼진이면 난간 아래로 축 늘어짐
     const hsz = VH * 0.075;
     for (const sd of [-1, 1]) {
@@ -844,11 +845,12 @@ let LED = null;
 function ledBoard(t, on) {   // 배경 그림 속 전광판 화면(세계 좌표 661~742, 103~125)에 점으로 된 글자
   if (on <= 0) return;
   if (!LED) { const c = document.createElement('canvas'); c.width = 66; c.height = 14; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HOME RUN', 33, 7.5); const d = g.getImageData(0, 0, 66, 14).data; LED = []; for (let y = 0; y < 14; y++) for (let x = 0; x < 66; x++) if (d[(y * 66 + x) * 4 + 3] > 110) LED.push([x, y]); }
-  const x0 = 663, y0 = 104.5, cw = 77 / 66, chh = 19 / 14, fl = (Math.floor(t * 6) % 2) ? 1 : 0.78;
+  const x0 = 663, y0 = 104.5, cw = 77 / 66, chh = 19 / 14, fl = (Math.floor(t * 5) % 2) ? 1 : 0.9;
   ctx.save(); ctx.globalAlpha = on;
   ctx.fillStyle = 'rgba(20,10,4,.82)'; ctx.fillRect(661, 103, 81, 22);
-  ctx.shadowColor = 'rgba(255,190,60,.9)'; ctx.shadowBlur = 4;
-  for (const [x, y] of LED) { const wv = 0.75 + 0.25 * Math.sin(t * 9 - x * 0.35); ctx.fillStyle = `rgba(255,${200 + 40 * wv | 0},${70 * wv | 0},${fl * wv})`; ctx.beginPath(); ctx.arc(x0 + x * cw, y0 + y * chh, 0.52, 0, 7); ctx.fill(); }
+  const glow = ctx.createRadialGradient(701, 114, 2, 701, 114, 60); glow.addColorStop(0, 'rgba(255,220,120,.55)'); glow.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = glow; ctx.fillRect(640, 80, 124, 68);   // 전광판 둘레가 환하게
+  ctx.shadowColor = 'rgba(255,230,120,1)'; ctx.shadowBlur = 6;
+  for (const [x, y] of LED) { const wv = 0.88 + 0.12 * Math.sin(t * 9 - x * 0.35); ctx.fillStyle = `rgba(255,${235 + 20 * wv | 0},${150 * wv | 0},${fl * wv})`; ctx.beginPath(); ctx.arc(x0 + x * cw, y0 + y * chh, 0.62, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 function tossBat(t) {   // 타자가 배트를 옆으로 툭 던짐: 손에서 떠나 빙글 돌며 타석 옆 흙에 떨어져 멈춤
