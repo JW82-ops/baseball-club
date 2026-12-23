@@ -88,6 +88,7 @@ function roster() {
   ROSTER = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER;
 }
 
+let FOGC = null;
 export function rigLayer(L, stage) {
   const cv = document.createElement('canvas');
   cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';
@@ -109,7 +110,7 @@ export function rigLayer(L, stage) {
     else if (L.role === 'coach' || (L.cap === 0x24345c && L.shirt === 0x24345c)) { const Cf = COACHF(); if (Cf.length) { let i = seed % Cf.length; for (let k = 0; k < Cf.length && used.has(Cf[i].pid); k++) i = (i + 1) % Cf.length; f = Cf[i]; } }
     if (!f) { const R = roster(); if (R.length) { let i = seed % R.length; for (let k = 0; k < R.length && used.has(R[i].pid); k++) i = (i + 1) % R.length; f = R[i]; } }
     if (f && !L.fix) used.add(f.pid);
-    return { f, wear, staff, cap: hexS(L.cap ?? 0xb2423f), shirt: hexS(L.shirt ?? 0xf7f3ea), shoe: hexS(L.shoe ?? 0x24345c) };
+    return { f, wear, staff, fog: L.skin != null && !L.ears, cap: hexS(L.cap ?? 0xb2423f), shirt: hexS(L.shirt ?? 0xf7f3ea), shoe: hexS(L.shoe ?? 0x24345c) };
   }
   return {
     add(a, look, seed) {
@@ -188,9 +189,15 @@ export function rigLayer(L, stage) {
       else if (pk === 'phone') put(pl('o_phone'), [HRp[0], HRp[1] - 8 * U, 0], 12, 20, 0.2 * dir, 1, a.act === 'phone' ? HD[2] + 3001 : handZ(HR) + 1);
     }
     items.sort((p, q) => p.z - q.z);
-    for (const it of items) {
-      g.save(); g.translate(it.x, it.y); if (it.rot) g.rotate(it.rot); if (it.flip < 0) g.scale(-1, 1);
-      g.drawImage(it.im, -it.w / 2, -it.h / 2, it.w, it.h); g.restore();
+    let G = g, off = null;
+    if (r.fog) {   // 아직 모르는 선수(드래프트 '???'): 같은 모양을 어두운 그림자로
+      off = FOGC || (FOGC = document.createElement('canvas')); const w = cv.width, h = cv.height; if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+      G = off.getContext('2d'); G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, w, h); G.setTransform(g.getTransform());
     }
+    for (const it of items) {
+      G.save(); G.translate(it.x, it.y); if (it.rot) G.rotate(it.rot); if (it.flip < 0) G.scale(-1, 1);
+      G.drawImage(it.im, -it.w / 2, -it.h / 2, it.w, it.h); G.restore();
+    }
+    if (off) { G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.globalCompositeOperation = 'source-atop'; G.fillStyle = 'rgba(58,54,66,0.94)'; G.fillRect(0, 0, off.width, off.height); G.restore(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(off, 0, 0); g.restore(); }
   }
 }
