@@ -1,9 +1,9 @@
-import { FP } from './facepool.js?v=1';
+import { FP } from './facepool.js?v=2';
 // 그림 조립 캐릭터 — 2.5D 장소의 3D 사람을 그림으로 바꿔요.
 // 3D 몸(머리·몸통·손·발)은 그대로 움직이되 숨겨 두고, 매 장면 그 부위들의 화면 자리를 읽어 그림 부위(Higgsfield)를 그 자리에 그려요.
 // 그래서 훈련·치료·식사 등 장소마다 하던 동작이 그대로 그림으로 움직여요.
 // 얼굴: assets/ui/pl (선수는 모자 얼굴, 직원·시민은 맨머리 얼굴). 모자·옷 색은 코드로 칠해요.
-const PL = '../../assets/ui/pl/', RIG = '../../assets/ui/rig/', V = 4;
+const PL = '../../assets/ui/pl/', RIG = '../../assets/ui/rig/', V = 5;
 const IM = {};
 const img = (src) => IM[src] || (IM[src] = Object.assign(new Image(), { src, decoding: 'async' }));
 const pl = (n) => img(PL + n + '.webp?v=' + V);
@@ -36,18 +36,46 @@ function fmap(S) {
   return FM;
 }
 const fsave = () => { clearTimeout(FMt); FMt = setTimeout(() => { try { localStorage.setItem('rn_face', JSON.stringify({ k: FMkey, m: FM })); } catch (e) {} }, 400); };
+function poolOf(p) {
+  const g = grpOf(p);
+  if (p.amateur) return (p.age || 18) <= 19 ? FP.H : FP.U;
+  if (g === 'k') return [...FP.K, ...FP.U];
+  return g === 'jp' ? [...FP.F.jp, ...FP.K] : FP.F[g] || HS_F;
+}
+// 얼굴 고르기: 같은 팀 안 겹침은 피하고, 1군 선수는 리그 1군 전체에서 안 겹치게, 2군·아마추어는 1군이 안 쓰는 얼굴부터 (다시 쓰는 얼굴은 2군끼리)
+function choose(S, M, p, mates, use1, cnt) {
+  const pool = poolOf(p), h = hashStr(p.id), one = p.level === 1 && !p.amateur;
+  let best = null, bs = 1e12;
+  for (let i = 0; i < pool.length; i++) {
+    const f = pool[(h + i) % pool.length]; if (mates.has(f)) continue;
+    const sc = one ? (use1[f] || 0) * 1e6 + (cnt[f] || 0) : (cnt[f] || 0) * 10 + (use1[f] || 0);   // 2군은 고르게 나눠 써요
+    if (sc < bs) { bs = sc; best = f; }
+  }
+  return best || pool[h % pool.length];
+}
+function tally(S, M) {
+  const use1 = {}, cnt = {};
+  for (const [id, f] of Object.entries(M)) { cnt[f] = (cnt[f] || 0) + 1; const q = S.players[id]; if (q && q.level === 1 && !q.amateur) use1[f] = (use1[f] || 0) + 1; }
+  return { use1, cnt };
+}
+const matesOf = (S, M, p) => { const s = new Set(), t = p.team && S.teams && S.teams[p.team]; if (t) for (const id of t.roster || []) if (M[id] && id !== p.id) s.add(M[id]); return s; };
+let ALLK = '';
+function assignAll(S, M) {   // 게임마다 한 번: 아직 얼굴 없는 선수를 1군 먼저(우리 팀부터), 그다음 2군·아마추어 순으로
+  if (ALLK === FMkey) return; ALLK = FMkey;
+  const order = [S.userTeamId, ...(S.teamOrder || []).filter((x) => x !== S.userTeamId)];
+  const all = order.flatMap((tid) => (S.teams[tid]?.roster || []).map((id) => S.players[id]).filter(Boolean));
+  const free = Object.values(S.players).filter((q) => !q.team);
+  const { use1, cnt } = tally(S, M); let n = 0;
+  for (const pass of [1, 2]) for (const q of pass === 1 ? all.filter((x) => x.level === 1) : [...all.filter((x) => x.level !== 1), ...free]) {
+    if (M[q.id]) continue;
+    const f = choose(S, M, q, matesOf(S, M, q), use1, cnt); M[q.id] = f; cnt[f] = (cnt[f] || 0) + 1; if (q.level === 1 && !q.amateur) use1[f] = (use1[f] || 0) + 1; n++;
+  }
+  if (n) fsave();
+}
 export function faceForPlayer(p) {
   const S = typeof window !== 'undefined' && window.RN && window.RN.S; if (!S || !p || !p.id) return null;
-  const M = fmap(S); if (M[p.id]) return M[p.id];
-  const g = grpOf(p);
-  const pool = p.amateur ? ((p.age || 18) <= 19 ? FP.H : FP.U) : g === 'k' ? ((p.age || 30) <= 23 ? [...FP.K, ...FP.U] : FP.K) : g === 'jp' ? [...FP.F.jp, ...FP.K] : FP.F[g] || HS_F;
-  const mates = new Set(), cnt = {};
-  const t = p.team && S.teams && S.teams[p.team];
-  if (t) for (const id of [...(t.roster || []), ...(t.farm || []), ...(t.minors || [])]) if (M[id]) mates.add(M[id]);
-  for (const v of Object.values(M)) cnt[v] = (cnt[v] || 0) + 1;
-  const h = hashStr(p.id); let best = null, bc = 1e9;
-  for (let i = 0; i < pool.length; i++) { const f = pool[(h + i) % pool.length]; if (mates.has(f)) continue; const c = cnt[f] || 0; if (c < bc) { bc = c; best = f; } }
-  M[p.id] = best || pool[h % pool.length]; fsave(); return M[p.id];
+  const M = fmap(S); if (S.players && S.teams) assignAll(S, M); if (M[p.id]) return M[p.id];
+  const { use1, cnt } = tally(S, M); M[p.id] = choose(S, M, p, matesOf(S, M, p), use1, cnt); fsave(); return M[p.id];
 }
 let NIDX = null, NN = 0;
 const byName = (nm) => { const S = typeof window !== 'undefined' && window.RN && window.RN.S; if (!S || !S.players) return null; const P = S.players, n = Object.keys(P).length; if (!NIDX || NN !== n) { NIDX = new Map(); NN = n; for (const x of Object.values(P)) if (!NIDX.has(x.name)) NIDX.set(x.name, x); } return NIDX.get(nm) || null; };

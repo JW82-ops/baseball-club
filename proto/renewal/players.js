@@ -1,6 +1,6 @@
 // 그림 선수: 선수 id마다 얼굴(그린 머리 그림)과 체격이 정해지고, 팀 색은 코드로 칠함
 // 머리 그림은 모자·헬멧을 초록으로 그려 두고, 초록 부분만 팀 색으로 바꿈. 몸통은 남색(원정)·빨강(홈) 부분을 팀 색으로 바꿈
-const PLR = '../../assets/ui/pl/', PLV = 4;
+const PLR = '../../assets/ui/pl/', PLV = 5;
 const TEAMS_PL = {   // js/data/teams.js 의 팀 색 그대로 (가상 구단)
   phoenix: { name: '대구 피닉스', c: '#d9342b', c2: '#222222' }, fox: { name: '광주 붉은여우', c: '#e8662f', c2: '#fff1dc' },
   whale: { name: '부산 블루웨일즈', c: '#2f7fd6', c2: '#ffffff' }, owl: { name: '수원 미드나잇아울즈', c: '#3b3a78', c2: '#c0c6cf' },

@@ -9,7 +9,7 @@
 // 좌표: 판(844×390)에 그림이 가로로 꽉 차고 위아래는 40% 지점 기준으로 잘려요.
 import * as THREE from '../../lib/three/three.module.min.js';
 import { paintLayer, STAFFRIG, PAINT } from './spr.js';
-import { hsPick } from './rig.js?v=3';
+import { hsPick } from './rig.js?v=4';
 
 export const STAGE = { w: 844, h: 390, imgH: 844 * 9 / 16 };
 STAGE.top = -(STAGE.imgH - STAGE.h) * 0.4;
