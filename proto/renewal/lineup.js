@@ -129,7 +129,7 @@ export function install(PLACES, R, X) {
   const paintSay = (fresh) => {
     const w = who(), el = ov.querySelector('.who'), m = ov.querySelector('.msg'); if (!el || !m) return;
     const m0 = R.staffOf('manager'), u = m0 ? headShot(m0.name, { cap: C.navy, shirt: C.navy }) : '';
-    el.innerHTML = `<img src="${u || `../../assets/ui/chp/${w.img}.webp`}" alt="">`;
+    el.innerHTML = `<img src="${u || `../../assets/ui/chp/${w.img}.webp?v=2`}" alt="">`;
     m.innerHTML = lastSay ? `<span class="by">${w.nm}:</span><span class="tx">${lastSay}</span>` : '';
     m.classList.toggle('new', !!fresh); if (fresh) { void m.offsetWidth; }
   };

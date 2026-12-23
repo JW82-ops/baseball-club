@@ -149,14 +149,14 @@ export function rigLayer(L, stage) {
     const props = [].concat(a.prop || []);
     const mitt = props.includes('mitt');
     // 크기: 경기 화면 선수와 같은 비율 (머리 88 · 몸 44×46 · 손 18 · 신발 29×18), 3D 몸 키 1.5 ≈ 그림 110
-    const U = k / 74;
+    const U = k / 80;
     const items = [];
     if (a.act === 'lie') {   // 침대에 누운 사람: 옆으로 눕혀 그려요 (머리는 베개 쪽, 얼굴은 위로)
-      const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.4) * 1.2 * U, cx = B0[0], cy = B0[1] + 26 * U;
+      const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.4) * 1.2 * U, cx = B0[0], cy = B0[1];
       const one = (im, x, y, w, h, rot) => { if (im && (im.naturalWidth || im.width)) { g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(im, -w * U / 2, -h * U / 2, w * U, h * U); g.restore(); } };
       one(shoe, cx + 46 * U, cy - 6 * U, 29, 18, -Math.PI / 2); one(shoe, cx + 50 * U, cy + 4 * U, 29, 18, -Math.PI / 2);
       one(torso, cx + 8 * U, cy - br, 52, 52, -Math.PI / 2);
-      one(headIm, cx - 40 * U, cy - 14 * U, 72, 72 * ((headIm && (headIm.height || headIm.naturalHeight)) || 1) / ((headIm && (headIm.width || headIm.naturalWidth)) || 1), -Math.PI / 2 * 0.85);
+      one(headIm, cx - 42 * U, cy - 22 * U, 70, 70 * ((headIm && (headIm.height || headIm.naturalHeight)) || 1) / ((headIm && (headIm.width || headIm.naturalWidth)) || 1), -0.5 + Math.sin(T * 0.7) * 0.04);   // 베개에 기댄 머리 (얼굴은 보이게)
       one(hand, cx + 4 * U, cy - 22 * U - br, 20, 20, 0); one(hand, cx + 18 * U, cy - 20 * U - br, 20, 20, 0);
       return;
     }
@@ -171,7 +171,8 @@ export function rigLayer(L, stage) {
     put(headIm, [HD[0] + dir * 2 * U, HD[1] - 2 * U - (hh - 76) * U * 0.5], hw, hh, up * 0.9, dir, HD[2] + 2000);   // 머리는 몸 위 (턱 자리는 그대로)
     const handZ = (p) => (p[1] > HD[1] + 30 * U || a.act === 'phone' || a.act === 'eat' ? Math.max(p[2], tz + 1) + (p[1] > HD[1] + 30 * U ? 0 : 3000) : Math.min(p[2], HD[2] + 1000));   // 손은 얼굴을 가리지 않게 (턱 아래에 있을 때만 몸 앞, 전화·먹기는 얼굴 옆)
     put(mitt ? rg('pglove') : hand, HL, mitt ? 30 : 20, mitt ? 31 : 20, 0, dir, handZ(HL));
-    put(hand, HR, 20, 20, 0, dir, handZ(HR));
+    const HRp = a.act === 'phone' ? [HD[0] + dir * 40 * U, HD[1] + 10 * U, HR[2]] : HR;   // 전화: 귀 옆에 (얼굴 가리지 않게)
+    put(hand, HRp, 20, 20, 0, dir, a.act === 'phone' ? HD[2] + 3000 : handZ(HR));
     const mid = [(HL[0] + HR[0]) / 2, (HL[1] + HR[1]) / 2, Math.max(HL[2], HR[2]) + 1];
     for (const pk of props) {
       if (pk === 'bar') { const span = Math.max(80, Math.abs(HL[0] - HR[0]) / U * 1.6); put(pl('o_bar'), mid, span, span * 0.34, 0, 1, mid[1] > HD[1] + 30 * U ? HD[2] + 3500 : HD[2] + 1000); }   // 턱 아래면 앞, 머리 높이면 머리 뒤
@@ -184,7 +185,7 @@ export function rigLayer(L, stage) {
       else if (pk === 'hammer') put(pl('o_hammer'), [HR[0] + dir * 8 * U, HR[1] - 12 * U, 0], 26, 38, 0.4 * dir, 1, handZ(HR) + 1);
       else if (pk === 'tray') put(pl('o_tray'), [HD[0], HD[1] - 50 * U, 0], 64, 40, 0, 1, HD[2] + 4000);
       else if (pk === 'rake') put(pl('o_rake'), [B0[0] + dir * 30 * U, B0[1] + 4 * U, 0], 44, 64, 0, dir, tz - 1);
-      else if (pk === 'phone') put(pl('o_phone'), [HR[0], HR[1] - 6 * U, 0], 12, 20, 0, 1, handZ(HR) + 1);
+      else if (pk === 'phone') put(pl('o_phone'), [HRp[0], HRp[1] - 8 * U, 0], 12, 20, 0.2 * dir, 1, a.act === 'phone' ? HD[2] + 3001 : handZ(HR) + 1);
     }
     items.sort((p, q) => p.z - q.z);
     for (const it of items) {

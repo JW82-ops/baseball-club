@@ -12,7 +12,7 @@ export const STAFFRIG = {
   mgr: { fix: 'k10', wear: 'jack', cap: 0x24345c, shirt: 0x24345c },
 };
 const W = { scout: 380, sec_f: 345, sec_m: 315, clerk: 289, agent: 331, keeper: 401, cond: 393, fut: 400, camp: 399, pcoach: 387, shop: 372, mgr: 387 };
-const BLINK = new Set(['scout', 'sec_f', 'sec_m', 'clerk', 'keeper', 'cond']);
+const BLINK = new Set(['sec_f', 'sec_m']);   // 눈 감은 그림이 있는 건 비서 둘뿐 (다른 담당자는 새 얼굴 그림)
 // 사람: 한 장 + (눈 감은 그림). h = 3D 캐릭터 크기(s) 대비 그림 키
 export const PAINT = {};
 for (const k of Object.keys(W)) PAINT[k] = { key: k, f: [k], b: BLINK.has(k) ? k + '_b' : null, h: 1.5, staff: 1 };

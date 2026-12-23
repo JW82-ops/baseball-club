@@ -39,7 +39,7 @@
   }
   function startLoop(k) {
     const L = LOOP[k]; if (!L || L.src || !BUF[k] || !ac || ac.state !== 'running') return;
-    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = BUF[k]; s.loop = true; g.gain.value = L.vol; s.connect(g).connect(master); s.start(); L.src = s; L.g = g;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = BUF[k]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(L.vol, ac.currentTime, 0.35); s.connect(g).connect(master); s.start(); L.src = s; L.g = g;   // 천천히 커지며 시작 (장소를 옮길 때 앞 곡과 부드럽게 겹쳐요)
   }
   function loop(k, vol = 0.1) {   // 깔리는 소리(관중 웅성웅성): 크기만 바꾸려면 다시 부르면 돼요
     if (!ctx()) return;

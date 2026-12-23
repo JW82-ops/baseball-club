@@ -94,7 +94,7 @@
   @keyframes cstamp{from{transform:rotate(-10deg) scale(2.4);opacity:0}}
   #cbk .fx{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}#cbk .fx span{font-size:11px;border-radius:9px;padding:3px 7px 1px;color:#fff}#cbk .fx .up{background:#2f7d3a}#cbk .fx .dn{background:#a8343a}
   #cbk .ch{position:absolute;left:14px;right:14px;bottom:10px;height:44px;display:flex;align-items:center;gap:8px}
-  #cbk .ch .fc{width:44px;height:44px;border-radius:50%;border:3px solid #a8343a;background:#f3dfc0 url(../../assets/ui/chp/camp.webp) center 8%/130% auto no-repeat;flex:none;box-shadow:0 3px 4px rgba(0,0,0,.3)}
+  #cbk .ch .fc{width:44px;height:44px;border-radius:50%;border:3px solid #a8343a;background:#f3dfc0 url(../../assets/ui/chp/camp.webp?v=2) center 8%/130% auto no-repeat;flex:none;box-shadow:0 3px 4px rgba(0,0,0,.3)}
   #cbk .ch .bub{flex:1;background:#fff;border:2.5px solid #3a2208;border-radius:14px;padding:6px 12px 4px;font-size:13.5px;box-shadow:0 3px 0 rgba(58,34,8,.3)}
   #cbk .tabs{display:flex;gap:4px;margin-left:auto}#cbk .tabs b{font-weight:normal;font-size:13px;padding:4px 12px 2px;border-radius:10px;background:rgba(0,0,0,.22);color:#ffe9e0;cursor:pointer}#cbk .tabs b.on{background:#fff6e0;color:#a8343a;box-shadow:0 2px 0 #6b2a24}
   #cbk .hd .sm2{font-size:11px;opacity:.8}
