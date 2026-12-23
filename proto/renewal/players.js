@@ -87,7 +87,7 @@ fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; if
 // 같은 사람은 표정이 바뀌는 장면에서도 같은 얼굴(새 얼굴은 표정 그림이 하나), 상대와 얼굴이 같으면 이 경기에서만 다른 얼굴로 (rig.js matchFaces)
 async function realTeams() {
   if (/[?&](real=0|roster=1)/.test(location.search)) return;
-  let S; try { if (!localStorage.getItem('rn_save')) return; await import('./rn.js'); S = window.RN && window.RN.S; } catch (e) { return; }
+  let S; try { if (!localStorage.getItem('rn_save')) return; const m = await import('./rn.js'); if (!m.load()) return; S = window.RN && window.RN.S; } catch (e) { return; }
   if (!S || !S.teams || !S.userTeamId) return;
   const RG = await import('./rig.js?v=4'); await RG.rigReady;
   const uid = S.userTeamId, games = (S.schedule || []).flatMap((g) => (g && g.games) ? g.games : [g]);
