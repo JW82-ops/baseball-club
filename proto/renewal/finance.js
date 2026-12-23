@@ -19,7 +19,7 @@ export function install(PLACES, R, X) {
     try {
       const host = document.getElementById('stage'); if (!host || !d) return;
       if (!document.getElementById('ctrCss')) { const st = document.createElement('style'); st.id = 'ctrCss'; st.textContent = `
-.ctr { position: absolute; inset: 0; z-index: 34; display: grid; place-items: center; pointer-events: auto; }
+.ctr { position: absolute; inset: 0; z-index: 34; display: grid; justify-items: center; align-items: start; padding-top: 44px; pointer-events: auto; }
 .ctr-p { position: relative; width: 250px; padding: 14px 18px 22px; transform: rotate(-3deg); background: repeating-linear-gradient(#fffdf3 0 19px, #e9e1c8 19px 20px); border: 1px solid #b9a77f; border-radius: 3px; box-shadow: 0 10px 22px rgba(30,15,5,.45); font-family: 'Jua', sans-serif; color: #3a2208; text-align: center; animation: ctrIn .45s cubic-bezier(.2,1.3,.4,1) both; }
 .ctr-p h4 { margin: 0 0 6px; font-weight: normal; font-size: 17px; letter-spacing: 2px; }
 .ctr-p .lg { width: 58px; height: 58px; display: block; margin: 0 auto 4px; }
