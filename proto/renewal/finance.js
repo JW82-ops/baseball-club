@@ -14,6 +14,33 @@ export function install(PLACES, R, X) {
   const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 71.5], [50, 71.5], [70, 71.5]];   // 가운데 선반 · 아래 선반
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };   // 받침 따라 과/와, 을/를
   const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
+  // 계약 장면: 계약서 종이가 책상 위로 미끄러져 와서 우리 도장·회사 도장이 쾅쾅 찍히고 날아가요 (2.6초, 눌러도 닫혀요)
+  const contractScene = (d) => {
+    try {
+      const host = document.getElementById('stage'); if (!host || !d) return;
+      if (!document.getElementById('ctrCss')) { const st = document.createElement('style'); st.id = 'ctrCss'; st.textContent = `
+.ctr { position: absolute; inset: 0; z-index: 34; display: grid; place-items: center; pointer-events: auto; }
+.ctr-p { position: relative; width: 250px; padding: 14px 18px 22px; transform: rotate(-3deg); background: repeating-linear-gradient(#fffdf3 0 19px, #e9e1c8 19px 20px); border: 1px solid #b9a77f; border-radius: 3px; box-shadow: 0 10px 22px rgba(30,15,5,.45); font-family: 'Jua', sans-serif; color: #3a2208; text-align: center; animation: ctrIn .45s cubic-bezier(.2,1.3,.4,1) both; }
+.ctr-p h4 { margin: 0 0 6px; font-weight: normal; font-size: 17px; letter-spacing: 2px; }
+.ctr-p .lg { width: 58px; height: 58px; display: block; margin: 0 auto 4px; }
+.ctr-p p { margin: 0; font-size: 12px; line-height: 1.5; } .ctr-p p b { font-weight: normal; font-size: 15px; color: #a8343a; }
+.ctr-p .sig { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: #7a6a50; }
+.ctr-p .seal { position: absolute; bottom: 6px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid rgba(190,40,40,.85); color: rgba(190,40,40,.9); font-size: 11px; transform: scale(2.4) rotate(-14deg); opacity: 0; animation: ctrSeal .25s ease-in forwards; }
+.ctr-p .seal.us { left: 22px; animation-delay: .7s; } .ctr-p .seal.them { right: 22px; animation-delay: 1.15s; border-color: rgba(40,70,160,.85); color: rgba(40,70,160,.9); }
+.ctr-p .seal img { width: 28px; height: 28px; border-radius: 50%; }
+.ctr.out .ctr-p { animation: ctrOut .4s ease-in forwards; }
+@keyframes ctrIn { from { transform: translate(0, 220px) rotate(8deg); opacity: 0 } to { transform: rotate(-3deg); opacity: 1 } }
+@keyframes ctrSeal { to { transform: scale(1) rotate(-14deg); opacity: 1 } }
+@keyframes ctrOut { to { transform: translate(260px, -160px) rotate(18deg) scale(.6); opacity: 0 } }`; document.head.appendChild(st); }
+      const me = (R.me && R.me()) || {}, short = me.short || me.name || '우리';
+      const el = document.createElement('div'); el.className = 'ctr';
+      el.innerHTML = `<div class="ctr-p"><h4>스폰서 계약서</h4><img class="lg" src="${spLogo(d.name)}" alt=""><p><b>${d.name}</b><br>${d.slotKo || ''} · 해마다 ${man(d.per || 0)} × ${d.years || 1}년</p><div class="sig"><span>구단</span><span>회사</span></div><i class="seal us">${String(short).slice(0, 3)}</i><i class="seal them"><img src="${spLogo(d.name)}" alt=""></i></div>`;
+      host.appendChild(el);
+      if (X.play) { setTimeout(() => X.play('mitt', 0.45), 850); setTimeout(() => X.play('mitt', 0.45), 1300); }
+      const bye = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 420); };
+      el.addEventListener('pointerdown', bye); setTimeout(bye, 2600);
+    } catch (e) {}
+  };
   const fans = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만 명` : `${Math.round(n).toLocaleString()}명`);
   const pt = (c, x, y, html, cls, key, st = '') => { const [px, py] = c.at(x, y); return `<div class="pt ${cls}${key ? ' tap' : ''}"${key ? ` data-tap="${key}"` : ''} style="left:${px}px;top:${py}px;${st}">${html}</div>`; };
 
@@ -88,7 +115,7 @@ export function install(PLACES, R, X) {
       if (sel !== id) { sel = id; X.repaint(); return [`${info} <b>한 번 더 누르면 계약</b>해요.`, '한 번 더!'];
       }
       sel = null; const r = R.sponsorSign(id, s.limit);
-      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); }
+      if (r.ok) { X.confetti(); if (X.play) X.play('cheer', 0.4); contractScene(d); }
       X.repaint(); X.hud(); return [r.msg, r.ok ? '계약!' : '자리 없음'];
     }
     return null;
