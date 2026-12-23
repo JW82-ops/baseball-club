@@ -102,17 +102,19 @@ async function realTeams() {
   const dist = (a, b) => { const x = hexRGB(a), y = hexRGB(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }, lum = (h) => { const x = hexRGB(h); return x[0] * 0.3 + x[1] * 0.59 + x[2] * 0.11; };
   let oc = S.teams[oid].color || '#24345c';   // 두 팀 색이 비슷하면 상대는 둘째 색 원정복 (흰색에 가까우면 남색)
   if (dist(uc, oc) < 130) { const c2 = S.teams[oid].color2; oc = c2 && lum(c2) < 200 && dist(uc, c2) >= 130 ? c2 : '#24345c'; }
-  const faceImg = (p) => { const id = FM.get(p.id), f = FACES.find((x) => x.pid === id); return f ? plImg((f.c && f.c[0]) || f.bare) : null; };
+  // kind: 'c' 모자(투수·수비) | 'h' 헬멧(타자) | 'j' 헬멧 쓰고 활짝 웃는 얼굴(안타·홈런 뒤). 헬멧 그림이 없는 얼굴은 모자 그대로
+  const faceImg = (p, kind = 'c') => { const id = FM.get(p.id), f = FACES.find((x) => x.pid === id); if (!f) return null; if (kind !== 'c' && f.hb) return plImg(id + (kind === 'j' && f.hj ? '_hj' : '_h')); return plImg((f.c && f.c[0]) || f.bare); };
   const flip = (c) => { if (!c) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return k; };
   const IMG = MP.IMG, orig = {};
   const want = [];   // [그림 이름들, 선수, 팀 색, 뒤집기]
-  want.push([['bh0', 'bh1', 'bh2', 'bh3', 'bh4', 'bh5', 'bh6', 'bh7', 'bf0', 'bf1', 'bf2', 'bf3', 'cbH0', 'cbH1', 'cbH2'], bat[0], uc, 1]);
+  want.push([['bh0', 'bh1', 'bh2', 'bh4', 'bh5', 'bh6', 'bf0', 'bf1', 'bf2', 'bf3', 'cbH0', 'cbH1'], bat[0], uc, 1, 'h']);
+  want.push([['bh3', 'bh7', 'cbH2'], bat[0], uc, 1, 'j']);   // 웃는 장면(안타·홈런·맞은 뒤)
   want.push([['ph0', 'ph1', 'ph2', 'ph3', 'ph4', 'ph5', 'ph6', 'ph7'], sp, oc, 1]);
   want.push([['cpH0', 'cpH1', 'cpH2'], sp, oc, 0]);
   want.push([['f1a', 'f1b'], def[0], oc, 1]); want.push([['f2a', 'f2b'], def[1], oc, 1]); want.push([['f3a', 'f3b'], def[2], oc, 1]);
   const bodyU = ['bt0', 'bt1', 'btL', 'cbT', 'dbt0', 'dbt1', 'dbt2'], bodyO = ['pt0', 'pt1', 'ptL', 'cpT', 'pkt', 'pkt5', 'pkt8', 'pkt9', 'pkt24', 'pkt33', 'pkt6', 'pkt11', 'pk0', 'pk1', 'pk2', 'pkh'];
   const ready = (im) => new Promise((ok) => { if (!im || (im.complete && im.width)) return ok(); im.addEventListener('load', () => ok(), { once: true }); im.addEventListener('error', () => ok(), { once: true }); setTimeout(ok, 8000); });   // 그림의 원래 onload(장면 시작 신호)는 그대로 두고 듣기만
-  const heads = want.filter((w) => w[1]).map((w) => [w, faceImg(w[1])]);
+  const heads = want.filter((w) => w[1]).map((w) => [w, faceImg(w[1], w[4])]);
   await Promise.all([...heads.map((h) => ready(h[1])), ...[...bodyU, ...bodyO].map((n) => ready(IMG[n]))]);
   const put = {};
   for (const [[keys, p, col, fl], im] of heads) {
