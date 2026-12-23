@@ -1,7 +1,7 @@
 // 그림 캐릭터 (Higgsfield 그림을 오려 낸 것) — 방 담당자(팀장·비서·코치 등)와 캠프 장면의 선수.
 // 3D 몸은 숨기고(그림자만 남김) 같은 자리·같은 키로 그림을 세워요. 숨 쉬듯 들썩이고, 눈을 깜빡이고, 말할 때 고개를 까딱여요.
 // 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
-import { rigLayer } from './rig.js?v=2';
+import { rigLayer } from './rig.js?v=3';
 export const SPR = '../../assets/ui/spr/';
 // 담당자 → 그림 조립 캐릭터 (얼굴 고정: 어느 장소에서든 같은 얼굴). 비서 한별·민재는 고른 그림 그대로 둬요.
 export const STAFFRIG = {
