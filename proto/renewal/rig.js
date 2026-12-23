@@ -39,7 +39,7 @@ const fsave = () => { clearTimeout(FMt); FMt = setTimeout(() => { try { localSto
 function poolOf(p) {
   const g = grpOf(p);
   if (p.amateur) return (p.age || 18) <= 19 ? FP.H : FP.U;
-  if (g === 'k') return (p.age || 30) <= 23 ? [...FP.K, ...FP.U] : FP.K;
+  if (g === 'k') return [...FP.K, ...FP.U];
   return g === 'jp' ? [...FP.F.jp, ...FP.K] : FP.F[g] || HS_F;
 }
 // 얼굴 고르기: 같은 팀 안 겹침은 피하고, 1군 선수는 리그 1군 전체에서 안 겹치게, 2군·아마추어는 1군이 안 쓰는 얼굴부터 (다시 쓰는 얼굴은 2군끼리)
@@ -48,7 +48,7 @@ function choose(S, M, p, mates, use1, cnt) {
   let best = null, bs = 1e12;
   for (let i = 0; i < pool.length; i++) {
     const f = pool[(h + i) % pool.length]; if (mates.has(f)) continue;
-    const sc = (one ? (use1[f] || 0) * 1e6 : (use1[f] || 0) * 1e4) + (cnt[f] || 0);
+    const sc = one ? (use1[f] || 0) * 1e6 + (cnt[f] || 0) : (cnt[f] || 0) * 10 + (use1[f] || 0);   // 2군은 고르게 나눠 써요
     if (sc < bs) { bs = sc; best = f; }
   }
   return best || pool[h % pool.length];
