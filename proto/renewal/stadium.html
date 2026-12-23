@@ -740,7 +740,7 @@ function ambFx() {
   ambClear(); if (S.building) return;
   const p = P(), lv = st().lv, room = S.room, ip = p.infoPins ? (p.infoPins[lv] || p.infoPins.all || {}) : {};
   if (!room && S.k === 'office') {   // 사무실 전화: 그림 속 전화기를 그대로 흔들어요 (전화기가 안 그려진 1·2단계는 책상에 전화기 하나를 놓아요)
-    const PH = { 1: { put: 'o_phone', at: [41, 79.5], w: 2.6 }, 2: { put: 'a_phone', at: [70.5, 74.5], w: 6 }, 3: { cut: [76.3, 76.5, 9.5, 11] }, 4: { cut: [74.8, 71.5, 11.5, 13] }, 5: { cut: [74.9, 69.6, 11.5, 13] } }[lv];
+    const PH = { 1: { put: 'o_phone', at: [45, 76.5], w: 2.6 }, 2: { put: 'a_phone', at: [70.5, 74.5], w: 6 }, 3: { cut: [76.3, 76.5, 9.5, 11] }, 4: { cut: [74.8, 71.5, 11.5, 13] }, 5: { cut: [74.9, 69.6, 11.5, 13] } }[lv];
     if (PH) {
       const W = (pc) => pc / 100 * 844, Hh = (pc) => pc / 100 * 474.75;
       let base;
@@ -903,7 +903,7 @@ function openInterview(x, y) {
   if (!prospect) newProspect();
   const p = prospect, l = subL(), sure = l === 3 || p.looked;
   const talk = p.looked ? `한 번 더 봤습니다. <b>${GR(p.a)}~${GR(p.b)}</b> 정도예요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ''}` : `구단주님, ${p.from}에서 <b>${jo(p.name, '을', '를')}</b> 데려왔어요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ' 아직 우리만 알아요.'}`;
-  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/ch/pl${pIdx % 6 + 1}.webp);background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
+  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/pl/hs/k0${pIdx % 6 + 1}_b.webp?v=1);background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
       <h3 class="ol">${p.name} <span style="font-size:12px;color:#7a6a4a">${p.km ? '최고 ' + p.km + 'km' : p.from}</span></h3>
       <div class="row">${p.st3.map(([n, g]) => `<span class="chip"><span class="ico">${g === '?' ? '❔' : '⚾'}</span>${n} ${g}</span>`).join('')}</div>
       <div class="row"><span class="chip" style="border-color:#a8343a;color:#a8343a"><span class="ico">✨</span>잠재력 ${GR(p.a)}~${GR(p.b)}${sure ? '' : '?'} · 계약금 ${fmtMoney(p.pay)}</span></div>

@@ -27,6 +27,7 @@ Object.assign(PAINT, {
   catch: act('catch', 2, [[0, 0.7], [1, 1.0]]),
   stretch: act('stretch', 2, [[0, 1.1], [1, 1.1]]),
   curl: act('curl', 2, [[0, 0.75], [1, 0.75]]),
+  mascot: act('mascot', 4, [[0, 0.55], [1, 0.35], [2, 0.45], [1, 0.3], [3, 0.6]], { h: 1.75 }),   // 매화봉 (그림): 손 흔들기·만세·춤·인사
 });
 // 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
 export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };

@@ -752,7 +752,7 @@ const train = {
       : [['이번 주 훈련표', 'chalk t'], ['오태양 · 투구 · <span class="r">세게</span>', 'chalk'], ['윤시우 · 타격 · <span class="y">보통</span>', 'chalk'], ['한결 · 주루 · <span class="g">가볍게</span>', 'chalk'], ['타4 · 투3 · 수5 · 주2 · 휴2', 'chalk']];
     const ICS = [['i_cage', '타격'], ['i_pitchlab', '투구', 1], ['i_agility', '수비'], ['u_road', '주루'], ['i_recovery', '휴식']];
     return rows.map(([h, cls], i) => at2(c, B.x, B.y[i], h, cls, st)).join('')
-      + at2(c, 28, 49, `<div class="nm">오태양 #23 · 투수</div>
+      + at2(c, 30.5, 50, `<div class="nm">오태양 #23 · 투수</div>
           <div class="ics">${ICS.map(([i, n, on]) => `<span class="tap${on ? ' on' : ''}" data-tap="d">` + `<img src="${c.M16}${i}.webp" alt="">${n}</span>`).join('')}</div>
           <div class="pw">가볍게<i class="on"></i><i class="on"></i><i class="on"></i>세게</div>
           <div class="rk"><em>성장 ${c.L.growth >= 1.25 ? '아주 빠름' : '빠름'}</em> · 부상 <b>${[14, 13, 12, 10, 8][c.lv - 1]}%</b></div>`, 'say2');

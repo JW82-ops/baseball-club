@@ -325,8 +325,8 @@ export function createLife(host, opts = {}) {
     if (c.path) { a.pts = c.path; a.len = a.pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - a.pts[i][0], q[1] - a.pts[i][1]), 0); a.d = Math.random() * a.len; }
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
     // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
-    const pa = spec.paintAct && spec.paintAct[c.act], pk = c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
-    const own = c.paint || (c.look && c.look.paint), rl = own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
+    const pa = spec.paintAct && spec.paintAct[c.act], pk = c.act === 'dance' ? 'mascot' : c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
+    const own = c.paint || (c.look && c.look.paint), rl = pk === 'mascot' ? null : own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
     if (rl && PL.rig(a, rl, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, spec.floor || null])))) t.children[0].visible = false;
     else if (pk && PL.add(a, pk)) t.children[0].visible = false;
     else if (c.act !== 'dance' && !(c.look && c.look.ears) && PL.rig(a, c.look || {}, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, c.look || null, spec.floor || null])))) t.children[0].visible = false;   // 그 밖의 사람은 그림 조립 캐릭터로
@@ -590,37 +590,23 @@ export function createLife(host, opts = {}) {
   };
 }
 
-// 작은 얼굴 사진: 방 안 캐릭터와 같은 chibi 머리를 한 번 그려 dataURL 로 (이름마다 얼굴 고정, 한 번 그린 건 기억).
-// 작전판 이름 옆·우리 코치진·스카우트 보고서 같은 판에 써요. WebGL 이 안 되면 '' (빈 동그라미로 보여요).
-let PR = null; const PRC = {};
-export function headShot(name, look = {}) {
-  const key = name + '|' + (look.cap ?? '') + (look.hat ?? ''); if (PRC[key] !== undefined) return PRC[key];
-  try {
-    if (!PR) {
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(112, 112); r.setPixelRatio(1); r.setClearColor(0x000000, 0);
-      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff3e0, 0x6b5a48, 1.35)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-0.6, 0.9, 1); sc.add(d);
-      PR = { r, sc, cam: new THREE.OrthographicCamera(-0.6, 0.6, 1.62, 0.42, -20, 20) }; PR.cam.position.set(0, 0, 10);
-      addEventListener('pagehide', () => { try { PR.r.dispose(); PR.r.forceContextLoss(); } catch (e) {} PR = null; }, { once: true });   // 화면을 떠날 때 그림판(WebGL)을 바로 돌려줘요 (폰 메모리)
-    }
-    const t = chibi({ faceN: hashStr(name), ...look }); t.children[1] && (t.children[1].visible = false); t.rotation.y = 0.28; PR.sc.add(t);
-    PR.r.render(PR.sc, PR.cam); const u = PR.r.domElement.toDataURL('image/png'); PR.sc.remove(t);
-    return (PRC[key] = u);
-  } catch (e) { return (PRC[key] = ''); }
+// 얼굴 사진 (그림): 이름마다 늘 같은 얼굴 — 한글 이름은 한국 얼굴, 그 밖은 외국 얼굴, 맨머리(직원)는 직원 얼굴, 남색 모자·옷(감독·코치)은 코치 얼굴.
+// 그림은 assets/ui/pl/hs 에 미리 칠해 둠 (_b 빨간 모자, _n 남색 모자, _bb 빨간 유니폼 전신, _bn 코치 점퍼 전신, _bd 직원 전신)
+const HS = '../../assets/ui/pl/hs/', HSV = 1;
+const rng = (p, a, b, skip = []) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(2, '0')).filter((x) => !skip.includes(x));
+const HS_K = rng('k', 1, 54, ['k10', 'k32', 'k49', 'k50', 'k18', 'k26', 'k45', 'k38']).concat(['p13']);
+const HS_F = rng('p', 1, 20, ['p13']).concat(['f01', 'f02', 'f03']);
+const HS_C = ['k10', 'k32', 'k49', 'k50'], HS_S = rng('s', 1, 12);
+function hsPick(name, look) {
+  const h = hashStr(String(name || '')), staff = look.hat === 'hair' || look.hat === 'none', coach = look.cap === C.navy && look.shirt === C.navy;
+  if (staff) return { id: HS_S[h % HS_S.length], staff: 1 };
+  if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
+  const P = /[가-힣]/.test(String(name || '')) ? HS_K : HS_F; return { id: P[h % P.length] };
 }
-
-// 머리부터 손발까지 한 장 (면담 판 왼쪽 아래 말하는 사람). headShot과 같은 얼굴·옷이에요.
-let PB = null; const PBC = {};
+export function headShot(name, look = {}) {
+  const f = hsPick(name, look); return HS + f.id + (f.staff ? '' : look.cap === C.navy ? '_n' : '_b') + '.webp?v=' + HSV;
+}
+// 머리부터 손발까지 한 장 (면담 판 왼쪽 아래 말하는 사람). headShot과 같은 얼굴이에요.
 export function bodyShot(name, look = {}) {
-  const key = name + '|' + (look.cap ?? '') + (look.hat ?? '') + (look.shirt ?? ''); if (PBC[key] !== undefined) return PBC[key];
-  try {
-    if (!PB) {
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(300, 360); r.setPixelRatio(1); r.setClearColor(0x000000, 0);
-      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff3e0, 0x6b5a48, 1.35)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-0.6, 0.9, 1); sc.add(d);
-      PB = { r, sc, cam: new THREE.OrthographicCamera(-0.8, 0.8, 1.74, -0.18, -20, 20) }; PB.cam.position.set(0, 0, 10);
-      addEventListener('pagehide', () => { try { PB.r.dispose(); PB.r.forceContextLoss(); } catch (e) {} PB = null; }, { once: true });
-    }
-    const t = chibi({ faceN: hashStr(name), ...look }); t.rotation.y = 0.28; PB.sc.add(t);
-    PB.r.render(PB.sc, PB.cam); const u = PB.r.domElement.toDataURL('image/png'); PB.sc.remove(t);
-    return (PBC[key] = u);
-  } catch (e) { return (PBC[key] = ''); }
+  const f = hsPick(name, look); return HS + f.id + (f.staff ? '_bd' : f.coach ? '_bn' : '_bb') + '.webp?v=' + HSV;
 }
