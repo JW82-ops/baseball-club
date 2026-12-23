@@ -67,6 +67,42 @@ function part(img, x, y, w, h, rot, sx, sy, a) {
   if (a != null) ctx.globalAlpha *= a;
   ctx.drawImage(img, -w/2, -h/2, w, h); ctx.restore();
 }
+// ── 손가락이 보이는 손 (머리 위로 번쩍 든 손·심판 신호용). 동그란 손만 높이 뜨면 공처럼 보여서, 손가락·엄지·주먹 마디를 그려 손으로 읽히게 함
+const HANDK = {};
+function handSprite(kind) {   // 'open' 편 손바닥 | 'fist' 주먹 | 'point' 검지 세운 손. 200×200, 손목이 아래
+  if (HANDK[kind]) return HANDK[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d');
+  const OUT = '#8c4a2e', cap = (x1, y1, x2, y2, w) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineWidth = w; g.lineCap = 'round'; g.stroke(); };
+  const shapes = [];   // [모양 그리기, 두께]
+  if (kind === 'open') {
+    shapes.push(() => { g.beginPath(); g.ellipse(100, 128, 44, 42, 0, 0, 7); }, null);
+    for (const [ox, a, L] of [[-30, -20, 50], [-10, -6, 60], [10, 6, 58], [29, 19, 47]]) { const r = a * Math.PI / 180; shapes.push(['cap', 100 + ox, 112, 100 + ox + Math.sin(r) * L, 112 - Math.cos(r) * L, 24]); }
+    shapes.push(['cap', 64, 136, 40, 104, 26]);
+  } else {
+    shapes.push(() => { g.beginPath(); g.ellipse(100, 118, 50, 44, 0, 0, 7); }, null);
+    for (const x of [66, 89, 112, 135]) shapes.push(() => { g.beginPath(); g.arc(x, 86, 17, 0, 7); }, null);
+    if (kind === 'point') shapes.push(['cap', 72, 84, 66, 22, 25]);
+  }
+  const drawAll = (stroke) => { for (const s of shapes) { if (!s) continue; if (Array.isArray(s)) { if (stroke) { g.strokeStyle = OUT; cap(s[1], s[2], s[3], s[4], s[5] + 9); } else { g.strokeStyle = g.fillStyle; cap(s[1], s[2], s[3], s[4], s[5]); } } else { s(); if (stroke) { g.lineWidth = 9; g.strokeStyle = OUT; g.stroke(); } else g.fill(); } } };
+  drawAll(true);
+  const gr = g.createRadialGradient(82, 92, 10, 100, 115, 95); gr.addColorStop(0, '#fbd6bc'); gr.addColorStop(0.6, '#f1b08e'); gr.addColorStop(1, '#df9472'); g.fillStyle = gr; drawAll(false);
+  g.strokeStyle = 'rgba(140,74,46,.55)'; g.lineWidth = 3; g.lineCap = 'round';
+  if (kind === 'open') { for (const x of [80, 100, 120]) { g.beginPath(); g.moveTo(x, 108); g.lineTo(x + (x - 100) * 0.08, 96); g.stroke(); } g.beginPath(); g.arc(98, 142, 22, 3.6, 5.6); g.stroke(); }
+  else { for (const x of [77, 100, 123]) { g.beginPath(); g.moveTo(x, 92); g.lineTo(x, 112); g.stroke(); }
+    g.strokeStyle = OUT; g.lineWidth = 31; g.lineCap = 'round'; g.beginPath(); g.moveTo(58, 132); g.quadraticCurveTo(84, 140, 112, 122); g.stroke();   // 앞으로 감은 엄지
+    g.strokeStyle = '#f3b796'; g.lineWidth = 22; g.stroke(); }
+  return (HANDK[kind] = c);
+}
+function towel(x1, y1, x2, y2, t, ph, col) {   // 두 손 사이에 펼쳐 흔드는 응원 수건 (팀 색 + 흰 줄)
+  const w = Math.hypot(x2 - x1, y2 - y1), sag = w * (0.18 + 0.08 * Math.sin(t * 9 + ph)), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = w * 0.34;
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my - sag * 0.5, x2, y2); ctx.lineTo(x2 + w * 0.04, y2 + h); ctx.quadraticCurveTo(mx, my + h + sag * (0.6 + 0.3 * Math.sin(t * 11 + ph)), x1 - w * 0.04, y1 + h); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = Math.max(1.5, w * 0.03); ctx.strokeStyle = 'rgba(60,20,10,.75)'; ctx.stroke();
+  ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = h * 0.16;
+  ctx.beginPath(); ctx.moveTo(x1 - w * 0.1, y1 + h * 0.55); ctx.quadraticCurveTo(mx, my + h * 0.55 + sag * 0.1, x2 + w * 0.1, y2 + h * 0.55); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(mx - w, my + h * 0.8, w * 2, h);
+  ctx.restore();
+}
 const rotv = (x, y, deg) => { const c = Math.cos(deg*D), s = Math.sin(deg*D); return [x*c - y*s, x*s + y*c]; };
 function shadow(x, y, w, a) {
   ctx.save(); ctx.translate(x + w * 0.32, y); ctx.scale(1.45, 0.26);   // 저녁 해가 왼쪽 위에 있어 그림자가 오른쪽으로 길게 누움
@@ -365,7 +401,8 @@ function drawUmpire(t) {
 function drawUmpireHand(t) {
   const a = sc.uHandA(t), ai = sc.uHandAImg(t), fs = ai === 'ufist' ? 1.3 : 1;
   ctx.save(); ctx.translate(U.x, U.y); ctx.scale(-KU, KU);
-  part(IMG[ai], a[0], a[1], (ai === 'uopen' ? 22 : 21) * fs, 20 * fs, ai === 'upoint' ? 30 : 0);
+  if (a[1] < -60 && !MODE3) part(handSprite(ai === 'upoint' ? 'point' : 'fist'), a[0], a[1], 26 * fs, 26 * fs, ai === 'upoint' ? 30 : 0);   // 머리 위로 든 손은 손가락이 보이게 (동그란 손은 공처럼 보임)
+  else part(IMG[ai], a[0], a[1], (ai === 'uopen' ? 22 : 21) * fs, 20 * fs, ai === 'upoint' ? 30 : 0);
   ctx.restore();
 }
 let PTS = null;
@@ -645,7 +682,8 @@ function drawCrowd(t) {
   for (const [x, i, ph] of fans) {
     const bob = -Math.abs(Math.sin(t * 7 + ph)) * 16, y = 548 + bob, hw = Math.sin(t * 9 + ph) * 18;
     part(IMG['fb' + i], x, y - 40, 110, 110);
-    part(IMG.fhd, x - 70, y - 150 - Math.abs(hw), 44, 42); part(IMG.fhd, x + 70, y - 150 - Math.abs(Math.cos(t * 9 + ph) * 18), 44, 42);
+    const fhI = MODE3 ? IMG.fhd : handSprite(i % 2 ? 'open' : 'fist'), fhS = MODE3 ? 1 : 1.2;   // 번쩍 든 손: 손가락·주먹이 보이게
+    part(fhI, x - 70, y - 150 - Math.abs(hw), 44 * fhS, 42 * fhS, -8, -1, 1); part(fhI, x + 70, y - 150 - Math.abs(Math.cos(t * 9 + ph) * 18), 44 * fhS, 42 * fhS, 8);
     if (i % 2 === 0) part(IMG.ftw, x + 82, y - 205, 120, 48, 30 + hw * 1.5);
     part(IMG['fh' + i], x, y - 130, 190, 152, Math.sin(t * 5 + ph) * 4);
   }
@@ -675,7 +713,7 @@ function drawFirst(kind, t) {
   part(IMG.ush, -14, -8, 29, 17); part(IMG.ush, 14, -8, 29, 17);
   part(IMG.ut1, 4 - hammer * 6, Yq(-38, -14), 44, 48 * SQ, 8 - hammer * 14);
   part(IMG[call > 0.2 ? 'uh1' : 'uh0'], 6 - hammer * 6, Yq(-38, -14) - 50 * HQ, 80, 83, -hammer * 6);
-  part(IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), Yq(lerp(-30, -110, hammer), -14) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
+  part(hammer > 0.1 && !MODE3 ? handSprite('fist') : IMG[hammer > 0.1 ? 'ufist' : 'uopen'], lerp(18, -10, hammer), Yq(lerp(-30, -110, hammer), -14) + 30 * Math.max(0, Math.sin((t - 2.05) * 14)) * hammer * (t > 2.05 && t < 2.3 ? 1 : 0), 26, 24);
   ctx.restore();
   }
   // 1루수 (왼쪽을 봄)
@@ -776,7 +814,14 @@ function dugMates(t, mood, rh, front) {
     for (const sd of [-1, 1]) {
       const rx = x + sd * hs * 0.42, ry = railY + VH * 0.008 + down * VH * 0.03;
       const ux = x + sd * hs * 0.56, uy = hy - hs * 0.42 + Math.sin((tt - hitT) * 11 + sd + ph) * VH * 0.02;
-      part(IMG[up > 0.4 ? 'uopen' : 'pkh'], lerp(rx, ux, up), lerp(ry, uy, up), hsz, hsz, sd * (12 + up * 18 * Math.sin(tt * 12 + ph)), sd < 0 ? -1 : 1, 1);
+      if (up <= 0.4) part(IMG.pkh, lerp(rx, ux, up), lerp(ry, uy, up), hsz, hsz, sd * 12, sd < 0 ? -1 : 1, 1);
+    }
+    if (up > 0.4) {   // 맞으면 응원 수건을 머리 위로 펼쳐 흔듦: 두 주먹이 수건 양 끝을 쥠 (동그란 손만 떠 있으면 공처럼 보여서)
+      const k = sm(0.4, 0.7, up), wv = Math.sin((tt - hitT) * 11 + ph) * VH * 0.02;
+      const ax = x - hs * 0.56, bx = x + hs * 0.56, ay = hy - hs * 0.5 + wv, by = hy - hs * 0.5 - wv;
+      ctx.save(); ctx.globalAlpha *= k; towel(ax, ay, bx, by, t, ph, window.__UC || '#d8322b');
+      part(handSprite('fist'), ax, ay, hsz * 1.1, hsz * 1.1, -14, -1, 1); part(handSprite('fist'), bx, by, hsz * 1.1, hsz * 1.1, 14);
+      ctx.restore();
     }
   }
 }
@@ -837,7 +882,7 @@ function fansFront(t, hr = true) {   // 앞줄 관중 뒷모습: 공이 멀리 �
       ctx.drawImage(im, jj * sw, 0, sw, im.height, -dw / 2 - 0.5, 0, dw + 1, fh); ctx.restore();
       if (hands > 0 && (j + i) % 3 === 0) for (const sd of [-1, 1]) {   // 두 손 번쩍 (떠 있는 동그란 손)
         const hx = x0 + (j + 0.5) * dw + sd * dw * 0.4, hy = VH - fh * 0.86 + bob - fh * 0.08 * hands + Math.sin(t * 10 + j * 2 + sd) * VH * 0.01;
-        part(IMGP.uopen, hx, hy, dw * 0.34, dw * 0.34, sd * (14 + 16 * Math.sin(t * 13 + j)), sd < 0 ? -1 : 1, 1); }
+        part(handSprite((i + j) % 2 ? 'open' : 'fist'), hx, hy, dw * 0.36, dw * 0.36, sd * (10 + 14 * Math.sin(t * 13 + j)), sd < 0 ? -1 : 1, 1); }   // 손가락이 보이는 손·주먹
     }
   }
 }

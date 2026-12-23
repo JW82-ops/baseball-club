@@ -99,6 +99,7 @@ async function realTeams() {
   const U = first(uid), O = first(oid), bat = hit(uid), def = hit(oid);
   const sp = O.filter((p) => p.type === 'P').sort((a, b) => (b.pos === 'SP') - (a.pos === 'SP'))[0] || O[0];
   const FM = RG.matchFaces(U, O), uc = S.teams[uid].color || TEAMS_PL.user.c;
+  window.__UC = uc;   // 덕아웃 응원 수건 색
   const dist = (a, b) => { const x = hexRGB(a), y = hexRGB(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }, lum = (h) => { const x = hexRGB(h); return x[0] * 0.3 + x[1] * 0.59 + x[2] * 0.11; };
   let oc = S.teams[oid].color || '#24345c';   // 두 팀 색이 비슷하면 상대는 둘째 색 원정복 (흰색에 가까우면 남색)
   if (dist(uc, oc) < 130) { const c2 = S.teams[oid].color2; oc = c2 && lum(c2) < 200 && dist(uc, c2) >= 130 ? c2 : '#24345c'; }
