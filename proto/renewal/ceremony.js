@@ -45,8 +45,16 @@ function skinHand(hand, face) {
   for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * k[0]); p[i + 1] = Math.min(255, p[i + 1] * k[1]); p[i + 2] = Math.min(255, p[i + 2] * k[2]); }
   g.putImageData(d, 0, 0); return c;
 }
+function skinMix(im, f1, f2) {
+  const a = f1 && skinOf(f1), b = f2 && skinOf(f2), h = skinOf(im); if (!h || (!a && !b)) return im;
+  const t = a && b ? [0, 1, 2].map((i) => (a[i] + b[i]) / 2) : (a || b);
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, k = [t[0] / h[0], t[1] / h[1], t[2] / h[2]];
+  for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * k[0]); p[i + 1] = Math.min(255, p[i + 1] * k[1]); p[i + 2] = Math.min(255, p[i + 2] * k[2]); }
+  g.putImageData(d, 0, 0); return c;
+}
 const hashS = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-const REPS = ['s02', 's05', 's08', 's12', 's16', 's17', 's24', 's26', 's28', 's29', 's04', 's10'];   // 회사 대표 얼굴 (맨머리)
+const REPS = ['s02', 's05', 's08', 's12', 's17', 's28', 's29', 's04', 's10', 's01', 's26', 's18'];   // 회사 대표 얼굴 (맨머리, 사진 찍는 날이라 웃는 얼굴 위주)
 
 // 사람 한 명 준비: face(그림 이름), cap(모자 색, 맨머리면 null), wear('uni' 우리 유니폼 | 'suit' | 'jack' 코치 점퍼)
 async function person(o, team) {
@@ -54,7 +62,7 @@ async function person(o, team) {
   if (!face) return null;
   const head = o.cap ? tint(face, o.cap, 'green') : face;
   const tor = o.wear === 'uni' ? tint(uni, team, 'body') : o.wear === 'jack' ? tint(jack, team, 'green') : suit;
-  return { head, tor, shoe: tint(shoe, '#24345c', 'body'), hand: skinHand(hand, face), o };
+  return { head, tor, shoe: tint(shoe, '#24345c', 'body'), hand: skinHand(hand, face), face, o };
 }
 // 사람 그리기 (hs.py bs()와 같은 배치를 s배): x = 발 가운데, y = 땅. flip = 오른쪽을 봄. hands = [[x,y,회전],[x,y,회전]] 손 자리(사람 기준), x가 null이면 그 손은 안 그림(악수 손은 따로)
 function drawP(g, P, x, y, s, flip, hands, bob = 0) {
@@ -75,7 +83,7 @@ function css() {
   const st = document.createElement('style'); st.textContent = `
 .cer { position: absolute; inset: 0; z-index: 36; overflow: hidden; pointer-events: auto; cursor: pointer; }
 .cer .bg { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
-.cer.small .bg { background: radial-gradient(ellipse 30% 58% at 50% 64%, rgba(255,236,190,.16), rgba(18,9,3,.5) 62%, rgba(12,6,2,.86)); }
+.cer.small .bg { background: radial-gradient(ellipse 34% 62% at 50% 66%, rgba(255,236,190,.14), rgba(18,9,3,.48) 64%, rgba(12,6,2,.84)); }
 .cer.big .bg { background-size: 844px 474.75px; background-position: 0 -40px; }
 .cer.on .bg { opacity: 1; }
 .cer canvas.cv { position: absolute; left: 0; top: 0; width: 844px; height: 390px; }
@@ -91,6 +99,7 @@ function css() {
 .cer .ph b { display: block; margin-top: 5px; font-weight: normal; }
 .cer .ph.go { animation: cerPh .5s cubic-bezier(.2,1.3,.4,1) forwards; }
 @keyframes cerPh { to { transform: translate(-50%, -50%) rotate(-3deg) scale(1); opacity: 1 } }
+#stage.cer-on > :not(#world):not(#wfill):not(.cer), #stage.cer-on #life, #stage.cer-on #paint, #stage.cer-on #pins, #stage.cer-on #fore, #stage.cer-on #ads, #stage.cer-on #fx { visibility: hidden; }
 .cer.out { animation: cerOut .35s ease-in forwards; } @keyframes cerOut { to { opacity: 0 } }`;
   document.head.appendChild(st);
 }
@@ -109,12 +118,12 @@ export async function ceremony(o) {
     else if (w.role === 'manager') them = { face: hsPick(w.name, { cap: 0x24345c, shirt: 0x24345c }).id, cap: team, wear: 'uni' };   // 감독: 면접 때 그 얼굴 + 우리 모자·유니폼
     else if (w.role === 'coach') them = { face: hsPick(w.name, { hat: 'hair', male: 1 }).id, cap: null, wear: 'jack' };   // 코치: 면접 때 그 얼굴(맨머리) + 우리 색 점퍼
     else { const p = w.pid && S && S.players && S.players[w.pid]; const id = (p && faceForPlayer(p)) || hsPick(w.name || '').id; them = { face: id, cap: team, wear: 'uni' }; }
-    const [A, B, bg, jersey, bouquet, cam, logo] = await Promise.all([
-      person({ face: 's27', cap: null, wear: 'suit' }, team), person(them, team),
-      o.big ? img(CER + 'press.webp?v=' + V) : null, img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
+    const [A, B, bg, shakeIm, jersey, bouquet, cam, logo] = await Promise.all([
+      person({ face: 's03', cap: null, wear: 'suit' }, team), person(them, team),
+      o.big ? img(CER + 'press.webp?v=' + V) : null, img(CER + 'shake.webp?v=' + V), img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
     const el = document.createElement('div'); el.className = 'cer ' + (o.big ? 'big' : 'small');
     el.innerHTML = `<div class="bg"${bg ? ` style="background-image:url(${bg.src})"` : ''}></div><canvas class="bd" width="878" height="438"></canvas><canvas class="cv" width="1688" height="780"></canvas><div class="fl"></div><div class="ttl">${o.title || '계약'}</div><div class="ph"><img alt=""><b>${o.title || ''}${o.sub ? ' · ' + o.sub : ''}</b></div>`;
-    host.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    host.appendChild(el); host.classList.add('cer-on'); requestAnimationFrame(() => el.classList.add('on'));
     const cv = el.querySelector('canvas.cv'), g = cv.getContext('2d'); g.scale(2, 2);
     if (o.big) {   // 회견장 뒤 벽: 우리 엠블럼과 스폰서 로고를 번갈아 찍은 백드롭
       const L = [];
@@ -125,6 +134,7 @@ export async function ceremony(o) {
       if (ims.length) { q.globalAlpha = 0.88; let k = 0; for (let r = 0; r < 5; r++) for (let c = -1; c < 8; c++) { const x = c * 124 + (r % 2 ? 62 : 0) + 30, y = r * 88 + 22, im = ims[k++ % ims.length]; q.drawImage(im, x, y, 56, 56); } }
     }
     const jer = jersey && tint(jersey, team, 'green');
+    const shk = shakeIm && A && B ? skinMix(shakeIm, A.face, B.face) : null;   // 맞잡은 손 색은 두 사람 살색의 가운데
     const GY = o.big ? 296 : 334, SC = o.big ? 0.62 : 0.66, XL = 336, XR = 508, prop = w.role === 'sponsor' ? 'logo' : w.role === 'coach' || w.role === 'manager' ? 'bouquet' : 'jersey';
     let t0 = performance.now(), shot = false, done = false, flashes = 0, raf = 0;
     const play = (k, v) => { try { if (o.play) o.play(k, v); } catch (e) {} };
@@ -133,12 +143,12 @@ export async function ceremony(o) {
       const t = window.__CERT != null ? window.__CERT : (now - t0) / 1000; g.clearRect(0, 0, 844, 390);
       const inK = ease(t / 0.5), xl = XL - (1 - inK) * 260, xr = XR + (1 - inK) * 260;
       const hk = ease((t - 0.5) / 0.35) * (1 - ease((t - 1.95) / 0.3));   // 악수 손이 가운데로 나왔다 돌아감
-      const shake = Math.sin(Math.max(0, t - 0.85) * 14) * 4 * (t > 0.85 && t < 1.95 ? 1 : 0);
       const pose = ease((t - 2.0) / 0.35);   // 기념 촬영 자세: 저지·꽃다발·로고판을 함께 듦
       const mx = (xl + xr) / 2;
       // 상대(오른쪽, 왼쪽을 봄) 먼저, 우리 단장(왼쪽, 오른쪽을 봄)은 앞에. 기념 촬영 땐 안쪽 손이 들고 있는 것의 양 끝을 잡음
       const handB = pose > 0 ? [[-46 - 10 * pose, -86 - 12 * pose, -0.3], [69, -69, 0]] : [[null, 0, 0], [69, -69, 0]];
       const handA = pose > 0 ? [[-69, -69, 0], [46 + 10 * pose, -86 - 12 * pose, 0.3]] : [[-69, -69, 0], [null, 0, 0]];
+      g.save(); g.fillStyle = 'rgba(20,10,4,.28)'; for (const x0 of [xl, xr]) { g.beginPath(); g.ellipse(x0, GY - 6 * SC, 64 * SC, 11 * SC, 0, 0, 7); g.fill(); } g.restore();
       drawP(g, B, xr, GY, SC, false, handB, Math.sin(t * 2.4) * 1.2);
       if (pose > 0) {   // 들고 있는 것: 두 사람 사이 가슴 높이 (단장 몸 뒤, 손 앞)
         const py = GY - 104 * SC - 14 * pose;
@@ -149,11 +159,16 @@ export async function ceremony(o) {
         g.restore();
       }
       drawP(g, A, xl, GY, SC, true, handA, Math.sin(t * 2.4 + 1) * 1.2);
-      if (pose <= 0 && A && B && hk > 0) {   // 악수: 두 사람의 오른손이 가운데에서 만나 위아래로 흔들림 (둥근 손 두 개를 엄지가 위로 오게 겹침)
-        const hs = 50 * SC, sy0 = GY - 69 * SC, hy = GY - 84 * SC;
-        const ax = (xl + 69 * SC) + (mx - 5 - (xl + 69 * SC)) * hk, bx = (xr - 69 * SC) + (mx + 5 - (xr - 69 * SC)) * hk, y = sy0 + (hy - sy0) * hk + shake;
-        g.save(); g.translate(bx, y - 3 * hk); g.rotate(1.2 * hk); g.drawImage(B.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
-        g.save(); g.translate(ax, y); g.scale(-1, 1); g.rotate(1.2 * hk); g.drawImage(A.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
+      if (pose <= 0 && A && B && hk > 0) {   // 악수: 두 사람의 오른손이 가운데로 나와 맞잡고(엄지·손가락이 보이는 악수 그림) 위아래로 흔들어요
+        const hs = 50 * SC, sy0 = GY - 69 * SC, hy = GY - 92 * SC, y = sy0 + (hy - sy0) * hk;
+        if (hk < 0.9 || !shk) {
+          const ax = (xl + 69 * SC) + (mx - 18 - (xl + 69 * SC)) * hk, bx = (xr - 69 * SC) + (mx + 18 - (xr - 69 * SC)) * hk;
+          g.save(); g.translate(bx, y); g.drawImage(B.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
+          g.save(); g.translate(ax, y); g.scale(-1, 1); g.drawImage(A.hand, -hs / 2, -hs / 2, hs, hs); g.restore();
+        } else {
+          const W2 = 112 * SC * 1.25, H2 = W2 * shk.height / shk.width, pump = Math.sin(Math.max(0, t - 0.85) * 11) * 7 * (t > 0.85 && t < 1.95 ? 1 : 0.3);
+          g.save(); g.translate(mx, y + pump); g.rotate(pump * 0.012); g.drawImage(shk, -W2 / 2, -H2 / 2, W2, H2); g.restore();
+        }
       }
       if (o.big && t > 1.1) {   // 기자석 카메라 플래시 반짝 (큰 계약)
         g.save(); for (const [bx2, by2] of [[150, 352], [282, 360], [560, 358], [700, 350]]) { if (Math.sin(t * 13 + bx2) < 0.86) continue; const r = g.createRadialGradient(bx2, by2, 0, bx2, by2, 46); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(bx2 - 46, by2 - 46, 92, 92); } g.restore();
@@ -178,7 +193,7 @@ export async function ceremony(o) {
         L.unshift({ img: url, t: o.title || '', s: o.sub || '', k: o.kind || '', at: (S && S.season) || '' }); localStorage.setItem('rn_photos', JSON.stringify(L.slice(0, 8)));
       } catch (e) {}
     }
-    function end() { if (done) return; done = true; cancelAnimationFrame(raf); el.classList.add('out'); setTimeout(() => el.remove(), 380); if (o.onEnd) o.onEnd(); }
+    function end() { if (done) return; done = true; cancelAnimationFrame(raf); el.classList.add('out'); setTimeout(() => { el.remove(); if (!host.querySelector('.cer')) host.classList.remove('cer-on'); }, 380); if (o.onEnd) o.onEnd(); }
     el.addEventListener('pointerdown', () => { if (!shot) { shot = true; snap(); setTimeout(end, 900); } else end(); });
     raf = requestAnimationFrame(frame);
   } catch (e) {}
