@@ -29,13 +29,19 @@ function tinted(img, hex, kind = 'green', aspect = 0) {
     let m = 0, l = 0;
     if (kind === 'green') {
       const d0 = gg - Math.max(r, b);
-      const q = (gg - r) / Math.max(gg, 1); if (gg > r + 18 && b < gg + 24) m = Math.min(1, Math.max(0, (q - 0.1) / 0.12));   // 초록·청록 반사까지 (피부·머리는 초록이 빨강보다 크지 않음)   // 초록 비율로: 밝은 반사·어두운 그늘까지
+      const q = (gg - r) / Math.max(gg, 1); if (gg > r + 18 && b < gg + 24) m = Math.min(1, Math.max(0, (q - 0.06) / 0.08));   // 초록·청록 반사까지 (피부·머리는 초록이 빨강보다 크지 않음)   // 초록 비율로: 밝은 반사·어두운 그늘까지
       l = gg * 0.75 + r * 0.125 + b * 0.125;
     } else {   // 몸통: 남색 천과 빨간 줄
-      if (b > r + 10 && b >= gg - 4 && sat > 0.18 && mx < 170) { m = 1; l = (r + gg + b) / 3 * 2.2; }
-      else if (r - gg > 90 && gg < 120 && r - b > 70) { m = 1; l = r * 0.75 + gg * 0.25; }
+      const nv = Math.min(1, Math.max(0, (b - r - 4) / 14)) * Math.min(1, Math.max(0, (sat - 0.12) / 0.12)) * (mx < 185 ? 1 : 0) * (b >= gg - 6 ? 1 : 0);
+      const rd = Math.min(1, Math.max(0, (r - gg - 70) / 30)) * Math.min(1, Math.max(0, (r - b - 50) / 30)) * (gg < 135 ? 1 : 0);
+      if (nv >= rd) { m = nv; l = (r + gg + b) / 3 * 2.2; } else { m = rd; l = r * 0.75 + gg * 0.25; }
     }
     M[i] = m; L[i] = l; if (m > 0.6) { hist[Math.min(255, l | 0)]++; cnt++; }
+  }
+  if (kind === 'green') {   // 모자 가장자리 연두 점: 주변이 모자면 같이 칠함 (피부처럼 빨강이 큰 곳은 빼고)
+    const M2 = M.slice();
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (M[i] > 0.9) continue; const r = p[i * 4], gg = p[i * 4 + 1]; if (gg < r - 4 || p[i * 4 + 3] < 8) continue; let mx = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) mx = Math.max(mx, M[i + dy * W + dx]); if (mx > 0.6) { M2[i] = Math.max(M[i], mx * 0.9); L[i] = L[i] || (gg * 0.75 + r * 0.125 + p[i * 4 + 2] * 0.125); } }
+    M.set(M2);
   }
   let med = 150; if (cnt > 30) { let s = 0; for (let k = 0; k < 256; k++) { s += hist[k]; if (s >= cnt / 2) { med = k || 1; break; } } }
   if (kind === 'body') med = Math.max(med, 60);
@@ -48,6 +54,25 @@ function tinted(img, hex, kind = 'green', aspect = 0) {
   }
   g.putImageData(d, 0, 0); TINT.set(key, c); return c;
 }
+// 손 색을 얼굴 피부색에 맞춤: 머리 그림 아래쪽의 살색 중간값
+const SKIN = new Map();
+function skinOf(img) {
+  if (!img || !img.complete || !img.width) return null;
+  if (SKIN.has(img.src)) return SKIN.get(img.src);
+  const W = Math.min(160, img.width), H = Math.round(img.height * W / img.width), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H); const p = g.getImageData(0, 0, W, H).data, R = [], G = [], B = [];
+  for (let y = H * 0.45 | 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, r = p[i], gg = p[i + 1], b = p[i + 2]; if (p[i + 3] < 200) continue; if (r > gg && gg > b - 6 && r - b > 25 && r - b < 160 && r > 70 && gg - Math.max(r, b) < 0) { R.push(r); G.push(gg); B.push(b); } }
+  const md = a => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; };
+  const v = R.length > 30 ? [md(R), md(G), md(B)] : null; SKIN.set(img.src, v); return v;
+}
+function skinHand(handImg, headImg) {
+  const t = skinOf(headImg), h = skinOf(handImg); if (!t || !h || !handImg.complete) return handImg;
+  const key = handImg.src + '|' + t.join(','); if (TINT.has(key)) return TINT.get(key);
+  const c = document.createElement('canvas'); c.width = handImg.width; c.height = handImg.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(handImg, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, k = [t[0] / h[0], t[1] / h[1], t[2] / h[2]];
+  for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * k[0]); p[i + 1] = Math.min(255, p[i + 1] * k[1]); p[i + 2] = Math.min(255, p[i + 2] * k[2]); }
+  g.putImageData(d, 0, 0); TINT.set(key, c); return c;
+}
 // 얼굴 목록: id → 그림 이름(gear c=모자, h=헬멧, 표정 0 노려봄 1 이악묾 2 기쁨 3 실망 4 놀람), 체격, 나이 등
 // FACES 는 pl/faces.json 이 정함 (없는 표정은 있는 표정으로)
 let FACES = [];
@@ -56,7 +81,7 @@ const facePick = (f, gear, e) => { const L = f[gear] || f[gear === 'c' ? 'h' : '
 function hashId(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function faceOf(pid) { const f = FACES.find(x => x.pid === pid); return f || FACES[hashId(pid) % FACES.length]; }
 function playerHead(pid, team, gear, e) { const f = faceOf(pid); if (!f) return null; const nm = facePick(f, gear, e); return tinted(plImg(nm), (TEAMS_PL[team] || TEAMS_PL.user).c, 'green', 86 / 80); }
-window.PL = { TEAMS_PL, tinted, faceOf, playerHead, plImg, get FACES() { return FACES; } };
+window.PL = { TEAMS_PL, tinted, skinHand, skinOf, faceOf, playerHead, plImg, get FACES() { return FACES; } };
 fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; for (const f of FACES) for (const g of ['c', 'h']) for (const nm of f[g] || []) if (nm) plImg(nm); if (window.__rosterInit) window.__rosterInit(); }).catch(() => {});
 // ── 인물 시안 화면 (?roster=1): 실제 게임과 같은 부위·같은 그리기로 선수 20명을 세움
 const MP = window.__MP, ctx = MP.ctx, { part, shadow, Yq, SQ, HQ, IMG } = MP;
@@ -64,7 +89,7 @@ function standPlayer(f, x, y, k, t, e = 0) {
   const tm = (TEAMS_PL[f.team] || TEAMS_PL.user).c, bw = f.bw || 1, bh = f.bh || 1, bat = f.pos === 'b';
   const gear = bat ? 'h' : 'c', head = tinted(plImg(facePick(f, gear, e)), tm, 'green', 86 / 80);
   const bodyImg = tinted(f.pos === 'c' ? IMG.ct : bat ? IMG.bt0 : IMG.pt0, tm, 'body');
-  const shoe = tinted(bat ? IMG.bsh : IMG.psh, tm, 'body'), hand = IMG.phand, glove = IMG.pglove;
+  const shoe = tinted(bat ? IMG.bsh : IMG.psh, tm, 'body'), hand = skinHand(IMG.phand, plImg(facePick(f, gear, 0))), glove = IMG.pglove;
   const br = Math.sin(t * 2.2 + f.n) * 1.2;   // 숨쉬기
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   shadow(0, 2, 44 * bw, 1);
