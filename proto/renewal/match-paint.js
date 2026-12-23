@@ -94,7 +94,7 @@ function handSprite(kind) {   // 'open' 편 손바닥 | 'fist' 주먹 | 'point' 
   return (HANDK[kind] = c);
 }
 function towel(x1, y1, x2, y2, t, ph, col) {   // 두 손 사이에 펼쳐 흔드는 응원 수건 (팀 색 + 흰 줄)
-  const w = Math.hypot(x2 - x1, y2 - y1), sag = w * (0.18 + 0.08 * Math.sin(t * 9 + ph)), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = w * 0.34;
+  const w = Math.hypot(x2 - x1, y2 - y1), sag = w * (0.14 + 0.07 * Math.sin(t * 9 + ph)), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = w * 0.26;
   ctx.save(); ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my - sag * 0.5, x2, y2); ctx.lineTo(x2 + w * 0.04, y2 + h); ctx.quadraticCurveTo(mx, my + h + sag * (0.6 + 0.3 * Math.sin(t * 11 + ph)), x1 - w * 0.04, y1 + h); ctx.closePath();
   ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = Math.max(1.5, w * 0.03); ctx.strokeStyle = 'rgba(60,20,10,.75)'; ctx.stroke();
@@ -818,7 +818,7 @@ function dugMates(t, mood, rh, front) {
     }
     if (up > 0.4) {   // 맞으면 응원 수건을 머리 위로 펼쳐 흔듦: 두 주먹이 수건 양 끝을 쥠 (동그란 손만 떠 있으면 공처럼 보여서)
       const k = sm(0.4, 0.7, up), wv = Math.sin((tt - hitT) * 11 + ph) * VH * 0.02;
-      const ax = x - hs * 0.56, bx = x + hs * 0.56, ay = hy - hs * 0.5 + wv, by = hy - hs * 0.5 - wv;
+      const lift = hs * (0.78 + (ph > 1 && ph < 2 ? 0.16 : 0)), tw = hs * 0.33, ax = x - tw, bx = x + tw, ay = hy - lift + wv, by = hy - lift - wv;   // 머리 위로, 가운데 사람은 조금 더 높이: 수건끼리 안 겹치고 얼굴을 안 가림
       ctx.save(); ctx.globalAlpha *= k; towel(ax, ay, bx, by, t, ph, window.__UC || '#d8322b');
       part(handSprite('fist'), ax, ay, hsz * 1.1, hsz * 1.1, -14, -1, 1); part(handSprite('fist'), bx, by, hsz * 1.1, hsz * 1.1, 14);
       ctx.restore();
