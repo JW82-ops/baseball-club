@@ -124,6 +124,13 @@ let ROSTER = null;
 function roster() {
   if (ROSTER && ROSTER.length) return ROSTER;
   const K = KCAP(); if (!K.length) return [];
+  // 게임 중이면 진짜 우리 1군 선수들의 얼굴 (얼굴 사진과 같은 얼굴), 아니면 정해 둔 28명
+  const S = typeof window !== 'undefined' && window.RN && window.RN.S, T = S && S.teams && S.teams[S.userTeamId];
+  if (T && T.roster && T.roster.length) {
+    const P = T.roster.map((id) => S.players[id]).filter(Boolean), one = P.filter((x) => x.level === 1);
+    const L = (one.length >= 9 ? one : P).slice(0, 28).map((pl) => FACES.find((x) => x.pid === faceForPlayer(pl))).filter((f) => f && f.c);
+    if (L.length >= 9) { ROSTER = L; return ROSTER; }
+  }
   const ord = (L) => L.slice().sort((a, b) => hashStr('두꺼비' + a.pid) - hashStr('두꺼비' + b.pid));
   const FOR = ['f01', 'p19', 'p07'].map((id) => FACES.find((x) => x.pid === id)).filter(Boolean);   // 외국인 선수 3명 (KBO 한도)
   ROSTER = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER;
