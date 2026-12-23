@@ -1,7 +1,7 @@
 // 경기 장면 시안: 그림 부위를 이어 움직이는 중계 화면 (투구·스윙·투수 뒤·클로즈업·외야·관중·1루·중계석)
 (() => {
-const R = '../../assets/ui/rig/', V = 7;
-const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpS pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
+const R = '../../assets/ui/rig/', V = 8;
+const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 const BGS = { side: [1100, 471], cf: [1100, 471], of: [1100, 471], '1b': [1100, 471], booth: [1100, 471], stand: [1100, 471], crowd: [1100, 619], blur: [1100, 471], cub: [1100, 468], cubF: [1100, 468], cup: [1100, 468], cupF: [1100, 468] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -537,8 +537,8 @@ function drawCloseBatter(t) {   // 오른손 타자: 투수 쪽(화면 오른쪽
   ctx.save(); ctx.translate(X, Y); ctx.scale(0.86, 0.86);
   shadow(0, -4, 160, 1.2);
   const dg = env(t, 0.25, 1.05) * Math.sin((t - 0.25) * 21);   // 앞발로 흙 고르기
-  part(IMG.cbS, -46, -26, 80, 73, 0, -1, 1);
-  part(IMG.cbS, 54 + dg * 7, -24 - Math.abs(dg) * 5, 80, 73, dg * 12);
+  part(IMG.cbS, -44, -24, 98, 59);   // 신발 앞코는 투수 쪽(화면 오른쪽)
+  part(IMG.cbS, 56 + dg * 7, -22 - Math.abs(dg) * 5, 98, 59, dg * 12);
   dust(60, -8, t - 0.42, 1.5); dust(64, -8, t - 0.8, 1.3);
   const th = 160 * 0.84, tw = 134, ty = -30 - th / 2 + 12;
   const w = t * 4.4, hx = -76 + 4 * Math.sin(w), hy = -150 + 3 * Math.cos(w) + bob;
@@ -558,7 +558,7 @@ function drawClosePitcher(t) {   // 오른손 투수: 마운드에서 모자챙 
   const X = 610, Y = 424, br = Math.sin(t * 2.2) * 0.022, bob = Math.sin(t * 2.2 - 0.4) * 2.4;
   ctx.save(); ctx.translate(X, Y); ctx.scale(0.88, 0.88);
   shadow(0, -4, 150, 1.2);
-  part(IMG.cpS, -40, -26, 70, 75); part(IMG.cpS, 44, -24, 70, 75, 0, -1, 1);
+  part(IMG.cpS, -42, -24, 94, 58); part(IMG.cpS, 44, -22, 94, 58);   // 신발 앞코는 포수 쪽(화면 왼쪽)
   const th = 146 * 0.86, tw = 130, ty = -30 - th / 2 + 12;
   part(IMG.cpT, 0, ty - th * br / 2, tw, th * (1 + br));
   // 고개: 사인 하나는 고개 저어 거르고(0.45~0.95), 다음 사인에 끄덕(1.2~1.5)
@@ -566,10 +566,11 @@ function drawClosePitcher(t) {   // 오른손 투수: 마운드에서 모자챙 
   const face = inW(t, [[0.28, 0.37], [2.08, 2.16]]) ? 'cpH1' : (t > 1.5 ? 'cpH2' : 'cpH0');
   const hw = 226, hh = hw * 373 / 387, hx = -6 + shake, hy = ty - th / 2 - hh / 2 + 34 + bob * 1.2 + nod;
   part(IMG[face], hx, hy, hw, hh, -nod * 0.5 + shake * 0.3);
+  // 오른손 투수가 화면 왼쪽을 보고 섬: 가까운 쪽(화면 오른쪽)이 왼손 = 글러브, 먼 쪽(화면 왼쪽)이 오른손 = 공
   // 공 굴리기: 손가락 자리를 바꿔 쥐며 살짝 돌림
-  const roll = Math.floor(t / 0.2) % 2, rw = Math.sin(t * 9) * 6;
-  part(IMG[roll ? 'cpB1' : 'cpB0'], 18, ty + 16 + bob * 0.5, 84, 82, rw);
-  part(IMG.cpG, -70, ty + 24 + bob * 0.4, 98, 96, -8 + Math.sin(t * 2.2) * 2);
+  const roll = Math.floor(t / 0.18) % 3, rw = Math.sin(t * 9) * 5;
+  part(IMG['cpB' + roll], -50, ty + 8 + bob * 0.5, 80, 101, -8 + rw);
+  part(IMG.cpG, 60, ty + 14 + bob * 0.4, 96, 102, 6 + Math.sin(t * 2.2) * 2);
   // 진땀: 해설이 말할 때 관자놀이에서 흘러내림
   for (const t0 of [0.6, 1.55]) { const u = (t - t0) / 1.0; if (u > 0 && u < 1) sweatDrop(hx + 56 + u * 4, hy - 30 + u * u * 70, 1.25, Math.min(1, u * 6) * (1 - sm(0.8, 1, u))); }
   ctx.restore();
