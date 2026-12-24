@@ -10,12 +10,12 @@ export function install(PLACES, R, X) {
   if (!document.getElementById('tr-css')) { const css = document.createElement('style'); css.id = 'tr-css'; css.textContent = `
 .pt.trc{transform:translate(-50%,-100%);width:252px;background:#fffaf0;border:2.5px solid #5a3a1e;border-radius:14px;padding:6px 8px 7px;box-shadow:0 4px 0 rgba(60,30,10,.35);color:#3e2414;font-size:11px;line-height:1.25}
 .pt.trc::after{content:'';position:absolute;left:62%;bottom:-11px;border:8px solid transparent;border-top:10px solid #5a3a1e;border-bottom:0}
-.pt.trc .hd{display:flex;align-items:center;gap:5px}
+.pt.trc .trh{display:flex;align-items:center;gap:5px}
 .pt.trc .nv{flex:none;width:40px;height:40px;border-radius:12px;background:#f1e2bf;border:2px solid #c9a86a;display:grid;place-items:center;position:relative}
 .pt.trc .nv svg{width:16px;height:16px}
 .pt.trc .fc{flex:none;width:38px;height:38px;border-radius:50%;background:#f4e7c9 center/cover;border:2px solid #c9a86a}
-.pt.trc .nm{flex:1;min-width:0;text-align:left}.pt.trc .nm b{font-size:13.5px;color:#a8343a;font-weight:normal}.pt.trc .nm small{font-size:10.5px;color:#6a5338}
-.pt.trc .nm em{display:block;font-style:normal;font-size:10px;color:#8a6a3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt.trc .trn{flex:1;min-width:0;text-align:left}.pt.trc .trn b{font-size:13.5px;color:#a8343a;font-weight:normal}.pt.trc .trn small{font-size:10.5px;color:#6a5338}
+.pt.trc .trn em{display:block;font-style:normal;font-size:10px;color:#8a6a3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt.trc .rc{margin:5px 1px 4px;font-size:10.5px;color:#5a4028;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt.trc .rc b{color:#2f6a9a;font-weight:normal}.pt.trc .rc.own b{color:#a8343a}
 .pt.trc .ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .pt.trc .op{height:40px;border-radius:10px;border:2px solid #e2d3b0;background:#fff;display:grid;place-items:center;font-size:12px;position:relative}
@@ -63,7 +63,7 @@ export function install(PLACES, R, X) {
       body = rc + `<div class="ops">${v.opts.map((o) => `<span class="tap op${v.now === o.k ? ' on' : ''}${!v.own && v.rec.f === o.k ? '' : v.rec.f === o.k ? ' rec' : ''}" data-tap="tr:f:${o.k}">${o.ko}</span>`).join('')}</div>`
         + `<div class="ft"><span class="tap au${v.own ? '' : ' on'}" data-tap="tr:auto">감독에게 맡기기</span><span class="rk">성장 <i>${v.speed}</i> · 한 달 부상 <b>${v.risk}</b></span></div>`;
     }
-    out += at2(c, 21, 73, `<div class="hd"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="nm"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}`, 'trc');
+    out += at2(c, 21, 73, `<div class="trh"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="trn"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}`, 'trc');
     return out;
   };
   T.tap = (k) => {
