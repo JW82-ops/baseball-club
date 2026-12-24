@@ -741,8 +741,8 @@ let fastPick = false, fastRun = null;
 function fastRow(n, done) {
   if (!R || done || !n || R.pre()) return '';
   const I = (k) => `<img src="../../assets/ui/m16/${k}.webp" alt="">`;
-  if (fastPick) return `<div class="fastrow" style="display:block"><div class="q">몇 주를 넘길까요? 1군 부상·우리 가을야구 경기·시즌 막판 5위 싸움에선 멈춰요. 편지는 쌓아 둘게요.</div>
-    <div style="display:flex;gap:6px">${R.S.phase === 'regular' ? `<button class="wkb" data-go="fast:2">${I('u_cal')}2주</button><button class="wkb" data-go="fast:4">${I('u_cal')}4주</button><button class="wkb pri" data-go="fast:99">${I('u_next')}시즌 끝까지</button>` : `<button class="wkb pri" data-go="fast:99">${I('u_next')}가을야구 끝까지</button>`}<button class="wkb ghost" data-go="fast:x">취소</button></div></div>`;
+  if (fastPick) return `<div class="fastrow" style="display:block"><div class="q">몇 주를 넘길까요? 1군 부상·우리 가을야구·막판 5위 싸움에선 멈춰요. 편지는 쌓아 둘게요.</div>
+    ${R.S.phase === 'regular' ? `<div style="display:flex;gap:6px;margin-bottom:7px"><button class="wkb" data-go="fast:2">${I('u_cal')}2주</button><button class="wkb" data-go="fast:4">${I('u_cal')}4주</button></div>` : ''}<div style="display:flex;gap:6px"><button class="wkb pri" data-go="fast:99">${I('u_next')}${R.S.phase === 'regular' ? '시즌 끝까지' : '가을야구 끝까지'}</button><button class="wkb ghost" data-go="fast:x">취소</button></div></div>`;
   return `<div class="fastrow"><button class="wkb" data-go="quick">${I('u_ledger')}결과만 보기</button><button class="wkb" data-go="fast">${I('u_next')}빨리 넘기기</button></div>`;
 }
 function fastGo(nWeeks) {

@@ -11,7 +11,7 @@ const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen'
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;
 // 칠판 야구장 위 수비 자리 (칠판 야구장 칸 %): 홈 = 아래 가운데
-const FPOS = { '포수': [50, 95], '투수': [50, 62], '1루수': [77, 58], '2루수': [63, 35], '유격수': [37, 35], '3루수': [23, 58], '좌익수': [13, 13], '중견수': [50, 4], '우익수': [87, 13], '지명타자': [90, 95] };
+const FPOS = { '포수': [50, 92], '투수': [50, 57], '1루수': [80, 57], '2루수': [69, 29], '유격수': [31, 29], '3루수': [20, 57], '좌익수': [11, 3], '중견수': [50, 0], '우익수': [89, 3], '지명타자': [86, 92] };   // 이름표끼리 안 겹치게 가로·세로 간격을 벌림 (칩 높이 ≈ 운동장 26%)
 const FIELD_SVG = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="grass" d="M50 98 L4 52 Q50 -8 96 52 Z"/><path d="M50 98 L20 62 L50 30 L80 62 Z"/><path d="M50 98 L2 50 M50 98 L98 50"/><path d="M4 52 Q50 -8 96 52"/><circle cx="50" cy="64" r="3.2"/><path d="M40 75 Q50 58 60 75" style="stroke-dasharray:3 3"/></svg>`;
 
 const CSS = `
@@ -61,7 +61,7 @@ const CSS = `
 .chalk .pl .gr { width: 16px; height: 16px; font-size: 10px; position: absolute; right: 4px; top: 4px; }
 .chalk .pl.hurt { opacity: .5; filter: grayscale(.6); cursor: default; }
 .chalk .pl.sel { outline-color: #ffe58a; }
-.chalk .ft { position: absolute; left: 19%; right: 21.5%; top: 81.2%; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.chalk .ft { position: absolute; left: 19%; right: 21.5%; top: 82%; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .chalk .ft .sw { display: flex; border: 2px solid rgba(255,250,225,.75); border-radius: 14px; overflow: hidden; }
 .chalk .ft .sw span { padding: 3px 9px 2px; cursor: pointer; opacity: .55; white-space: nowrap; }
 .chalk .ft .sw span.on { opacity: 1; background: rgba(255,250,225,.18); }
@@ -76,7 +76,7 @@ const CSS = `
 .chalk .drop { outline: 2.5px solid #ffe58a; outline-offset: 2px; }
 .chalk .lift { opacity: .35; }
 .chalk .fp, .chalk .rw { touch-action: none; } .chalk .pl { touch-action: pan-y; }   /* 운동장·선발 줄은 바로 끌고, 목록 카드는 옆으로 끌면 잡히고 위아래로 밀면 목록이 움직여요 */
-.chalk .msg { position: absolute; left: 19.8%; right: 21.5%; top: 74.6%; height: 6.4%; display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.3; }
+.chalk .msg { position: absolute; left: 19.8%; right: 21.5%; top: 73.6%; height: 7.9%; display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.22; }
 .chalk .msg b { font-weight: normal; color: #ffe58a; }
 .chalk .msg .by { flex: none; color: #9fd8ff; }
 .chalk .msg .tx { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -90,10 +90,10 @@ const CSS = `
 .chalk .fld svg path, .chalk .fld svg circle { fill: none; stroke: rgba(250,247,232,.55); stroke-width: 1.6; stroke-linecap: round; filter: drop-shadow(0 0 .6px rgba(255,255,255,.6)); }
 .chalk .fld svg .grass { fill: rgba(120,190,120,.10); stroke: rgba(250,247,232,.35); stroke-dasharray: 5 4; }
 .chalk .fp { position: absolute; transform: translate(-50%, -62%); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; padding: 2px 4px 1px; border-radius: 12px; min-width: 64px; }
-.chalk .fp .fc { position: static; width: 31px; height: 31px; margin: 0; border: 2px solid rgba(255,250,225,.9); }
+.chalk .fp .fc { position: static; width: 27px; height: 27px; margin: 0; border: 2px solid rgba(255,250,225,.9); }
 .chalk .fp .mg { position: absolute; left: 6px; top: -2px; width: 19px; height: 19px; font-size: 11px; }
-.chalk .fp .nm { all: unset; display: block; font-size: 13px; white-space: nowrap; line-height: 1.15; color: #f6f3e8; }
-.chalk .fp .ps { font-size: 10.5px; line-height: 1; white-space: nowrap; opacity: .9; }
+.chalk .fp .nm { all: unset; display: block; font-size: 12px; white-space: nowrap; line-height: 1.1; color: #f6f3e8; padding: 0 3px; border-radius: 5px; background: rgba(28,48,38,.72); }
+.chalk .fp .ps { font-size: 9.5px; line-height: 1.05; white-space: nowrap; opacity: .95; padding: 0 3px; border-radius: 4px; background: rgba(28,48,38,.72); }
 .chalk .fp .gr { position: absolute; right: 6px; top: -2px; width: 17px; height: 17px; font-size: 10px; }
 .chalk .fp .av { font-size: 10px; opacity: .75; line-height: 1; }
 .chalk .fp:nth-child(odd) .mg { background: radial-gradient(circle at 35% 30%, #9be39b, #3e9a4a 60%, #22622b); }
@@ -141,7 +141,7 @@ export function install(PLACES, R, X) {
   };
   const say = (html) => { lastSay = html.replace(/<br>/g, ' '); paintSay(true); };
   const TIP = {
-    xi: () => '선수는 자기 <b>수비 자리</b>에 서 있어요. 두 선수를 차례로 누르거나 <b>끌어다 놓으면</b> <b>타순</b>이 바뀌고, 벤치 선수 다음에 누르면 <b>교체</b>돼요. 두 손가락으로 칠판을 <b>크게</b> 볼 수 있어요.',
+    xi: () => '<b>끌어다 놓거나</b> 두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수를 고르면 <b>교체</b>돼요.',
     rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶︎</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
     pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
     ent: () => '1군 선수를 누르고 2군 선수를 누르면 <b>자리를 바꿔요</b>. 2군으로 내리면 <b>열흘</b> 뒤에 다시 올릴 수 있어요.',
@@ -287,7 +287,7 @@ export function install(PLACES, R, X) {
     st.sel = null; lastSay = ''; Z.k = 1; draw(); ov.classList.add('on'); requestAnimationFrame(moreHints); X.play('mitt', 0.3);
     const m = R.staffOf('manager');
     if (st.tab !== 'xi') { say(TIP[st.tab]()); return; }
-    say(m ? (m.conds?.includes('power') ? '선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만, 구단주님 뜻이라면 따를게요.' : `${TIP.xi()} 정한 대로 경기에 나가요.`) : `감독이 없어서 능력대로 자동으로 짜 뒀어요. ${TIP.xi()}`);
+    say(m ? (m.conds?.includes('power') ? '기용 전권을 조건으로 왔어요. 바꾸시면 서운하지만 따를게요.' : TIP.xi()) : `감독이 없어 능력대로 짜 뒀어요. <b>끌어다 놓으면</b> 타순이 바뀌어요.`);
   }
   function close() { const bk = new URLSearchParams(location.search).get('back'); if (bk === 'vs' || bk === 'squad') { location.href = `./hq.html?go=${bk}`; return; } ov.classList.remove('on'); X.repaint(); }   // VS 화면에서 왔으면 다시 VS로
 
