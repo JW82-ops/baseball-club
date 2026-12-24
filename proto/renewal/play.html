@@ -197,7 +197,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 1: 연고지 (손그림 지도) -->
   <div id="s-city" class="scr">
-    <div class="world"><img class="bgimg" src="../../assets/ui/title/map.webp" alt="">
+    <div class="world"><img class="bgimg" data-src="../../assets/ui/title/map.webp" alt="">
     <div id="pins"></div></div>
     <div class="ctag" id="ctag"></div>
     <img class="sec2" data-sec alt="">
@@ -209,7 +209,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 2: 구장 정문 간판에 구단 이름 -->
   <div id="s-name" class="scr">
-    <div class="world"><img class="bgimg" src="../../assets/ui/title/gate.webp" alt="">
+    <div class="world"><img class="bgimg" data-src="../../assets/ui/title/gate.webp" alt="">
     <div class="sign" id="sign"><span class="carve" id="carve"></span></div></div>
     <img class="sec2" data-sec alt="">
     <div class="bub" id="b2" style="left:24px;top:116px;max-width:210px"></div>
@@ -221,7 +221,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 3: 모자 앞에 자수 엠블럼 -->
   <div id="s-emb" class="scr">
-    <div class="world"><img class="bgimg" src="../../assets/ui/club/club3.webp" alt=""></div>
+    <div class="world"><img class="bgimg" data-src="../../assets/ui/club/club3.webp" alt=""></div>
     <div class="capbox"><img class="cap" src="../../assets/ui/title/cap.webp" alt=""><img class="patch" id="patch" alt=""><div class="nm" id="capNm"></div></div>
     <div class="tray" id="tray"></div>
     <img class="sec2" data-sec alt="" style="height:150px">
@@ -233,7 +233,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 
   <!-- 새 게임 4: 컨테이너 사무실에서 비서 고르고 창단 -->
   <div id="s-sec" class="scr">
-    <div class="world"><img class="bgimg" src="../../assets/ui/office/office1.webp" alt="">
+    <div class="world"><img class="bgimg" data-src="../../assets/ui/office/office1.webp" alt="">
     <div id="life2"></div>
     <div id="secUI"></div></div>
     <div class="sceneT" id="secT">비서를 골라 주세요</div>
@@ -262,7 +262,10 @@ function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); 
 const NEW = { city: '한강', name: '두꺼비', emblem: 'toad', sec: 'f', diff: 'normal' };
 const DIFF = { easy: ['쉬움', '돈 넉넉 · 상대 약간 약함'], normal: ['보통', '추천 · 첫 시즌은 중위권 목표'], hard: ['어려움', '돈 적고 · 상대 강함'] };
 let cur = 'title';
+// 새 게임 장면 그림(지도·정문·클럽하우스·사무실)은 첫 화면에선 안 받고, 새 게임을 시작할 때 받아요 (첫 로딩을 가볍게)
+const lazyImgs = () => $$('img[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
 function show(s) {
+  if (s !== 'title') lazyImgs();
   cur = s; $$('.scr').forEach((x) => x.classList.toggle('on', x.id === `s-${s}`));
   const img = document.querySelector(`#s-${s} .bgimg`); $('blur').style.backgroundImage = img ? `url(${img.src})` : '';
   ({ city: drawCity, name: drawName, emb: drawEmb, sec: drawSec })[s]?.();
@@ -311,7 +314,7 @@ $('s-title').addEventListener('click', (e) => {
 });
 $('bCont').onclick = () => { location.href = './hq.html'; };
 let warned = false;
-$('bNew').onclick = () => { if (RN.has() && !warned) { warned = true; toast('새로 만들면 지금 저장이 바뀌어요. 한 번 더 누르면 시작해요'); return; } show('city'); };
+$('bNew').onclick = () => { lazyImgs(); if (RN.has() && !warned) { warned = true; toast('새로 만들면 지금 저장이 바뀌어요. 한 번 더 누르면 시작해요'); return; } show('city'); };
 // 설정(톱니): 백업
 $('gear').onclick = () => { sndL(); $('set').classList.add('on'); };
 const sndL = () => { const on = !window.RSND || RSND.on(); $('sndL').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('bSndT').querySelector('img').src = `../../assets/ui/m16/${on ? 'u_snd_on' : 'u_snd_off'}.webp`; };
