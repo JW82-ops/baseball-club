@@ -10,7 +10,8 @@
 import { pushMail, weekAbs } from '../../js/engine/mail.js';
 import { resolveEvent } from '../../js/engine/events.js';
 import { induct, passHof, assignNumber } from '../../js/engine/hof.js';
-import { calcOvr, resetSeasonStats } from '../../js/engine/player.js';
+import { calcOvr, resetSeasonStats, createPlayer } from '../../js/engine/player.js';
+import * as TL from './talent.js';
 import { addMoodEvent } from '../../js/engine/mood.js';
 import { addNews } from '../../js/engine/league.js';
 import { goalProgress, satLabel } from '../../js/engine/front.js';
@@ -18,7 +19,7 @@ import { LEAGUES } from '../../js/data/club.js';
 import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { formatMoney } from '../../js/core/util.js';
 
-export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info'];
+export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend'];
 const won = (n) => formatMoney(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R = () => Math.random();
@@ -54,6 +55,7 @@ export function answer(S, m, idx, ctx) {
     L.hofShow = { name: e.name, pid: e.id, num: idx === 0 ? e.num : null, season: S.season };
     return idx === 0 && e.num != null ? `${e.name}의 ${e.num}번은 이제 아무도 달 수 없어요. 구단 역사관에 걸렸어요.` : `${e.name}${josa(e.name, '이', '가')} 명예의 전당에 올랐어요.`;
   }
+  if (m.kind === 'rn_legend') return TL.legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSeasonStats);
   if (m.kind === 'rn_post') return postAnswer(S, m, idx, ctx);
   if (m.kind === 'rn_back') return backAnswer(S, m, idx, ctx);
   if (m.kind === 'rn_promo') {
@@ -154,6 +156,8 @@ export function offseasonStart(S, ctx) {
     const car = e.car?.pit?.w ? `통산 ${e.car.pit.w}승${e.car.pit.sv ? ' ' + e.car.pit.sv + '세이브' : ''}` : e.car?.bat ? `통산 ${e.car.bat.h || 0}안타 ${e.car.bat.hr || 0}홈런` : '';
     mail(S, { fromName: '구단 역사위원회', kind: 'rn_hof', subject: `${e.name}, 명예의 전당에 올릴까요?`, body: `${e.name}${josa(e.name, '이', '가')} 은퇴했어요. 우리 팀에서 ${e.userSeasons || 0}시즌을 뛰었어요${car ? ` (${car})` : ''}. 명예의 전당에 올리고 등번호 ${e.num ?? '-'}번을 영구결번할 수 있어요.`, choices: [{ label: `헌액 + ${e.num ?? ''}번 영구결번`, sub: '팬이 크게 늘어요' }, { label: '헌액만', sub: '번호는 계속 써요' }, { label: '이번엔 넘기기', sub: '후보에서 빠져요' }], data: { id: e.id } });
   }
+  // 전설 선수 소문·조건·협상
+  try { TL.legendTick(S, ctx, (x) => mail(S, x), L); } catch (e) { console.warn('legend', e); }
   // 3. 해외 진출 부탁 · 복귀
   askPosting(S);
   backOffers(S);

@@ -84,7 +84,7 @@ window.openForeignSwap = (pg = 0) => {
     d.querySelector('[data-a="go"]').onclick = () => {
       const r = R().foreignSign(p.pid); if (!r.ok) { d.querySelector('.msg')?.remove(); window.RSND?.play?.('mitt', 0.3); d.querySelector('.bt').insertAdjacentHTML('beforebegin', `<div class="msg"><b>${r.msg}</b></div>`); return; }
       close(); window.RSND?.play?.('applause', 0.45); window.dispatchEvent(new CustomEvent('rn-released', { detail: { signed: p.pid } }));
-      import('./ceremony.js?v=1').then((m) => m.ceremony({ play: (k, v) => window.RSND?.play?.(k, v), kind: 'foreign', big: true, title: '교체 외국인 영입', sub: p.name, who: { role: 'player', pid: p.pid, name: p.name } })).catch(() => {});
+      import('./ceremony.js?v=2').then((m) => m.ceremony({ play: (k, v) => window.RSND?.play?.(k, v), kind: 'foreign', big: true, title: '교체 외국인 영입', sub: p.name, who: { role: 'player', pid: p.pid, name: p.name } })).catch(() => {});
     };
   }));
 };

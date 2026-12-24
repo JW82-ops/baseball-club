@@ -13,7 +13,7 @@ export function install(PLACES, R, X) {
   let kick = null;  // 진열장이 꽉 찼을 때 내보내려고 한 번 누른 간판 (한 번 더 누르면 바꿔요)
   const SL = [[30, 49.5], [50, 49.5], [70, 49.5], [30, 71.5], [50, 71.5], [70, 71.5]];   // 가운데 선반 · 아래 선반
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };   // 받침 따라 과/와, 을/를
-  const cer = (o) => import('./ceremony.js?v=1').then((m) => m.ceremony({ play: X.play, ...o })).catch(() => {});   // 계약 뒤 악수·기념사진 장면
+  const cer = (o) => import('./ceremony.js?v=2').then((m) => m.ceremony({ play: X.play, ...o })).catch(() => {});   // 계약 뒤 악수·기념사진 장면
   const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
   // 계약 장면: 계약서 종이가 책상 위로 미끄러져 와서 우리 도장·회사 도장이 쾅쾅 찍히고 날아가요 (2.6초, 눌러도 닫혀요)
   const contractScene = (d) => {

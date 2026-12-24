@@ -74,6 +74,10 @@ export function install(PLACES, R, X) {
     if (k.startsWith('la:')) {
       const L = R.letterLog(), l = L.find((x) => x.id === st.open); if (!l) return null;
       const idx = +k.slice(3), msg = R.letterAnswer(l.id, idx), left = R.letters().filter((x) => x.need).length;
+      if (R.S.rn.lgSigned) {   // 전설 영입: 금빛 계약 장면
+        const pid = R.S.rn.lgSigned, P = R.S.players[pid]; R.S.rn.lgSigned = null; R.save();
+        if (P) import('./ceremony.js?v=2').then((m) => m.ceremony({ play: X.play, kind: 'legend', big: true, gold: true, title: '전설 영입', sub: `'${P.nick}' ${P.name}`, who: { role: 'player', pid, name: P.name } })).catch(() => {});
+      }
       st.open = null; st.list = true;
       X.play && X.play('mitt', 0.6); X.repaint();
       if (idx < 0) return ['읽음 도장을 찍었어요.', '읽음'];

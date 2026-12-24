@@ -82,6 +82,13 @@ function css() {
   if (CSS) return; CSS = true;
   const st = document.createElement('style'); st.textContent = `
 .cer { position: absolute; inset: 0; z-index: 36; overflow: hidden; pointer-events: auto; cursor: pointer; }
+/* 전설 영입: 금빛 빛줄기와 반짝이 */
+.cer.gold .gray { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, rgba(255,214,90,.0) 0 8deg, rgba(255,214,90,.34) 8deg 14deg); animation: cgr 9s linear infinite; mix-blend-mode: screen; pointer-events: none; z-index: 2; }
+.cer.gold .ttl { color: #ffe27a !important; text-shadow: 0 0 12px rgba(255,200,60,.95), 0 2px 0 #7a4a00 !important; }
+.cer.gold .gsp i { position: absolute; width: 10px; height: 10px; background: radial-gradient(circle, #fff 0 20%, #ffd75a 40%, transparent 70%); border-radius: 50%; animation: cgs 1.6s ease-in-out infinite; z-index: 3; pointer-events: none; }
+.cer.gold .gsp i:nth-child(1) { left: 18%; top: 22%; } .cer.gold .gsp i:nth-child(2) { left: 78%; top: 18%; animation-delay: .3s; } .cer.gold .gsp i:nth-child(3) { left: 30%; top: 70%; animation-delay: .6s; }
+.cer.gold .gsp i:nth-child(4) { left: 66%; top: 74%; animation-delay: .9s; } .cer.gold .gsp i:nth-child(5) { left: 50%; top: 12%; animation-delay: 1.2s; } .cer.gold .gsp i:nth-child(6) { left: 88%; top: 52%; animation-delay: .45s; }
+@keyframes cgr { to { transform: rotate(360deg); } } @keyframes cgs { 0%, 100% { transform: scale(.4); opacity: .2; } 50% { transform: scale(1.6); opacity: 1; } }
 .cer .bg { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
 .cer.small .bg { background: radial-gradient(ellipse 34% 62% at 50% 66%, rgba(255,236,190,.14), rgba(18,9,3,.48) 64%, rgba(12,6,2,.84)); }
 .cer.big .bg { background-size: 844px 474.75px; background-position: 0 -40px; }
@@ -121,8 +128,8 @@ export async function ceremony(o) {
     const [A, B, bg, shakeIm, jersey, bouquet, cam, logo] = await Promise.all([
       person({ face: 's03', cap: null, wear: 'suit' }, team), person(them, team),
       o.big ? img(CER + 'press.webp?v=' + V) : null, img(CER + 'shake.webp?v=' + V), img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
-    const el = document.createElement('div'); el.className = 'cer ' + (o.big ? 'big' : 'small');
-    el.innerHTML = `<div class="bg"${bg ? ` style="background-image:url(${bg.src})"` : ''}></div><canvas class="bd" width="878" height="438"></canvas><canvas class="cv" width="1688" height="780"></canvas><div class="fl"></div><div class="ttl">${o.title || '계약'}</div><div class="ph"><img alt=""><b>${o.title || ''}${o.sub ? ' · ' + o.sub : ''}</b></div>`;
+    const el = document.createElement('div'); el.className = 'cer ' + (o.big ? 'big' : 'small') + (o.gold ? ' gold' : '');
+    el.innerHTML = `<div class="bg"${bg ? ` style="background-image:url(${bg.src})"` : ''}></div><canvas class="bd" width="878" height="438"></canvas><canvas class="cv" width="1688" height="780"></canvas><div class="fl"></div>${o.gold ? '<div class="gray"></div><div class="gsp"><i></i><i></i><i></i><i></i><i></i><i></i></div>' : ''}<div class="ttl">${o.title || '계약'}</div><div class="ph"><img alt=""><b>${o.title || ''}${o.sub ? ' · ' + o.sub : ''}</b></div>`;
     host.appendChild(el); host.classList.add('cer-on'); requestAnimationFrame(() => el.classList.add('on'));
     const cv = el.querySelector('canvas.cv'), g = cv.getContext('2d'); g.scale(2, 2);
     if (o.big) {   // 회견장 뒤 벽: 우리 엠블럼과 스폰서 로고를 번갈아 찍은 백드롭
