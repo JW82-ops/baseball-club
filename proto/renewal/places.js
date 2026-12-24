@@ -141,7 +141,6 @@ const clubhouse = {
     3: [
       { act: 'rest', at: [32, 73], use: 1, yaw: 0.6, look: GYM, prop: 'towel' },
       { act: 'sit', at: [69, 73], use: 1, yaw: -0.6, look: { ...GYM2, shirt: C.navy } },
-      { act: 'change', at: [79, 79], use: 1, yaw: -1.0, look: { cap: C.brick, shirt: C.white } },   // 오른쪽 문 앞이 아니라 사물함 앞에서 (화면 끝에 반쯤 잘리지 않게)
       { act: 'coach', at: [50, 80], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
     4: [
@@ -450,7 +449,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
   food: (l) => [
-    l === 1 ? { act: 'vendor', path: [[24, 61], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' } : { act: 'vendor', at: [l === 2 ? 23 : 21, 75], fixed: 1, yaw: 0.6, look: CHEF, prop: 'tray', say: 'foodr' },   // 2·3단계: 왼쪽 매대 앞 바닥에 서서 (가운데 먼 매대로 걸어가면 떠 보여서)
+    l === 1 ? { act: 'vendor', path: [[24, 61], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' } : { act: 'vendor', at: [l === 2 ? 80 : 81, 74], fixed: 1, yaw: -0.6, look: CHEF, prop: 'tray', say: 'foodr' },   // 2·3단계: 오른쪽 매대 앞 바닥에 서서 (가운데 먼 매대로 걸어가면 떠 보여서)
     { act: 'talk', at: l === 1 ? [30, 70] : [47, 71], fixed: 1, look: FAN, yaw: l === 1 ? -0.9 : 0.5, say: 'foodr' },   // 카운터 앞에 줄 선 손님 (앞사람·뒷사람)
     { act: 'phone', at: l === 1 ? [40, 73] : [56, 75], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.9, say: 'foodr' },
     ...(l >= 2 ? [{ act: 'talk', at: [70, 72], fixed: 1, look: KID, yaw: -0.9, say: 'kid' }] : []),
