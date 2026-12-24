@@ -482,7 +482,7 @@ const roomCast = {
 };
 // 스카우트 면담실: 팀장 + 면담 온 고교생(+부모님) + 보조 스카우트
 {
-  const SC = { cap: C.navy, shirt: C.navy, hand: C.skin }, HS = { cap: C.green, shirt: C.white }, MOM = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy }, AS = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.sky, hand: C.skin };
+  const SC = { cap: C.navy, shirt: C.navy, hand: C.skin }, HS = { cap: C.green, shirt: C.white }, MOM = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy, fix: 's06' }, AS = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.sky, hand: C.skin };
   roomCast.scout = (l) => [
     { act: 'talk', at: l === 1 ? [50, 72] : l === 2 ? [49, 75] : [52, 77], fixed: 1, look: SC, paint: 'scout', prop: 'clip', yaw: -0.55, say: 'scoutr' },
     { act: 'sit', at: l === 1 ? [36, 69] : l === 2 ? [64, 72] : [22, 73], seat: 1, fixed: 1, yaw: l === 2 ? -0.5 : 0.5, look: HS, say: 'hsr' },   // 의자·소파에 앉아서
@@ -710,10 +710,10 @@ const train = {
   geo: () => ({ floor: [64, 1.3, 92, 1.9] }),
   cast: (lv) => [
     { act: 'swing', at: [11, lv <= 2 ? 66 : 68], look: TEAM, prop: 'bat', yaw: 0.4, say: 'tr' },
-    { drill: 'catch', a: [26, 76], b: [42, 86], look: TEAM },
-    { act: 'squat', at: [62, lv === 1 ? 70 : 73], look: { cap: C.navy }, say: 'tr' },
+    { drill: 'catch', a: [30, 72], b: [47, 79], look: TEAM },   // 투구: 마운드에서 던지고 받기
+    { act: 'catch', at: [62, lv === 1 ? 70 : 73], look: { cap: C.navy }, prop: 'mitt', yaw: -0.6, say: 'tr' },   // 수비: 글러브 내밀고 공 받는 자세
     { act: 'run', path: lv === 1 ? [[70, 78], [92, 86]] : lv === 2 ? [[72, 76], [94, 84]] : [[70, 75], [94, 85]], speed: 3, look: TEAM, say: 'tr' },
-    { act: 'coach', at: [52, 85], look: COACH, paint: 'pcoach', prop: 'clip', yaw: 0.3, say: 'co' },
+    { act: 'coach', at: [64, 84], look: COACH, paint: 'pcoach', prop: 'clip', yaw: -0.3, say: 'co' },
   ],
   buildCast: () => office.buildCast(),
   lines: {
