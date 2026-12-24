@@ -662,6 +662,15 @@ function drawRunner(x, y, k, t, speed, faceImg, bodyImg, shoe, hand, glove, mirr
   else part(hand, (14 * s1 + 14) * gs, hy + bob + 8 * c1, 18, 18);
   ctx.restore();
 }
+const OFC = { ball: t => { const u = clamp(t / 1.6, 0, 1); return [lerp(-40, 852, u), lerp(250, 214, u) - 110 * Math.sin(Math.PI * u), 6.5 - 2 * u]; } };   // 뜬공 아웃: 외야수가 뛰어올라 글러브로 잡음
+function drawOFCatch(t) {
+  const cx = lerp(420, 720, sm(0, 1.7, t));
+  camera('of', cx, 240, 560, 320);
+  const x = OF.run(t)[0], jp = OF.jump(t) * 0.75, up = jp > 1;
+  drawRunner(x, 366, 1.6, t, t < 1.5 ? 15 : 4, IMG[t > 1.4 ? 'f1b' : 'f1a'], IMG.pt0, IMG.psh, IMG.phand, IMG.pglove, false,
+    { air: jp, lean: up ? -6 : 10, gx: up ? 20 + jp * 0.2 : undefined, gy: up ? -96 - jp * 0.6 : undefined, headTilt: up ? -14 : 0 });
+  if (t < 1.6) { const b = OFC.ball(t); for (let k = 4; k >= 1; k--) { const q = OFC.ball(t - k * 0.02); ctx.fillStyle = `rgba(255,252,240,${0.08 * (5 - k)})`; ctx.beginPath(); ctx.arc(q[0], q[1], q[2], 0, 7); ctx.fill(); } ballDot(b[0], b[1], b[2]); }
+}
 function drawOF(t) {
   const cx = lerp(420, 720, sm(0, 1.7, t));
   camera('of', cx, 240, 560, 320);   // 외야수를 크게, 따라가며
@@ -1014,13 +1023,20 @@ const SHOT = {
   out: { draw: drawOut, d: 3.2, sfx: [[0.06,'bat',0.5],[1.62,'mitt',0.7],[1.9,'ump_out',0.9]], lines: [{ who:'A', t0:0.15, t1:1.5, text:'땅볼! 유격수 앞으로!' }, { who:'A', t0:1.7, t1:3.1, text:'1루에서… 아웃! 한 발 늦었어요.' }] },
   booth: { noPip: true, draw: t => drawBooth(t, L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 })))), d: 10.2, lines: L_INTRO.concat(L_OUT.map(l => ({ ...l, t0: l.t0 + 5.6, t1: l.t1 + 5.6 }))) },
 };
+SHOT.ofCatch = { draw: drawOFCatch, d: 2.6, sfx: [[1.6,'mitt',0.7],[1.95,'ump_out',0.9]] };
+SHOT.cfBall = { ...SHOT.cfLoop, sfx: [[T_ARR,'mitt',0.6],[2.05,'ump_ball',0.8]] };
+SHOT.cfBB = { ...SHOT.cfLoop, sfx: [[T_ARR,'mitt',0.6],[2.05,'ump_fourball',0.9]] };
 const PROG = {
   all: ['booth1', 'cub', 'cup', 'abCF', 'abDug', 'abStand', 'replay', 'trot', 'booth2'],   // 한 타석: 투수 뒤 → 덕아웃 → 관중석 (전환 두 번)
   strike: ['cfLoop'], k: ['kCF', 'kDug'], hit: ['abCF', 'hDug'], cf: ['cfLoop'], hr: ['abCF', 'abDug', 'abStand', 'replay'], dug: ['dugOnly'], stand: ['abStand'], out: ['out'], trot: ['trot'], booth: ['booth'],
 };
 let prog = 'all', si = 0, lt = 0, speed = 1, paused = false, last = null;
+// ── 본 게임 승부처에 끼워 쓰기 (?embed=1): 버튼·자막·작은 중계 창 없이, 부모(match.html)가 정해 준 장면 순서만 한 번 돌고 멈춤
+const EMBED = /[?&]embed=1/.test(location.search);
+let EMB = null, EMBV = 0;   // { list:[{s,p,v}], done }, v = 엔진이 정한 공 속도
+if (EMBED) { document.documentElement.classList.add('embed'); paused = true; }
 const snd = {}; let unlocked = false;
-function sfx(n, v) { if (!unlocked) return; try { const a = snd[n] || (snd[n] = new Audio('../../assets/sfx/' + n + '.mp3')); a.volume = v; a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }
+function sfx(n, v) { if (EMBED) { try { parent.__mpSfx && parent.__mpSfx(n, v); } catch (e) {} return; } if (!unlocked) return; try { const a = snd[n] || (snd[n] = new Audio('../../assets/sfx/' + n + '.mp3')); a.volume = v; a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }
 const $ = id => document.getElementById(id);
 const cap = $('cap'), tag = $('ltag'), rep = $('rep');
 function shotTime(sh, l) { return (sh.t0 || 0) + l * (sh.speed || 1); }
@@ -1043,7 +1059,7 @@ function pipBubble(cx, cy, d, who, m, talk) {
   ctx.restore();
 }
 function drawPip(sh, al) {
-  if (sh.noPip) return;
+  if (sh.noPip || EMBED) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const r = cap.getBoundingClientRect(), d = clamp(VH * 0.17, 52, 104);   // 자막과 왼쪽 줄을 맞추고(노치 자리 피함), 자막 바로 위에
   const top = r.height > 0 && cap.textContent ? Math.min(r.top, VH - 44) : VH - 44, y = top - 8 - d / 2, x0 = r.left + d / 2;
@@ -1078,10 +1094,10 @@ function renderShot(sh, l) {
   const al = animL(sh, l), line = (sh.lines || []).find(x => al >= x.t0 && al < x.t1) || null;
   drawPip(sh, al);
   if (lastSh !== sh) { lastSh = sh; for (const el of [cap, tag]) { el.style.transition = 'none'; el.classList.remove('on'); el.textContent = ''; el.dataset.t = ''; void el.offsetWidth; el.style.transition = ''; } }   // 앞 장면 글자는 바로 지움
-  const want = line && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
+  const want = line && !EMBED && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
   if (cap.dataset.t !== want) { cap.dataset.t = want; if (want) cap.textContent = want; cap.classList.toggle('on', !!want); }   // 사라질 땐 글자를 둔 채 흐려지게 (빈 말풍선 안 보이게)
   const st = shotTime(sh, al), pt = PITCH[PTYPE];
-  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && !sh.replay && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + pt.kmh + 'km/h' : '');   // 구종 이름과 속도
+  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && !sh.replay && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + (EMBV || pt.kmh) + 'km/h' : '');   // 구종 이름과 속도
   if (tag.dataset.t !== tg) { tag.dataset.t = tg; if (tg) tag.textContent = tg; tag.classList.toggle('on', !!tg); }
   rep.classList.toggle('on', !!sh.replay);
 }
@@ -1092,15 +1108,17 @@ function frame(now) {
     let sh = SHOT[PROG[prog][si]];
     const prevT = shotTime(sh, lt); lt += dt * speed; const curT = shotTime(sh, lt);
     for (const [tt0, n, v] of sh.sfx || []) { const tt = sh.pitch ? unwarpT(tt0, shotBase(sh)) : tt0; if (prevT < tt && curT >= tt) sfx(n, v); }
-    const hold = PROG[prog].length === 1 ? 0.6 : 0;
-    if (lt > shotDur(sh) + hold) { lt = 0; si = (si + 1) % PROG[prog].length; sh = SHOT[PROG[prog][si]]; }
+    const hold = EMB ? 0 : PROG[prog].length === 1 ? 0.6 : 0;
+    if (lt > shotDur(sh) + hold) {
+      if (EMB && si + 1 >= PROG[prog].length) { renderShot(sh, shotDur(sh)); paused = true; const d = EMB.done; EMB = null; d && d(); requestAnimationFrame(frame); return; }
+      lt = 0; si = (si + 1) % PROG[prog].length; sh = SHOT[PROG[prog][si]]; if (EMB && EMB.list[si].p) setPitch(EMB.list[si].p); }
     renderShot(sh, Math.min(lt, shotDur(sh)));
   }
   requestAnimationFrame(frame);
 }
 function setProg(p) { prog = p; si = 0; lt = 0; document.querySelectorAll('#scn button[data-p]').forEach(b => b.classList.toggle('cur', b.dataset.p === p)); $('bAll').classList.toggle('on', p === 'all'); }
 let left = NAMES.length + NAMES3.length;
-const loaded = () => { if (--left === 0) { setMode(MODE3); setProg('all'); requestAnimationFrame(frame); } };
+const loaded = () => { if (--left === 0) { setMode(MODE3); if (EMBED) { prog = 'cfLoopOnly'; PROG.cfLoopOnly = ['cfLoop']; } else setProg('all'); requestAnimationFrame(frame); } };
 for (const n of NAMES) { const im = new Image(); im.onload = im.onerror = loaded; im.src = R + n + '.webp?v=' + V; IMG[n] = IMGP[n] = im; }
 for (const n of NAMES3) { const im = new Image(); im.onload = im.onerror = loaded; im.src = R3 + n + '.webp?v=' + V; IMG3[n] = im; }
 document.querySelectorAll('#scn button[data-p]').forEach(b => b.onclick = () => { unlocked = true; setProg(b.dataset.p); document.body.classList.remove('menu'); });
@@ -1111,6 +1129,15 @@ $('bMenu').onclick = () => { unlocked = true; document.body.classList.toggle('me
 $('bAgain').onclick = () => { unlocked = true; si = 0; lt = 0; };
 $('bSlow').onclick = () => { unlocked = true; speed = speed === 1 ? 0.25 : 1; $('bSlow').classList.toggle('on', speed !== 1); $('bSlow').textContent = speed === 1 ? '느리게' : '보통 속도'; };
 $('bCmp').onclick = () => { unlocked = true; setMode(!MODE3); };   // 그림 ↔ 2.5D: 보던 장면·시간 그대로 이어서
+// 부모가 부름: list = [{ s: 장면 이름, p: 구종 }] → 다 돌면 끝남
+window.__embedPlay = (list, opt = {}) => new Promise((ok) => {
+  const L = list.filter((x) => SHOT[x.s]); if (!L.length) return ok();
+  PROG.emb = L.map((x) => x.s); EMB = { list: L, done: ok }; speed = opt.speed || 1;
+  prog = 'emb'; si = 0; lt = 0; lastSh = null; if (L[0].p) setPitch(L[0].p); EMBV = L[0].v || EMBV; last = null; paused = false;
+});
+window.__pinfo = (k) => PITCH[k] ? { name: PITCH[k].name, kmh: PITCH[k].kmh } : null;
+window.__embedReady = () => left === 0 && !!window.__REALDONE;
+window.__embedStop = () => { if (EMB) { const d = EMB.done; EMB = null; paused = true; d && d(); } };
 /* 점검용 */
 window.__ready = () => left === 0;
 window.__mode = m => setMode(m);
