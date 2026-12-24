@@ -451,9 +451,9 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
   food: (l) => [
-    { act: 'vendor', path: [[36, 74], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' },
-    { act: 'talk', at: [52, 72], fixed: 1, look: FAN, yaw: -0.9, say: 'foodr' },   // 카운터 앞에 줄 선 손님 (앞사람·뒷사람)
-    { act: 'phone', at: [60, 75], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.9, say: 'foodr' },
+    { act: 'vendor', path: [[[0, 24, 48, 50][l], [0, 61, 62, 61][l]], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' },   // 카운터 뒤 직원
+    { act: 'talk', at: l === 1 ? [30, 70] : [47, 71], fixed: 1, look: FAN, yaw: l === 1 ? -0.9 : 0.5, say: 'foodr' },   // 카운터 앞에 줄 선 손님 (앞사람·뒷사람)
+    { act: 'phone', at: l === 1 ? [40, 73] : [56, 75], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.9, say: 'foodr' },
     ...(l >= 2 ? [{ act: 'talk', at: [70, 72], fixed: 1, look: KID, yaw: -0.9, say: 'kid' }] : []),
   ],
   shop: (l) => [
