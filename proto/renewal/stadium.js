@@ -371,7 +371,7 @@ export function createLife(host, opts = {}) {
       if (c.use && c.at) {   // 의자·벤치·책상·기구를 쓰는 사람: 그 물건 바로 앞이 자리예요
         for (const [dx, dy] of [[0, 0], [-2.5, 0], [2.5, 0], [-5, 0], [5, 0], [0, 2], [-3, 2], [3, 2], [-7, 0], [7, 0]]) { const x = c.at[0] + dx, y = Math.min(Y + 4, c.at[1] + dy), b = box(x, y, c.k); if (!hitUse(b) && !out(b)) { boxes.push(b); return { ...c, at: [x, y] }; } }
         { const b = box(c.at[0], c.at[1], c.k); if (!(spec.ui || []).some((z) => z[2] - z[0] < 40 && ov(b, z)) && !boxes.some((z) => ov(b, z, -1)) && !out(b)) { boxes.push(b); return c; } }   // 그래도 안 되면 깃발 천 뒤라도 제자리에 (물건 앞이 그 사람 자리)
-        { const at = fit(c.at, c.k); return at ? { ...c, at } : null; }
+        { const at = fit(c.at, c.k); if (!at) return null; return /^w(towel|phone|eat)$/.test(c.act) ? { ...c, at, act: 'wgrip' } : { ...c, at }; }   // 쓰던 의자·벤치 자리를 떠나면 서서
       }
       if (c.fixed && c.at) {   // 정해진 자리 사람도 버튼·화면 끝·다른 사람과 겹치면 가까운 빈자리로, 없으면 빼요
         const b = box(c.at[0], c.at[1], c.k), uiz = (spec.ui || []).some((z) => ov(b, z)); if (!uiz && !boxes.some((z) => ov(b, z, GAP)) && !out(b)) { boxes.push(b); return c; }   // 책상 앞 사람은 깃발 물건 옆이어도 제자리 (버튼·사람·화면 끝만 피함)
