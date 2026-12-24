@@ -301,7 +301,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #mtag.aw { background: #1f4a8a; box-shadow: 0 .4cqh 0 #10264a; }
 #mtag.hot { background: #e0382c; animation: jblink2 .9s steps(2) infinite; }
 /* 둥근 버튼 (경기 진행판에서만) */
-.rb { position: absolute; z-index: 31; display: none; flex-direction: column; align-items: center; gap: .7cqh; font-family: inherit; font-size: 2.3cqh; color: #f6e9c9; background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+.rb { position: absolute; z-index: 13; display: none; flex-direction: column; align-items: center; gap: .7cqh; font-family: inherit; font-size: 2.3cqh; color: #f6e9c9; background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
 #stage.textmode .rb { display: flex; }
 .rb i { width: 10.5cqh; height: 10.5cqh; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6dc, #f1d9a0 60%, #d9b46a); border: .5cqh solid var(--brick); box-shadow: 0 .7cqh 0 #6b2a24, 0 1.2cqh 1.2cqh rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
 .rb svg { width: 5.6cqh; height: 5.6cqh; }
@@ -323,7 +323,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #booth.s4 { box-shadow: 0 .6cqh 1cqh rgba(0,0,0,.45), 0 0 0 .3cqh #d8a93a; }
 #booth.s5 { border-color: #d8a93a; box-shadow: 0 0 18px rgba(255,207,61,.5); }
 
-#start .pick { text-align: center; }
+#start { pointer-events: none; } #start .pick { pointer-events: auto; text-align: center; }   /* 표 고르는 동안에도 위의 사무실·승부처로·속도 버튼이 눌리게 (막은 그림만 어둡게) */
 #start .pick b { display: block; margin-bottom: 2.4cqh; }
 /* 경기 시작: 아래쪽 티켓 4장 (점수판 팀 이름은 보이게) */
 #start { align-items: flex-end; padding-bottom: 3cqh; background: linear-gradient(transparent 30%, rgba(12,18,14,.6)); }
