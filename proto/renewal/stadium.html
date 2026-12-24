@@ -400,6 +400,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .adb.rope::before { left: 1px; } .adb.rope::after { right: 1px; }
 .adb.empty { background: linear-gradient(#e9e2d2, #d9cfb8); color: #8a7a60; }
 .amb { position: absolute; width: 0; height: 0; pointer-events: none; }
+body:has(#paint .pt) .amb { visibility: hidden; }   /* 편지·종이가 열려 있을 땐 전화 따르릉 같은 소품이 종이 위로 안 올라오게 */
 .amb.puff img { position: absolute; left: -22px; bottom: 0; width: 44px; opacity: 0; animation: ambPuff 2.4s ease-out forwards; }
 .amb.puff.dust img { width: 54px; left: -27px; animation-duration: 1.6s; }
 @keyframes ambPuff { 0% { transform: translateY(0) scale(.45); opacity: 0 } 18% { opacity: .9 } 100% { transform: translateY(-46px) scale(1.25); opacity: 0 } }

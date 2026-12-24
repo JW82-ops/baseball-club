@@ -277,7 +277,7 @@ export function convOffer(S, mail) {
   p.rnConvPot = pot;
   mail({ from: p.id, fromName: coach, kind: 'rn_conv', subject: toP ? `${p.name}, 마운드에 세워 보면 어떨까요` : `${p.name}, 방망이를 잡혀 보면 어떨까요`, data: { pid: p.id, toP },
     body: toP ? `${p.name} 선수 어깨가 남달라요. 불펜에서 몇 개 던져 보게 했더니 공 끝이 살아 있어요. 지금 자리에선 막혀 있으니 투수로 바꿔 보면 어떨까요? 처음 1~2년은 고생할 거예요.` : `${p.name} 선수가 배팅 연습 때 치는 타구가 예사롭지 않아요. 마운드에선 막혀 있으니 타자로 바꿔 보면 어떨까요? 처음 1~2년은 고생할 거예요.`,
-    choices: [{ label: toP ? '투수로 바꾼다' : '타자로 바꾼다', sub: `코치가 보는 잠재력 ${lo}~${hi} · 지금 능력은 크게 내려가요` }, { label: '지금 자리에서 버텨 본다', sub: '선수 기분 그대로' }] });
+    choices: [{ label: toP ? '투수로 바꾼다' : '타자로 바꾼다', sub: `잠재력 ${lo}~${hi} · 처음엔 약해요` }, { label: '지금 자리에서 버텨 본다', sub: '그대로' }] });
 }
 export function convAnswer(S, m, idx) {
   const p = S.players[m.data?.pid]; if (!p) return '';
@@ -315,8 +315,8 @@ export function starCoach(S, mail) {
   const r = c.sort((a, b) => (D[b.id].peak || 0) - (D[a.id].peak || 0))[0]; if (!r || Math.random() > 0.55) return;
   ask[r.id] = S.season; const e = D[r.id], role = ROLE(e), grade = e.lg || (e.peak || 0) >= 88 ? 'S' : (e.peak || 0) >= 83 ? 'A' : 'B';
   mail({ fromName: r.name, kind: 'rn_coach', subject: `${r.name}, 코치로 돌아오고 싶어요`, data: { id: r.id, role, grade, name: r.name, ret: r.retiredSeason },
-    body: `${r.name}입니다. ${r.retiredSeason}년에 은퇴하고 ${S.season - r.retiredSeason}년 쉬어 보니 야구장이 그립더라고요. 제가 뛰던 우리 팀에서 ${ROLE_KO[role]}로 후배들을 키워 보고 싶어요.`,
-    choices: [{ label: `${ROLE_KO[role]}로 모신다`, sub: `${grade}급 코치 · 지금 ${jo(ROLE_KO[role], '과', '와')} 바뀌어요 · 팬 +5%` }, { label: '마음만 받는다', sub: '언젠가 다시 연락이 올 수도' }] });
+    body: `${r.name}입니다. ${r.retiredSeason}년에 은퇴하고 ${S.season - r.retiredSeason}년 쉬어 보니 야구장이 그립더라고요. 제가 뛰던 우리 팀에서 ${ROLE_KO[role]}로 후배들을 키워 보고 싶어요. 모시면 지금 ${ROLE_KO[role]} 자리를 맡게 돼요.`,
+    choices: [{ label: `${ROLE_KO[role]}로 모신다`, sub: `${grade}급 · 팬 +5%` }, { label: '마음만 받는다', sub: '언젠가 다시 연락이 올 수도' }] });
 }
 export function coachAnswer(S, m, idx) {
   const d = m.data || {}; if (idx !== 0) return `${d.name} 님께 고마운 마음만 전했어요.`;
@@ -387,12 +387,12 @@ export function seasonFun(S, mail) {
     F.fanNext = wk + 5 + Math.floor(Math.random() * 3);
     const star = t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1).sort((a, b) => calcOvr(b) - calcOvr(a))[0];
     const EV = [
-      { k: 'sign', ko: `${star?.name || '주장'} 팬 사인회`, cost: 2000, sub: '2천만 · 팬 +3% · 비 오면 반쯤만' },
-      { k: 'chimac', ko: '치맥 데이 (외야석 할인)', cost: 5000, sub: '5천만 · 관중 크게 · 팬 +5%' },
-      { k: 'kids', ko: '어린이 야구 교실', cost: 3000, sub: '3천만 · 팬 +4% · 지역 신뢰' },
-      { k: 'retro', ko: '추억의 유니폼 데이', cost: 4000, sub: '4천만 · 굿즈 판매 · 팬 +3%' },
+      { k: 'sign', ko: `${star?.name || '주장'} 팬 사인회`, cost: 2000, sub: '2천만 · 팬 +3%' },
+      { k: 'chimac', ko: '치맥 데이', cost: 5000, sub: '5천만 · 팬 +5%' },
+      { k: 'kids', ko: '어린이 야구 교실', cost: 3000, sub: '3천만 · 팬 +4%' },
+      { k: 'retro', ko: '옛 유니폼 데이', cost: 4000, sub: '4천만 · 팬 +3%' },
     ].sort(() => Math.random() - 0.5).slice(0, 2);
-    mail({ fromName: '마케팅팀', kind: 'rn_fan', subject: '이번 홈 경기 주간, 팬 행사 하나 할까요?', data: { ev: EV, star: star?.id }, body: `팬들이 구장에 오는 재미를 늘려 볼까 해요. 두 가지를 준비했어요. 돈이 들지만 팬이 늘면 관중과 굿즈로 돌아와요.`, choices: [...EV.map((e) => ({ label: e.ko, sub: e.sub })), { label: '이번엔 쉬어 가요', sub: '돈 안 들어요' }] });
+    mail({ fromName: '마케팅팀', kind: 'rn_fan', subject: '이번 홈 경기 주간, 팬 행사 하나 할까요?', data: { ev: EV, star: star?.id }, body: `팬들이 구장에 오는 재미를 늘려 볼까 해요. 두 가지를 준비했어요. 돈이 들지만 팬이 늘면 관중과 굿즈로 돌아와요. 치맥 데이와 옛 유니폼 데이는 매출이 조금 돌아오고, 사인회는 비가 오면 반쯤만 효과가 있어요.`, choices: [...EV.map((e) => ({ label: e.ko, sub: e.sub })), { label: '이번엔 쉬어요', sub: '돈 안 들어요' }] });
   }
 }
 export function fanAnswer(S, m, idx) {
