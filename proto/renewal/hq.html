@@ -151,11 +151,12 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .tabs { position: absolute; top: 48px; left: 10px; right: 10px; display: flex; gap: 6px; z-index: 4; align-items: flex-end; }
 .tab { background: linear-gradient(#b07a43, #8a5a2c); border: 2px solid #5a3a1e; border-bottom: none; border-radius: 8px 8px 0 0; font-size: 13px; padding: 5px 12px 3px; color: #fff3dc; text-shadow: 0 1px 0 #3e2414; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 -1px 3px rgba(0,0,0,.25); cursor: pointer; }   /* 나무 현판 탭 */
 .tab.on { background: var(--paper); color: var(--brick); text-shadow: none; border-color: var(--brick); padding-top: 7px; }
-.mini { position: absolute; left: 10px; bottom: 8px; width: 138px; height: 72px; border: 3px solid var(--brick); border-radius: 9px; background: #2b1d15 url('../../assets/ui/booth.jpg') center / cover; z-index: 6; box-shadow: 0 3px 6px rgba(0,0,0,.4); }
+.mini { position: absolute; left: 10px; bottom: 8px; width: 138px; height: 72px; border: 3px solid var(--brick); border-radius: 9px; background: #2b1d15 url('../../assets/ui/booth_paint.jpg?v=1') center 30% / cover; z-index: 6; box-shadow: 0 3px 6px rgba(0,0,0,.4); }
 .mini i { position: absolute; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: 'Jua', sans-serif; white-space: nowrap; overflow: hidden; }
 .mini .mpl { left: 16%; right: 15%; top: 63%; height: 18%; background: #f8f1e6; color: #c23a3a; font-size: 9px; }
 .mini .msb { left: 2%; right: 2%; top: 84%; height: 13%; background: #fbf3df; color: #3a2a18; font-size: 6.5px; border-radius: 2px; }
 .mini .mem { left: 9%; top: 22%; width: 13%; height: 24%; } .mini .mem img { height: 100%; }
+.mini .mpl, .mini .mem { display: none; }   /* 그림 중계석(구단 이름은 아래 자막 줄에) */
 .mini::before { font-family: 'Jua', sans-serif; content: '● LIVE 편파 중계'; position: absolute; left: 4px; top: 3px; font-size: 8px; color: #fff; background: var(--brick); border-radius: 3px; padding: 1px 4px 0; }
 .port { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 75%, #fff3cf, #e7b96b 60%, #b8763c); }
 .port img { position: absolute; left: 50%; transform: translateX(-50%); bottom: -2px; }
@@ -269,6 +270,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #s-vs .vord { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 1px 10px; padding: 2px 12px; font-size: 12px; line-height: 1.45; }
 #s-vs .vord div { white-space: nowrap; overflow: hidden; } #s-vs .vord em { font-style: normal; display: inline-block; width: 15px; color: var(--brick); } #s-vs .vord span { color: #7a6a4a; font-size: 10.5px; margin-left: 4px; }
 #s-vs .vtop { padding: 0 10px; font-size: 12px; } #s-vs .vtop small { color: #7a6a4a; font-size: 10.5px; } #s-vs .vtop div { display: flex; align-items: center; gap: 6px; line-height: 1.2; margin-top: 3px; } #s-vs .vtop .vf { width: 28px; height: 28px; } #s-vs .vtop b { font-weight: normal; } #s-vs .vtop span { margin-left: auto; color: #7a6a4a; font-size: 11px; }
+#s-vs .vtop span.g { margin: 0 1px; color: #fff; font-size: 12px; width: 18px; height: 18px; vertical-align: -1px; text-shadow: 0 1px 0 rgba(0,0,0,.25); } #s-vs .vtop span.gS { color: #5a2e00; text-shadow: none; }   /* 상대 타자 등급 글자: 위 줄의 갈색 글자색이 덮어써서 안 보이던 것 */
 #s-vs .vft { margin-top: auto; display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; } #s-vs .vtg { font-size: 11px; color: #6b5a3a; white-space: nowrap; } #s-vs .vtg .g { width: 17px; height: 17px; font-size: 10px; } #s-vs .vbd { margin-left: auto; height: 28px; font-size: 12px; padding: 0 8px; }
 #mapHost { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #3d9aa8 url(../../assets/ui/m16/map.webp) center / auto 100% no-repeat; overflow: hidden; }
 /* 손그림 전국 지도: 엠블럼 핀 + 이번 주 원정 길 */
