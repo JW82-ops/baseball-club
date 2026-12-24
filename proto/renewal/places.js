@@ -402,8 +402,8 @@ const roomCast = {
     ...(l >= 3 ? [{ act: 'squat', at: [74, 72], look: GYM }] : []),
   ],
   med: (l) => [
-    { act: 'lie', at: [[0, 24, 70, 80][l], 74], look: GYM, say: 'lie' },
-    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, paint: 'cond', say: 'medr' },
+    { act: 'lie', at: [[0, 17, 79, 78][l], [0, 70, 62, 64][l]], fixed: 1, look: GYM, say: 'lie' },   // 치료대 위에 엎드려 누워요 (그림 아래 끝 = 치료대 윗면)
+    { act: 'treat', at: [[0, 31, 64, 66][l], [0, 77, 71, 73][l]], fixed: 1, yaw: l === 1 ? -1.2 : 1.2, look: TRAINER, paint: 'cond', say: 'medr' },   // 치료대 옆에서 두 손으로 눌러 주기
     { act: 'stretch', at: [l === 1 ? 56 : 22, 86], look: GYM2 },
     ...(l >= 2 ? [{ act: 'patient', at: [36, 82], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [44, 81], yaw: -1.5, look: { ...TRAINER, cap: C.white }, say: 'medr' }] : []),
     ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
