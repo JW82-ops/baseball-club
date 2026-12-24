@@ -6,6 +6,7 @@
 <title>주간 브리핑 — 시험 화면</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }   /* 빠르게 두 번 눌러도 화면이 확대되지 않게, 끌어도 화면이 통째로 밀리지 않게 */
 /* 메인 방송사 주간 브리핑 + 방송 계약실 (시험 화면).
    호출: hq.html — 경기가 끝나면(다음 주로) 이리로 와서 브리핑을 보고 사무실로 돌아가요. 경영 화면의 '중계 방송사' 줄은 ?view=contract 로.
    주소: ?wk=&w=&l=&r=win|lose|draw&sc=5-3 &tier=1~5(시험용) &view=contract
@@ -118,6 +119,8 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 @keyframes pop { from { transform: scale(0) } }
 
 /* 조작 */
+.nxt { display: inline-block; margin-left: 6px; font-style: normal; font-size: .8em; color: #ffcf3d; animation: nxtb .8s ease-in-out infinite alternate; } @keyframes nxtb { to { transform: translateY(3px); opacity: .55; } }   /* 한 꼭지가 끝나면 화면을 눌러 다음으로 가라는 표시 */
+#skip::after { content: ''; position: absolute; inset: -9px -4px; }   /* 건너뛰기: 누르는 자리 넓게 */
 .pill { position: absolute; right: calc(12px - var(--ox)); top: 40px; z-index: 12; height: 26px; padding: 0 10px; border-radius: 13px; display: flex; align-items: center; gap: 4px; font-size: 12px; color: #fff; background: rgba(0,0,0,.55); border: 1.5px solid rgba(255,255,255,.5); cursor: pointer; }
 #step { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 12; display: flex; gap: 5px; pointer-events: none; }
 #step i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: 0 1px 2px rgba(0,0,0,.5); } #step i.on { background: #fff; }
@@ -416,7 +419,7 @@ function say(s) {
   const full = typo(s.say), parts = full.split(/(<[^>]+>)/); let out = '', pi = 0, ci = 0;
   $('lower').classList.remove('slide'); void $('lower').offsetWidth; if (BC.tier >= 3) $('lower').classList.add('slide');
   typeT = setInterval(() => {
-    if (pi >= parts.length) { clearInterval(typeT); if (fixMsg && full !== s.say) { $('fix').textContent = fixMsg; $('fix').classList.add('on'); fixMsg = ''; } return; }
+    if (pi >= parts.length) { clearInterval(typeT); if (!$('endbox').classList.contains('on')) $('txt').insertAdjacentHTML('beforeend', '<i class="nxt">▼</i>'); if (fixMsg && full !== s.say) { $('fix').textContent = fixMsg; $('fix').classList.add('on'); fixMsg = ''; } return; }
     const p = parts[pi]; if (p.startsWith('<')) { out += p; pi++; } else { out += p[ci++] || ''; if (ci >= p.length) { pi++; ci = 0; } }
     $('txt').innerHTML = out;
   }, BC.tier === 1 ? 42 : 28);

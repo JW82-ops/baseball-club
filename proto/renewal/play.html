@@ -7,6 +7,7 @@
 <title>프로야구팀을 만들자</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }   /* 빠르게 두 번 눌러도 화면이 확대되지 않게, 끌어도 화면이 통째로 밀리지 않게 */
 /* 이어 하는 게임의 첫 화면.
    타이틀(밤 구장·불꽃·움직이는 선수들) → 터치해서 시작 → 이어하기 / 새 게임.
    새 게임은 장면 4개: 손그림 지도에서 연고지 핀 → 구장 정문 간판에 구단 이름 새기기 → 모자에 자수 엠블럼 달기 → 사무실에서 비서 고르고 창단.
@@ -407,7 +408,7 @@ function drawSec() {
     const x = SPOT[g][0] * 8.44, on = g === NEW.sec;
     return `<div class="bub sbub${on ? '' : ' dim'}" style="left:${(x - 96).toFixed(0)}px;top:${on ? 88 : 100}px">${on ? `<b>${n}</b> 창단 준비 끝! 녹슨 컨테이너 사무실에서 시작해요. 같이 가을야구까지 가요!` : LINE[g]}</div>
       <div class="hitbox" data-g="${g}" style="left:${x.toFixed(0)}px;top:180px"></div>
-      <div class="plate${on ? ' on' : ''}" data-g="${g}" style="left:${x.toFixed(0)}px;top:352px">${SECS[g].name}${on ? ' · 같이 해요' : ''}</div>`;
+      <div class="plate${on ? ' on' : ''}" data-g="${g}" style="left:${x.toFixed(0)}px;top:336px">${SECS[g].name}${on ? ' · 같이 해요' : ''}</div>`;
   }).join('');
   $('secT').textContent = '비서를 골라 주세요';
   $('diff').innerHTML = '<div class="dt">난이도</div>' + Object.entries(DIFF).map(([k, [ko, d]]) => `<div class="wtag${NEW.diff === k ? ' on' : ''}" data-d="${k}">${ko}<small>${d}</small></div>`).join('');

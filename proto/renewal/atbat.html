@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <script>/* 홈 구장 단계(1~5)에 따라 3D 승부처 뒤 구장 그림이 달라져요. 4단계 = plateA */(()=>{const q=new URLSearchParams(location.search);let f={};try{f=JSON.parse(localStorage.getItem('proto-fac'))||{}}catch(e){}const l=Math.min(5,Math.max(1,Math.round(+q.get('slv')||4)));window.PLATE=l===4?'plateA':'plate'+l;document.documentElement.style.setProperty('--plate',`url('../../assets/game2c/${window.PLATE}.webp')`)})()</script>
 <style>
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }   /* 빠르게 두 번 눌러도 화면이 확대되지 않게, 끌어도 화면이 통째로 밀리지 않게 */
 /* 진짜 3D 타석: 2안 구장 그림(투수 뒤 중계 화면) 위에 3D 선수, 타구 뒤부터는 3D 구장. 점수판·자막은 중계 시안 그대로 */
 :root { --cream:#f1e2bf; --navy:#1f2c4a; --brick:#a8343a; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }

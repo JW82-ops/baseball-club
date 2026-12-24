@@ -7,6 +7,7 @@
 <title>시험 화면 · 새 인터페이스 (구단 사무실)</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }   /* 빠르게 두 번 눌러도 화면이 확대되지 않게, 끌어도 화면이 통째로 밀리지 않게 */
 /* 새 인터페이스 시험 화면. 본 게임·세이브는 읽지도 쓰지도 않아요 (상태는 주소에만 담겨요).
    844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 글꼴은 카페24 써라운드, 없는 기호(▶︎●)만 주아. */
 @font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
@@ -44,6 +45,9 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .bar .badge em img { width: 30px; height: 30px; display: block; }
 .bar .led { background: linear-gradient(#fff8e6, #f1dfb6); border: 3px solid #3e2414; border-radius: 20px; color: #3e2414; text-shadow: none; box-shadow: 0 3px 0 #3e2414, 0 5px 8px rgba(0,0,0,.35); padding: 4px 13px 2px; }
 .bar .tag { background: #1f2c4a; color: #ffd36b; border: 2px solid #fff6e2; border-radius: 12px; padding: 2px 8px 0; }
+.bar .gearbox { position: relative; } .bar .gearbox::after { content: ''; position: absolute; inset: -9px; }   /* 톱니: 보이는 크기는 그대로, 누르는 자리는 46px */
+#s-map > .btn, #s-map .btn { position: relative; } #s-map .btn::after { content: ''; position: absolute; inset: -7px -2px; }
+#s-vs .vbd { position: relative; } #s-vs .vbd::after { content: ''; position: absolute; inset: -6px -4px; }
 .bar .gearbox { border-radius: 50%; border: 3px solid #3e2414; background: linear-gradient(#fff8e6, #f1dfb6); box-shadow: 0 3px 0 #3e2414; }
 /* 버튼 */
 .btn { display: flex; align-items: center; gap: 7px; background: linear-gradient(#fbf3df, var(--paper)); border: 2.5px solid var(--brick); border-radius: 10px; box-shadow: 0 4px 0 var(--brick-d), 0 6px 8px rgba(0,0,0,.3); color: var(--navy); font-family: inherit; font-size: 16px; padding: 0 11px; white-space: nowrap; cursor: pointer; transition: transform .06s, box-shadow .06s; }

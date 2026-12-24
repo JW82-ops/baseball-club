@@ -28,7 +28,7 @@ const CSS = `
 .chalk .bd * { box-sizing: border-box; }
 .chalk .ck { color: #f6f3e8; text-shadow: 0 0 1px rgba(255,255,255,.7), 1px 1px 0 rgba(0,0,0,.18); }
 .chalk .tabs { position: absolute; left: 19%; right: 22%; top: 12.6%; display: flex; justify-content: center; gap: 4%; font-size: 17px; }
-.chalk .tabs span { cursor: pointer; opacity: .55; padding: 0 4px 3px; white-space: nowrap; }
+.chalk .tabs span { cursor: pointer; opacity: .55; padding: 0 4px 3px; white-space: nowrap; position: relative; } .chalk .tabs span::after { content: ''; position: absolute; inset: -10px -6px -6px; }   /* 탭 글씨는 그대로, 누르는 자리는 위아래로 넓게 */
 .chalk .tabs span.on { opacity: 1; border-bottom: 2.5px solid rgba(255,250,225,.85); border-radius: 0 0 40% 30% / 0 0 6px 4px; }
 .chalk .col { position: absolute; top: 20.5%; bottom: 26%; }
 .chalk .cl { left: 19.8%; width: 30.4%; display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); align-items: center; }
