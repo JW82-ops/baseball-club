@@ -1020,7 +1020,7 @@ export function cardOf(pid) {
   const eyeG = e.acc >= 0.8 ? 'A' : e.acc >= 0.65 ? 'B' : e.acc >= 0.5 ? 'C' : 'D', hs = staffOf('headScout');
   const note = stalled ? `더 크지 않는 선수예요. 진짜 한계는 <b>${L6(pot)}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`
     : `스카우트 눈썰미 <b>${eyeG}</b> · 보는 눈 ${Math.round(e.acc * 100)}%<br>${hs ? '오래 볼수록 범위가 좁아져요.' : '<b>스카우트 팀장</b>이 있으면 더 정확해요.'}`;
-  const real = { rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach: momCoach(p, coach), coachWho, note, gTitle: hist.length ? '지난 시즌부터 성장' : '올해 성장', yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
+  const real = { pitches: p.type === 'P' ? pchOf(p).rep : null, rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach: momCoach(p, coach), coachWho, note, gTitle: hist.length ? '지난 시즌부터 성장' : '올해 성장', yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
   const b = p.cur?.bat, q = p.cur?.pit;
   const line = isP ? (q && q.outs ? `평균자책 ${(q.er * 27 / q.outs).toFixed(2)} · ${q.w}승 ${q.l}패${q.sv ? ` ${q.sv}세` : ''} · 삼진 ${q.so}` : '올해 아직 안 던졌어요')
     : (b && b.ab ? `타율 ${(b.h / b.ab).toFixed(3).replace(/^0/, '')} · 홈런 ${b.hr} · 타점 ${b.rbi}` : '올해 아직 안 나왔어요');

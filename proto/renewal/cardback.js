@@ -3,6 +3,7 @@
 // 뒷면: 지금 등급 막대 + 스카우트가 본 가능성 범위(빗금) + 성장 그래프 + 봉인된 진짜 한계 + 영향 칩 + 코치 한마디
 (() => {
   const PCT = { S: 95, A: 80, B: 64, C: 48, D: 32, E: 18 };
+  const PKO = { FB: '포심', SI: '싱커', SL: '슬라이더', FK: '포크', CH: '체인지업', CU: '커브' };   // 투수 카드 뒷면 구종 등급
   const GR = (v) => (v >= 88 ? 'S' : v >= 72 ? 'A' : v >= 56 ? 'B' : v >= 40 ? 'C' : v >= 25 ? 'D' : 'E');
   // 이름으로 고정되는 난수 (다시 열어도 같은 선수는 같은 결과)
   const rng = (str) => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
@@ -83,6 +84,7 @@
   #cbk .pb b{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:#1b2235;box-shadow:0 0 0 1.5px #fff6e0}
   @keyframes cpul{to{opacity:.55}}
   #cbk .rg{width:58px;white-space:nowrap;text-align:right;font-size:12.5px;color:#a8343a}#cbk .rg.stop{color:#7a6a4a}
+  #cbk .pch{display:flex;flex-wrap:wrap;gap:3px 9px;margin:3px 0 0;font-size:12px;color:#3a2a18}#cbk .pch span{white-space:nowrap}#cbk .pch .gs{font-size:11px;padding:0 4px}
   #cbk .sc{margin-top:6px;background:#fff8e6;border:2px solid #d9a77f;border-radius:10px;padding:6px 9px 4px;font-size:12px;color:#5a4428;display:flex;align-items:center;gap:7px;line-height:1.35}#cbk .sc b{color:#a8343a;font-weight:normal}
   #cbk .gph{height:104px;background:#fffaf0;border:2px solid #d9a77f;border-radius:10px;position:relative;overflow:hidden}
   #cbk .seal{margin-top:8px;height:58px;border-radius:10px;position:relative;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:12.5px;line-height:1.35}
@@ -153,6 +155,7 @@
     const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span>${D.hist ? '<span class="tabs"><b class="tb on" data-tab="rep">리포트</b><b class="tb" data-tab="his">이력</b></span><span class="sm2">↻ 빈 곳 누르면 앞면</span>' : '<span class="sm">↻ 다시 누르면 앞면</span>'}</div>
      <div class="L"><div class="t">능력과 가능성 <small>진한 막대 = 지금 · 빗금 = 스카우트가 본 가능성</small></div>
       ${D.rows.map((x) => `<div class="pr"><span>${x.n}</span><div class="pb"><i data-w="${x.v}"></i>${x.stop ? `<b style="left:calc(${x.v}% - 2px)"></b>` : `<u style="left:${x.a}%;width:${x.b - x.a}%"></u>`}</div><span class="gs G${x.g}">${x.g}</span><span class="rg ${x.stop ? 'stop' : ''}">${x.stop ? '🔒 멈춤' : `→ ${GR(x.a)}~${GR(x.b)}${D.eyeLv < 3 ? '?' : ''}`}</span></div>`).join('')}
+      ${D.pitches && D.pitches.length ? `<div class="pch">구종 ${D.pitches.map((x) => `<span>${PKO[x.p] || x.p} <b class="gs G${x.g}">${x.g}</b></span>`).join('')}</div>` : ''}
       <div class="sc"><span style="font-size:20px">🔍</span><span>${note}</span></div></div>
      <div class="R"><div class="t">${D.gTitle || '입단 후 성장'} <small>${D.stalled ? '그래프가 평평해졌어요' : '점선 = 앞으로 갈 수 있는 길'}</small></div><div class="gph">${graph}</div>
       <div class="seal ${D.stalled ? 'open' : 'lock'}"><span class="env">${D.stalled ? '📭' : '✉️'}</span><span>${D.stalled ? '봉인이 열렸어요<br>진짜 한계가 나왔어요' : `<b>진짜 한계</b>는 봉인돼 있어요<br>${D.potHi === D.potLo ? `${D.potHi} 정도까지는 클 것 같아요` : `${D.potHi}까지 클지, ${D.potLo}에서 멈출지 몰라요`}`}</span>${D.stalled ? `<span class="stamp2">한계 ${D.sealGrade}</span>` : ''}</div>

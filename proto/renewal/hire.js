@@ -28,6 +28,14 @@ const mainV = (role, s) => {
   if (AVG.includes(role)) return arr.length ? arr.reduce((t, x) => t + x.v, 0) / arr.length : 40;
   const a = arr.find((x) => x.k === MAIN[role]); return a ? a.v : 50;
 };
+// 특기: 그 코치가 제일 잘 가르치는 능력 (엔진은 능력마다 따로 계산해서, 파워 특기 코치면 파워가 특히 빨리 커요)
+const SPEC_KO = { contact: '컨택', power: '파워', eye: '선구안', velo: '구위', control: '제구', breaking: '변화구', stamina: '체력', fielding: '수비', speed: '주루', arm: '송구', tactics: '작전', develop: '육성', leadership: '리더십', pitching: '마운드 운용', prevention: '부상 예방', recovery: '재활' };
+const specOf = (role, s) => {
+  const st = s.stats, arr = (Array.isArray(st) ? st : Object.entries(st || {}).map(([k, v]) => ({ k, v }))).filter((x) => SPEC_KO[x.k]);
+  if (arr.length < 2 || !['manager', 'hitCoach', 'pitchCoach', 'fieldCoach', 'trainer'].includes(role)) return '';
+  const top = arr.slice().sort((a, b) => b.v - a.v)[0], low = arr.slice().sort((a, b) => a.v - b.v)[0];
+  return `<span class="chip" style="border-color:#2c6aa0;color:#2c6aa0">특기 ${SPEC_KO[top.k]}${top.v - low.v >= 12 && SPEC_KO[low.k] ? ` · 약한 곳 ${SPEC_KO[low.k]}` : ''}</span>`;
+};
 const effNum = (role, s) => {
   const v = mainV(role, s);
   if (role === 'trainer') return `부상 ${injCut(v)}% 줄어요`;
@@ -65,7 +73,7 @@ export function install(PLACES, R, X) {
     X.sheet('hire', x, y, talk, `<div class="pic" style="${picCss(c.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(c.grade)}${c.name} <span style="font-size:12px;color:#7a6a4a">${c.age}세${c.nat && c.nat !== 'KR' ? ' · 외국인' : ''}</span></h3>
       <div class="row">${chips(c.stats)}</div>
-      <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, c)}</span><span class="chip"><span class="i coin"></span>${cost}</span>${mgr ? `<span class="chip" style="color:${c.willTone === 'good' ? '#2f7d3a' : c.willTone === 'bad' ? '#a8343a' : '#b07a10'}">${c.willKo}</span>` : ''}</div>
+      <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, c)}</span>${specOf(role, c)}<span class="chip"><span class="i coin"></span>${cost}</span>${mgr ? `<span class="chip" style="color:${c.willTone === 'good' ? '#2f7d3a' : c.willTone === 'bad' ? '#a8343a' : '#b07a10'}">${c.willKo}</span>` : ''}</div>
       ${sw ? `<div class="row"><span class="chip" style="border-color:#7a6a4a;color:#5a4a3a">지금 ${gr(sw.cur.grade)}${sw.cur.name} ${effNum(role, curS).replace('성장 속도 ', '')} → 바꾸면 ${effNum(role, c).replace('성장 속도 ', '')}</span></div>
         ${sw.mgr ? `<div class="swm v${sw.mgr.verdict}"><i style="background-image:url(${faceOf(sw.mgr.name, 'manager')})"></i><span><em>감독 ${sw.mgr.name} ${gr(sw.mgr.grade)}</em> ${sw.mgr.say}</span></div>` : '<div class="swm"><span><em>감독 자리 비어 있음</em> 코치 교체를 같이 판단해 줄 감독이 없어요.</span></div>'}
         <div class="row swr"><span class="chip ${short ? 'bad' : ''}">돈 · ${short ? `${fmt(short)} 모자라요` : `계약 뒤 ${fmt(sw.after)} 남아요`}</span>${sw.fans.length ? `<span class="chip warn">분위기 · 따르던 선수 ${sw.fans.length}명 2주 시무룩</span>` : ''}${sw.mgr && sw.mgr.verdict ? `<span class="chip ${sw.mgr.verdict < 0 ? 'bad' : 'good'}">감독 관계 · ${sw.mgr.verdict < 0 ? (sw.mgr.power ? '반대라 많이 서운' : '반대라 서운') : '찬성이라 좋아짐'}</span>` : ''}</div>` : ''}
@@ -93,7 +101,7 @@ export function install(PLACES, R, X) {
       `<div class="pic" style="${picCss(s.name, role)}"><span class="lvtag">${R.roleKo(role)}</span></div>
       <h3 class="ol">${gr(s.grade)}${s.name} <span style="font-size:12px;color:#7a6a4a">${s.age}세</span></h3>
       <div class="row">${chips(b.stats)}</div>
-      <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, s)}</span><span class="chip"><span class="i coin"></span>주급 ${fmt(b.weekly)}</span></div>
+      <div class="row"><span class="chip" style="border-color:#2f7d3a;color:#2f7d3a">${effNum(role, s)}</span>${specOf(role, s)}<span class="chip"><span class="i coin"></span>주급 ${fmt(b.weekly)}</span></div>
       ${!mg ? (fr.mgr ? `<div class="swm v${fr.mgr.verdict}"><i style="background-image:url(${faceOf(fr.mgr.name, 'manager')})"></i><span><em>감독 ${fr.mgr.name} ${gr(fr.mgr.grade)}</em> ${fr.mgr.say}</span></div>` : '<div class="swm"><span><em>감독 자리 비어 있음</em> 같이 판단해 줄 감독이 없어요.</span></div>') : ''}
       <div class="row swr"><span class="chip ${neg ? 'bad' : 'warn'}">돈 · 위약금 ${fmt(fr.pen)}${neg ? ', 빚 생겨요' : `, ${fmt(fr.after)} 남아요`}</span>${mg ? `<span class="chip warn">분위기 · 1군 사기 −${fr.morale}</span>${fr.rep ? '<span class="chip bad">평판 · 다음 감독 구하기 조금 어려워요</span>' : ''}` : `${fr.fans.length ? `<span class="chip warn">분위기 · 따르던 선수 ${fr.fans.length}명 2주 시무룩</span>` : ''}${fr.mgr && fr.mgr.verdict ? `<span class="chip ${fr.mgr.verdict < 0 ? 'bad' : 'good'}">감독 관계 · ${fr.mgr.verdict < 0 ? '반대라 서운' : '찬성이라 좋아짐'}</span>` : ''}`}${fr.need ? '<span class="chip bad">자리 · 비면 새로 뽑아야 해요</span>' : ''}</div>
       <div class="row b"><button class="cb or" id="hr_fire">${role === 'manager' ? '해임하기' : '내보내기'}</button></div>`);
