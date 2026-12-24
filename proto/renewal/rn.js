@@ -264,7 +264,7 @@ export function playWeek(live = null) {
   if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
   S.rn.last.goals = goalCheck();
   if (askNew) S.rn.last.mgrAsk = askNew;
-  try { if (S.phase === 'regular') { if (S.rn.growS !== S.season) TL.growSnap(S); TL.rehabWeek(S); TL.seasonFun(S, (x) => pushMail(S, x)); } } catch (e) { console.warn('rehab/fun', e); }
+  try { if (S.phase === 'regular') { if (S.rn.growS !== S.season) TL.growSnap(S); TL.capApply(S); TL.rehabWeek(S); TL.seasonFun(S, (x) => pushMail(S, x)); } } catch (e) { console.warn('rehab/fun', e); }
   try { if (S.phase === 'regular') TL.atmosphereWeek(S, t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1), S.rn.last, (x) => pushMail(S, x)); } catch (e) { console.warn('atm', e); }
   try { syncFac(); const up = LR.upkeepWeek(S, lrCtx()); if (up) S.rn.last.cash -= up; LR.bridgeEvent(S); LR.midSeason(S); lrEnding(); } catch (e) { console.warn('lr', e); }
   save(); return S.rn.last;
@@ -1310,6 +1310,7 @@ const jo2 = (n) => (((n || '').charCodeAt((n || '').length - 1) - 0xac00) % 28 >
 export function campEnd() {
   const c = S.rn.campRun; if (!c) return null;
   while (c.w < c.weeks.length) campWeek();
+  try { TL.capApply(S); } catch (e) {}
   const t = me(), ups = t.roster.map((id) => ({ id, d: calcOvr(S.players[id]) - (c.before[id] ?? calcOvr(S.players[id])) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
   const info = { paid: c.paid, loc: CAMP_LOCS[c.loc]?.ko, theme: CAMP_THEMES[c.theme]?.ko, mvp: c.mvp, star: c.star, mlb: c.mlb,
     avg: ups.length ? ovr1(ups.reduce((a, x) => a + x.d, 0) / t.roster.length) : 0,

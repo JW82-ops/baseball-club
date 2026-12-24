@@ -244,23 +244,23 @@ export function dexView(S) {
 // 시즌 시작(캠프 뒤)에 능력을 적어 두고, 시즌이 끝나면 한 시즌 성장 폭이 한도를 넘은 만큼 줄여요 (리그 전체 똑같이)
 // 한도: 종합 +7 (22세 이하 +8), 가끔(12%) '폭풍 성장'이면 +12
 export function growSnap(S, season = S.season, onlyMissing = false) {
-  for (const id in S.players) { const p = S.players[id]; if (!p.team || !p.r) continue; if (onlyMissing && p.rnR0) continue; if (potOvr(p) - calcOvr(p) < 8) { delete p.rnR0; delete p.rnO0; continue; } p.rnR0 = Object.fromEntries(Object.entries(p.r).map(([k, v]) => [k, Math.round(v * 10) / 10])); p.rnO0 = Math.round(calcOvr(p) * 10) / 10; }
+  for (const id in S.players) { const p = S.players[id]; if (!p.team || !p.r) continue; if (onlyMissing && p.rnR0) continue; if (potOvr(p) - calcOvr(p) < 8) { delete p.rnR0; delete p.rnO0; delete p.rnBm; continue; } p.rnR0 = Object.fromEntries(Object.entries(p.r).map(([k, v]) => [k, Math.round(v * 10) / 10])); p.rnO0 = Math.round(calcOvr(p) * 10) / 10; if (Math.random() < 0.12) p.rnBm = 1; else delete p.rnBm; }
   S.rn.growS = season;
 }
-// 한 해(시즌 끝 → 다음 시즌 끝: 오프시즌·캠프·시즌 전부) 성장 폭 한도: 종합 +8 (22세 이하 +9), 가끔(12%) '폭풍 성장' +13
-export function growCap(S) {
-  if (S.rn.growS !== S.season || S.rn.growDone === S.season) return; S.rn.growDone = S.season;
-  const uid = S.userTeamId, booms = [];
+// 한 해(시즌 끝 → 다음 시즌 끝: 오프시즌·캠프·시즌 전부) 성장 폭 한도: 종합 +8 (23세 이하 +9), 그해 '폭풍 성장' 선수(12%)는 +13
+// 매주·캠프 뒤에 바로 맞춰서, 시즌 중에 올랐다가 시즌 끝에 깎이는 일이 없어요
+export function capApply(S) {
+  if (S.rn.growS !== S.season) return;
   for (const id in S.players) {
     const p = S.players[id]; if (!p.rnR0 || p.rnO0 == null) continue;
-    const gain = calcOvr(p) - p.rnO0;
-    const boom = gain > 8 && Math.random() < 0.12, lim = boom ? 13 : p.age <= 23 ? 9 : 8;
-    if (gain > lim) {
-      const f = lim / gain;
-      for (const k of Object.keys(p.r)) if (p.rnR0[k] != null && p.r[k] > p.rnR0[k]) p.r[k] = Math.round((p.rnR0[k] + (p.r[k] - p.rnR0[k]) * f) * 10) / 10;
-    }
-    if (boom && p.team === uid) booms.push(p.name);
+    const gain = calcOvr(p) - p.rnO0, lim = p.rnBm ? 13 : p.age <= 23 ? 9 : 8;
+    if (gain > lim) { const f = lim / gain; for (const k of Object.keys(p.r)) if (p.rnR0[k] != null && p.r[k] > p.rnR0[k]) p.r[k] = Math.round((p.rnR0[k] + (p.r[k] - p.rnR0[k]) * f) * 10) / 10; }
   }
+}
+export function growCap(S) {
+  if (S.rn.growS !== S.season || S.rn.growDone === S.season) return; S.rn.growDone = S.season;
+  capApply(S);
+  const uid = S.userTeamId, booms = S.teams[uid].roster.map((id) => S.players[id]).filter((p) => p && p.rnBm && p.rnO0 != null && calcOvr(p) - p.rnO0 > 9).map((p) => p.name);
   growSnap(S, S.season + 1);   // 다음 한 해의 기준
   if (booms.length) addNews(S, `🚀 폭풍 성장: ${booms.slice(0, 3).join(', ')}`, 'good');
 }
