@@ -111,7 +111,7 @@ async function realTeams0() {
   let oc = S.teams[oid].color || '#24345c';   // 두 팀 색이 비슷하면 상대는 둘째 색 원정복 (흰색에 가까우면 남색)
   if (dist(uc, oc) < 130) { const c2 = S.teams[oid].color2; oc = c2 && lum(c2) < 200 && dist(uc, c2) >= 130 ? c2 : '#24345c'; }
   // kind: 'c' 모자(투수·수비) | 'h' 헬멧(타자) | 'j' 헬멧 쓰고 활짝 웃는 얼굴(안타·홈런 뒤). 헬멧 그림이 없는 얼굴은 모자 그대로
-  const faceImg = (p, kind = 'c') => { const id = FM.get(p.id) || RG.faceForPlayer(p), f = FACES.find((x) => x.pid === id); if (!f) return null; if (kind !== 'c' && f.hb) return plImg(id + (kind === 'j' && f.hj ? '_hj' : '_h')); return plImg((f.c && f.c[0]) || f.bare); };
+  const faceImg = (p, kind = 'c') => { const id = FM.get(p.id) || RG.faceForPlayer(p), f = id && FACES.find((x) => x.pid === id); if (!f || !((f.c && f.c[0]) || f.bare)) return null; if (kind !== 'c' && f.hb) return plImg(id + (kind === 'j' && f.hj ? '_hj' : '_h')); return plImg((f.c && f.c[0]) || f.bare); };
   const flip = (c) => { if (!c) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return k; };
   const IMG = MP.IMG, orig = {};
   const want = [];   // [그림 이름들, 선수, 팀 색, 뒤집기]
