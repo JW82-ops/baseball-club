@@ -32,7 +32,8 @@ import { releasePlayer } from '../../js/engine/season.js';
 import { regCount, canPromote, canDemote, autoAssignLevels } from '../../js/engine/roster.js';
 import { scoutLevelOf } from '../../js/engine/club.js';
 import { assignNumber } from '../../js/engine/hof.js';
-import * as LR from './longrun.js';   // 오래 해도 긴장이 남게: 다른 구단 따라오기·이사회 목표·해외 진출·유지비·명예의 전당·주간 사건
+import * as LR from './longrun.js';
+import * as TL from './talent.js';   // S급 희귀화·등급 눈금 (SS·S+·S·A·B·C·D)   // 오래 해도 긴장이 남게: 다른 구단 따라오기·이사회 목표·해외 진출·유지비·명예의 전당·주간 사건
 import { tradeOpen, aiTradeOffer, evaluateTrade, executeTrade, playerValue } from '../../js/engine/trade.js';
 import { calcOvr } from '../../js/engine/player.js';
 import { ensureLineupValid, autoLineup, autoPitching, firstTeam, available, fieldAt } from '../../js/engine/roster.js';
@@ -786,7 +787,7 @@ export function meeting(pid, ctx = 'draft') {
 const isCol = (p) => /대$|대학/.test(p.origin || '') || p.age >= 21;
 function scoutSeen() {
   if (S.draft || !['regular', 'post'].includes(S.phase) && !S.rn?.pre) return null;
-  const pre = prepDraftClass(S), pts = S.scout?.pts || {};
+  const pre = TL.tuneClass(S, prepDraftClass(S)), pts = S.scout?.pts || {};
   const all = Object.values(pre.players).sort((a, b) => hseed(a.id) - hseed(b.id));   // 스카우트가 보는 순서는 고정
   const hsN = 2 + Math.floor(((pts.hs_metro || 0) + (pts.hs_local || 0)) / 18), colN = 1 + Math.floor((pts.college || 0) / 18);
   return { pre, list: [...all.filter((p) => !isCol(p)).slice(0, hsN), ...all.filter(isCol).slice(0, colN)] };
@@ -1039,7 +1040,7 @@ export function scoutReport() {
   const hs = staffOf('headScout');
   const L = v.list.map((p) => {
     const e = potentialEstimate(p, hs ? scoutLevelOf(S, p) : 1), mid = (e.lo + e.hi) / 2;
-    return { ...pcard(p), origin: p.origin || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, mid, weeks: p.scoutWeeks || 0, arch: p.archKo || '', watched: v.pre.watch.includes(p.id), fog: e.acc < 0.42 };
+    return { ...pcard(p), origin: p.origin || '', lo: TL.GX(e.lo), hi: TL.GX(e.hi), acc: e.acc, mid, weeks: p.scoutWeeks || 0, arch: p.archKo || '', watched: v.pre.watch.includes(p.id), fog: e.acc < 0.42 };
   }).sort((a, b) => b.watched - a.watched || b.mid - a.mid);
   return { year: v.pre.year, list: L, total: Object.keys(v.pre.players).length, hs: !!hs };
 }
@@ -1050,7 +1051,7 @@ export function foreignReport() {
   const t = me(), hs = staffOf('headScout'), lv = frontLv(t, 'scouting'), on = (S.scout?.assign || []).slice(0, lv);
   const L = (S.foreignPool || []).map((id) => S.players[id]).filter((p) => p && !p.team).map((p) => {
     const e = potentialEstimate(p, hs ? scoutLevelOf(S, p) : 1), r = regionOf(p);
-    return { ...pcard(p), origin: p.origin || '', reg: r, regKo: REGIONS[r]?.ko || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, fog: e.acc < 0.42,
+    return { ...pcard(p), origin: p.origin || '', reg: r, regKo: REGIONS[r]?.ko || '', lo: TL.GX(e.lo), hi: TL.GX(e.hi), acc: e.acc, fog: e.acc < 0.42,
       fee: signingFee(p), find: !!(p.scoutPick || p.tripFind), why: canSign(S, t, p) };
   }).sort((a, b) => b.find - a.find || b.ovr - a.ovr);
   const regs = FREG.map((k) => ({ k, ko: REGIONS[k].ko, pts: Math.round(S.scout?.pts?.[k] || 0), on: on.includes(k) }));
@@ -1070,7 +1071,7 @@ export function signProspect(o) {
   save(); return { ok: true, pid: p.id, name: p.name };
 }
 // 외국인 교체: 외국인 선수를 내보내고 자리가 비면 바로 교체 후보를 보여 줘요. 시장에 남은 후보가 적으면(시즌 중) 새 후보 명단을 받아요(엔진 genForeignPool)
-const GRK = { S: 5, A: 4, B: 3, C: 2, D: 1 };
+const GRK = { SS: 7, 'S+': 6, S: 5, A: 4, B: 3, C: 2, D: 1 };
 export function foreignSwapList() {
   const t = me(); if (!t) return null;
   const free = () => (S.foreignPool || []).filter((id) => S.players[id] && !S.players[id].team).length;
@@ -1090,7 +1091,7 @@ export function cullBoard() {
   const why = (p) => p.age >= 31 ? '나이가 있어서 2군에서 더 크기는 어려워 보여요.' : p.age >= 27 ? '몇 년째 제자리예요. 1군 자리가 잘 안 보여요.' : calcOvr(p) < 45 ? '기본기가 많이 모자라요. 다른 길이 나을 수도 있어요.' : '같은 자리에 더 나은 후배들이 있어요.';
   const sure = eye >= 70 ? '제 눈으로는 확실합니다.' : eye >= 55 ? '아마 맞을 거예요.' : '솔직히 저도 확신은 없어요.';
   return { fm: f ? { name: f.name, grade: f.grade } : null, room: roomLeft(), max: ROSTER.TOTAL_MAX, sure,
-    list: L.map(({ p }) => ({ ...pcard(p), lvl: '2군', pot: G5(potOvr(p)).replace('E', 'D'), why: why(p), foreign: !!p.foreign })) };
+    list: L.map(({ p }) => ({ ...pcard(p), lvl: '2군', pot: TL.GX(potOvr(p)), why: why(p), foreign: !!p.foreign })) };
 }
 export function foreignSign(pid) { const r = signPlayer(S, me(), pid, assignNumber); if (r.ok) save(); return r; }
 export function scoutWatch(pid) {
@@ -1511,7 +1512,7 @@ const DOWN_DAYS = 10;
 const downLeft = (p) => { const d = (S.rn.down || {})[p.id]; return d == null || S.phase !== 'regular' ? 0 : Math.max(0, DOWN_DAYS - (S.day - d)); };
 export function entryView() {
   const t = me(), role = (p) => ((t.lineup || []).some((s) => s.pid === p.id) ? '선발 출전' : (t.rotation || []).includes(p.id) ? '선발 로테' : t.closer === p.id ? '마무리' : (t.setup || []).includes(p.id) ? '셋업' : '');
-  const card = (p) => ({ ...pcard(p), pot: G5(potOvr(p)).replace('E', 'D'), cond: Math.round(p.cond ?? 100), hurt: !!p.injury, wait: downLeft(p), role: role(p), dev: !!p.devContract });
+  const card = (p) => ({ ...pcard(p), pot: TL.GX(potOvr(p)), cond: Math.round(p.cond ?? 100), hurt: !!p.injury, wait: downLeft(p), role: role(p), dev: !!p.devContract });
   const all = t.roster.map((id) => S.players[id]).filter(Boolean);
   const first = all.filter((p) => p.level === 1).map(card).sort((a, b) => b.ovr - a.ovr), fut = all.filter((p) => p.level !== 1 && !p.devContract).map(card).sort((a, b) => b.ovr - a.ovr);
   return { first, fut, max: ROSTER.FIRST_MAX, minP: ROSTER.FIRST_MIN_P, minB: ROSTER.FIRST_MIN_B, nP: first.filter((p) => p.type === 'P').length, nB: first.filter((p) => p.type === 'B').length };
@@ -1562,6 +1563,7 @@ export function negoRelease(pid) { releaseNego(S, pid); S.rn.off.left.push(S.pla
 export function toDraft() {
   if (S.phase !== 'contracts') return false;
   for (const it of S.nego?.items || []) if (it.status === 'pending') { if (it.kind === 'annual' || it.kind === 'stay') S.rn.off.resigned++; else S.rn.off.left.push(S.players[it.pid]?.name); }
+  { const pre = TL.tuneClass(S, prepDraftClass(S)); TL.abroadLeave(S, pre); }   // 드래프트 후보: S급은 한 해 0~2명, 해외 직행 S급은 빠져요
   proceedToDraft(S); advanceDraftToUser(S); S.rn.pre = 'draft'; save(); return true;
 }
 function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; faOpen(); }
@@ -1570,7 +1572,7 @@ export function draftView() {
   const uid = S.userTeamId, onUs = draftOnClock(S) === uid;
   const cand = d.pool.map((id) => S.players[id]).filter(Boolean).map((p) => {
     const e = potentialEstimate(p, scoutLevelOf(S, p)), mid = (e.lo + e.hi) / 2;
-    return { ...pcard(p), gem: !!p.scoutPick, watched: !!p.watched, origin: p.origin || '', lo: G5(e.lo).replace('E', 'D'), hi: G5(e.hi).replace('E', 'D'), acc: e.acc, mid, fog: e.acc < 0.42, arch: p.archKo || '' };
+    return { ...pcard(p), gem: !!p.scoutPick, watched: !!p.watched, origin: p.origin || '', lo: TL.GX(e.lo), hi: TL.GX(e.hi), acc: e.acc, mid, fog: e.acc < 0.42, arch: p.archKo || '' };
   }).sort((a, b) => b.mid - a.mid);
   const picks = d.picks.filter((x) => x.team !== uid).slice(-4).map((x) => ({ ...x, team: teamOf(x.team), pos: x.pid && S.players[x.pid] ? posKo(S.players[x.pid]) : '' }));
   const pr = d.priority > 0;
@@ -1812,7 +1814,7 @@ export const roomLeft = () => ROSTER.TOTAL_MAX - regCount(S, me());
 export function releaseList(n = 8) {
   const keep = (p) => calcOvr(p) * 0.6 + potOvr(p) * 0.4 - Math.max(0, p.age - 30) * 2;
   const lineup = new Set([...(me().lineup || []).map((s) => s.pid), ...(me().rotation || []), me().closer, ...(me().setup || [])]);
-  return me().roster.map((id) => S.players[id]).filter((p) => p && !p.devContract && !lineup.has(p.id)).sort((a, b) => keep(a) - keep(b)).slice(0, n).map((p) => ({ ...pcard(p), lvl: p.level === 1 ? '1군' : '2군', pot: G5(potOvr(p)).replace('E', 'D') }));
+  return me().roster.map((id) => S.players[id]).filter((p) => p && !p.devContract && !lineup.has(p.id)).sort((a, b) => keep(a) - keep(b)).slice(0, n).map((p) => ({ ...pcard(p), lvl: p.level === 1 ? '1군' : '2군', pot: TL.GX(potOvr(p)) }));
 }
 // ── 방출 (시즌 중에도) — 확인 종이 → 웨이버 공시 일주일 → 다른 구단이 데려가면 그 구단이 연봉, 아무도 안 데려가면 우리가 남은 연봉을 다 줘요 ──
 const inSeason = () => S.phase === 'regular' || S.phase === 'post';

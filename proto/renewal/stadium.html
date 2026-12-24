@@ -527,7 +527,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .pt.tag2.swp { border-color: #b07a10; background: #fff1d6; } .pt.tag2.swp small { color: #8a5a10; }
 .sheet .gr { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; margin-right: 4px; vertical-align: -3px; font-style: normal; }
 .pt.tag2 .gr { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: #fff; font-size: 10px; margin-right: 3px; vertical-align: -3px; }
-.gS { background: #d4a017; } .gA { background: #c0392b; } .gB { background: #2c6aa0; } .gC { background: #2f7d3a; } .gD { background: #7a6a5a; }
+.gS { background: #d4a017; } .gA { background: #c0392b; } .gB { background: #2c6aa0; } .gC { background: #2f7d3a; } .gD { background: #7a6a5a; } .gS\+ { background: linear-gradient(135deg, #fff1a8, #f0b52a 45%, #c97a10); color: #4a2400; font-size: 9px !important; letter-spacing: -1px; } .gSS { background: linear-gradient(135deg, #ffe7ff, #b7f0ff 30%, #ffe28a 60%, #ff9ad5); color: #3a1a4a; font-size: 9px !important; letter-spacing: -1px; box-shadow: 0 0 6px rgba(255,220,120,.9); animation: ssg 2.4s linear infinite; } @keyframes ssg { 50% { filter: brightness(1.25) saturate(1.3); } }
 .pt.tag2.hot { border-color: #a8343a; background: #fff0c8; box-shadow: 0 0 0 3px rgba(255,210,110,.8), 0 3px 0 rgba(60,30,10,.35); }
 .pt.tag2 .go { display: block; margin: 3px auto 1px; width: max-content; background: linear-gradient(#e8574e, #a8343a); color: #fff; border-radius: 7px; padding: 2px 8px 0; font-size: 11px; }
 .pt.tag2.fog { background: #e8e2d6; color: #6a6070; border-style: dashed; }
@@ -971,11 +971,12 @@ function roomActPin(box) {
 // 받침에 따라 조사 붙이기 (은/는, 을/를, 이/가, 와/과)
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
 const GR = (v) => (v >= 88 ? 'S' : v >= 72 ? 'A' : v >= 56 ? 'B' : v >= 40 ? 'C' : v >= 25 ? 'D' : 'E');
-const HS_NAMES = ['서도윤', '한결', '김태오', '이준서', '박시우', '최건', '정하람', '윤도현', '강민재', '오세진'], HS_FROM = ['수도권 고교', '지방 고교', '대학 리그', '독립리그'];
+const HS_NAMES = ['서도윤', '한결', '김태오', '이준서', '박시우', '최건', '정하람', '윤도현', '강민재', '오세진', '문태양', '배준호', '노시헌', '남궁찬', '유재상', '표동건', '탁민규', '변상우', '구본혁', '어진욱'], HS_FROM = ['미지명 고교', '미지명 대학', '독립리그', '방출 선수'];
 let prospect = null, pIdx = 0;
 function newProspect() {
   const R = Math.random, pit = R() < 0.5, l = subL(), w = [0, 26, 16, 8][l];
-  const cur = 30 + Math.floor(R() * 30), cap = Math.min(97, cur + 15 + Math.floor(R() * 45));
+  // 면담실 선수는 드래프트에서 안 뽑힌 고교·대학생, 독립리그·방출 선수예요. 대부분 B~C, 가끔 A(숨은 진주), S급은 드래프트에서만 나와요
+  const cur = 30 + Math.floor(R() * 24), gem = R() < 0.05, cap = Math.min(gem ? 83 : 74, cur + 8 + Math.floor(R() * (gem ? 40 : 26)));
   const mid = cap + (R() - 0.5) * w * 0.6 + (R() < 0.2 ? (R() < 0.5 ? -1 : 1) * w * 0.6 : 0);
   const a = Math.max(cur + 4, Math.round(mid - w / 2)), b = Math.min(98, Math.round(mid + w / 2));
   const st3 = (pit ? ['구속', '제구', '변화'] : ['타격', '파워', '주루']).map((n, i) => [n, GR(cur + (R() - 0.4) * 24)]);
@@ -983,7 +984,11 @@ function newProspect() {
   for (let i = 0; i < hidden; i++) st3[2 - i][1] = '?';
   prospect = { name: HS_NAMES[pIdx++ % HS_NAMES.length], age: 18 + Math.floor(R() * 4), pos: pit ? '투수' : ['포수', '유격수', '중견수', '3루수'][Math.floor(R() * 4)], km: pit ? 138 + Math.floor(R() * 14) : 0, from: HS_FROM[Math.floor(R() * HS_FROM.length)], st3, a, b, cap, pay: (2 + Math.floor((b / 98) * 8)) * 1000, looked: 0, rival: R() < 0.45, cur };
 }
+// 면담은 한 주에 한 명 (계약하든 돌려보내든 다음 주에 새 선수)
+const ivKey = () => (R ? `${R.S.season}:${R.S.rn.weekNo || 0}:${R.S.phase}` : '');
+const ivDone = () => { if (R) { R.S.rn.ivWk = ivKey(); R.save(); } };
 function openInterview(x, y) {
+  if (!prospect && R && R.S.rn.ivWk === ivKey()) { tip('이번 주 면담은 끝났어요. 다음 주에 새 선수를 데려올게요.'); bubble(x, y - 52, '다음 주에 또 와요'); return; }
   if (!prospect) newProspect();
   const p = prospect, l = subL(), sure = l === 3 || p.looked;
   const talk = p.looked ? `한 번 더 봤습니다. <b>${GR(p.a)}~${GR(p.b)}</b> 정도예요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ''}` : `구단주님, ${p.from}에서 <b>${jo(p.name, '을', '를')}</b> 데려왔어요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ' 아직 우리만 알아요.'}`;
@@ -998,15 +1003,15 @@ function openInterview(x, y) {
     if (R) {   // 이어 하는 게임: 진짜 2군 선수로 들어와요 (돈도 여기서 한 번만 빠져요)
       const r = R.signProspect(p); if (!r.ok) { tip(r.msg); return; }
       S.money = R.me().cash; closeFac(); confetti(); play('applause', 0.5); $('coin').textContent = fmtMoney(S.money); import('./ceremony.js?v=1').then((m) => m.ceremony({ play, kind: 'prospect', big: false, title: '유망주 계약', sub: p.name, who: { role: 'player', pid: r.pid, name: p.name } })).catch(() => {});
-      tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 사무실 <b>선수단</b>의 <b>2군</b> 카드 벽에서 볼 수 있어요.`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null; return;
+      tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 사무실 <b>선수단</b>의 <b>2군</b> 카드 벽에서 볼 수 있어요.`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null; ivDone(); return;
     }
     closeFac(); spend(p.pay); confetti(); play('applause', 0.5);
     tip(`계약 완료! <b>${jo(p.name, '은', '는')}</b> 2군에서 시작해요. 진짜 한계는… 뛰어 봐야 알아요!`); bubble(x, y - 52, `${p.name} 계약!`); prospect = null;
   };
   $('iv_more').onclick = () => {
-    if (p.looked) { closeFac(); tip(`${jo(p.name, '은', '는')} 돌려보냈어요. 다음 주에 새 선수를 데려올게요.`); prospect = null; return; }
+    if (p.looked) { closeFac(); tip(`${jo(p.name, '은', '는')} 돌려보냈어요. 다음 주에 새 선수를 데려올게요.`); prospect = null; ivDone(); return; }
     // 한 번 더 보면 범위가 좁아지고 '?' 하나가 풀려요. 대신 다른 구단이 먼저 채 갈 수도 있어요
-    if (p.rival && Math.random() < 0.35) { closeFac(); tip(`아이고… 그사이 <b>다른 구단이 ${jo(p.name, '과', '와')} 계약</b>했어요. 망설이면 놓쳐요!`); prospect = null; return; }
+    if (p.rival && Math.random() < 0.35) { closeFac(); tip(`아이고… 그사이 <b>다른 구단이 ${jo(p.name, '과', '와')} 계약</b>했어요. 망설이면 놓쳐요!`); prospect = null; ivDone(); return; }
     const m = (p.a + p.b) / 2, w = (p.b - p.a) * 0.5; p.a = Math.round(Math.max(p.a, m - w / 2 + (p.cap - m) * 0.4)); p.b = Math.round(Math.min(p.b, Math.max(p.a + 3, m + w / 2 + (p.cap - m) * 0.4)));
     const qi = p.st3.findIndex(([, g]) => g === '?'); if (qi >= 0) p.st3[qi][1] = GR(40 + Math.random() * 40);
     p.looked = 1; play('mitt', 0.4); openInterview(x, y);
