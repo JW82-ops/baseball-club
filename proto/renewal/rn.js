@@ -297,6 +297,7 @@ function buildReport(mo) {
     L.push({ t: bat < -0.01 && pit < -0.3 ? '타선도 마운드도 리그 평균보다 처져요. 전력 보강이 필요합니다.' : bat < pit ? `제일 걱정은 <b>타선</b>이에요. 팀 타율 ${f3(avg)} (리그 ${f3(lg.avg)}).` : `제일 걱정은 <b>마운드</b>예요. 팀 평균자책 ${f2(era)} (리그 ${f2(lg.era)}).`, v: bat < -0.01 && pit < -0.3 ? -1 : 0 });
     const tired = first.filter((p) => (p.morale ?? 60) < 40).length;
     if (tired) L.push({ t: `기분이 처진 선수가 <b>${tired}명</b> 있어요. 출전·연봉 편지를 챙겨 주세요.`, v: -1 });
+    { const w = TL.revealWant(S, first, m); if (w) L.push({ t: w, v: 0 }); }   // 선수 속마음 한 명씩
     const req = m.req && !m.req.done ? clean(m.req.ko || m.req.text || '') : '';
     if (req) L.push(`구단주님께 부탁드린 건: ${req}`);
     const rel = Math.round(m.rel ?? 55); L.push({ t: rel >= 65 ? '구단주님과 호흡은 좋습니다. 믿고 맡겨 주셔서 감사합니다.' : rel < 40 ? '요즘 제 방식에 간섭이 많다고 느낍니다. 한번 이야기 나누고 싶습니다.' : '앞으로도 잘 맞춰 가 보겠습니다.', v: rel < 40 ? -1 : 0 });
@@ -1030,7 +1031,7 @@ export function cardOf(pid) {
   const chips = [cond, [line, '#1f2c4a'], [`성실도 ${ek}`, et === 'good' ? '#2f7d3a' : et === 'bad' ? '#a8343a' : '#7a6a4a'], ...(p.viceKnown && p.vice ? [[`버릇 ${VICES[p.vice].ko}`, '#a8343a']] : []), ...(me().captain === p.id ? [['주장', '#c0392b']] : []), ...(p.injury ? [[`🩹 ${p.injury.name}`, '#a8343a']] : []), ...(p.age <= 24 && !stalled ? [['🌱 성장기', '#2f7d3a']] : stalled ? [['🔒 다 컸어요', '#7a6a4a']] : [])];
   if (p.legend) chips.unshift([`전설 '${p.nick}'`, '#b8860b']);
   { const mo = momentOf(p.id); if (mo.awaken != null) chips.unshift(['각성', '#c0392b']); if (mo.now === 'hot') chips.unshift(['감 잡음', '#e08a1e']); if (mo.now === 'cold') chips.unshift(['슬럼프', '#3b5a9a']); }
-  const traits = [p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
+  const traits = [TL.wantLine(S, p), p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
   const story = histOf(p);
   return { hist: story, pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
     grade: L6(ovr), chips, age: p.age, stats: rows.map((x) => [x.n, x.g, x.v]), traits: traits.length ? traits : ['특별한 점 없음'], real, role };
@@ -1550,13 +1551,17 @@ export function negoList() {
   if (S.phase !== 'contracts' || !S.nego) return [];
   return S.nego.items.filter((it) => it.status === 'pending' && S.players[it.pid]).map((it) => {
     const p = S.players[it.pid], fair = fairSalary(S, p);
-    return { ...pcard(p), kind: it.kind, kindKo: { annual: '연봉 협상', stay: 'FA 자격 · 남고 싶어 해요', fa: 'FA 선언 · 시장에 나가려 해요', foreign: '외국인 재계약' }[it.kind], demand: it.demand, years: it.years || 1, fair, tries: it.tries || 0, morale: Math.round(p.morale ?? 60) };
+    return { ...pcard(p), kind: it.kind, kindKo: { annual: '연봉 협상', stay: 'FA 자격 · 남고 싶어 해요', fa: 'FA 선언 · 시장에 나가려 해요', foreign: '외국인 재계약' }[it.kind] + (TL.wantKnown(S, p) ? ` · ${TL.WANT[TL.wantOf(p)].ko}` : ''), demand: it.demand, years: it.years || 1, fair, tries: it.tries || 0, morale: Math.round(p.morale ?? 60) };
   });
 }
 // 연봉(비FA)은 요구 수용·구단 기준·삭감 셋 중 하나, FA·외국인은 연봉·기간을 제안
 export function negoAnnual(pid, mode) { const msg = annualOffer(S, pid, mode); if (msg) S.rn.off.resigned++; save(); return { ok: !!msg, msg: clean(msg) }; }
 export function negoPeek(pid, salary, years) { try { const v = negoPreview(S, pid, 'nego', salary, years); return { score: v.score, need: v.need, counter: v.counter }; } catch { return null; } }
 export function negoMulti(pid, salary, years) {
+  { const it = S.nego?.items.find((x) => x.pid === pid), nm = S.players[pid]?.name;   // 꿈형·우승형·마음 떠난 의리형: 돈으로는 안 돼요
+    if (it && it.rnNo && it.status === 'pending') { it.tries = (it.tries || 0) + 1; S.rn.wk = { ...(S.rn.wk || {}), [pid]: 1 };
+      if (it.tries >= 2) { it.status = 'left'; S.rn.off.left.push(nm); save(); return { ok: false, left: true, msg: `${nm}: "${it.rnNo}" 결국 떠나기로 했어요.` }; }
+      save(); return { ok: false, msg: `${nm}: "${it.rnNo}"` }; } }
   const r = multiOffer(S, pid, salary, years); if (r.ok) S.rn.off.resigned++; if (r.left) S.rn.off.left.push(S.players[pid]?.name);
   save(); return { ...r, msg: clean(r.msg) };
 }
@@ -1565,7 +1570,7 @@ export function toDraft() {
   if (S.phase !== 'contracts') return false;
   for (const it of S.nego?.items || []) if (it.status === 'pending') { if (it.kind === 'annual' || it.kind === 'stay') S.rn.off.resigned++; else S.rn.off.left.push(S.players[it.pid]?.name); }
   { const pre = TL.tuneClass(S, prepDraftClass(S)); TL.abroadLeave(S, pre); }   // 드래프트 후보: S급은 한 해 0~2명, 해외 직행 S급은 빠져요
-  proceedToDraft(S); advanceDraftToUser(S); S.rn.pre = 'draft'; save(); return true;
+  proceedToDraft(S); try { LR.dreamAbroad(S); } catch (e) {} advanceDraftToUser(S); S.rn.pre = 'draft'; save(); return true;
 }
 function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; faOpen(); }
 // 드래프트로 뽑은 선수가 진짜 S급(그해 몇 명 없는 원석)이고, 우리 스카우트가 알아볼 만큼 봤으면 금빛 계약 장면

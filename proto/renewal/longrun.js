@@ -135,6 +135,7 @@ export function seasonEnd(S, ctx) {
 export function offseasonStart(S, ctx) {
   const L = lr(S); if (L.offDone === S.season) return; L.offDone = S.season;
   const t = U(S), b = S.board;
+  try { TL.wantNego(S, L); } catch (e) { console.warn('want', e); }   // 선수 성향에 따라 재계약 마음이 달라요
   // 2. 이사회 시즌 평가
   if (b && b.history?.length) {
     const h = b.history[b.history.length - 1], [lab] = satLabel(b.sat);
@@ -288,4 +289,19 @@ export function historyView(S) {
     abroad: (L.abroad || []).map((a) => ({ name: a.p.name, dest: a.dest, back: a.back })),
     league: LEAGUES[S.league || 'KBO']?.ko || 'KBO 리그',
   };
+}
+
+// 꿈형 선수가 재계약을 거절하고 떠나면: 국내 FA 시장이 아니라 해외로 가요 (몇 년 뒤 돌아올 수도)
+export function dreamAbroad(S) {
+  const L = lr(S), out = [];
+  for (const it of S.nego?.items || []) {
+    if (!it.rnNo || !/큰 무대/.test(it.rnNo)) continue;
+    const p = S.players[it.pid]; if (!p || p.team === S.userTeamId) continue;
+    if (S.faPool) S.faPool = S.faPool.filter((id) => id !== p.id);
+    const lg = calcOvr(p) >= 80 ? 'MLB' : 'NPB', pool = lg === 'MLB' ? MLB_TEAMS : NPB_TEAMS, dest = pool[Math.floor(Math.random() * pool.length)];
+    delete S.players[p.id]; p.team = null;
+    L.abroad = [...(L.abroad || []), { p, dest: dest.name, lg, left: S.season, back: S.season + 2 + Math.floor(Math.random() * 3), fee: 0 }];
+    addNews(S, `✈️ ${p.name}, 꿈을 따라 ${dest.name}(${LEAGUES[lg].ko})으로`, 'big'); out.push(p.name);
+  }
+  return out;
 }

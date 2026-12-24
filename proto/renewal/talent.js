@@ -127,3 +127,36 @@ export function legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSe
   addNews(S, `🌟 전설이 왔다! '${x.nick}' ${x.name} 입단`, 'big');
   return `'${x.nick}' ${jo(x.name, '이', '가')} 우리 유니폼을 입어요! 팬이 크게 늘었어요.`;
 }
+
+// ── ③ 선수 성향: 왜 우리 팀에 남는지가 선수마다 달라요 ──
+//   돈형: 많이 주면 남아요 · 우승형: 약한 팀이면 돈을 줘도 떠나요 · 꿈형: 큰 무대가 목표라 때가 되면 떠나요 · 의리형: 덜 받아도 남지만 마음이 상하면 한순간에 떠나요
+// 진짜 속마음은 처음엔 안 보여요. 감독 월간 보고서에서 한 명씩 알게 되고, 우리 팀에서 3년을 넘기면 다 보여요.
+export const WANT = { money: { ko: '돈형', say: '많이 주면 남아요' }, win: { ko: '우승형', say: '우승할 팀에서 뛰고 싶어 해요' }, dream: { ko: '꿈형', say: '큰 무대가 꿈이라 때가 되면 떠나요' }, loyal: { ko: '의리형', say: '덜 받아도 남지만, 마음이 상하면 떠나요' } };
+const hs = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
+export function wantOf(p) {
+  if (!p) return null; if (p.rnWant) return p.rnWant;
+  const x = hs(p.id + 'want'); p.rnWant = p.foreign ? (x < 0.6 ? 'money' : 'win') : x < 0.36 ? 'money' : x < 0.6 ? 'win' : x < 0.76 ? 'dream' : 'loyal';
+  return p.rnWant;
+}
+export const wantKnown = (S, p) => !!(p && (S.rn.wk?.[p.id] || (p.service || 0) >= 6 || p.legend));
+export function wantLine(S, p) { const w = WANT[wantOf(p)]; return wantKnown(S, p) ? `${w.ko} · ${w.say}` : '속마음은 아직 몰라요'; }
+// 감독 월간 보고서: 아직 모르는 주전 한 명의 속마음 (감독 실력이 낮으면 가끔 헛짚어요)
+export function revealWant(S, ps, mgr) {
+  const c = ps.filter((p) => !wantKnown(S, p) && !p.foreign).sort((a, b) => hs(a.id + S.rn.weekNo) - hs(b.id + S.rn.weekNo))[0]; if (!c) return null;
+  S.rn.wk = { ...(S.rn.wk || {}), [c.id]: 1 };
+  const w = WANT[wantOf(c)], nm = `<b>${c.name}</b>`, eun = jo(c.name, '은', '는').slice(c.name.length);
+  return { money: `${nm}${eun} 결국 돈이 제일 중요한 선수예요. 재계약 때 넉넉히 준비해야 해요.`, win: `${nm}${eun} 우승 반지가 목표래요. 팀이 처지면 떠날 수 있어요.`, dream: `${nm}${eun} 언젠가 해외 무대에 서는 게 꿈이에요. 억만금을 줘도 붙잡기 어려울 수 있어요.`, loyal: `${nm}${eun} 우리 팀에 의리가 있어요. 대신 서운하게 하면 한순간에 마음이 떠나요.` }[wantOf(c)] + ` (${w.ko})`;
+}
+// 재계약 협상 직전(오프시즌 시작): 성향에 따라 요구액과 마음을 바꿔요
+export function wantNego(S, L) {
+  if (!S.nego || S.nego.rnW) return; S.nego.rnW = 1;
+  const rank = L.last?.rank || 6, champ = !!L.last?.champ;
+  for (const it of S.nego.items) {
+    const p = S.players[it.pid]; if (!p || it.status !== 'pending' || it.kind === 'annual') continue;
+    const w = wantOf(p);
+    if (w === 'money') it.demand = Math.round(it.demand * 1.15 / 100) * 100;
+    if (w === 'win') { if (champ || rank <= 2) { it.kind = 'stay'; it.demand = Math.round(it.demand * 0.95 / 100) * 100; } else if (rank > 5) { it.kind = 'fa'; it.rnNo = '우승할 수 있는 팀에서 뛰고 싶어요. 돈 문제가 아니에요.'; } }
+    if (w === 'dream' && !p.foreign && p.age <= 32 && it.kind !== 'foreign') { it.kind = 'fa'; it.rnNo = '돈 문제가 아니에요. 큰 무대에 꼭 서 보고 싶어요.'; }
+    if (w === 'loyal') { if ((p.morale ?? 60) < 35) { it.kind = 'fa'; it.rnNo = '구단에 서운한 게 많아요. 마음이 떠났어요.'; } else { it.kind = 'stay'; it.demand = Math.round(it.demand * 0.88 / 100) * 100; } }
+  }
+}
