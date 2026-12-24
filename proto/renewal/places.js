@@ -600,7 +600,7 @@ const money = {
     1: { ledger: [16, 60], safe: [24, 54], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
     2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [13, 35] },
     3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44], frontdoor: [13, 35] },
-    4: { ledger: [22, 58], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
+    4: { ledger: [26, 63], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
     5: { ledger: [30, 62], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
   },
   tips: {
