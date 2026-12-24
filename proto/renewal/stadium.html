@@ -249,6 +249,10 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .emb.crumb { cursor: pointer; } .emb.crumb .rib { background: linear-gradient(#3d5a8a, #24345c); }
 .mgr .say { transition: opacity .35s, transform .35s; transform-origin: 0 100%; }
 .mgr.quiet .say { opacity: 0; transform: scale(.7); pointer-events: none; }
+#tip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* 말풍선은 두 줄까지: 사람 얼굴을 덜 가리게. 길면 눌러서 이어 보기 */
+.mgr.open #tip { display: block; -webkit-line-clamp: unset; }
+.mgr .say .more { display: none; position: absolute; right: 10px; bottom: -11px; padding: 1px 9px 0; border-radius: 999px; font-size: 11.5px; color: #fff6dc; background: linear-gradient(#c9504c, #9e3a37); border: 2px solid #5a1f1c; }
+.mgr.clamp:not(.open) .say .more { display: block; }
 .mgr.quiet { pointer-events: none; } .mgr.quiet img { pointer-events: auto; }   /* 접힌 말풍선 자리는 아래 물건(편지 묶음 등)을 누를 수 있게 */
 body.reading #pins { display: none; }
 body.mtg #mgr { display: none; }   /* 회의 종이를 펼치면 아래 말풍선도 잠시 숨겨요 (할 말은 종이 안에) */
@@ -576,7 +580,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
   </div>
   <div class="hud bld" id="bld"><div class="in"><span class="hat">🏗️</span><div><span id="bldT">증축하기</span><small id="bldS"></small></div></div></div>
 
-  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/chp/keeper.webp?v=2" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span></div></div>
+  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/chp/keeper.webp?v=2" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span><span class="more">이어 보기 ▶</span></div></div>
   <div class="hud rbtns" id="rbtns">
     <div class="rb" id="bMap"><span class="i map"></span>장소</div>
     <div class="rb" id="bRoad"><span class="e">⭐</span>성장 길</div>
@@ -697,7 +701,7 @@ function scene() {
   if (RM()) { foreSet(); life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
   foreSet();
 }
 // 책상 너머에 선 사람: 책상 부분 그림을 사람 위에 한 번 더 그려 허리 아래가 책상에 가려요 (places.js fore)
@@ -899,11 +903,12 @@ let quietT = 0;
 // 일이 생겼을 때 하는 말(tip(html))은 늘 띄워요. 저장 localStorage 'rn_heard' (사무실 비서와 같이 써요)
 const tipKey = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim();
 const tipHeard = (k) => { try { const a = JSON.parse(localStorage.getItem('rn_heard') || '[]'); if (a.includes(k)) return true; a.push(k); localStorage.setItem('rn_heard', JSON.stringify(a.slice(-500))); } catch (e) {} return false; };
+function tipFit() { const m = $('mgr'), e = $('tip'); m.classList.remove('open', 'clamp'); requestAnimationFrame(() => m.classList.toggle('clamp', e.scrollHeight > e.clientHeight + 2)); }
 function tip(html, force) {
   const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || [''];
   const txt = html || list[tipI % list.length] || ''; if (!html && force) tipI++;
   if (!html && !force && txt === tip.last) return;   // 다시 그릴 때(repaint) 같은 안내면 그대로 둬요
-  tip.last = txt; $('tip').innerHTML = txt;
+  tip.last = txt; $('tip').innerHTML = txt; tipFit();
   clearTimeout(quietT);
   if (!html && !force && tipHeard(tipKey(txt))) { $('mgr').classList.add('quiet'); return; }
   $('mgr').classList.remove('quiet'); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint : P().paint) ? 3500 : 6500);
@@ -1179,7 +1184,7 @@ $('capSeat').onclick = () => {
 $('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
 $('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambience(); if (S.snd) play('cheer', 0.4); };
 window.cardBackSfx = () => play('mitt', 0.3);
-$('mgr').onclick = () => tip(null, true);
+$('mgr').onclick = () => { const m = $('mgr'); if (m.classList.contains('clamp') && !m.classList.contains('open') && !m.classList.contains('quiet')) { m.classList.add('open'); clearTimeout(quietT); quietT = setTimeout(() => m.classList.add('quiet'), 12000); return; } tip(null, true); };
 $('wNext').onclick = nextWeek;
 $('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
 $('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.html'; };

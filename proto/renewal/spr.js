@@ -29,6 +29,10 @@ Object.assign(PAINT, {
   curl: act('curl', 2, [[0, 0.75], [1, 0.75]]),
   mascot: act('mascot', 4, [[0, 0.55], [1, 0.35], [2, 0.45], [1, 0.3], [3, 0.6]], { h: 1.75 }),   // 매화봉 (그림): 손 흔들기·만세·춤·인사
 });
+// 일하는 자세 그림 (사람 한 장 통째로): 앉아 장부 쓰기·뒤돌아 게시판에 사진 꽂기·진열장에 트로피 놓기·옆으로 서서 전화·서류 나르기·판서.
+// 조립 캐릭터로 바꾸지 않고 그림 그대로 세워요. 숨쉬기만 아주 조금 (실내는 거의 정지)
+export const WORK = { w_ledger: 1.38, w_pin: 1.5, w_trophy: 1.5, w_phone: 1.55, w_files: 1.5, w_point: 1.5 };
+for (const [k, h] of Object.entries(WORK)) PAINT[k] = { key: k, f: [k], b: null, h, whole: 1 };
 // 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
 export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };
 export function preload(keys) { for (const k of keys) { const p = PAINT[k]; if (!p) continue; for (const f of [...p.f, p.b].filter(Boolean)) { const i = new Image(); i.src = SPR + f + '.webp'; } } }
@@ -80,7 +84,7 @@ export function paintLayer(host, stage) {
         if (p.staff && /talk|coach|boss|read/.test(a.act || '')) { r.nt -= dt; if (r.nt <= 0) { r.nod = 0.5; r.nt = 3 + Math.random() * 4; } }
         let rot = 0; if (r.nod > 0) { r.nod -= dt; const k = 1 - Math.max(0, r.nod) / 0.55; rot = Math.sin(k * Math.PI * 2) * 5 * (1 - k * 0.4); }
         const t = T + (a.ph || 0);
-        const breath = 1 + Math.sin(t * 2.1) * 0.018, hop = r.mv > 0.3 ? Math.abs(Math.sin(t * (p.key === 'run' ? 11 : 8))) * 0.04 : 0;
+        const breath = 1 + Math.sin(t * 2.1) * (p.whole ? 0.008 : 0.018), hop = r.mv > 0.3 ? Math.abs(Math.sin(t * (p.key === 'run' ? 11 : 8))) * 0.04 : 0;
         const h = a.s * p.h * (1 + (a.pop > 0 ? a.pop * 0.2 : 0));
         el.style.height = (h / stage.h * 100).toFixed(3) + '%';
         el.style.left = (a.sx / stage.w * 100).toFixed(3) + '%';

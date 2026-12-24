@@ -327,7 +327,7 @@ export function createLife(host, opts = {}) {
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
     // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
     const pa = spec.paintAct && spec.paintAct[c.act], pk = c.act === 'dance' ? 'mascot' : c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
-    const own = c.paint || (c.look && c.look.paint), rl = pk === 'mascot' ? null : own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
+    const own = c.paint || (c.look && c.look.paint), rl = pk === 'mascot' || (PAINT[pk] && PAINT[pk].whole) ? null : own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
     if (rl && PL.rig(a, rl, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, spec.floor || null])))) t.children[0].visible = false;
     else if (pk && PL.add(a, pk)) t.children[0].visible = false;
     else if (c.act !== 'dance' && !(c.look && c.look.ears) && PL.rig(a, c.look || {}, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, c.look || null, spec.floor || null])))) t.children[0].visible = false;   // 그 밖의 사람은 그림 조립 캐릭터로
@@ -358,8 +358,11 @@ export function createLife(host, opts = {}) {
     const hit = (b) => zones.some((z) => ov(b, z)) || boxes.some((z) => ov(b, z, GAP));
     const C = []; for (const dy of [0, 4, -4, 8, -8, 12, -12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + Math.abs(p[1]) * (p[1] < 0 ? 1.4 : 1) - (Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * (q[1] < 0 ? 1.4 : 1)));   // 앞(아래)이 막히면 조금 뒤(위)로도 비켜 서요
-    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] + 2, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
-    const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
+    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] + 2, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b) && inG(x, y)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
+    // 바닥 영역(places.js ground): 발이 벽 나무판·가구 위로 올라가지 않게, 밖이면 가장 가까운 바닥 안으로
+    const G = spec.ground, inG = (x, y) => { if (!G) return true; let c = false; for (let i = 0, j = G.length - 1; i < G.length; j = i++) { const [xi, yi] = G[i], [xj, yj] = G[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const toG = (q) => { if (!q || !G || inG(q[0], q[1])) return q; for (let d = 1; d < 30; d += 1) for (const [dx, dy] of [[0, d], [-d, 0], [d, 0], [-d, d], [d, d], [0, -d]]) if (inG(q[0] + dx, q[1] + dy)) return [q[0] + dx, q[1] + dy]; return q; };
+    const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : toG(q));   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
     const flagOnly = zones.filter((z, i) => (i < (spec.ui || []).length && z[2] - z[0] < 40) || (i >= (spec.ui || []).length && (i - (spec.ui || []).length) % 2 === 0));   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리, 아래 말풍선 넓은 자리는 빼요: 물건을 쓰는 사람은 그 앞에 서야 해서)   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리는 빼요)
     const hitUse = (b) => flagOnly.some((z) => ov(b, z, -0.8)) || boxes.some((z) => ov(b, z, 0.8));

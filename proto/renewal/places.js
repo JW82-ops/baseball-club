@@ -552,7 +552,16 @@ const money = {
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.45, 92, 2.15], size: lv <= 2 ? [57, 20, 38] : lv === 3 ? [64, 25, 40] : [62, 21, 40] }),   // 키: 책상 높이의 약 1.6배
   // 경리는 책상에서 장부를 쓰고, 비서는 게시판을 보고, 직원은 선반·진열장을 정리하고, 창가에서 전화를 받아요
+  // 4단계(재무 본부): 일하는 자세 그림 — 경리는 왼쪽 책상 뒤에 앉아 장부에 쓰고, 직원은 게시판에 사진을 꽂고, 진열장에 트로피를 놓고, 창가에서 옆으로 서서 전화해요
+  fore: { 4: [[10.6, 61.4], [33.4, 60.4], [33.6, 80], [10.4, 80]] },
+  ground: { 4: [[0, 66], [62, 66], [77, 65.6], [100, 80], [100, 100], [0, 100]] },   // 바닥 영역: 오른쪽 벽 나무판 위로 발이 올라가지 않게
   cast: (lv) => {
+    if (lv === 4) return [
+      { act: 'write', paint: 'w_ledger', at: [22, 76], fixed: 1, yaw: 0, look: ACC, say: 'acc' },
+      { act: 'read', paint: 'w_pin', at: [46, 69], fixed: 1, yaw: 0, look: STAFF, say: 'sec' },
+      { act: 'shelf', paint: 'w_trophy', at: [69, 69], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
+      { act: 'phone', paint: 'w_phone', at: [84, 80], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
+    ];
     const P = [
       { acc: [36, 84], y: -1.0, read: [45, 76], shelf: null, phone: null },
       { acc: [30, 79], y: -1.0, read: [48, 74], shelf: [68, 78], phone: [88, 84], sit: 1 },
