@@ -13,8 +13,8 @@ const ADS = (() => { try { const a = JSON.parse(new URLSearchParams(location.sea
 const ADIMG = {};
 if (ADS) for (const a of ADS) if (a.logo && /^https?:|^\.\.?\//.test(a.logo) && !ADIMG[a.logo]) { const im = new Image(); im.src = a.logo; ADIMG[a.logo] = im; }
 const ADR = {
-  cf: [[262, 266, 140, 21], [406, 266, 140, 21], [556, 266, 140, 21], [700, 266, 140, 21]],          // 투수 뒤: 홈 뒤 그물 아래 벽
-  side: [[14, 250, 160, 21], [180, 250, 160, 21], [346, 250, 160, 21], [512, 250, 160, 21]],        // 옆·덕아웃: 외야 쪽 벽
+  cf: [[266, 269, 132, 16], [410, 269, 132, 16], [558, 269, 132, 16], [702, 269, 132, 16]],          // 투수 뒤: 홈 뒤 그물 아래 벽
+  side: [[18, 252, 150, 17], [184, 252, 150, 17], [350, 252, 150, 17], [516, 252, 150, 17]],        // 옆·덕아웃: 외야 쪽 벽
   stand: [[205, 189, 120, 10, 3.2], [338, 182, 124, 10, 1.2], [632, 182, 124, 10, -1.2], [770, 189, 120, 10, -3.2]],   // 관중석: 외야 담장 (가운데 검은 벽은 비움)
   of: [[100, 284, 150, 28], [268, 286, 136, 28], [696, 286, 136, 28], [858, 284, 150, 28]],        // 외야: 담장 판
 };
@@ -30,6 +30,7 @@ function drawAds(bg) {
     let px = h * 0.62; const txt = String(a.t || '').slice(0, 14);
     ctx.font = `${px}px Cafe24Ssurround, sans-serif`; while (ctx.measureText(txt).width > tw && px > 4) { px -= 0.5; ctx.font = `${px}px Cafe24Ssurround, sans-serif`; }
     ctx.fillStyle = a.fg || '#3a2a18'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, tx, h * 0.04);
+    ctx.fillStyle = 'rgba(70,40,10,.16)'; ctx.fillRect(-w / 2, -h / 2, w, h);   // 저녁 빛에 맞게 살짝 눌러 배경에 묻히게
     ctx.restore();
   });
 }
