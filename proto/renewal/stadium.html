@@ -776,9 +776,31 @@ function ambFx() {
   if (room && /^(medical|recovery|rehab|mental)$/.test(room)) {   // 치료실·회복실: 찜질 김 (치료받는 사람 위로)
     const at = castAt(/^(lie|patient|treat|rest)$/); if (at) ambLoop(() => puff(at[0] + (Math.random() - 0.5) * 6, at[1] - 10, 'steam', 2), 400, () => 1700 + Math.random() * 900);
   }
+  if (room && TVR[room] && TVR[room][subL()]) tvOn(TVR[room][subL()]);   // 클럽하우스 TV: 그림 속 화면을 켜서 중계 그림이 돌아가요
   if (room === 'dining') {   // 식당: 밥그릇 김 모락모락
     const at = castAt(/^(eat|sit)$/); if (at) ambLoop(() => puff(at[0] + 4, at[1] - 12, 'steam', 1), 300, () => 1400 + Math.random() * 800);
   }
+}
+// ── 클럽하우스 TV: 라운지·영상실 그림 속 화면 자리(그림 %)에 중계 그림(경기 중계 시안과 같은 그림)을 돌려요. 브라운관은 켜질 때 흰 줄이 펴지고 주사선이 보여요
+const TVR = { lounge: { 1: [11.0, 61.8, 16.1, 74.0, 'crt'], 2: [34.1, 39.9, 46.7, 52.8, 'flat'] }, video: { 1: [17.65, 45.3, 22.15, 56.7, 'crt'] } };
+const TVS = ['bg_cf', 'bg_side', 'bg_booth', 'bg_crowd', 'bg_of'].map((n) => { const im = new Image(); im.src = `../../assets/ui/rig/${n}.webp?v=11`; return im; });
+function tvOn([x1, y1, x2, y2, kind]) {
+  const w = (x2 - x1) / 100 * 844, h = (y2 - y1) / 100 * 474.75, d = ambEl(`<canvas width="${Math.round(w * 2)}" height="${Math.round(h * 2)}" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;border-radius:${kind === 'crt' ? '18%/22%' : '2px'};${kind === 'crt' ? 'box-shadow:0 0 10px 2px rgba(160,210,255,.35)' : 'box-shadow:0 0 14px 3px rgba(150,200,255,.25)'}"></canvas>`, x1, y1, 'tv');
+  if (!d) return; const cv = d.querySelector('canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now();
+  const frame = (now) => {
+    if (!cv.isConnected) return;
+    const t = (now - t0) / 1000, k = Math.floor(t / 3.2) % TVS.length, u = (t % 3.2) / 3.2, im = TVS[k];
+    g.fillStyle = '#0c1420'; g.fillRect(0, 0, W, H);
+    if (im.width) { const z = 1.25 + 0.15 * u, sw = im.width / z, sh = sw * H / W, sx = (im.width - sw) * (0.3 + 0.4 * u), sy = (im.height - sh) * 0.5; g.drawImage(im, sx, sy, sw, Math.min(sh, im.height - sy), 0, 0, W, H); }
+    if (kind === 'crt') { g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1); const gr = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.75); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    g.fillStyle = `rgba(255,255,255,${0.04 + 0.03 * Math.sin(t * 23)})`; g.fillRect(0, 0, W, H);   // 화면 깜빡임
+    if (u < 0.05) { g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, W, H); }   // 장면 바뀔 때 번쩍
+    g.fillStyle = '#e8322b'; g.beginPath(); g.arc(W * 0.1, H * 0.13, Math.max(2, H * 0.045), 0, 7); g.fill();   // LIVE 점
+    const on = Math.min(1, t / 0.45);   // 켜질 때: 가운데 흰 줄이 위아래로 펴짐
+    if (on < 1) { const hh = H * on; g.fillStyle = '#0c1420'; g.fillRect(0, 0, W, (H - hh) / 2); g.fillRect(0, (H + hh) / 2, W, (H - hh) / 2); g.fillStyle = 'rgba(230,245,255,.9)'; g.fillRect(0, H / 2 - Math.max(1, hh * 0.02), W, Math.max(2, hh * 0.04)); }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 // 구장 광고판: 계약한 스폰서 로고를 외야 담장(1단계는 철망 현수막)에 걸어요. 빈 자리는 '광고 모집'
 const ADW = { 1: [[30, 37.6, 7.6, 'rope'], [68, 37.8, 7.6, 'rope']], 2: [[31, 37.6, 7.4], [51, 37.3, 7.4], [72, 37.6, 7.4]], 3: [[39.5, 36.6, 8.2], [64, 36.6, 8.2]], 4: [[30, 40.4, 7.8], [61, 40.3, 7.8], [70.5, 40.4, 7.8]], 5: [[30, 40.2, 7.8], [61, 40.1, 7.8], [70.5, 40.2, 7.8]] };
