@@ -216,6 +216,7 @@ export function stadLvOf(tid) { const t = S.teams[tid]; if (!t) return 3; const 
 export function liveGame() { const g = prepareUserLiveGame(S); return g; }
 function snap() { const t = me(); return { w: t.w, l: t.l, cash: t.cash, day: S.day, phase: S.phase, rank: rank(), stats: Object.fromEntries(t.roster.map((id) => { const p = S.players[id]; return [id, { h: p.cur?.bat?.h || 0, hr: p.cur?.bat?.hr || 0, rbi: p.cur?.bat?.rbi || 0, so: p.cur?.pit?.so || 0, outs: p.cur?.pit?.outs || 0, er: p.cur?.pit?.er || 0, inj: !!p.injury }]; })) }; }
 export function playWeek(live = null) {
+  try { if (S.phase === 'regular' || S.phase === 'post') trApply(); } catch (e) { console.warn('train', e); }   // 이번 주 훈련 (훈련장에서 고른 것, 아니면 감독 추천)
   S.rn.waiverNow = waiverTick();
   if (S.phase === 'regular' || S.phase === 'post') S.rn.staffSeen = Object.fromEntries(Object.entries(me().staff || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, grade: v.grade }]));   // 시즌 끝에 계약이 끝나 떠난 코치진을 선임 안내에서 알려 주려고
   const b = snap(), games = [], lg0 = ledgerSnap();
@@ -815,6 +816,62 @@ export function mgrMeet(i) {
 export const mgrBonus = () => { const m = staffOf('manager'); return m ? Math.round(annualPay(m) * (m.payMult || 1) * 0.1 / 100) * 100 : 0; };
 export function mgrMail(id, idx) { const mm = (S.inbox || []).find((x) => x.id === id); if (!mm || mm.resolved) return null; const r = resolveMail(S, id, idx); save(); return clean(r || ''); }
 export function mgrTalk(kind) { const r = talkMgr(S, kind); save(); return { ok: r.ok, msg: clean(r.msg) }; }
+// ── 훈련장: 선수마다 이번 주 훈련 (엔진의 p.focus·settings.intensity를 그대로 써요) ──
+// 기본은 '감독에게 맡기기': 담당 코치(2군은 2군 감독)가 숨은 한계와 지금 실력 차이를 보고 고르는데, 눈이 나쁠수록 잘못 고를 수 있어요.
+// 트레이너가 좋을수록 지친 선수를 일찍 쉬게 해요. 구단주가 직접 고른 선수만 그 훈련으로 가요. 다치면 엔진이 알아서 쉬게 해요.
+const TR_B = ['contact', 'power', 'eye', 'speed', 'fielding'], TR_P = ['velo', 'control', 'breaking', 'stamina'];
+export const TR_KO = { balanced: '균형', contact: '컨택', power: '파워', eye: '선구', speed: '주루', fielding: '수비', velo: '구위', control: '제구', breaking: '변화구', stamina: '체력', rest: '휴식' };
+export const TR_INT = { light: { ko: '가볍게', g: 0.7, f: 2, i: 0.5 }, normal: { ko: '보통', g: 1, f: 5, i: 1 }, hard: { ko: '세게', g: 1.35, f: 10, i: 1.9 } };
+const TR_SPECIAL = (p) => p.mech || p.learning || p.convert || /^mech:|^newpitch$|^convert$/.test(p.focus || '');
+const trState = () => (S.rn.tr = S.rn.tr || { own: {} });
+function trCoach(p) { const role = p.level === 2 ? 'futuresMgr' : p.type === 'P' ? 'pitchCoach' : 'hitCoach'; const s = staffOf(role); if (s) return { role, s, eye: eyeOf(s, ROLE_EYE[role] || ['develop']) }; const m = staffOf('manager'); return m ? { role: 'manager', s: m, eye: eyeOf(m, ['develop']) * 0.8 } : { role: null, s: null, eye: 30 }; }
+export function trRec(p) {
+  if (p.injury) return { f: 'rest', why: '다친 몸부터 고쳐요' };
+  const tn = staffOf('trainer'), te = tn ? eyeOf(tn, ROLE_EYE.trainer) : 30;
+  if ((p.cond ?? 100) < 22 + te * 0.25) return { f: 'rest', why: '많이 지쳐서 쉬게 할게요' };
+  const c = trCoach(p), keys = p.type === 'P' ? TR_P : TR_B;
+  let best = 'balanced', bv = 5.5;
+  for (const k of keys) { if (p.r[k] == null) continue; const g = (p.cap?.[k] ?? p.r[k]) - p.r[k] + noise(`${p.id}${k}${S.season}${(S.rn.weekNo || 0) >> 2}`) * (100 - c.eye) / 12; if (g > bv) { bv = g; best = k; } }
+  return { f: best, why: best === 'balanced' ? (p.age >= 31 ? '지금 실력을 고르게 지켜요' : '고르게 다듬을 때예요') : `${TR_KO[best]} 쪽이 제일 클 것 같아요`, who: c.s ? `${roleKo(c.role)} ${c.s.name}` : '' };
+}
+function trOk(p, f) { return f === 'balanced' || f === 'rest' || (p.type === 'P' ? TR_P : TR_B).includes(f); }
+export function trApply() {   // 매주 경기 전에: 직접 고른 선수는 그대로, 나머지는 감독 추천
+  const t = me(), st = trState(), ids = new Set(t.roster);
+  for (const id of Object.keys(st.own)) if (!ids.has(id) || !trOk(S.players[id], st.own[id])) delete st.own[id];
+  for (const id of t.roster) { const p = S.players[id]; if (!p || TR_SPECIAL(p)) continue; p.focus = p.injury ? 'rest' : st.own[id] || trRec(p).f; }
+}
+const trRoom = (p) => Math.max(0, potOvr(p) - calcOvr(p));
+export function trList() {   // 훈련장 카드 순서: 1군 → 2군, 같은 군에선 더 클 여지가 큰 선수부터 (다친 선수는 뒤로)
+  const t = me();
+  return t.roster.map((id) => S.players[id]).filter(Boolean).sort((a, b) => (a.level - b.level) || (!!a.injury - !!b.injury) || (trRoom(b) - trRoom(a)) || (b.age < a.age ? 1 : -1)).map((p) => p.id);
+}
+export function trView(pid) {
+  const st = trState(), L = trList(); if (!L.length) return null;
+  const id = L.includes(pid) ? pid : L[0], i = L.indexOf(id), p = S.players[id], rec = trRec(p), own = st.own[id] || null;
+  const it = S.settings.intensity || 'normal', I = TR_INT[it] || TR_INT.normal;
+  const opts = [...(p.type === 'P' ? TR_P : TR_B), 'balanced', 'rest'].map((k) => ({ k, ko: TR_KO[k] }));
+  let inj = 0.0025 * I.i; if (p.traits?.includes('glass')) inj *= 2; if (p.traits?.includes('iron')) inj *= 0.5; if ((p.cond ?? 100) < 40) inj *= 2.2;
+  const now = TR_SPECIAL(p) ? null : p.injury ? 'rest' : own || rec.f, month = (now === 'rest' ? 0 : 1 - Math.pow(1 - inj, 4)) * 100;
+  const c = trCoach(p), cg = c.s?.grade || null;
+  return { pid: id, i, n: L.length, name: p.name, num: p.num ?? '', pos: posKo(p), type: p.type, level: p.level, age: p.age, cond: Math.round(p.cond ?? 100), inj: p.injury ? { n: clean(p.injury.name), w: p.injury.weeks } : null,
+    special: TR_SPECIAL(p) ? (p.mech ? '자세 교정 중' : p.learning ? '새 구종 배우는 중' : '포지션 바꾸는 중') : null,
+    own, rec, now, opts, it, itKo: I.ko, risk: month < 1 ? '1% 아래' : `${Math.round(month)}%`, speed: I.g * (c.s ? 1 : 0.85) >= 1.3 ? '아주 빠름' : I.g >= 1 ? '빠름' : '천천히', coach: c.s ? `${roleKo(c.role)} ${c.s.name}${cg ? ` ${cg}급` : ''}` : '담당 코치 없음' };
+}
+export function trSet(pid, f) {   // f = 훈련 이름, 또는 'auto' (감독에게 맡기기)
+  const p = S.players[pid]; if (!p || p.team !== S.userTeamId) return null; const st = trState();
+  if (f === 'auto' || !trOk(p, f)) delete st.own[pid]; else st.own[pid] = f;
+  if (!TR_SPECIAL(p) && !p.injury) p.focus = st.own[pid] || trRec(p).f;
+  save(); return trView(pid);
+}
+export function trAllAuto() { trState().own = {}; trApply(); save(); }
+export function trSetInt(k) { if (TR_INT[k]) { S.settings.intensity = k; save(); } return S.settings.intensity; }
+export function trBoard() {   // 칠판: 강도, 훈련별 사람 수, 직접 고른 선수 몇 명
+  const t = me(), st = trState(), cnt = { cage: 0, pitchlab: 0, agility: 0, track: 0, recovery: 0, all: 0 };
+  const where = (f) => (['contact', 'power', 'eye'].includes(f) ? 'cage' : ['velo', 'control', 'breaking'].includes(f) ? 'pitchlab' : f === 'fielding' ? 'agility' : ['speed', 'stamina'].includes(f) ? 'track' : f === 'rest' ? 'recovery' : 'all');
+  const rows = [];
+  for (const id of t.roster) { const p = S.players[id]; if (!p) continue; const f = TR_SPECIAL(p) ? 'all' : p.injury ? 'rest' : st.own[id] || trRec(p).f; cnt[where(f)]++; if (st.own[id] && rows.length < 3) rows.push({ name: p.name, ko: TR_KO[f] }); }
+  return { it: S.settings.intensity || 'normal', itKo: (TR_INT[S.settings.intensity] || TR_INT.normal).ko, cnt, own: Object.keys(st.own).length, rows };
+}
 // ── 선수 카드 뒷면(cardback.js)에 넣을 진짜 기록 ──
 // 지금 능력 = 엔진 능력치, 가능성 범위 = 숨은 한계(cap)를 스카우트 눈썰미만큼 흐리게, 성장 그래프 = 지난 시즌들 + 올해 주마다 기록(p.dev),
 // 영향 = 훈련·담당 코치 등급·클럽하우스 단계·부상·나이·성격. 숨은 진짜 한계는 다 크거나 멈췄을 때만 열려요.
