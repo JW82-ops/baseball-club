@@ -39,6 +39,8 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .bar { background: none; border-bottom: 0; box-shadow: none; }
 .bar .badge { background: linear-gradient(#fff8e6, #f1dfb6); border: 3px solid #3e2414; border-radius: 22px; color: #3e2414; box-shadow: 0 3px 0 #3e2414, 0 5px 8px rgba(0,0,0,.35); padding: 0 12px 0 2px; height: 34px; }
 .bar .badge em { width: 30px; height: 30px; background: none; border: 0; }
+.bar .badge, .bar .tag, .bar .led { white-space: nowrap; flex: none; }   /* 구단 이름이 길거나 위 줄이 붐벼도 두 줄로 꺾이지 않게 */
+.bar.tight .badge { font-size: 14px; padding-right: 9px; } .bar.tight .tag { font-size: 11px; }
 .bar .badge em img { width: 30px; height: 30px; display: block; }
 .bar .led { background: linear-gradient(#fff8e6, #f1dfb6); border: 3px solid #3e2414; border-radius: 20px; color: #3e2414; text-shadow: none; box-shadow: 0 3px 0 #3e2414, 0 5px 8px rgba(0,0,0,.35); padding: 4px 13px 2px; }
 .bar .tag { background: #1f2c4a; color: #ffd36b; border: 2px solid #fff6e2; border-radius: 12px; padding: 2px 8px 0; }
@@ -506,7 +508,7 @@ $('stage').innerHTML = sym($('stage').innerHTML);   // 카페24 써라운드에 
 function drawBars() {
   const [d, sub] = when(ST.wk);
   const html = `<div class="badge"><em><img src="${M16}e_${MYEMB()}.webp" alt=""></em>${ME().name}</div><span class="sp"></span><span class="tag">${sub}</span><span class="i calendar" style="width:32px;height:32px"></span><div class="led">${d}</div><span class="sp"></span><span class="i medal" style="width:32px;height:32px"></span><div class="led">${rankNow()}위</div><span class="i coin" style="width:30px;height:30px"></span><div class="led">${won(money())}</div><div class="gearbox" data-go="secpick"><span class="i gear" style="width:28px;height:28px"></span></div>`;
-  $$('[data-bar]').forEach((b) => { b.innerHTML = html; });
+  $$('[data-bar]').forEach((b) => { b.innerHTML = html; b.classList.remove('tight'); requestAnimationFrame(() => { if (b.scrollWidth > b.clientWidth + 2) b.classList.add('tight'); }); });
 }
 
 // ── 비서 말풍선: 한 글자씩, 누르면 다음 줄 ──
