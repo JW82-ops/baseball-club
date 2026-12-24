@@ -791,8 +791,8 @@ function tvOn([x1, y1, x2, y2, kind]) {
     if (!cv.isConnected) return;
     const t = Math.max(0, (now - t0) / 1000), k = Math.floor(t / 3.2) % TVS.length, u = (t % 3.2) / 3.2, im = TVS[k];
     g.fillStyle = '#0c1420'; g.fillRect(0, 0, W, H);
-    if (im.width) { const z = 1.25 + 0.15 * u, sw = im.width / z, sh = sw * H / W, sx = (im.width - sw) * (0.3 + 0.4 * u), sy = (im.height - sh) * 0.5; g.drawImage(im, sx, sy, sw, Math.min(sh, im.height - sy), 0, 0, W, H); }
-    if (kind === 'crt') { g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1); const gr = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.75); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    if (im.width) { const sc = Math.max(W / im.width, H / im.height) * (1.25 + 0.15 * u), sw = W / sc, sh = H / sc, sx = (im.width - sw) * (0.3 + 0.4 * u), sy = (im.height - sh) * 0.5; g.drawImage(im, sx, sy, sw, sh, 0, 0, W, H); }   // 화면을 꽉 채우게 가운데를 잘라 천천히 옆으로
+    if (kind === 'crt') { g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1); const gr = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.75); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     g.fillStyle = `rgba(255,255,255,${0.04 + 0.03 * Math.sin(t * 23)})`; g.fillRect(0, 0, W, H);   // 화면 깜빡임
     if (u < 0.05) { g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, W, H); }   // 장면 바뀔 때 번쩍
     g.fillStyle = '#e8322b'; g.beginPath(); g.arc(W * 0.1, H * 0.13, Math.max(2, H * 0.045), 0, 7); g.fill();   // LIVE 점
