@@ -212,14 +212,14 @@ const office = {
   // 구단주 책상에서 바라보는 그림이라, 사람은 책상 건너편에 서요. fore = 책상 윗면 선(그림 %) — 이 선 아래 그림을 사람 위에 한 번 더 그려서 허리 아래가 책상에 가려 보여요
   fore: {
     1: [[17, 74], [93, 72], [93, 100], [17, 100]], 2: [[25, 73.5], [76, 72], [76, 100], [25, 100]], 3: [[17, 70], [91, 68], [91, 100], [17, 100]],
-    4: [[0, 79], [100, 78], [100, 100], [0, 100]], 5: [[0, 74], [100, 73], [100, 100], [0, 100]],
+    4: [[0, 76.6], [100, 76.2], [100, 100], [0, 100]], 5: [[0, 74], [100, 73], [100, 100], [0, 100]],
   },
   cast: (lv) => {
-    const T = { 1: [[64, 82], [30, 0]], 2: [[34, 80.5], [65, 80]], 3: [[63, 77], [27, 77]], 4: [[21, 84], [35, 84]], 5: [[20, 82], [63, 82]] }[lv];
+    const T = { 1: [[64, 82], [30, 0]], 2: [[34, 80.5], [65, 80]], 3: [[63, 77], [27, 77]], 4: [[21, 84], [31, 86]], 5: [[20, 82], [63, 82]] }[lv];
     const c = [{ act: 'talk', use: 1, at: T[0], yaw: -0.35, look: SEC, prop: 'papers', say: 'sec' }];   // 비서: 책상 건너편에서 결재 서류 들고
     if (lv === 1) c.push({ act: 'cat', path: [[62, 71.5], [86, 71.5]], k: 1.1, speed: 1.2, look: CAT });   // 고양이는 책상 위를 걸어 다녀요
     if (lv === 2 || lv === 3) c.push({ act: 'phone', use: 1, at: T[1], yaw: lv === 2 ? -0.4 : 0.4, look: STAFF, prop: 'phone' });
-    if (lv >= 4) c.push({ act: 'read', use: 1, at: T[1], yaw: 0.4, look: COACH, paint: 'scout', prop: 'clip', say: 'scout' });   // 스카우트 팀장이 보고서 들고 보고하러
+    if (lv >= 4) c.push({ act: 'read', use: 1, at: T[1], fixed: 1, yaw: 0.4, look: COACH, paint: 'scout', prop: 'clip', say: 'scout' });   // 스카우트 팀장이 보고서 들고 보고하러
     return c;
   },
   buildCast: () => [
@@ -232,7 +232,7 @@ const office = {
   // 스카우트 면담실 (컨테이너 → 면담실 → 데이터 라운지). 단계가 오르면 선수 카드 뒷면의 가능성 범위가 좁아져요
   subs: ['scout'],
   start: (lv) => ({ scout: lv >= 4 ? 2 : 1 }),
-  pins: { 1: { scout: [62, 28] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [54, 30] }, 5: { scout: [58, 40] } },
+  pins: { 1: { scout: [62, 28] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [63, 37] }, 5: { scout: [58, 40] } },
   names: { scout: ['컨테이너 면담실', '스카우트 면담실', '스카우팅 라운지'] },
   say: { scout: ['컨테이너라 좁지만… 눈은 살아 있습니다! 오늘 고교생 하나 불렀어요.', '면담실이 생기니 부모님들 표정이 달라요. 계약이 훨씬 수월해졌습니다.', '데이터 화면으로 보니 <b>잠재력 범위</b>가 훨씬 좁게 보여요!'] },
   pic: (k, l) => (k === 'scout' && l ? `room/scout${l}` : null),
@@ -246,7 +246,7 @@ const office = {
     1: { desk: [56, 60], shelf: [18, 32], window: [88, 51], phone: [36, 64] },   // 창 깃발은 창 아래쪽: 감독 이름표와 안 겹치게
     2: { desk: [44, 62], shelf: [14, 36], window: [82, 34], phone: [66, 66] },
     3: { desk: [46, 66], shelf: [12, 46], window: [84, 40], phone: [86, 72] },
-    4: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
+    4: { desk: [42, 73], shelf: [20, 41], window: [86, 47], phone: [79, 63] },   // 이름표가 감독 얼굴·현판·이사 버튼·구단 배지에 안 닿게
     5: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
   },
   steam: { 1: [37.5, 54], 2: [61, 68], 3: [37.5, 72], 4: [29.5, 69], 5: [86, 70] },
@@ -402,9 +402,9 @@ const roomCast = {
     ...(l >= 3 ? [{ act: 'squat', at: [74, 72], look: GYM }] : []),
   ],
   med: (l) => [
-    { act: 'lie', at: [[0, 24, 70, 80][l], 74], look: GYM, say: 'lie' },
-    { act: 'treat', at: [[0, 32, 61, 71][l], 78], yaw: -1.2, look: TRAINER, paint: 'cond', say: 'medr' },
-    { act: 'stretch', at: [l === 1 ? 56 : 22, 86], look: GYM2 },
+    { act: 'lie', at: [[0, 17, 79, 78][l], [0, 70, 62, 64][l]], fixed: 1, look: GYM, say: 'lie' },   // 치료대 위에 엎드려 누워요 (그림 아래 끝 = 치료대 윗면)
+    { act: 'treat', at: [[0, 31, 64, 66][l], [0, 77, 71, 73][l]], fixed: 1, yaw: l === 1 ? -1.2 : 1.2, look: TRAINER, paint: 'cond', say: 'medr' },   // 치료대 옆에서 두 손으로 눌러 주기
+    { act: 'stretch', at: [l === 1 ? 56 : 24, 78], look: GYM2 },
     ...(l >= 2 ? [{ act: 'patient', at: [36, 82], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [44, 81], yaw: -1.5, look: { ...TRAINER, cap: C.white }, say: 'medr' }] : []),
     ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
   ],
@@ -552,29 +552,28 @@ const money = {
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.45, 92, 2.15], size: lv <= 2 ? [57, 20, 38] : lv === 3 ? [64, 25, 40] : [62, 21, 40] }),   // 키: 책상 높이의 약 1.6배
   // 경리는 책상에서 장부를 쓰고, 비서는 게시판을 보고, 직원은 선반·진열장을 정리하고, 창가에서 전화를 받아요
+  // 경영실: 경리 담당(아래 배지와 같은 얼굴)은 책상에 앉아 장부를 쓰고, 직원은 게시판에 사진을 꽂고, 선반·진열장을 정리하고, 창가에서 휴대폰으로 통화해요.
+  // 허름한 단계는 사람이 적고(경리 + 직원 하나), 올라갈수록 직원이 늘어요. 모두 그 자리에서 하는 일을 하는 그림 (걷지 않고 숨쉬기만)
+  fore: { 1: [[4, 64.5], [34.5, 57.5], [34.5, 66], [4, 74]], 4: [[10.6, 61.4], [33.4, 60.4], [33.6, 80], [10.4, 80]], 5: [[20.5, 63.6], [40.6, 62], [40.8, 84], [20.4, 84]] },
+  ground: {
+    1: [[0, 72], [100, 72], [100, 100], [0, 100]], 2: [[0, 74], [10, 66], [80, 67], [100, 74], [100, 100], [0, 100]], 3: [[0, 76], [12, 66], [70, 66], [100, 76], [100, 100], [0, 100]],
+    4: [[0, 66], [62, 66], [77, 65.6], [100, 80], [100, 100], [0, 100]], 5: [[0, 78], [14, 66], [76, 66], [100, 76], [100, 100], [0, 100]],
+  },
   cast: (lv) => {
-    const P = [
-      { acc: [36, 84], y: -1.0, read: [45, 76], shelf: null, phone: null },
-      { acc: [30, 79], y: -1.0, read: [48, 74], shelf: [68, 78], phone: [88, 84], sit: 1 },
-      { acc: [33, 82], y: -1.0, read: [44, 74], shelf: [70, 78], phone: [88, 85] },
-      { acc: [31, 74], y: -1.1, read: [50, 64], shelf: [68, 64], phone: [86, 68] },   // 4·5단계: 책상·게시판·진열장 바로 앞
-      { acc: [37, 76], y: -1.1, read: [52, 64], shelf: [76, 70], phone: null, spon: [60, 80] },
+    const CL = STAFF_LOOKS.clerk;
+    return [
+      [{ act: 'deskw', at: [26, 63], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [44, 74], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT }],
+      [{ act: 'deskw', at: [30, 79], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [52, 72], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [71, 73], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'ledger', at: [33, 74], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [43, 70], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [70, 72], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [84, 71], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'deskw', at: [21, 70], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [46, 69], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [69, 69], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [80, 70.5], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'deskw', at: [30, 73], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [52, 68], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [79, 70], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'talk', paint: 'u_hand', at: [47, 79], fixed: 1, yaw: -1, look: STAFF, say: 'spon' }],
     ][lv - 1];
-    const c = [
-      { act: P.sit ? 'write' : 'type', at: P.acc, use: 1, yaw: P.y, look: ACC, say: 'acc' },
-      { act: 'read', at: P.read, use: 1, yaw: -0.6, look: STAFF_LOOKS.clerk, prop: 'papers', say: 'sec' },
-    ];
-    if (lv === 1) c.push({ act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT });
-    if (P.shelf) c.push({ act: 'shelf', at: P.shelf, use: 1, yaw: 0.9, look: STAFF, say: 'staff' });
-    if (P.phone) c.push({ act: 'phone', at: P.phone, use: 1, yaw: -0.4, look: { ...STAFF, shirt: C.sky }, prop: 'phone', say: 'staff' });
-    if (P.spon) c.push({ act: 'talk', at: P.spon, use: 1, yaw: -0.5, look: COACH, prop: 'clip', say: 'spon' });
-    return c;
   },
   buildCast: () => office.buildCast(),
   lines: {
     acc: ['이번 주 관중 수입 정리 중이에요', '계산기가 또 틀렸네…', '연봉 날짜 잊지 마세요!'],
     sec: ['게시판에 사진 붙이러 가요', '이벤트 신청서 왔어요!', '스폰서 미팅은 목요일이에요'],
-    staff: ['네, 매화 구단 경영실입니다!', '광고 문의요? 잠시만요', '단체 관람 예약 받았어요'],
+    staff: ['네, 구단 경영실입니다!', '광고 문의요? 잠시만요', '단체 관람 예약 받았어요'],
     spon: ['우리 회사 간판, 더 크게 걸어 주세요!', '내년에도 함께해요'],
     mover: ['이삿짐 들어갑니다~', '금고는 조심조심!'], worker: ['조금만 기다려 주세요!'],
   },
@@ -588,11 +587,11 @@ const money = {
     safe: { ico: '🪙', name: ['돈 상자', '작은 금고', '철제 금고', '대형 금고', '은행 금고'], quick: true, say: '이번 시즌 쓸 돈이 여기 들어 있어요. 이기고 관중이 늘수록 두둑해져요!' },
   },
   infoPins: {
-    1: { ledger: [16, 60], safe: [24, 54], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
+    1: { ledger: [9, 64], safe: [19, 46], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
     2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [13, 35] },
     3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44], frontdoor: [13, 35] },
-    4: { ledger: [22, 58], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
-    5: { ledger: [30, 62], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
+    4: { ledger: [26, 63], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
+    5: { ledger: [37, 57], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
   },
   tips: {
     1: ['컨테이너 한쪽이 경영실이에요. <b>장부</b> 깃발을 누르면 남은 돈을 볼 수 있어요.', '<b>게시판</b>에는 시설 사진과 홈 이벤트가, <b>선반</b>에는 스폰서 간판이 있어요.'],
@@ -788,6 +787,8 @@ const front = {
   levels: FRONT_LV, buildWord: ['사무실 넓히기', '이사'],
   img: (lv) => `front${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.3, 92, 1.9], size: lv === 1 ? [64, 22, 40, 28] : [68, 26, 40, 28] }),   // 키: 앞쪽 책상 높이의 약 1.6배
+  // 단장은 왼쪽 책상 뒤에 앉아 서류를 읽어요 (책상 앞판이 허리 아래를 가려요). 면접 온 코치 둘은 책상 앞에 서서 손 모으고
+  fore: { 1: [[9.5, 57.5], [30.5, 56], [30.5, 86], [9.5, 86]], 2: [[10, 57.5], [30, 54.5], [30, 84], [10, 84]], 3: [[9, 57.5], [30.5, 55.5], [30.5, 86], [9, 86]], 4: [[9, 57.5], [30.5, 55.5], [30.5, 86], [9, 86]], 5: [[9, 57.5], [30.5, 55], [30.5, 86], [9, 86]] },
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [14, 85], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
@@ -848,7 +849,7 @@ const draft = {
     return c;
   },
   buildCast: () => office.buildCast(),
-  lines: { sc: ['윤시우, 지금 안 잡으면 늦어요!', '가운데 친구는 아직 못 봤어요'], as: ['네, 3번 지명 준비 중입니다'], hs: ['뽑아 주세요!', '매화에서 뛰고 싶어요'], mover: ['의자 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
+  lines: { sc: ['윤시우, 지금 안 잡으면 늦어요!', '가운데 친구는 아직 못 봤어요'], as: ['네, 3번 지명 준비 중입니다'], hs: ['뽑아 주세요!', '이 팀에서 뛰고 싶어요'], mover: ['의자 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
   stat: (lv, L) => ({ ico: '🔍', txt: `보는 눈 ${L.eye}`, label: '드래프트' }),
   subs: [], start: () => ({}), pins: {}, names: {},
   info: {
@@ -899,7 +900,7 @@ const fa = {
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3], size: [62, 22, 42] }),   // 키: 책장·소파 기준
-  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'sit' : 'talk'; return [
+  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'meet' : 'talk'; return [   // 다방에선 둘 다 소파에 앉아 얘기 (정해진 얼굴 + 앉은 몸 그림)
     { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
     { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
   ]; },

@@ -249,6 +249,10 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .emb.crumb { cursor: pointer; } .emb.crumb .rib { background: linear-gradient(#3d5a8a, #24345c); }
 .mgr .say { transition: opacity .35s, transform .35s; transform-origin: 0 100%; }
 .mgr.quiet .say { opacity: 0; transform: scale(.7); pointer-events: none; }
+#tip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* 말풍선은 두 줄까지: 사람 얼굴을 덜 가리게. 길면 눌러서 이어 보기 */
+.mgr.open #tip { display: block; -webkit-line-clamp: unset; }
+.mgr .say .more { display: none; position: absolute; right: 10px; bottom: -11px; padding: 1px 9px 0; border-radius: 999px; font-size: 11.5px; color: #fff6dc; background: linear-gradient(#c9504c, #9e3a37); border: 2px solid #5a1f1c; }
+.mgr.clamp:not(.open) .say .more { display: block; }
 .mgr.quiet { pointer-events: none; } .mgr.quiet img { pointer-events: auto; }   /* 접힌 말풍선 자리는 아래 물건(편지 묶음 등)을 누를 수 있게 */
 body.reading #pins { display: none; }
 body.mtg #mgr { display: none; }   /* 회의 종이를 펼치면 아래 말풍선도 잠시 숨겨요 (할 말은 종이 안에) */
@@ -576,7 +580,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
   </div>
   <div class="hud bld" id="bld"><div class="in"><span class="hat">🏗️</span><div><span id="bldT">증축하기</span><small id="bldS"></small></div></div></div>
 
-  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/chp/keeper.webp?v=2" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span></div></div>
+  <div class="hud mgr" id="mgr"><img id="mgrImg" src="../../assets/ui/chp/keeper.webp?v=2" alt=""><div class="say"><span class="nm" id="mgrNm">구장 관리인</span><span id="tip"></span><span class="more">이어 보기 ▶</span></div></div>
   <div class="hud rbtns" id="rbtns">
     <div class="rb" id="bMap"><span class="i map"></span>장소</div>
     <div class="rb" id="bRoad"><span class="e">⭐</span>성장 길</div>
@@ -694,10 +698,10 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { foreSet(); life.setNight(false); life.setScene({ floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { foreSet(); life.setNight(false); life.setScene({ work: true, floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), work: S.k !== 'train', ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
   foreSet();
 }
 // 책상 너머에 선 사람: 책상 부분 그림을 사람 위에 한 번 더 그려 허리 아래가 책상에 가려요 (places.js fore)
@@ -713,14 +717,17 @@ function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM
 // 그림마다 예전 구단 표시가 있는 자리 (그림 가로·세로 %): emb = 벽·포스터 엠블럼, pen = 삼각 깃발, floor = 바닥 무늬
 const DECALS = {
   'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
-  'office/office3': [{ t: 'pen', x: 34.2, y: 21, w: 32.2, h: 18.4, tip: '50%' }], 'office/office5': [{ t: 'pen', x: 35, y: 6.4, w: 28.8, h: 25.6, tip: '62%', name: 1 }],
+  'office/office3': [{ t: 'pen', x: 34.2, y: 21, w: 32.2, h: 18.4, tip: '50%' }], 'office/office5': [{ t: 'pen', x: 35, y: 6.4, w: 28.8, h: 25.6, tip: '62%', name: 1 }, { t: 'emb', x: 32.4, y: 73.4, w: 2.3 }, { t: 'emb', x: 84.4, y: 72.4, w: 2.5 }],
   'club/club3': [{ t: 'emb', x: 50, y: 20.8, w: 8.4 }], 'club/club4': [{ t: 'emb', x: 50, y: 22, w: 11.2 }, { t: 'floor', x: 49.4, y: 78, w: 25 }], 'club/club5': [{ t: 'floor', x: 49, y: 79.2, w: 32 }],
 };
+// 방 그림 벽 가운데의 예전 매화 엠블럼 (2·3단계 방 대부분이 같은 자리) → 내 구단 엠블럼으로
+for (const [k, [x, y]] of Object.entries({ 'club/room/agil2': [49.9, 18.5], 'club/room/agil3': [50.0, 18.5], 'club/room/cage2': [49.9, 18.5], 'club/room/cage3': [50.0, 18.5], 'club/room/din2': [49.9, 18.5], 'club/room/din3': [49.9, 18.4], 'club/room/gym2': [49.9, 18.6], 'club/room/gym3': [49.9, 18.5], 'club/room/lng2': [50.0, 18.5], 'club/room/lng3': [49.9, 18.6], 'club/room/med2': [50.0, 18.5], 'club/room/med3': [49.3, 17.7], 'club/room/pitch2': [50.0, 18.5], 'club/room/pitch3': [49.1, 17.7], 'club/room/rec2': [49.9, 18.6], 'club/room/rec3': [49.9, 18.4], 'club/room/vid2': [49.9, 18.5], 'club/room/vid3': [50.0, 18.5], 'futures/room/acad2': [49.9, 18.3], 'futures/room/acad3': [50.0, 18.6], 'futures/room/dorm2': [49.9, 18.5], 'futures/room/dorm3': [49.9, 18.5], 'futures/room/rehab2': [49.1, 17.8], 'futures/room/rehab3': [50.0, 18.6], 'stadium/room/food2': [50.0, 18.5], 'stadium/room/kids2': [50.0, 17.8], 'stadium/room/pen2': [50.0, 18.4], 'stadium/room/pen3': [49.9, 18.6], 'stadium/room/shop3': [49.9, 18.5], 'stadium/room/sky3': [49.9, 18.5] })) DECALS[k] = [{ t: 'emb', x, y, w: 6.2 }];
+DECALS['money/money4'] = [{ t: 'pen', x: 1.2, y: 19.2, w: 10.4, h: 11, tip: '76%' }, { t: 'emb', x: 29.1, y: 40.6, w: 2.9 }];   // 벽 삼각 깃발·걸개의 예전 매화 표시
 for (let i = 1; i <= 5; i++) if (DECALS['office/office' + i]) DECALS['office/onight' + i] = DECALS['office/office' + i];
 function decals() {
   const box = $('decal'); box.innerHTML = '';
-  if (!R || S.room || S.building) return;
-  const p = P(), s = st(), name = s.night && p.night ? p.night(s.lv) : p.img(s.lv), list = DECALS[p.dir + name]; if (!list) return;
+  if (!R || S.building) return;
+  const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : s.night && p.night ? p.night(s.lv) : p.img(s.lv), list = DECALS[p.dir + name]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
   const emb = `../../assets/ui/m16/e_${R.S.rn.emblem}.webp`, nm = R.me().name.split(' ').pop();
   box.innerHTML = list.map((d) => {
     const [x, y] = toStage(d.x, d.y), w = d.w * 8.44;
@@ -898,11 +905,12 @@ let quietT = 0;
 // 일이 생겼을 때 하는 말(tip(html))은 늘 띄워요. 저장 localStorage 'rn_heard' (사무실 비서와 같이 써요)
 const tipKey = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim();
 const tipHeard = (k) => { try { const a = JSON.parse(localStorage.getItem('rn_heard') || '[]'); if (a.includes(k)) return true; a.push(k); localStorage.setItem('rn_heard', JSON.stringify(a.slice(-500))); } catch (e) {} return false; };
+function tipFit() { const m = $('mgr'), e = $('tip'); m.classList.remove('open', 'clamp'); requestAnimationFrame(() => m.classList.toggle('clamp', e.scrollHeight > e.clientHeight + 2)); }
 function tip(html, force) {
   const t = P().tips, list = RM() ? [P().say[S.room][subL() - 1], RM().tip] : t[st().lv] || t.all || [''];
   const txt = html || list[tipI % list.length] || ''; if (!html && force) tipI++;
   if (!html && !force && txt === tip.last) return;   // 다시 그릴 때(repaint) 같은 안내면 그대로 둬요
-  tip.last = txt; $('tip').innerHTML = txt;
+  tip.last = txt; $('tip').innerHTML = txt; tipFit();
   clearTimeout(quietT);
   if (!html && !force && tipHeard(tipKey(txt))) { $('mgr').classList.add('quiet'); return; }
   $('mgr').classList.remove('quiet'); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint : P().paint) ? 3500 : 6500);
@@ -1178,7 +1186,7 @@ $('capSeat').onclick = () => {
 $('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
 $('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambience(); if (S.snd) play('cheer', 0.4); };
 window.cardBackSfx = () => play('mitt', 0.3);
-$('mgr').onclick = () => tip(null, true);
+$('mgr').onclick = () => { const m = $('mgr'); if (m.classList.contains('clamp') && !m.classList.contains('open') && !m.classList.contains('quiet')) { m.classList.add('open'); clearTimeout(quietT); quietT = setTimeout(() => m.classList.add('quiet'), 12000); return; } tip(null, true); };
 $('wNext').onclick = nextWeek;
 $('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
 $('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.html'; };

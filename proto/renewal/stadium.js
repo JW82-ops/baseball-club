@@ -322,14 +322,14 @@ export function createLife(host, opts = {}) {
     const t = c.act === 'dance' ? mascot() : toy({ cap: C.brick, faceN: hashStr(JSON.stringify([actors.length, c.act, c.at || c.path || null, c.look || null, spec.floor || null])), ...(c.look || {}) });
     if (c.prop) [].concat(c.prop).forEach((p) => prop(t, p));
     t.rotation.x = spec.indoor ? 0.12 : spec.front ? 0.2 : 0.32; scene.add(t);   // 실내는 눈높이에 가깝게 (얼굴이 잘 보이게)
-    const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act };
+    const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act, indoor: !!spec.indoor };
     if (c.path) { a.pts = c.path; a.len = a.pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - a.pts[i][0], q[1] - a.pts[i][1]), 0); a.d = Math.random() * a.len; }
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
     // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
     const pa = spec.paintAct && spec.paintAct[c.act], pk = c.act === 'dance' ? 'mascot' : c.paint || (c.look && c.look.paint) || (pa && pa[actors.length % pa.length]);
-    const own = c.paint || (c.look && c.look.paint), rl = pk === 'mascot' ? null : own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
+    const own = c.paint || (c.look && c.look.paint), rl = pk === 'mascot' || (PAINT[pk] && PAINT[pk].whole) ? null : own && STAFFRIG[own] ? { ...(c.look || {}), ...STAFFRIG[own] } : pk && pk !== own ? (c.look || {}) : pk && PAINT[pk] && !PAINT[pk].staff ? (c.look || {}) : null;   // 담당자·캠프 동작도 그림 조립 캐릭터로 (비서만 원래 그림)
     if (rl && PL.rig(a, rl, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, spec.floor || null])))) t.children[0].visible = false;
-    else if (pk && PL.add(a, pk)) t.children[0].visible = false;
+    else if (pk && PL.add(a, pk)) { t.children[0].visible = false; if (PAINT[pk] && PAINT[pk].whole) a.whole = 1; }
     else if (c.act !== 'dance' && !(c.look && c.look.ears) && PL.rig(a, c.look || {}, hashStr(JSON.stringify([c.act, c.at || c.path || c.a || null, c.look || null, spec.floor || null])))) t.children[0].visible = false;   // 그 밖의 사람은 그림 조립 캐릭터로
     actors.push(a); return a;
   }
@@ -358,8 +358,11 @@ export function createLife(host, opts = {}) {
     const hit = (b) => zones.some((z) => ov(b, z)) || boxes.some((z) => ov(b, z, GAP));
     const C = []; for (const dy of [0, 4, -4, 8, -8, 12, -12, 16, 20, 24]) for (const dx of [0, -6, 6, -12, 12, -18, 18, -26, 26, -34, 34, -44, 44]) C.push([dx, dy]);
     C.sort((p, q) => Math.abs(p[0]) * 1.1 + Math.abs(p[1]) * (p[1] < 0 ? 1.4 : 1) - (Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * (q[1] < 0 ? 1.4 : 1)));   // 앞(아래)이 막히면 조금 뒤(위)로도 비켜 서요
-    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] + 2, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
-    const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : q);   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
+    const fit = (q, k) => { for (const [dx, dy] of C) { const x = Math.max(6, Math.min(94, q[0] + dx)), y = Math.max(f[0] + 2, Math.min(Y, q[1] + dy)), b = box(x, y, k); if (!hit(b) && !out(b) && inG(x, y)) { boxes.push(b); return [x, y]; } } return null; };   // 자리가 없으면 그 사람은 빼요 (겹치게 세우지 않아요)
+    // 바닥 영역(places.js ground): 발이 벽 나무판·가구 위로 올라가지 않게, 밖이면 가장 가까운 바닥 안으로
+    const G = spec.ground, inG = (x, y) => { if (!G) return true; let c = false; for (let i = 0, j = G.length - 1; i < G.length; j = i++) { const [xi, yi] = G[i], [xj, yj] = G[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const toG = (q) => { if (!q || !G || inG(q[0], q[1])) return q; for (let d = 1; d < 30; d += 1) for (const [dx, dy] of [[0, d], [-d, 0], [d, 0], [-d, d], [d, d], [0, -d]]) if (inG(q[0] + dx, q[1] + dy)) return [q[0] + dx, q[1] + dy]; return q; };
+    const Y = 84, low = (q) => (q && q[1] > Y ? [q[0], Y] : toG(q));   // 발이 판 아래로 잘리지 않게 (판 바닥 = 그림 89%)
     list = list.map((c) => (c.field ? c : { ...c, at: low(c.at), a: low(c.a), b: low(c.b), path: c.path && c.path.map(low) }));
     const flagOnly = zones.filter((z, i) => (i < (spec.ui || []).length && z[2] - z[0] < 40) || (i >= (spec.ui || []).length && (i - (spec.ui || []).length) % 2 === 0));   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리, 아래 말풍선 넓은 자리는 빼요: 물건을 쓰는 사람은 그 앞에 서야 해서)   // 버튼 자리 + 깃발 천 (깃발이 꽂힌 물건 자리는 빼요)
     const hitUse = (b) => flagOnly.some((z) => ov(b, z, -0.8)) || boxes.some((z) => ov(b, z, 0.8));
@@ -393,6 +396,26 @@ export function createLife(host, opts = {}) {
     const out2 = new Map(); list.forEach((c, i) => { if (c.field || (c.fixed && c.at) || (c.use && c.at)) out2.set(i, one(c)); }); list.forEach((c, i) => { if (!out2.has(i)) out2.set(i, one(c)); });
     return list.map((_, i) => out2.get(i)).filter(Boolean);
   }
+  // 실내 일하는 자세: 이름 없는 직원·선수는 그 자리에서 하는 일을 하는 그림 한 장으로 (걷기 없이 거의 정지).
+  // 얼굴이 정해진 사람(담당자·감독·코치, look.paint·c.paint)은 그대로 두고, 실내를 돌아다니던 사람은 빼요 (고양이·아이·마스코트는 그대로)
+  const WP = { type: ['u_laptop'], phone: ['u_mobile', 'w_phone'], shelf: ['w_trophy'], carry: ['w_files'], write: ['w_ledger'], ledger: ['w_ledger'],
+    lift: ['p_curl'], curl: ['p_curl'], squat: ['p_squat'], stretch: ['p_stretch'], lie: ['p_lie'], treat: ['s_trainer'], patient: ['p_towel'], eat: ['p_eat'], change: ['p_locker'], rest: ['p_towel', 'p_phone'], swing: ['p_bat'] };
+  function workPose(c, i) {
+    if (c.paint || (c.look && (c.look.paint || c.look.ears)) || c.act === 'dance' || c.act === 'cat' || c.drill || c.field) return c;
+    const staff = !!(c.look && c.look.hat === 'hair' && !c.look.pl), h = hashStr(JSON.stringify([c.act, c.at || c.path || null, i]));
+    if (c.path || c.act === 'wander' || c.act === 'walk' || c.act === 'run' || c.act === 'vendor') {   // 실내에서 걷던 사람
+      if (/kid/.test(c.say || '')) return c;
+      if (c.act === 'vendor' && c.path) return { ...c, path: null, act: 'talk', at: c.path[0], paint: 'shop', fixed: 1 };   // 매점 직원은 카운터 뒤에 서서
+      if (c.act === 'carry' && c.path) return { ...c, path: null, at: c.path[0], paint: 'w_files', fixed: 1 };
+      return null;
+    }
+    if (c.act === 'eat' && /foodr/.test(c.say || '')) return null;   // 푸드코트 손님(선수 훈련복 그림이 어울리지 않아) 빼요
+    let list = WP[c.act];
+    if (c.act === 'sit') list = /vidr|acadr/.test(c.say || '') ? ['p_watch'] : staff ? ['u_sofa', 'u_meet'] : ['p_phone', 'p_towel'];   // 영상실·강의실은 의자에 앉아 화면 보는 뒷모습
+    if (c.act === 'read' && staff) list = ['u_hand'];
+    if (!list) return c;
+    return { ...c, paint: list[h % list.length] };
+  }
   function spawn() {
     PL.clear(); actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
     H = spec.diamond ? homography([[0, 0], [1, 0], [1, 1], [0, 1]], [spec.diamond.home, spec.diamond.first, spec.diamond.second, spec.diamond.third].map(([x, y]) => toStage(x, y))) : null;
@@ -400,6 +423,7 @@ export function createLife(host, opts = {}) {
     let cast = spec.cast || [];
     if (spec.indoor) cast = cast.flatMap((c) => c.drill === 'catch' ? [{ act: 'talk', at: c.a, look: c.look, k: c.k, yaw: 0.6, say: c.say }, { act: 'talk', at: c.b, look: c.look, k: c.k, yaw: -0.6, say: c.say }] : c.drill === 'line' ? [{ act: 'walk', path: c.path, look: c.look, k: c.k, speed: 2, say: c.say }] : c.drill ? [] : [c]);
     cast = cast.slice(0, spec.indoor ? (spec.room ? 3 : 4) : (spec.maxCast || opts.maxCast || 99));
+    if (spec.indoor && spec.work) cast = cast.map(workPose).filter(Boolean);   // 훈련장은 우리 선수(정해진 얼굴)가 이어지는 훈련 동작이라 그대로
     for (const c of arrange(cast)) {
       if (!c.drill) { make(c); continue; }
       const f = !!c.field, base = { field: f, k: c.k };
@@ -466,11 +490,20 @@ export function createLife(host, opts = {}) {
   function arc(m, P0, P1, f, h, r) { m.position.set(lerp(P0[0], P1[0], f), -(lerp(P0[1], P1[1], f) - Math.sin(f * Math.PI) * h), Math.max(P0[1], P1[1]) + 40); m.scale.setScalar(r); }
   const hand = (a) => [a.sx, a.sy - a.s * 0.8];
 
+  // 실내 방 사람: 하는 일에 맞는 자세 하나로 거의 가만히 (그림 자세는 rig.js POSE). 몸을 흔들거나 고개를 돌리지 않아요
+  const STILL = new Set(['read', 'ledger', 'report', 'talk', 'coach', 'boss', 'phone', 'type', 'shelf', 'sit', 'rest', 'patient', 'write', 'eat', 'treat', 'change', 'deskw', 'meet', 'readp', 'sitj']);
+  const SITS = new Set(['sit', 'rest', 'patient', 'write', 'eat', 'deskw', 'meet', 'readp', 'sitj']);
   function step(dt, T) {
     for (const a of actors) {
       const u = a.t.userData, t = T + a.ph;
       if (a.pop > 0) a.pop -= dt;
       u.body.rotation.z = 0; u.body.rotation.x = 0;
+      if (a.indoor && (STILL.has(a.act) || a.whole) && !a.pts) {
+        put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); const sitA = SITS.has(a.act);
+        u.body.position.y = sitA ? -0.3 : 0; u.head.rotation.set(0, 0, 0);
+        if (sitA) { u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); } else { u.fL.position.set(-0.14, 0.09, 0.06); u.fR.position.set(0.14, 0.09, 0.06); }
+        u.body.rotation.y = faceFront(a.yaw); continue;
+      }
       switch (a.act) {
         case 'run': case 'walk': case 'carry': case 'rake': case 'vendor': case 'cat': {
           a.d += dt * (a.speed || (a.field ? 0.05 : 2.5)); const ox = a.sx, oy = a.sy; put(a, pt(a, along(a, a.d))); face(a, a.sx - ox, a.sy - oy);

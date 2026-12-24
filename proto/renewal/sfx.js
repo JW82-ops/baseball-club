@@ -45,6 +45,8 @@
     if (!ctx()) return;
     const L = (LOOP[k] = LOOP[k] || {}); L.want = true; L.vol = vol;
     if (L.g) { L.g.gain.setTargetAtTime(vol, ac.currentTime, 0.2); return; }
+    // 아직 화면을 한 번도 누르지 않았으면(소리가 날 수 없을 때) 음악 파일은 받지 않고 기다려요: 첫 로딩을 가볍게
+    if (!BUF[k] && ac.state !== 'running') { if (!L.wait) { L.wait = 1; const go = () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); L.wait = 0; setTimeout(() => { if (L.want) { const q = load(k); if (q) q.then(() => { if (!L.want) return; if (ac.state === 'running') startLoop(k); else ac.resume().then(() => startLoop(k)).catch(() => {}); }); } }, 30); }; addEventListener('pointerdown', go, true); addEventListener('keydown', go, true); } return; }
     const p = load(k); if (BUF[k]) startLoop(k); else if (p) p.then(() => L.want && startLoop(k));
   }
   function stop(k) { const L = LOOP[k]; if (!L) return; L.want = false; if (L.src) { try { L.src.stop(); } catch (e) {} } L.src = null; L.g = null; }
