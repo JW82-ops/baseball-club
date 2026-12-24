@@ -15,10 +15,10 @@ const FPOS = { '포수': [50, 95], '투수': [50, 62], '1루수': [77, 58], '2�
 const FIELD_SVG = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="grass" d="M50 98 L4 52 Q50 -8 96 52 Z"/><path d="M50 98 L20 62 L50 30 L80 62 Z"/><path d="M50 98 L2 50 M50 98 L98 50"/><path d="M4 52 Q50 -8 96 52"/><circle cx="50" cy="64" r="3.2"/><path d="M40 75 Q50 58 60 75" style="stroke-dasharray:3 3"/></svg>`;
 
 const CSS = `
-.chalk { position: absolute; left: calc(-1 * var(--ox)); right: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); bottom: calc(-1 * var(--oy)); z-index: 27; display: none; overflow: hidden; background: #e9dcc2; }
-.chalk.on { display: block; animation: fade .25s; }
+#chalk { position: absolute; left: calc(-1 * var(--ox)); right: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); bottom: calc(-1 * var(--oy)); z-index: 27; display: none; overflow: hidden; background: #e9dcc2; }
+#chalk.on { display: block; animation: fade .25s; }
 /* 칠판은 화면 높이에 꼭 맞춰요(위 탭·아래 버튼이 어떤 브라우저 높이에서도 안 잘리게). 가로는 화면이 넓으면 조금만 늘려요 */
-.chalk::before { content: ''; position: absolute; inset: -30px; background: url(${IMG}) center / cover; filter: blur(12px) brightness(.7); }
+#chalk::before { content: ''; position: absolute; inset: -30px; background: url(${IMG}) center / cover; filter: blur(12px) brightness(.7); }
 .chalk .bd { position: absolute; left: 50%; top: 0; bottom: 0; width: min(100%, calc((390px + 2 * var(--oy)) * 2.05)); transform: translateX(-50%); background: url(${IMG}) center / 100% 100% no-repeat; }
 .chalk .fc { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a) center / 120% no-repeat; background-position: 50% 30%; border: 1.5px solid rgba(255,250,225,.8); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .chalk .pl .fc { position: absolute; left: 3px; top: 50%; margin-top: -12px; width: 25px; height: 25px; border-color: #c9a46a; }
