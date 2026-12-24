@@ -500,7 +500,7 @@ function drawCF(tr) {
   // 심판(제일 멀리) → 포수 → 타자 → 공 → 투수(제일 가까이)
   const noCall = CUR() === 'ibbCF' || CUR() === 'buntCF' || CUR() === 'cfBall' || CUR() === 'cfBB';
   const call = noCall ? 0 : env(t, 2.0, 2.8), up = noCall ? 0 : sm(1.95, 2.15, t) * (1 - sm(2.7, 3.0, t));
-  ctx.save(); ctx.translate(LEFTY ? 2 * CF.x - UF.x : UF.x, UF.y); ctx.scale(KF * 0.92, KF * 0.92);   // 주심은 타자 쪽 어깨 너머로 봄 (왼손 타자면 반대쪽)
+  ctx.save(); ctx.translate(CUR() === 'ibbCF' ? CF.x + (LEFTY ? -1 : 1) * 4 * sm(0.3, 0.9, t) : LEFTY ? 2 * CF.x - UF.x : UF.x, UF.y - (CUR() === 'ibbCF' ? 6 * sm(0.3, 0.9, t) : 0)); ctx.scale(KF * 0.92, KF * 0.92);   // 주심은 타자 쪽 어깨 너머로 봄 (왼손 타자면 반대쪽)
   shadow(0, 2, 40, 0.8);
   part(IMG.ufs, -14, -8, 26, 17); part(IMG.ufs, 14, -8, 26, 17, 0, -1, 1);
   const uy = Yq(-40, -16);
@@ -514,9 +514,9 @@ function drawCF(tr) {
   part(IMG.cfs, -18, -8, 28, 18); part(IMG.cfs, 18, -8, 28, 18, 0, -1, 1);
   const pop = env(t, 1.86, 1.98);
   const cy = Yq(-26, -2);
-  part(IMG.cft, 0, cy + pop * 2 - ibS * 12, 42, 48 * SQ * (1 + ibS * 0.12));
-  part(IMG[t > 2.0 && t < 2.6 && !ibS ? 'cf1' : 'cf0'], 0, cy - 46 * HQ + pop * 2 - ibS * 16, 80, 82);
-  const mm = ibS ? [lerp(8, 4, ibS), lerp(-40, -74, ibS)] : cfMittT(t); part(IMG.cfm, mm[0], Yq(mm[1], -2), 36, 31, 0, -1, 1);   // 포수 미트는 왼손: 주머니 엄지가 화면 오른쪽
+  part(IMG.cft, 0, cy + pop * 2 - ibS * 20, 42, 48 * SQ * (1 + ibS * 0.18));
+  part(IMG[t > 2.0 && t < 2.6 && !ibS ? 'cf1' : 'cf0'], 0, cy - 46 * HQ + pop * 2 - ibS * 26, 80, 82);
+  const mm = ibS ? [lerp(8, 20, ibS), lerp(-40, -66, ibS)] : cfMittT(t); part(IMG.cfm, mm[0], Yq(mm[1], -2), 36, 31, 0, -1, 1);   // 포수 미트는 왼손: 주머니 엄지가 화면 오른쪽
   ctx.restore();
   ctx.save(); ctx.translate(LEFTY ? 2 * CF.x - BF.x : BF.x, BF.y); ctx.scale(LEFTY ? KF : -KF, KF);   // 좌우를 바꿔 홈플레이트(왼쪽)를 보게, 배트는 뒤 어깨(오른쪽) 위
   shadow(0, 2, 40, 0.9);
@@ -527,8 +527,8 @@ function drawCF(tr) {
   part(IMG.bft, -fl * 3 * (1 - bun), bty, 38 * (1 + bun * 0.08), 45 * SQ, -fl * 4 * (1 - bun), 1, 1 + br);
   if (bun > 0.01) {   // 두 손: 뒤 손은 손잡이, 앞 손은 배트 가운데 (손가락은 배트 뒤로) — 배트는 홈플레이트 위로 거의 수평
     const tap = CUR() === 'buntCF' ? env(t, T_ARR - 0.08, T_ARR + 0.12) * 3 : 0;
-    const hx = lerp(-29, -8, bun), hy = Yq(lerp(-60, -50, bun), -15) + tap;
-    drawBat({ ang: lerp(-98 - fl * 8, -10, bun) * D, L: 1, dx: 0, dy: 0 }, hx, hy, 1);
+    const hx = lerp(-29, -6, bun), hy = Yq(lerp(-60, -40, bun), -15) + tap;
+    drawBat({ ang: lerp(-98 - fl * 8, -4, bun) * D, L: 1, dx: 0, dy: 0 }, hx, hy, 1);
     part(IMG.bfh, hx, hy, 17, 17); part(IMG.bfh, hx + lerp(3, 30, bun), hy + lerp(-8, -5, bun), 17, 17);
   } else {
     drawBat({ ang: (-98 - fl * 8 + Math.sin(t * 5) * 3) * D, L: 1, dx: 0, dy: 0 }, -29, Yq(-60, -15), 1);   // 두 손은 뒤 어깨 옆에서 배트를 위아래로
