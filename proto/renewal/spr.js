@@ -38,6 +38,9 @@ export const WORK = {
   p_bat: 1.45, p_grip: 1.5, p_watch: 1.3, p_phone: 1.32, p_locker: 1.5, s_trainer: 1.35,
 };
 for (const [k, h] of Object.entries(WORK)) PAINT[k] = { key: k, f: [k], b: null, h, whole: 1 };
+// 앉은 그림 중 의자가 안 그려진 것: 엉덩이 밑에 작은 나무 벤치를 놓아요 (허공에 앉은 듯 보이지 않게). 값 = 앉는 높이(그림 키 비율)
+const SEAT = { p_eat: 0.3, p_towel: 0.3, p_phone: 0.3, u_meet: 0.3, u_sofa: 0.3, u_laptop: 0.3 };
+for (const [k, v] of Object.entries(SEAT)) if (PAINT[k]) PAINT[k].seat = v;
 // 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
 export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };
 export function preload(keys) { for (const k of keys) { const p = PAINT[k]; if (!p) continue; for (const f of [...p.f, p.b].filter(Boolean)) { const i = new Image(); i.src = SPR + f + '.webp'; } } }
@@ -56,13 +59,16 @@ export function paintLayer(host, stage) {
       const p = PAINT[key]; if (!p) return false;
       const el = document.createElement('img'); el.alt = ''; el.draggable = false; el.dataset.k = key;
       el.style.cssText = 'position:absolute;width:auto;transform-origin:50% 100%;will-change:transform;filter:drop-shadow(0 2px 2px rgba(40,24,10,.25))';
-      el.src = SPR + p.f[0] + '.webp'; L.appendChild(el);
-      const r = { el, p, cur: p.f[0], fi: 0, ft: Math.random() * 0.5, bt: 1.5 + Math.random() * 3, blink: 0, nod: 0, nt: 2 + Math.random() * 4, ox: null, oy: null, dir: 1, mv: 0 };
+      el.src = SPR + p.f[0] + '.webp';
+      let bench = null;
+      if (p.seat) { bench = document.createElement('i'); bench.style.cssText = 'position:absolute;transform:translate(-50%,0);border-radius:4px 4px 2px 2px;background:linear-gradient(#b07a46 0 38%,#7a4f2a 38% 52%,transparent 52%),linear-gradient(90deg,transparent 10%,#6a4322 10% 18%,transparent 18% 82%,#6a4322 82% 90%,transparent 90%);box-shadow:0 2px 2px rgba(40,24,10,.25)'; L.appendChild(bench); }
+      L.appendChild(el);
+      const r = { el, bench, p, cur: p.f[0], fi: 0, ft: Math.random() * 0.5, bt: 1.5 + Math.random() * 3, blink: 0, nod: 0, nt: 2 + Math.random() * 4, ox: null, oy: null, dir: 1, mv: 0 };
       live.set(a, r); place(a, r, 0, 0);   // 그리기 전에도 제 자리·제 키로 (첫 화면이 늦게 그려져도 크게 보이지 않게)
       return true;
     },
-    clear() { live.forEach((r) => r.el.remove()); live.clear(); RG.clear(); },
-    drop(a) { const r = live.get(a); if (r) { r.el.remove(); live.delete(a); } RG.drop(a); },
+    clear() { live.forEach((r) => { r.el.remove(); r.bench?.remove(); }); live.clear(); RG.clear(); },
+    drop(a) { const r = live.get(a); if (r) { r.el.remove(); r.bench?.remove(); live.delete(a); } RG.drop(a); },
     has(a) { return live.has(a); },
     sync(dt, T) { for (const [a, r] of live) place(a, r, dt, T); RG.sync(); },
     dispose() { this.clear(); L.remove(); },
@@ -95,6 +101,7 @@ export function paintLayer(host, stage) {
         el.style.left = (a.sx / stage.w * 100).toFixed(3) + '%';
         el.style.top = (a.sy / stage.h * 100).toFixed(3) + '%';
         el.style.zIndex = String(Math.round(a.sy));
+        if (r.bench) { const bh = h * p.seat, bw = h * 0.62, b = r.bench; b.style.width = (bw / stage.w * 100).toFixed(3) + '%'; b.style.height = (bh / stage.h * 100).toFixed(3) + '%'; b.style.left = el.style.left; b.style.top = ((a.sy - bh * 1.08) / stage.h * 100).toFixed(3) + '%'; b.style.zIndex = String(Math.round(a.sy) - 1); }
         el.style.transform = `translate(-50%,-100%) translateY(${(-hop * 100).toFixed(2)}%) scale(${r.dir},${breath.toFixed(4)}) rotate(${(rot * r.dir).toFixed(2)}deg)`;
       }
   }

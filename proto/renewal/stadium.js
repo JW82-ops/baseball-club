@@ -409,7 +409,7 @@ export function createLife(host, opts = {}) {
       return null;
     }
     let list = WP[c.act];
-    if (c.act === 'sit') list = staff ? ['u_sofa', 'u_meet'] : ['p_phone', 'p_towel', 'p_watch'];
+    if (c.act === 'sit') list = /vidr|acadr/.test(c.say || '') ? ['p_watch'] : staff ? ['u_sofa', 'u_meet'] : ['p_phone', 'p_towel'];   // 영상실·강의실은 의자에 앉아 화면 보는 뒷모습
     if (c.act === 'read' && staff) list = ['u_hand'];
     if (!list) return c;
     return { ...c, paint: list[h % list.length] };
