@@ -333,3 +333,19 @@ export function chronOf(S, p) {
   const L = (p.story || []).slice(-6).map((x) => `${x.s} ${x.text}`);
   return L;
 }
+// 재활로 빨리 돌아온 선수는 복귀 뒤 몇 주 안에 다시 다칠 수 있어요 (30%) · 만성 부상은 카드에 남아요
+export function rehabWeek(S) {
+  const t = S.teams[S.userTeamId], wk = S.rn.weekNo || 0;
+  for (const id of t.roster) {
+    const p = S.players[id]; if (!p) continue;
+    if (p.injury && p.injury.decided === 1 && !p.rnRehab) p.rnRehab = { n: p.injury.name, re: null };
+    else if (!p.injury && p.rnRehab && p.rnRehab.re == null) p.rnRehab.re = Math.random() < 0.3 ? wk + 1 + Math.floor(Math.random() * 6) : -1;
+    else if (!p.injury && p.rnRehab && p.rnRehab.re === wk) {
+      const w = 3 + Math.floor(Math.random() * 4); p.injury = { name: `${p.rnRehab.n} 재발`, weeks: w, cause: 'relapse' };
+      delete p.rnRehab;
+      story(S, p, '🩹', `${p.injury.name}으로 다시 ${w}주 쉬었어요`);
+      addNews(S, `🩹 ${p.name}, ${p.injury.name} · ${w}주 이탈`, 'bad');
+    } else if (!p.injury && p.rnRehab && p.rnRehab.re === -1) delete p.rnRehab;
+  }
+}
+export const injLine = (p) => ((p.chronic || []).length ? `만성 부상 · ${p.chronic.join('·')}` : '');
