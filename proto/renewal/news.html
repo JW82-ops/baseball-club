@@ -326,6 +326,10 @@ function makeShowRN() {
     const games = L.games.length;
     S2.push({ k: 'result', en: 'THIS WEEK', who: a0, pip: 'result', g0, say: !g0 ? `${uh()}이번 주 우리 경기는 없었습니다. 시즌 ${me.w}승 ${me.l}패예요.` : `${uh()}${g0.opp.short}전 <b>${g0.us} 대 ${g0.them}</b> ${g0.us > g0.them ? '승리!' : g0.us < g0.them ? '패배.' : '무승부.'} ${games > 1 ? `이번 주 ${games}경기 <b>${L.w}승 ${L.l}패</b>, ` : ''}시즌 ${me.w}승 ${me.l}패로 지금 <b>${rankNow()}위</b>예요.${L.rankWas && L.rankWas !== L.rank ? (L.rank < L.rankWas ? ` ${L.rankWas - L.rank}계단 올랐어요!` : ` ${L.rank - L.rankWas}계단 내려갔어요.`) : ''}` });
     if (L.pow) S2.push({ k: 'potw', en: 'PLAYER OF THE WEEK', who: a1, pip: 'potw', p: [L.pow.name, L.pow.pos], pline: L.pow.line, say: `${uh()}이 주의 선수는 <b>${L.pow.name}</b>! ${L.pow.line.replace(/ · /g, ', ')}. ${rnd(['완전히 감이 올라왔어요.', '팬들이 이름을 연호했죠.', '감독도 엄지를 들었습니다.'])}` });
+    { const M = L.moments || [], aw = M.find((x) => x.k === 'awaken'), hot = M.find((x) => x.k === 'hot'), cold = M.find((x) => x.k === 'cold');   // 성장 순간: 각성·감 잡음·슬럼프
+      if (aw) S2.push({ k: 'mom', en: 'BREAKTHROUGH', who: a1, pip: 'potw', p: [aw.name, aw.pos], pline: '각성!', say: `${uh()}놀라운 소식입니다! <b>${aw.name}</b> 선수가 훈련 중에 <b>각성</b>했다는 코치진 얘기가 나왔어요. 한 단계 더 클 수 있겠다는 평가입니다.` });
+      else if (hot && (!L.pow || L.pow.name !== hot.name)) S2.push({ k: 'mom', en: 'HOT STREAK', who: a1, pip: 'potw', p: [hot.name, hot.pos], pline: '감 잡았다', say: `${uh()}요즘 제일 뜨거운 선수, <b>${hot.name}</b>! 완전히 <b>감을 잡았어요</b>. 지금 같으면 누구도 못 막습니다.` });
+      if (cold) S2.push({ k: 'mom2', en: 'SLUMP WATCH', who: a0, pip: null, say: `${uh()}걱정스러운 소식도 있어요. <b>${cold.name}</b> 선수가 <b>슬럼프</b>에 빠졌습니다. ${t >= 3 ? '코치진이 하나씩 다시 잡아 주고 있다고 해요.' : '빨리 털고 일어나길 바랍니다.'}` }); }
     const hu = L.hurt?.[0];
     S2.push({ k: 'hurt', en: 'INJURY REPORT', who: a0, pip: 'hurt', hurt: hu ? [hu.name, hu.what] : null, say: hu ? `${uh()}부상 소식입니다. <b>${hu.name}</b> 선수가 ${hu.what}(으)로 <b>${hu.weeks}주</b> 쉽니다.${L.hurt.length > 1 ? ` 그 밖에도 ${L.hurt.length - 1}명이 다쳤어요.` : ''}` : `${uh()}부상 소식! 이번 주엔 <b>다친 선수가 없습니다</b>. 치료실이 조용했대요.` });
     const gr = (L.risers || []).find((r) => r.by);

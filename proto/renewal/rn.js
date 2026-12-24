@@ -15,7 +15,7 @@ import { setPromo, activePromo } from '../../js/engine/biz.js';
 import { clubEffects } from '../../js/engine/club.js';
 import { hireStaff, fireStaff, staffOvr, staffWeeklyOf, staffSignOf, staffBuyout, genStaffMarket } from '../../js/engine/club.js';
 import { relLabel, talkMgr } from '../../js/engine/manager.js';
-import { weekAbs, resolveMail } from '../../js/engine/mail.js';
+import { weekAbs, resolveMail, pushMail } from '../../js/engine/mail.js';
 import { addMoodEvent, relNewcomer } from '../../js/engine/mood.js';
 import { ensureCharacter, ethicLabel, VICES } from '../../js/engine/character.js';
 import { tradeOpinions } from '../../js/engine/clubhouse.js';
@@ -220,7 +220,7 @@ export function playWeek(live = null) {
   S.rn.waiverNow = waiverTick();
   if (S.phase === 'regular' || S.phase === 'post') S.rn.staffSeen = Object.fromEntries(Object.entries(me().staff || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, grade: v.grade }]));   // 시즌 끝에 계약이 끝나 떠난 코치진을 선임 안내에서 알려 주려고
   const b = snap(), games = [], lg0 = ledgerSnap();
-  const lv0 = Object.fromEntries(me().roster.map((id) => [id, S.players[id]?.level]));   // 다치면 엔진이 2군(재활)으로 내려서, 다치기 전 자리로 1군 부상을 가려요
+  const lv0 = Object.fromEntries(me().roster.map((id) => [id, S.players[id]?.level])), sk0 = Object.fromEntries(me().roster.map((id) => [id, S.players[id]?.streak || null]));   // 다치면 엔진이 2군(재활)으로 내려서, 다치기 전 자리로 1군 부상을 가려요
   const one = (opts) => { const r = simDay(S, opts); if (r?.g) { const g = r.g, home = g.homeId === S.userTeamId; games.push({ opp: teamOf(home ? g.awayId : g.homeId), us: home ? g.home.runs : g.away.runs, them: home ? g.away.runs : g.home.runs, home, live: !!opts?.liveGame }); } return r; };
   if (S.phase === 'regular') {
     one(live ? { liveGame: live } : {});
@@ -249,7 +249,8 @@ export function playWeek(live = null) {
   try { monthTick(); } catch (e) { console.warn('report', e); }
   try { ringCalls(); } catch (e) {}
   const askNew = mgrTick();
-  S.rn.last = { games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
+  const moments = momentsWeek(sk0);
+  S.rn.last = { moments, games, w: t.w - b.w, l: t.l - b.l, cash: t.cash - b.cash, rank: a.rank, rankWas: b.rank, pow, hurt, risers, phase: S.phase, wasPhase: b.phase, champion: S.post?.champion || null };
   // 첫 시즌엔 돈이 바닥나도 게임이 끝나지 않게 스폰서가 한 번 도와줘요
   if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
   S.rn.last.goals = goalCheck();
@@ -891,6 +892,33 @@ export function trBoard() {   // 칠판: 강도, 훈련별 사람 수, 직접 �
   for (const id of t.roster) { const p = S.players[id]; if (!p) continue; const f = TR_SPECIAL(p) ? 'all' : p.injury ? 'rest' : st.own[id] || trRec(p).f; cnt[where(f)]++; if (st.own[id] && rows.length < 3) rows.push({ name: p.name, ko: TR_KO[f] }); }
   return { it: S.settings.intensity || 'normal', itKo: (TR_INT[S.settings.intensity] || TR_INT.normal).ko, cnt, own: Object.keys(st.own).length, rows };
 }
+// ── 성장 순간: 각성(엔진이 숨은 한계를 몇 개 올림) · 감 잡음 · 슬럼프 (엔진 p.streak) ──
+// 보이는 등급은 지금 실력 그대로, 숨은 한계는 카드에서 스카우트 눈썰미만큼 흐리게 보이는 규칙은 그대로예요. 여기선 '그런 일이 있었다'만 알려요.
+const MOM_KO = { awaken: '각성', hot: '감 잡음', cold: '슬럼프' };
+function momentsWeek(sk0) {
+  const t = me(), out = [], wk = S.rn.weekNo || 0;
+  for (const e of S.weekLog?.events || []) if (e.type === 'awaken') { const p = S.players[e.pid]; if (p && p.team === t.id) out.push({ k: 'awaken', pid: p.id, name: p.name, pos: posKo(p) }); }
+  for (const id of t.roster) { const p = S.players[id]; if (!p || p.level !== 1) continue; const a = sk0[id] || null, b = p.streak || null; if (a !== b && (b === 'hot' || b === 'cold')) out.push({ k: b, pid: id, name: p.name, pos: posKo(p) }); }
+  S.rn.moments = [...(S.rn.moments || []), ...out.map((x) => ({ ...x, s: S.season, w: wk }))].slice(-40);
+  // 편지: 각성한 선수는 구단주에게 짧은 인사, 슬럼프에 빠진 1군 선수는 시즌에 한 번 마음을 털어놔요 (답장 없는 편지)
+  S.rn.momMail = S.rn.momMail || {};
+  for (const m of out) {
+    const p = S.players[m.pid], key = `${S.season}:${m.k}:${m.pid}`; if (!p || S.rn.momMail[key]) continue;
+    if (m.k === 'awaken') { S.rn.momMail[key] = 1; pushMail(S, { from: p.id, kind: 'note', subject: '요즘 뭔가 보이기 시작했어요', body: `${p.name}입니다. 요 며칠 훈련하다가 갑자기 뭔가 확 열린 느낌이 들었어요. 코치님도 놀라시더라고요. 이 느낌 놓치지 않게 더 열심히 하겠습니다!` }); }
+    if (m.k === 'cold' && !S.rn.momMail[`${S.season}:cold:${m.pid}`]) { S.rn.momMail[key] = 1; pushMail(S, { from: p.id, kind: 'note', subject: '요즘 많이 답답합니다', body: `${p.name}입니다. 요즘 ${p.type === 'P' ? '던지는 공마다 맞아 나가서' : '방망이가 영 안 맞아서'} 밤에 잠이 잘 안 와요. 코치님이랑 하나씩 다시 보고 있어요. 조금만 기다려 주시면 꼭 다시 올라오겠습니다.` }); }
+  }
+  return out;
+}
+function momCoach(p, coach) {
+  const mo = momentOf(p.id), A = mo.awaken != null ? `${mo.awaken}주차에 <b>각성</b>했어요. 가능성이 한 뼘 넓어진 것 같아요. ` : '';
+  const B = mo.now === 'cold' ? `요즘 <b>슬럼프</b>예요. ${p.type === 'P' ? '투구 밸런스' : '타격 타이밍'}부터 다시 잡는 중이에요. ` : mo.now === 'hot' ? `요즘 <b>감을 잡았어요</b>. 지금 많이 내보내면 좋아요. ` : '';
+  return A + B + coach;
+}
+export function momentOf(pid) {   // 이 선수의 올해 마지막 '순간' (카드 뒷면·훈련장에서)
+  const L = (S.rn.moments || []).filter((x) => x.pid === pid && x.s === S.season); const p = S.players[pid];
+  const aw = L.filter((x) => x.k === 'awaken').pop(), now = p?.streak === 'hot' ? 'hot' : p?.streak === 'cold' ? 'cold' : null;
+  return { awaken: aw ? aw.w : null, now, ko: now ? MOM_KO[now] : null };
+}
 // ── 선수 카드 뒷면(cardback.js)에 넣을 진짜 기록 ──
 // 지금 능력 = 엔진 능력치, 가능성 범위 = 숨은 한계(cap)를 스카우트 눈썰미만큼 흐리게, 성장 그래프 = 지난 시즌들 + 올해 주마다 기록(p.dev),
 // 영향 = 훈련·담당 코치 등급·클럽하우스 단계·부상·나이·성격. 숨은 진짜 한계는 다 크거나 멈췄을 때만 열려요.
@@ -959,13 +987,14 @@ export function cardOf(pid) {
   const eyeG = e.acc >= 0.8 ? 'A' : e.acc >= 0.65 ? 'B' : e.acc >= 0.5 ? 'C' : 'D', hs = staffOf('headScout');
   const note = stalled ? `더 크지 않는 선수예요. 진짜 한계는 <b>${L6(pot)}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`
     : `스카우트 눈썰미 <b>${eyeG}</b> · 보는 눈 ${Math.round(e.acc * 100)}%<br>${hs ? '오래 볼수록 범위가 좁아져요.' : '<b>스카우트 팀장</b>이 있으면 더 정확해요.'}`;
-  const real = { rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach, coachWho, note, gTitle: hist.length ? '지난 시즌부터 성장' : '올해 성장', yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
+  const real = { rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach: momCoach(p, coach), coachWho, note, gTitle: hist.length ? '지난 시즌부터 성장' : '올해 성장', yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
   const b = p.cur?.bat, q = p.cur?.pit;
   const line = isP ? (q && q.outs ? `평균자책 ${(q.er * 27 / q.outs).toFixed(2)} · ${q.w}승 ${q.l}패${q.sv ? ` ${q.sv}세` : ''} · 삼진 ${q.so}` : '올해 아직 안 던졌어요')
     : (b && b.ab ? `타율 ${(b.h / b.ab).toFixed(3).replace(/^0/, '')} · 홈런 ${b.hr} · 타점 ${b.rbi}` : '올해 아직 안 나왔어요');
   const c = p.cond ?? 90, cond = c >= 92 ? ['😆 컨디션 최고', '#e08a1e'] : c >= 78 ? ['🙂 컨디션 좋음', '#3b5a9a'] : c >= 62 ? ['😐 그저 그래요', '#7a6a4a'] : ['😣 컨디션 난조', '#a8343a'];
   ensureCharacter(p); const [ek, et] = ethicLabel(p.ethic ?? 50);
   const chips = [cond, [line, '#1f2c4a'], [`성실도 ${ek}`, et === 'good' ? '#2f7d3a' : et === 'bad' ? '#a8343a' : '#7a6a4a'], ...(p.viceKnown && p.vice ? [[`버릇 ${VICES[p.vice].ko}`, '#a8343a']] : []), ...(me().captain === p.id ? [['주장', '#c0392b']] : []), ...(p.injury ? [[`🩹 ${p.injury.name}`, '#a8343a']] : []), ...(p.age <= 24 && !stalled ? [['🌱 성장기', '#2f7d3a']] : stalled ? [['🔒 다 컸어요', '#7a6a4a']] : [])];
+  { const mo = momentOf(p.id); if (mo.awaken != null) chips.unshift(['각성', '#c0392b']); if (mo.now === 'hot') chips.unshift(['감 잡음', '#e08a1e']); if (mo.now === 'cold') chips.unshift(['슬럼프', '#3b5a9a']); }
   const traits = [p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
   const story = histOf(p);
   return { hist: story, pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
