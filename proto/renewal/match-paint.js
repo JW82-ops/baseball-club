@@ -7,6 +7,32 @@ const LEFTY = /[?&]lh=1/.test(location.search);
 // 번트 결과 'out'(희생번트·번트 아웃: 1루 아웃) · 'safe'(번트 안타) · 'fail2'/'fail3'(선행 주자가 2루/3루에서 아웃)
 const TESTO = (location.search.match(/[?&]o=([a-z0-9]+)/) || [])[1] || null;
 let SHOTO = TESTO;
+// 담장 광고판: 본 게임이 넘겨 준 목록(?ads=) — 홈이면 계약한 스폰서, 원정이면 상대 구단 광고판, 계약이 없으면 '광고 모집 중'
+// 시험 화면(목록 없음)은 배경 그림 그대로. [x, y, 폭, 높이, 기울기°] 배경 그림 좌표
+const ADS = (() => { try { const a = JSON.parse(new URLSearchParams(location.search).get('ads') || 'null'); return Array.isArray(a) && a.length ? a.slice(0, 8) : null; } catch (e) { return null; } })();
+const ADIMG = {};
+if (ADS) for (const a of ADS) if (a.logo && /^https?:|^\.\.?\//.test(a.logo) && !ADIMG[a.logo]) { const im = new Image(); im.src = a.logo; ADIMG[a.logo] = im; }
+const ADR = {
+  cf: [[262, 266, 140, 21], [406, 266, 140, 21], [556, 266, 140, 21], [700, 266, 140, 21]],          // 투수 뒤: 홈 뒤 그물 아래 벽
+  side: [[14, 250, 160, 21], [180, 250, 160, 21], [346, 250, 160, 21], [512, 250, 160, 21]],        // 옆·덕아웃: 외야 쪽 벽
+  stand: [[205, 189, 120, 10, 3.2], [338, 182, 124, 10, 1.2], [632, 182, 124, 10, -1.2], [770, 189, 120, 10, -3.2]],   // 관중석: 외야 담장 (가운데 검은 벽은 비움)
+  of: [[100, 284, 150, 28], [268, 286, 136, 28], [696, 286, 136, 28], [858, 284, 150, 28]],        // 외야: 담장 판
+};
+function drawAds(bg) {
+  const R0 = ADS && ADR[bg]; if (!R0) return;
+  R0.forEach(([x, y, w, h, rot], i) => {
+    const a = ADS[i % ADS.length], cx = x + w / 2, cy = y + h / 2;
+    ctx.save(); ctx.translate(cx, cy); if (rot) ctx.rotate(rot * D); if (CAM && CAM.mirror) ctx.scale(-1, 1);   // 거울 화면에서도 글자는 바로 읽히게
+    ctx.fillStyle = a.bg || '#f3ecdc'; ctx.strokeStyle = 'rgba(30,22,10,.45)'; ctx.lineWidth = Math.max(0.8, h * 0.06);
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, h * 0.18) : ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.stroke();
+    let tx = 0, tw = w * 0.9; const li = a.logo && ADIMG[a.logo];
+    if (li && li.complete && li.naturalWidth) { const ls = Math.min(h * 0.86, w * 0.3); ctx.drawImage(li, -w / 2 + h * 0.12, -ls / 2, ls, ls); tx = (ls + h * 0.12) / 2; tw = w - ls - h * 0.4; }
+    let px = h * 0.62; const txt = String(a.t || '').slice(0, 14);
+    ctx.font = `${px}px Cafe24Ssurround, sans-serif`; while (ctx.measureText(txt).width > tw && px > 4) { px -= 0.5; ctx.font = `${px}px Cafe24Ssurround, sans-serif`; }
+    ctx.fillStyle = a.fg || '#3a2a18'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, tx, h * 0.04);
+    ctx.restore();
+  });
+}
 let FORCECUR = null;
 const CUR = () => FORCECUR || (PROG[prog] || [])[si];   // 지금 장면 이름 (buntCF 번트 자세, ibbCF 고의사구)
 const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 dbt0 dbt1 dbt2 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
@@ -163,6 +189,7 @@ function camera(bg, cx, cy, fw, fh, shake, mirror) {   // mirror: 반대편(1루
   if (mirror) ctx.setTransform(-DPR * s, 0, 0, DPR * s, DPR * ((BW - vx) * s + jx), DPR * (-vy * s + jy));
   else ctx.setTransform(DPR * s, 0, 0, DPR * s, DPR * (-vx * s + jx), DPR * (-vy * s + jy));
   if (IMG['bg_' + bg]) ctx.drawImage(IMG['bg_' + bg], 0, 0, BW, BH);
+  drawAds(bg);
 }
 
 /* =========================================================
@@ -910,8 +937,29 @@ function standBall(t) {   // 홈에서 가운데 담장 너머로: 멀어질수�
   const gy = ST.plate[1] - 16 - 206 * gp - (s > 1 ? 14 * (s - 1) / 0.15 : 0), hh = 120 * s * (1.15 - s) / (0.575 * 0.575);
   return [ST.plate[0] + 235 * gp + (s > 1 ? 20 * (s - 1) / 0.15 : 0), gy - hh * sc, Math.max(4, 11 * sc)];   // 오른쪽 가운데 담장 너머로
 }
+// 원정(?hc=상대 팀 색): 앞줄 관중의 빨간 모자·옷을 홈 팀(상대) 색으로 — 남의 구장에 온 느낌
+const HC = (location.search.match(/[?&]hc=%23([0-9a-fA-F]{6})/) || [])[1] || null;
+let FANSC = null;
+function fansImg() {
+  const im = IMG.fans_back; if (!HC || !im || !im.width) return im;
+  if (FANSC) return FANSC;
+  try {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data, tr = parseInt(HC.slice(0, 2), 16), tg = parseInt(HC.slice(2, 4), 16), tb = parseInt(HC.slice(4, 6), 16);
+    const tl = (tr * 0.3 + tg * 0.59 + tb * 0.11) || 1;
+    for (let i = 0; i < a.length; i += 4) {
+      const r = a[i], gg = a[i + 1], b = a[i + 2];
+      if (r > 90 && r > gg * 1.55 && r > b * 1.55) {   // 빨간 천만 (피부·머리색은 그대로)
+        const l = r * 0.3 + gg * 0.59 + b * 0.11, k = Math.min(2.2, l / tl * 1.35);
+        a[i] = Math.min(255, tr * k); a[i + 1] = Math.min(255, tg * k); a[i + 2] = Math.min(255, tb * k);
+      }
+    }
+    g.putImageData(d, 0, 0); FANSC = c;
+  } catch (e) { FANSC = im; }
+  return FANSC;
+}
 function fansFront(t, hr = true) {   // 앞줄 관중 뒷모습: 공이 멀리 갈수록 펄쩍펄쩍
-  const im = IMG.fans_back; if (!im || !im.width) return;
+  const im = fansImg(); if (!im || !im.width) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const fh = VH * 0.27, fw = fh * im.width / im.height, n = 9, sw = im.width / n, dw = fw / n, cheer = sm(0.7, 1.5, t), hands = hr ? sm(1.6, 2.1, t) : 0, rise = hr ? sm(2.3, 2.6, t) : 0;
   for (let i = 0, x0 = -fw * 0.08; x0 < VW; i++, x0 += fw) {

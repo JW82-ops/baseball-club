@@ -1116,7 +1116,11 @@ function paintPrep(us, bat, pit) {
   const f = document.createElement('iframe'); f.id = 'paintF'; f.setAttribute('aria-hidden', 'true');
   const bt = us ? RM.S.userTeamId : (RUS === 'home' ? RG.awayId : RG.homeId), ft = us ? (RUS === 'home' ? RG.awayId : RG.homeId) : RM.S.userTeamId;
   const ph = pit.throws || pit.bats || 'R', lh = bat.bats === 'L' || (bat.bats === 'S' && ph !== 'L');   // 양타는 투수 반대쪽 타석
-  f.src = `./match-paint.html?embed=1&bt=${encodeURIComponent(bt)}&ft=${encodeURIComponent(ft)}&b=${encodeURIComponent(bat.id)}&p=${encodeURIComponent(pit.id)}${lh ? '&lh=1' : ''}`;
+  // 담장 광고판: 원정이면 상대 구단, 홈이면 계약 스폰서(없으면 광고 모집 중) — 3D 구장 광고판과 같은 규칙
+  const ads = AWAY ? [{ t: ROPP.name, bg: ROPP.color || '#1f4a8a', fg: '#ffffff' }, { t: `${ROPP.short} 파이팅!`, bg: '#f3ecdc', fg: '#3a2a18' }]
+    : RSP.length ? RSP.map((d) => { const [bg, fg] = TIER_C[d.tier] || TIER_C[0]; return { t: d.name, bg, fg, logo: spLogo(d.name) }; }) : [{ t: '광고 모집 중', bg: '#f3ecdc', fg: '#8a6f45' }];
+  const hc = AWAY && /^#[0-9a-f]{6}$/i.test(ROPP.color || '') ? `&hc=${encodeURIComponent(ROPP.color)}` : '';
+  f.src = `./match-paint.html?embed=1${hc}&ads=${encodeURIComponent(JSON.stringify(ads))}&bt=${encodeURIComponent(bt)}&ft=${encodeURIComponent(ft)}&b=${encodeURIComponent(bat.id)}&p=${encodeURIComponent(pit.id)}${lh ? '&lh=1' : ''}`;
   st.appendChild(f); return f;
 }
 function paintSteps(ev, plan) {
