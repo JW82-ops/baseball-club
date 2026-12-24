@@ -41,7 +41,7 @@ export function preload(keys) { for (const k of keys) { const p = PAINT[k]; if (
 export function paintLayer(host, stage) {
   const L = document.createElement('div');
   L.className = 'plife';
-  L.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
+  L.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate';   // 사람마다 z-index를 줘도 이 층 안에서만: 책상 앞판(fore) 아래에 머물러요
   host.appendChild(L);
   const live = new Map();
   const RG = rigLayer(L, stage);   // 그림 조립 캐릭터 (rig.js): 담당자 그림이 없는 사람 모두

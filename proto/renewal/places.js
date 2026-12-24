@@ -557,10 +557,10 @@ const money = {
   ground: { 4: [[0, 66], [62, 66], [77, 65.6], [100, 80], [100, 100], [0, 100]] },   // 바닥 영역: 오른쪽 벽 나무판 위로 발이 올라가지 않게
   cast: (lv) => {
     if (lv === 4) return [
-      { act: 'write', paint: 'w_ledger', at: [22, 76], fixed: 1, yaw: 0, look: ACC, say: 'acc' },
+      { act: 'write', paint: 'w_ledger', at: [21, 70], fixed: 1, yaw: 0, look: ACC, say: 'acc' },
       { act: 'read', paint: 'w_pin', at: [46, 69], fixed: 1, yaw: 0, look: STAFF, say: 'sec' },
       { act: 'shelf', paint: 'w_trophy', at: [69, 69], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
-      { act: 'phone', paint: 'w_phone', at: [84, 80], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
+      { act: 'phone', paint: 'w_phone', at: [80, 70.5], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
     ];
     const P = [
       { acc: [36, 84], y: -1.0, read: [45, 76], shelf: null, phone: null },
