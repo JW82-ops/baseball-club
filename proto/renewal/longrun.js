@@ -19,7 +19,7 @@ import { LEAGUES } from '../../js/data/club.js';
 import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { formatMoney } from '../../js/core/util.js';
 
-export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm'];
+export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach'];
 const won = (n) => formatMoney(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R = () => Math.random();
@@ -56,6 +56,8 @@ export function answer(S, m, idx, ctx) {
     return idx === 0 && e.num != null ? `${e.name}의 ${e.num}번은 이제 아무도 달 수 없어요. 구단 역사관에 걸렸어요.` : `${e.name}${josa(e.name, '이', '가')} 명예의 전당에 올랐어요.`;
   }
   if (m.kind === 'rn_atm') return TL.atmAnswer(S, m, idx);
+  if (m.kind === 'rn_conv') return TL.convAnswer(S, m, idx);
+  if (m.kind === 'rn_coach') return TL.coachAnswer(S, m, idx);
   if (m.kind === 'rn_legend') return TL.legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSeasonStats);
   if (m.kind === 'rn_post') return postAnswer(S, m, idx, ctx);
   if (m.kind === 'rn_back') return backAnswer(S, m, idx, ctx);
@@ -162,6 +164,7 @@ export function offseasonStart(S, ctx) {
   }
   // 전설 선수 소문·조건·협상
   try { TL.legendTick(S, ctx, (x) => mail(S, x), L); } catch (e) { console.warn('legend', e); }
+  try { TL.agingNote(S); TL.convOffer(S, (x) => mail(S, x)); TL.starCoach(S, (x) => mail(S, x)); } catch (e) { console.warn('talent6', e); }   // 노쇠·전향·레전드 코치
   // 3. 해외 진출 부탁 · 복귀
   askPosting(S);
   backOffers(S);

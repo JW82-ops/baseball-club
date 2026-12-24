@@ -1,7 +1,8 @@
 // 선수 하나하나가 다르게 — 이어 하는 게임(rn.js)에서만. 본 게임 엔진(js/engine)은 그대로 두고 여기서 더해요.
 //   ① S급 희귀화: 드래프트 한 해 리그 전체 S급 잠재력 0~2명 (가끔 '황금 세대' 3~4명), S급 유망주 일부는 해외 직행
 //   등급 눈금(카드·스카우트 리포트·드래프트 공통): SS 93+ · S+ 89+ · S 85+ · A 75+ · B 65+ · C 55+ · D
-import { calcOvr, potOvr } from '../../js/engine/player.js';
+import { calcOvr, potOvr, createPlayer } from '../../js/engine/player.js';
+import { genStaff, hireStaff, staffSignOf } from '../../js/engine/club.js';
 import { addNews } from '../../js/engine/league.js';
 
 export const GX = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : 'D');
@@ -207,13 +208,14 @@ const GR6 = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 
 const RANK = { SS: 8, 'S+': 7, S: 6, A: 5, B: 4, C: 3, D: 2, E: 1 };
 export function dexSee(S, p) {
   if (!p) return; const D = dex(S), g = GR6(calcOvr(p)), e = (D[p.id] = D[p.id] || { name: p.name, pos: p.pos, type: p.type, best: g, ed: [], s0: S.season });
-  if ((RANK[g] || 0) > (RANK[e.best] || 0)) e.best = g; e.name = p.name; e.last = S.season;
+  if ((RANK[g] || 0) > (RANK[e.best] || 0)) e.best = g; e.name = p.name; e.last = S.season; e.peak = Math.max(e.peak || 0, Math.round(calcOvr(p))); if (p.legend) e.lg = 1;
   return e;
 }
 export function addEdition(S, p, k, year) {
   const e = dexSee(S, p); if (!e) return false; const id = `${k}${year ?? S.season}`;
   if (e.ed.some((x) => x.id === id)) return false;
   e.ed.push({ id, k, s: year ?? S.season }); S.rn.dexNew = (S.rn.dexNew || 0) + 1;
+  if (p.team === S.userTeamId && k !== 'gold') p.story = [...(p.story || []), { s: year ?? S.season, date: `${year ?? S.season}`, icon: '✨', text: k === 'legend' ? `해외 생활을 마치고 우리 팀에 왔어요` : `특별판 카드 '${EDS[k]}'` }].slice(-24);
   addNews(S, `✨ 특별판 카드: ${p.name} '${EDS[k]}' ${year ?? S.season}`, 'info');
   return true;
 }
@@ -259,4 +261,75 @@ export function growCap(S) {
     delete p.rnR0; delete p.rnO0;
   }
   if (booms.length) addNews(S, `🚀 폭풍 성장: ${booms.slice(0, 3).join(', ')}`, 'good');
+}
+
+// ── ⑥ 포지션 전향 · 노쇠 · 은퇴 스타 코치 복귀 · 선수 연대기 ──
+const story = (S, p, icon, text) => { if (!p) return; p.story = [...(p.story || []), { s: S.season, date: `${S.season}`, icon, text }].slice(-24); };
+// 투수 ↔ 타자 전향: 2군에서 막힌 25세 이하 선수, 코치가 "다른 쪽 재능이 보여요"라고 편지 (한 오프시즌에 한 통, 자주는 아니게)
+export function convOffer(S, mail) {
+  if ((S.inbox || []).some((m) => m.kind === 'rn_conv' && !m.resolved) || Math.random() > 0.45) return;
+  const t = S.teams[S.userTeamId], L = t.roster.map((id) => S.players[id]).filter((p) => p && p.age <= 25 && !p.foreign && !p.legend && !p.rnConv && calcOvr(p) < 62 && potOvr(p) < 78 && (p.level === 2 || calcOvr(p) < 55));
+  const p = L.sort(() => Math.random() - 0.5)[0]; if (!p) return;
+  const toP = p.type === 'B', pot = Math.round(clamp(potOvr(p) + (Math.random() < 0.3 ? 6 + Math.random() * 8 : -4 + Math.random() * 8), 50, 86));
+  const coach = toP ? '투수코치' : '타격코치', lo = GX(pot - 6), hi = GX(pot + 4);
+  p.rnConvPot = pot;
+  mail({ from: p.id, fromName: coach, kind: 'rn_conv', subject: toP ? `${p.name}, 마운드에 세워 보면 어떨까요` : `${p.name}, 방망이를 잡혀 보면 어떨까요`, data: { pid: p.id, toP },
+    body: toP ? `${p.name} 선수 어깨가 남달라요. 불펜에서 몇 개 던져 보게 했더니 공 끝이 살아 있어요. 지금 자리에선 막혀 있으니 투수로 바꿔 보면 어떨까요? 처음 1~2년은 고생할 거예요.` : `${p.name} 선수가 배팅 연습 때 치는 타구가 예사롭지 않아요. 마운드에선 막혀 있으니 타자로 바꿔 보면 어떨까요? 처음 1~2년은 고생할 거예요.`,
+    choices: [{ label: toP ? '투수로 바꾼다' : '타자로 바꾼다', sub: `코치가 보는 잠재력 ${lo}~${hi} · 지금 능력은 크게 내려가요` }, { label: '지금 자리에서 버텨 본다', sub: '선수 기분 그대로' }] });
+}
+export function convAnswer(S, m, idx) {
+  const p = S.players[m.data?.pid]; if (!p) return '';
+  if (idx !== 0) { p.rnConv = 'no'; return `${p.name} 선수는 지금 자리에서 더 해 보기로 했어요.`; }
+  const toP = m.data.toP, now = Math.round(Math.max(35, calcOvr(p) - 10)), pot = p.rnConvPot || potOvr(p);
+  const q = createPlayer({ type: toP ? 'P' : 'B', pos: toP ? (Math.random() < 0.5 ? 'RP' : 'SP') : ['1B', 'LF', 'RF', '3B'][Math.floor(Math.random() * 4)], age: p.age, ovr: now, pot });
+  const from = p.type === 'P' ? '투수' : '타자';
+  for (const k of ['type', 'pos', 'bats', 'throws', 'arch', 'archKo', 'r', 'cap', 'traits']) p[k] = q[k];
+  if (toP) p.pitches = q.pitches; else delete p.pitches;
+  p.rnConv = S.season; p.level = 2; p.morale = clamp((p.morale ?? 60) + 10, 0, 100);
+  story(S, p, '🔄', `${from}에서 ${toP ? '투수' : '타자'}로 전향했어요`);
+  return `${p.name} 선수가 ${toP ? '투수' : '타자'}로 새 출발해요. 2군에서 기초부터 다시 시작해요.`;
+}
+// 노쇠: 시즌이 끝나고 한 살 더 먹을 때, 33세 이상 주전이 작년보다 많이 떨어지면 코치가 알려줘요 (감독 보고서와 카드에)
+export function agingNote(S) {
+  const t = S.teams[S.userTeamId], out = [];
+  for (const id of t.roster) {
+    const p = S.players[id]; if (!p || p.age < 33) continue;
+    const h = (p.history || []).slice(-2); if (h.length < 2 || h[0].o == null || h[1].o == null) continue;
+    const d = Math.round(h[1].o - h[0].o); if (d > -3) continue;
+    p.rnAge = { s: S.season, d }; out.push(p);
+    story(S, p, '🍂', `나이가 들며 능력이 ${-d} 떨어졌어요`);
+  }
+  if (out.length) addNews(S, `🍂 노쇠: ${out.slice(0, 3).map((p) => `${p.name}(${p.age})`).join(', ')} 작년보다 눈에 띄게 떨어졌어요`, 'info');
+  return out;
+}
+export const ageLine = (S, p) => (p.rnAge && p.rnAge.s >= S.season - 1 ? `노쇠 · 작년보다 ${-p.rnAge.d}` : p.age >= 34 ? '노장 · 은퇴가 가까워요' : '');
+// 은퇴한 우리 팀 스타가 1~3년 쉬고 코치로 돌아오고 싶어해요
+const ROLE = (e) => (e.type === 'P' ? 'pitchCoach' : Math.random() < 0.3 ? 'futuresMgr' : 'hitCoach');
+const ROLE_KO = { pitchCoach: '투수코치', hitCoach: '타격코치', futuresMgr: '2군 감독' };
+export function starCoach(S, mail) {
+  if ((S.inbox || []).some((m) => m.kind === 'rn_coach' && !m.resolved)) return;
+  const D = dex(S), ask = (S.rn.coachAsk = S.rn.coachAsk || {});
+  const c = (S.retired || []).filter((r) => D[r.id] && !ask[r.id] && r.retiredSeason <= S.season - 1 && r.retiredSeason >= S.season - 3 && ((D[r.id].peak || 0) >= 80 || D[r.id].lg || D[r.id].ed.length >= 2));
+  const r = c.sort((a, b) => (D[b.id].peak || 0) - (D[a.id].peak || 0))[0]; if (!r || Math.random() > 0.55) return;
+  ask[r.id] = S.season; const e = D[r.id], role = ROLE(e), grade = e.lg || (e.peak || 0) >= 88 ? 'S' : (e.peak || 0) >= 83 ? 'A' : 'B';
+  mail({ fromName: r.name, kind: 'rn_coach', subject: `${r.name}, 코치로 돌아오고 싶어요`, data: { id: r.id, role, grade, name: r.name, ret: r.retiredSeason },
+    body: `${r.name}입니다. ${r.retiredSeason}년에 은퇴하고 ${S.season - r.retiredSeason}년 쉬어 보니 야구장이 그립더라고요. 제가 뛰던 우리 팀에서 ${ROLE_KO[role]}로 후배들을 키워 보고 싶어요.`,
+    choices: [{ label: `${ROLE_KO[role]}로 모신다`, sub: `${grade}급 코치 · 지금 ${jo(ROLE_KO[role], '과', '와')} 바뀌어요 · 팬 +5%` }, { label: '마음만 받는다', sub: '언젠가 다시 연락이 올 수도' }] });
+}
+export function coachAnswer(S, m, idx) {
+  const d = m.data || {}; if (idx !== 0) return `${d.name} 님께 고마운 마음만 전했어요.`;
+  const t = S.teams[S.userTeamId], c = genStaff(d.role, d.grade, S.league || 'KBO');
+  c.name = d.name; c.bg = `우리 구단 레전드 · ${d.ret} 은퇴`; c.age = 38 + Math.floor(Math.random() * 6); c.exPlayer = true; c.rnStar = 1;
+  for (const k in c.stats) c.stats[k] = Math.min(99, c.stats[k] + 3);
+  S.staffMarket = [c, ...(S.staffMarket || [])];
+  const r = hireStaff(S, t, c.id);
+  if (!r.ok) { S.staffMarket = S.staffMarket.filter((x) => x.id !== c.id); m.resolved = false; m.answer = null; return `${r.msg}. 계약금 ${Math.round(staffSignOf(c) / 1000) / 10}억이 모이면 다시 답해 주세요.`; }
+  t.fans = Math.round(t.fans * 1.05);
+  addNews(S, `🧢 레전드 ${d.name}, ${ROLE_KO[d.role]}로 친정 복귀`, 'good');
+  return `${d.name} ${ROLE_KO[d.role]} 선임! 팬들이 반가워해요.`;
+}
+// 연대기: 우리 선수의 굵직한 순간을 카드 뒷면에 (엔진 이야기 + 새로 생긴 순간들)
+export function chronOf(S, p) {
+  const L = (p.story || []).slice(-6).map((x) => `${x.s} ${x.text}`);
+  return L;
 }

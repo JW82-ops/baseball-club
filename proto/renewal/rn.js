@@ -992,7 +992,8 @@ function histOf(p) {
   if (!pay.some((x) => x.now)) pay.push({ s: '지금', w: p.salary, now: true });
   const awards = (p.awards || []).map((a) => `${a.season} ${clean(a.award)}`);
   const ih = (S.rn.ih || {})[p.id] || [], inj = ih.length ? ih.map((x) => `${x.s} ${x.n} ${x.w}주`) : (p.injHist || []).map((x) => `${x.s} ${x.part} ${x.w}주`);
-  return { isP, head: isP ? ['경기', '승-패', '세/홀', '이닝', 'ERA', '삼진'] : ['경기', '타율', '홈런', '타점', '안타', '도루', 'OPS'], rows: rows.slice(-6), more: Math.max(0, rows.length - 6), tot, seasons: rows.length, join, pay, salary: p.salary, contract: p.contract || null, awards: awards.slice(-6), inj: inj.slice(-6) };
+  const chron = TL.chronOf(S, p).map(clean);
+  return { chron, isP, head: isP ? ['경기', '승-패', '세/홀', '이닝', 'ERA', '삼진'] : ['경기', '타율', '홈런', '타점', '안타', '도루', 'OPS'], rows: rows.slice(-6), more: Math.max(0, rows.length - 6), tot, seasons: rows.length, join, pay, salary: p.salary, contract: p.contract || null, awards: awards.slice(-6), inj: inj.slice(-6) };
 }
 export function cardOf(pid) {
   const p = S.players[pid]; if (!p) return null;
@@ -1037,7 +1038,7 @@ export function cardOf(pid) {
   const chips = [cond, [line, '#1f2c4a'], [`성실도 ${ek}`, et === 'good' ? '#2f7d3a' : et === 'bad' ? '#a8343a' : '#7a6a4a'], ...(p.viceKnown && p.vice ? [[`버릇 ${VICES[p.vice].ko}`, '#a8343a']] : []), ...(me().captain === p.id ? [['주장', '#c0392b']] : []), ...(p.injury ? [[`🩹 ${p.injury.name}`, '#a8343a']] : []), ...(p.age <= 24 && !stalled ? [['🌱 성장기', '#2f7d3a']] : stalled ? [['🔒 다 컸어요', '#7a6a4a']] : [])];
   if (p.legend) chips.unshift([`전설 '${p.nick}'`, '#b8860b']);
   { const mo = momentOf(p.id); if (mo.awaken != null) chips.unshift(['각성', '#c0392b']); if (mo.now === 'hot') chips.unshift(['감 잡음', '#e08a1e']); if (mo.now === 'cold') chips.unshift(['슬럼프', '#3b5a9a']); }
-  const traits = [TL.wantLine(S, p), `멘탈 · ${TL.mentalOf(p)}`, p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
+  const traits = [TL.wantLine(S, p), `멘탈 · ${TL.mentalOf(p)}`, TL.ageLine(S, p), p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
   const story = histOf(p);
   return { hist: story, pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
     grade: L6(ovr), chips, holo, age: p.age, stats: rows.map((x) => [x.n, x.g, x.v]), traits: traits.length ? traits : ['특별한 점 없음'], real, role };

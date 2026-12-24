@@ -114,7 +114,7 @@
   #cbk .tbl .r.h{height:22px;background:#a8343a;color:#fff6e0;font-size:11.5px}#cbk .tbl .r.now{background:#fff1d2}#cbk .tbl .r.now span:first-child::after{content:' 진행 중';font-size:10px;color:#a8343a}
   #cbk .tbl .r.tot{border-bottom:0;background:#1f2c4a;color:#f6ecd4;height:26px}#cbk .tbl .r.away span:nth-child(2){color:#7a6a4a}#cbk .tbl .more{font-size:10px;color:#7a6a4a;padding:1px 8px}
   #cbk .chs{margin-top:10px;display:flex;flex-direction:column;gap:6px}#cbk .chs div{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow:hidden;font-size:12px}
-  #cbk .chs em{flex:none;font-style:normal;color:#a8343a;width:34px}#cbk .chs span{flex:none;border-radius:9px;padding:3px 8px 1px;color:#fff;background:#c98f4d;white-space:nowrap}#cbk .chs .aw span{background:linear-gradient(#e8b23a,#b87d12)}#cbk .chs .ij span{background:#7a5a4a}#cbk .chs span.no{background:none;color:#9a8a70;padding-left:0}
+  #cbk .chs em{flex:none;font-style:normal;color:#a8343a;width:34px}#cbk .chs .cr em{width:44px}#cbk .chs .cr span{background:#5b6fae}#cbk .chs span{flex:none;border-radius:9px;padding:3px 8px 1px;color:#fff;background:#c98f4d;white-space:nowrap}#cbk .chs .aw span{background:linear-gradient(#e8b23a,#b87d12)}#cbk .chs .ij span{background:#7a5a4a}#cbk .chs span.no{background:none;color:#9a8a70;padding-left:0}
   #cbk .ch .bub em{font-style:normal;background:#1f2c4a;color:#f6ecd4;border-radius:6px;font-size:11px;padding:2px 6px 1px;margin-right:6px}
   `;
 
@@ -133,7 +133,7 @@
         ${h.more ? `<div class="more">그 전 ${h.more}시즌은 통산에 들어 있어요</div>` : ''}${h.rows.map((r) => row(r, `${r.now ? 'now' : ''}${r.us ? '' : ' away'}`)).join('')}
         ${row({ s: '통산', t: `${h.seasons}시즌`, cells: h.tot }, 'tot')}</div>
       <div class="chs"><div class="aw"><em>수상</em>${h.awards.length ? h.awards.map((a) => `<span>${a}</span>`).join('') : '<span class="no">아직 없어요</span>'}</div>
-        <div class="ij"><em>부상</em>${h.inj.length ? h.inj.map((a) => `<span>${a}</span>`).join('') : '<span class="no">크게 다친 적 없어요</span>'}</div></div></div>`;
+        <div class="ij"><em>부상</em>${h.inj.length ? h.inj.map((a) => `<span>${a}</span>`).join('') : '<span class="no">크게 다친 적 없어요</span>'}</div>${h.chron && h.chron.length ? `<div class="cr"><em>연대기</em>${h.chron.slice(-3).map((a) => `<span>${a}</span>`).join('')}</div>` : ''}</div></div>`;
   }
   window.openCardBack = (p, host, startBack) => {
     if (!document.getElementById('cbkcss')) { const s = document.createElement('style'); s.id = 'cbkcss'; s.textContent = css; document.head.appendChild(s); }
