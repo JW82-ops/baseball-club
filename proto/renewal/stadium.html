@@ -731,7 +731,7 @@ DECALS['money/money4'] = [{ t: 'pen', x: 1.2, y: 19.2, w: 10.4, h: 11, tip: '76%
 for (let i = 1; i <= 5; i++) if (DECALS['office/office' + i]) DECALS['office/onight' + i] = DECALS['office/office' + i];
 // 영상실·아카데미: 의자에 앉아 화면(칠판)을 보는 선수 뒷모습 한 줄 (Higgsfield 그림). 사람 층 위(#aud)에 그려 앞에 앉은 선수 머리 너머로 코치가 보여요
 const AUD = { vid: { src: 'aud/aud_vid.webp', w: 31 }, acad: { src: 'aud/aud_acad.webp', w: 33 } };
-for (const [k, a, y] of [['club/room/vid1', 'acad', 93], ['club/room/vid2', 'vid', 94], ['club/room/vid3', 'vid', 94], ['futures/room/acad1', 'acad', 93], ['futures/room/acad2', 'acad', 93], ['futures/room/acad3', 'acad', 93]]) (DECALS[k] = DECALS[k] || []).push({ t: 'img', x: 50, y, ...AUD[a] });
+for (const [k, a, y] of [['club/room/vid1', 'acad', 90], ['club/room/vid2', 'vid', 91], ['club/room/vid3', 'vid', 91], ['futures/room/acad1', 'acad', 90], ['futures/room/acad2', 'acad', 90], ['futures/room/acad3', 'acad', 90]]) (DECALS[k] = DECALS[k] || []).push({ t: 'img', x: 50, y, ...AUD[a] });
 DECALS['club/room/vid2'].push({ t: 'emb', x: 1.8, y: 30.4, w: 4.2 }, { t: 'emb', x: 98.2, y: 30.4, w: 4.2 });   // 양옆 걸개의 예전 매화
 DECALS['club/room/vid1'].push({ t: 'emb', x: 34.3, y: 32.6, w: 3.6 });   // 컨테이너 벽 걸개의 매화
 function decals() {
