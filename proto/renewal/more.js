@@ -4,7 +4,7 @@
 import { headShot, C } from './stadium.js';
 import { faceOf } from './hire.js';
 const gr = (g) => (g ? `<span class="gr g${g}">${g}</span>` : '');
-const pface = (n) => headShot(n, { cap: C.brick });
+const pface = (n, pid) => headShot(n, { cap: C.brick, pid });
 const man = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}억` : `${Math.round(n).toLocaleString()}만`);
 export function install(PLACES, R, X) {
   // ── 클럽하우스: 선수 수첩 · 주장 회의 ──
@@ -26,7 +26,7 @@ export function install(PLACES, R, X) {
       const row = (p) => {
         const btn = p.vice ? (p.talked ? '<b class="pk" style="opacity:.55">면담함</b>' : `<b class="pk tap" data-tap="pt:${p.pid}">면담</b>`)
           : p.cap ? '<b class="pk" style="opacity:.6;color:#c0392b;border-color:#c0392b">주장</b>' : p.mood < 45 && !p.talked ? `<b class="pk tap" data-tap="pt:${p.pid}">격려</b>` : `<b class="pk tap" data-tap="pc:${p.pid}">주장으로</b>`;
-        return `<div class="op v${p.vice ? -1 : p.tone === 'good' ? 1 : 0}"><img src="${pface(p.name)}" alt=""><span><em>${gr(p.grade)} ${p.name} ${p.pos} ${p.age}세 · <b>${p.pers}</b> · ${p.ethic}${p.vice ? ` · <b style="color:#c0392b">버릇: ${p.vice}</b>` : ''}</em><br>${p.persSay}${p.mood < 45 ? ' · 요즘 기분이 처져 있어요' : ''}</span>${btn}</div>`;
+        return `<div class="op v${p.vice ? -1 : p.tone === 'good' ? 1 : 0}"><img src="${pface(p.name, p.pid)}" alt=""><span><em>${gr(p.grade)} ${p.name} ${p.pos} ${p.age}세 · <b>${p.pers}</b> · ${p.ethic}${p.vice ? ` · <b style="color:#c0392b">버릇: ${p.vice}</b>` : ''}</em><br>${p.persSay}${p.mood < 45 ? ' · 요즘 기분이 처져 있어요' : ''}</span>${btn}</div>`;
       };
       return s + `<div class="pt letter cp mt"><div class="ttl">선수 수첩 · 주장 회의<small>주장 ${B.cap ? B.cap.name : '없음'} · 1군 성격과 버릇</small></div>${ps.msg ? `<div class="note">${ps.msg}</div>` : ''}
         <div class="ops">${rec}${B.rows.map(row).join('')}</div><div class="bt"><b class="tap" data-tap="px">덮기</b></div></div>`;

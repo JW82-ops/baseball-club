@@ -36,13 +36,13 @@ function paper(html) {
   d.addEventListener('click', (e) => { if (e.target === d) close(); });
   return { d, close };
 }
-const face = (n) => { try { return headShot(n, { cap: C.brick }); } catch { return ''; } };
+const face = (n, pid) => { try { return headShot(n, { cap: C.brick, pid }); } catch { return ''; } };
 
 // 방출 확인 → 웨이버 공시. onDone(result) 은 공시가 끝나면 불려요
 window.openRelease = (pid, onDone) => {
   const I = R()?.releaseInfo(pid); if (!I) return;
   const mf = I.mgr.name ? faceOf(I.mgr.name, 'manager') : '';
-  const { d, close } = paper(`<div class="ttl"><i style="background-image:url(${face(I.name)})"></i><div>${I.name} 방출<small>${I.pos} · ${I.age}세 · ${I.lvl} · 지금 ${I.grade} · 연봉 ${won(I.salary)} · 계약 ${I.years}년 남음 · 내보내면 정원 ${I.roomAfter}자리 남아요</small></div></div>
+  const { d, close } = paper(`<div class="ttl"><i style="background-image:url(${face(I.name, pid)})"></i><div>${I.name} 방출<small>${I.pos} · ${I.age}세 · ${I.lvl} · 지금 ${I.grade} · 연봉 ${won(I.salary)} · 계약 ${I.years}년 남음 · 내보내면 정원 ${I.roomAfter}자리 남아요</small></div></div>
     <div class="ln"><em>남은 연봉</em><span>아무도 안 데려가면 <b>${won(I.owed)}</b>을 우리가 다 내요.${I.season ? ' 올해 남은 경기 몫과 남은 계약 해까지 합친 돈이에요.' : ''}</span></div>
     <div class="ln"><em>웨이버</em><span>${I.season ? '공시하고 <b>일주일</b> 동안 다른 구단이 데려갈 수 있어요.' : '지금은 시즌이 아니라서 공시하자마자 결과가 나와요.'} 데려가면 연봉은 그 구단이 내요. ${I.claim}.</span></div>
     <div class="ln v${I.mgr.v}">${mf ? `<img src="${mf}" alt="">` : '<i class="nf"></i>'}<span><em style="display:inline;width:auto">${I.mgr.name ? `감독 ${I.mgr.name}` : '수석코치'}</em><br>"${I.mgr.say}"</span></div>
@@ -67,7 +67,7 @@ const GRC = { S: '#c0392b', A: '#d35400', B: '#2f7d3a', C: '#2c5d8a', D: '#6b6b6
 window.openForeignSwap = (pg = 0) => {
   const F = R()?.foreignSwapList(); if (!F) return;
   const per = 4, pages = Math.max(1, Math.ceil(F.list.length / per)), L = F.list.slice(pg * per, pg * per + per);
-  const row = (p) => `<div class="ln" data-p="${p.pid}" style="cursor:pointer">${p.fog ? '<i class="nf"></i>' : `<img src="${face(p.name)}" alt="">`}<span><b style="color:${GRC[p.grade] || '#3e2a14'}">${p.grade}</b> ${p.fog ? `??? (${p.origin})` : p.name} <small style="color:#8a6a3a">${p.pos} · ${p.age}세 · ${p.origin}${p.fog ? '' : ` · 더 크면 ${p.lo}~${p.hi}`}</small><br><small style="color:#8a6a3a">연봉 ${won(p.salary)} · 계약금 ${won(p.fee)}${p.why ? ` · <b>${p.why}</b>` : ''}</small></span></div>`;
+  const row = (p) => `<div class="ln" data-p="${p.pid}" style="cursor:pointer">${p.fog ? '<i class="nf"></i>' : `<img src="${face(p.name, p.pid)}" alt="">`}<span><b style="color:${GRC[p.grade] || '#3e2a14'}">${p.grade}</b> ${p.fog ? `??? (${p.origin})` : p.name} <small style="color:#8a6a3a">${p.pos} · ${p.age}세 · ${p.origin}${p.fog ? '' : ` · 더 크면 ${p.lo}~${p.hi}`}</small><br><small style="color:#8a6a3a">연봉 ${won(p.salary)} · 계약금 ${won(p.fee)}${p.why ? ` · <b>${p.why}</b>` : ''}</small></span></div>`;
   const { d, close } = paper(`<div class="ttl"><i style="background-image:url(../../assets/ui/chp/scout.webp?v=2)"></i><div>교체 외국인 후보<small>우리 외국인 ${F.have}/${F.max}명 · 고르면 1년 계약</small></div></div>
     <div class="msg">${F.say}</div>${L.map(row).join('') || '<div class="msg">지금 시장에 나온 외국인 선수가 없어요.</div>'}
     <div class="bt">${pages > 1 ? `<b data-a="nx">다음 장 ${pg + 1}/${pages}</b>` : ''}<b data-a="no">나중에</b></div>`);
@@ -76,7 +76,7 @@ window.openForeignSwap = (pg = 0) => {
   d.querySelectorAll('[data-p]').forEach((el) => (el.onclick = () => {
     const p = F.list.find((q) => q.pid === el.dataset.p); if (!p) return;
     if (p.why) { window.RSND?.play?.('mitt', 0.3); return; }
-    d.querySelector('.pp').innerHTML = `<div class="ttl">${p.fog ? '<i></i>' : `<i style="background-image:url(${face(p.name)})"></i>`}<div>${p.fog ? `??? (${p.origin})` : p.name} 1년 계약<small>${p.pos} · ${p.age}세 · 지금 ${p.grade}</small></div></div>
+    d.querySelector('.pp').innerHTML = `<div class="ttl">${p.fog ? '<i></i>' : `<i style="background-image:url(${face(p.name, p.pid)})"></i>`}<div>${p.fog ? `??? (${p.origin})` : p.name} 1년 계약<small>${p.pos} · ${p.age}세 · 지금 ${p.grade}</small></div></div>
       <div class="ln"><em>돈</em><span>연봉 <b>${won(p.salary)}</b> · 계약금 <b>${won(p.fee)}</b>을 지금 내요.</span></div>
       <div class="ln"><em>그다음</em><span>2군에서 시작해요. 클럽하우스 작전판이나 2군 구장 승격 회의에서 1군으로 올릴 수 있어요.</span></div>
       <div class="bt"><b class="hot" data-a="go">계약하기</b><b data-a="bk">목록으로</b></div>`;
@@ -93,7 +93,7 @@ window.openForeignSwap = (pg = 0) => {
 window.openCull = (onDone) => {
   const B = R()?.cullBoard(); if (!B) return;
   const mf = B.fm ? faceOf(B.fm.name, 'futuresMgr') : '';
-  const row = (p) => `<div class="ln" data-p="${p.pid}" style="cursor:pointer"><img src="${face(p.name)}" alt=""><span><b style="color:${GRC[p.grade] || '#3e2a14'}">${p.grade}</b> ${p.name} <small style="color:#8a6a3a">${p.pos} · ${p.age}세 · 가능성 ${p.pot}${p.foreign ? ' · 외국인' : ''}</small><br><small style="color:#6a4a2a">"${p.why}"</small></span></div>`;
+  const row = (p) => `<div class="ln" data-p="${p.pid}" style="cursor:pointer"><img src="${face(p.name, p.pid)}" alt=""><span><b style="color:${GRC[p.grade] || '#3e2a14'}">${p.grade}</b> ${p.name} <small style="color:#8a6a3a">${p.pos} · ${p.age}세 · 가능성 ${p.pot}${p.foreign ? ' · 외국인' : ''}</small><br><small style="color:#6a4a2a">"${p.why}"</small></span></div>`;
   const { d, close } = paper(`<div class="ttl">${mf ? `<i style="background-image:url(${mf})"></i>` : '<i></i>'}<div>2군 정리 추천<small>${B.fm ? `2군 감독 ${B.fm.name} (${B.fm.grade})` : '2군 감독 없음 · 수석코치가 대신'} · 정원 ${B.room}자리 남음</small></div></div>
     <div class="msg">"정리해도 될 것 같은 선수예요. ${B.sure} 내보낼지는 구단주님이 정하세요."</div>${B.list.map(row).join('') || '<div class="msg">지금은 정리할 선수가 없어요.</div>'}
     <div class="bt"><b data-a="no">덮기</b></div>`);

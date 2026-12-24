@@ -5,8 +5,8 @@
 import { headShot, bodyShot, C } from './stadium.js';
 import { faceOf } from './hire.js';
 const IMG = '../../assets/ui/club/board.webp';
-const face = (n) => headShot(n, { cap: C.brick });   // 방 안 캐릭터와 같은 얼굴(이름마다 고정)
-const fc = (n, pid) => { const u = face(n); return `<i class="fc"${pid ? ` data-card="${pid}"` : ''}${u ? ` style="background-image:url(${u})"` : ''}></i>`; };   // 얼굴을 누르면 선수 카드
+const face = (n, pid) => headShot(n, { cap: C.brick, pid });   // 방 안 캐릭터와 같은 얼굴(이름마다 고정)
+const fc = (n, pid) => { const u = face(n, pid); return `<i class="fc"${pid ? ` data-card="${pid}"` : ''}${u ? ` style="background-image:url(${u})"` : ''}></i>`; };   // 얼굴을 누르면 선수 카드
 const TABS = [['xi', '타순 · 수비'], ['rot', '선발 로테이션'], ['pen', '불펜'], ['ent', '1군 · 2군']];
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const gr = (g) => `<em class="gr g${g}">${g}</em>`;

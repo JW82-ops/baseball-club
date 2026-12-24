@@ -64,7 +64,7 @@ export function install(PLACES, R, X) {
         + at2(c, B.x, B.y[3] + 0.6, cnt, 'chalk', st);
     out += tapAt(c, B.px, B.py, `<img src="${c.M16}u_whistle.webp" alt="">훈련 강도 <b class="${b.it}">${iko}</b> <small>바꾸기 ▸</small>`, 'trint', 'tr:int');   // 칠판 오른쪽 나무 팻말: 누르면 가볍게 → 보통 → 세게
     const v = R.trView(cur); if (!v) return out; cur = v.pid;
-    const face = headShot(v.name, { cap: C.brick });
+    const face = headShot(v.name, { cap: C.brick, pid: v.pid });
     const lvKo = v.level === 2 ? '2군' : '1군', sub = `#${v.num} · ${esc(v.pos)} · ${lvKo} · ${v.age}세`;
     const state = v.inj ? `부상 ${esc(v.inj.n)} ${v.inj.w}주` : `컨디션 ${v.cond}`;
     let body;

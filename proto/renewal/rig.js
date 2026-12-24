@@ -31,9 +31,27 @@ const GRP = { KR: 'k', JP: 'jp', TW: 'jp' };
 const grpOf = (p) => { if (!p.foreign && (!p.nat || p.nat === 'KR')) return 'k'; if (GRP[p.nat]) return GRP[p.nat]; if (p.eth === 'b') return 'blk'; if (p.nat === 'US' || p.nat === 'CA' || p.nat === 'AU') return 'w'; return 'lat'; };
 let FM = null, FMkey = '', FMt = 0;
 function fmap(S) {
-  const key = (S.teamOrder || []).join() + '|' + (Object.values(S.players || {})[0]?.name || '');
+  // 게임마다 얼굴 목록 열쇠: 예전엔 '맨 처음 선수 이름'이라 그 선수가 은퇴해 지워지면 열쇠가 바뀌어 모든 얼굴이 새로 정해졌어요(3~4년차 얼굴 바뀜).
+  // 이제 처음 정한 열쇠를 세이브(S.rn.fkey)에 남겨 두고 계속 써요.
+  const tag = (S.rn && S.rn.fkey) || (Object.values(S.players || {})[0]?.name || ''); if (S.rn && !S.rn.fkey && tag) S.rn.fkey = tag;
+  const key = (S.teamOrder || []).join() + '|' + tag;
   if (!FM || FMkey !== key) { FMkey = key; try { const j = JSON.parse(localStorage.getItem('rn_face') || '{}'); FM = j.k === key ? j.m : {}; } catch (e) { FM = {}; } }
   return FM;
+}
+// 계약 전 후보(스카우트 면담 유망주처럼 아직 선수 명단에 없는 사람)에게 보여 준 얼굴을 이름으로 약속해 두고,
+// 계약해서 진짜 선수가 생기면 그 얼굴을 그대로 줘요 → 면담 카드·계약 장면·명단 카드가 같은 얼굴 (localStorage 'rn_face_n')
+let PM = null, PMkey = '';
+function pmap(S) { fmap(S); if (!PM || PMkey !== FMkey) { PMkey = FMkey; try { const j = JSON.parse(localStorage.getItem('rn_face_n') || '{}'); PM = j.k === FMkey ? j.m : {}; } catch (e) { PM = {}; } } return PM; }
+const psave = () => { try { localStorage.setItem('rn_face_n', JSON.stringify({ k: PMkey, m: PM })); } catch (e) {} };
+export function promiseFace(name, age = 18) {
+  const S = typeof window !== 'undefined' && window.RN && window.RN.S; const nm = String(name || ''), pool = age <= 19 ? FP.H : FP.U;
+  if (!S) return pool[hashStr(nm) % pool.length];
+  const P = pmap(S); if (!P[nm]) { const used = new Set(Object.values(fmap(S))); let f = null; for (let i = 0; i < pool.length && !f; i++) { const c = pool[(hashStr(nm) + i) % pool.length]; if (!used.has(c)) f = c; } P[nm] = f || pool[hashStr(nm) % pool.length]; psave(); }
+  return P[nm];
+}
+function pickFace(S, M, q, mates, use1, cnt) {   // 약속한 얼굴이 있으면 그걸, 없으면 평소대로 고르기
+  const P = pmap(S), f = P[q.name]; if (f && !mates.has(f)) { delete P[q.name]; psave(); return f; }
+  return choose(S, M, q, mates, use1, cnt);
 }
 const fsave = () => { clearTimeout(FMt); FMt = setTimeout(() => { try { localStorage.setItem('rn_face', JSON.stringify({ k: FMkey, m: FM })); } catch (e) {} }, 400); };
 function poolOf(p) {
@@ -68,14 +86,14 @@ function assignAll(S, M) {   // 게임마다 한 번: 아직 얼굴 없는 선�
   const { use1, cnt } = tally(S, M); let n = 0;
   for (const pass of [1, 2]) for (const q of pass === 1 ? all.filter((x) => x.level === 1) : [...all.filter((x) => x.level !== 1), ...free]) {
     if (M[q.id]) continue;
-    const f = choose(S, M, q, matesOf(S, M, q), use1, cnt); M[q.id] = f; cnt[f] = (cnt[f] || 0) + 1; if (q.level === 1 && !q.amateur) use1[f] = (use1[f] || 0) + 1; n++;
+    const f = pickFace(S, M, q, matesOf(S, M, q), use1, cnt); M[q.id] = f; cnt[f] = (cnt[f] || 0) + 1; if (q.level === 1 && !q.amateur) use1[f] = (use1[f] || 0) + 1; n++;
   }
   if (n) fsave();
 }
 export function faceForPlayer(p) {
   const S = typeof window !== 'undefined' && window.RN && window.RN.S; if (!S || !p || !p.id) return null;
   const M = fmap(S); if (S.players && S.teams) assignAll(S, M); if (M[p.id]) return M[p.id];
-  const { use1, cnt } = tally(S, M); M[p.id] = choose(S, M, p, matesOf(S, M, p), use1, cnt); fsave(); return M[p.id];
+  const { use1, cnt } = tally(S, M); M[p.id] = pickFace(S, M, p, matesOf(S, M, p), use1, cnt); fsave(); return M[p.id];
 }
 let NIDX = null, NN = 0;
 const byName = (nm) => { const S = typeof window !== 'undefined' && window.RN && window.RN.S; if (!S || !S.players) return null; const P = S.players, n = Object.keys(P).length; if (!NIDX || NN !== n) { NIDX = new Map(); NN = n; for (const x of Object.values(P)) if (!NIDX.has(x.name)) NIDX.set(x.name, x); } return NIDX.get(nm) || null; };
@@ -84,7 +102,8 @@ export function hsPick(name, look = {}) {
   if ((staff || coach) && !kr && nm) return { id: FP.CF[h % FP.CF.length], coach: 1 };
   if (staff) { const P = look.male ? HS_SM : HS_S; return { id: P[h % P.length], staff: 1 }; }
   if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
-  const pl = nm && byName(nm), fid = pl && faceForPlayer(pl); if (fid) return { id: fid };
+  const S = typeof window !== 'undefined' && window.RN && window.RN.S, byPid = look.pid && S && S.players && S.players[look.pid];
+  const pl = byPid || (nm && byName(nm)), fid = pl && faceForPlayer(pl); if (fid) return { id: fid };
   return { id: (kr || !nm ? HS_K : HS_F)[h % (kr || !nm ? HS_K : HS_F).length] };
 }
 

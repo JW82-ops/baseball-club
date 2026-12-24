@@ -27,7 +27,7 @@ export function install(PLACES, R, X) {
   // 책상 위 편지 묶음 자리 (단계별 그림의 책상 윗면, 그림 %)
   const STACK = { 1: [63, 71], 2: [38, 73.5], 3: [40, 81], 4: [47, 86], 5: [38, 84] };
   const need = () => R.letters().filter((l) => l.need);
-  const face = (l) => (l.pid ? headShot(l.who, { cap: C.brick }) : null);
+  const face = (l) => (l.pid ? headShot(l.who, { cap: C.brick, pid: l.pid }) : null);
   const esc = (s) => String(s || '').replace(/</g, '&lt;');
 
   const ST = { need: ['답장 기다림', 'nd'], done: ['답장 완료', 'dn'], auto: ['기한 지남', 'au'], read: ['읽음', 'rd'] };

@@ -6,7 +6,7 @@
 // 호출: stadium.html (저장이 있을 때) install(PLACES, RN, X)
 import { at2, tapAt, DR_SCR, FA_SET } from './places.js';
 import { headShot, C } from './stadium.js';
-const pface = (n) => headShot(n, { cap: C.brick });
+const pface = (n, pid) => headShot(n, { cap: C.brick, pid });   // pid를 주면 이름이 같은 다른 선수 얼굴이 아니라 그 선수 얼굴
 import { faceOf } from './hire.js';
 
 const gr = (g) => `<span class="gr g${g}">${g}</span>`;
@@ -82,7 +82,7 @@ export function install(PLACES, R, X) {
     const talk = (on.length ? `지금 <b>${on.map((r) => r.ko).join('·')}</b>에 스카우트가 나가 있어요. ` : '해외에 보낸 스카우트가 없어요. 오른쪽 <b>파견 지역</b>을 눌러 <b>미국·호주</b>·중남미·일본·대만으로 보내 보세요. ')
       + `리포트가 쌓일수록 그 지역 선수의 잠재력이 또렷해지고, <b>60점</b>을 넘기면 시즌이 끝날 때 외국인 시장에 그 지역 후보가 더 와요. 우리 외국인 선수 <b>${f.have}/${f.max}명</b>.`;
     const bar = (r) => `<div class="frg${r.on ? ' on' : ''}"><b>${r.ko}</b><i><u style="width:${Math.min(100, r.pts / 2)}%"></u><s style="left:30%"></s><s style="left:60%"></s></i><em>${r.pts}점${r.on ? ' · 파견 중' : ''}</em></div>`;
-    const cell = (p) => `<div class="pr${p.find ? ' on' : ''}" data-fr="${p.pid}"><i style="${p.fog ? '' : `background-image:url(${pface(p.name)})`}"></i><span><b>${p.find ? '★ ' : ''}${p.fog ? `??? (${p.origin})` : p.name}</b><br><small>${p.pos} ${p.age}세 · ${p.origin}</small></span><em>${gr(p.grade)}<small>${p.fog ? '??' : `${p.lo}~${p.hi}`}</small></em></div>`;
+    const cell = (p) => `<div class="pr${p.find ? ' on' : ''}" data-fr="${p.pid}"><i style="${p.fog ? '' : `background-image:url(${pface(p.name, p.pid)})`}"></i><span><b>${p.find ? '★ ' : ''}${p.fog ? `??? (${p.origin})` : p.name}</b><br><small>${p.pos} ${p.age}세 · ${p.origin}</small></span><em>${gr(p.grade)}<small>${p.fog ? '??' : `${p.lo}~${p.hi}`}</small></em></div>`;
     X.sheet('hire', x, y, talk,
       `<style>.frgs{display:flex;flex-direction:column;gap:4px;margin:-2px 0 8px -104px}.frg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#f3dcb0}.frg b{font-weight:normal;width:74px}.frg.on b{color:#ffe58a}.frg i{position:relative;flex:1;height:9px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden}.frg i u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7fd07a,#f0c040)}.frg i s{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.5)}.frg em{font-style:normal;flex:none;white-space:nowrap;text-align:right;padding-right:26px}
       .prs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:-2px 0 0 -104px}.pr{display:flex;align-items:center;gap:8px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:5px 9px;font-size:13.5px;line-height:1.35;color:#3e2414;min-width:0}
@@ -97,14 +97,14 @@ export function install(PLACES, R, X) {
   function foreignOne(p, x, y, pg) {
     const talk = p.fog ? `<b>${p.origin}</b> ${p.pos}예요. 그쪽 리포트가 적어서 잠재력이 잘 안 보여요. 해외 파견을 <b>${p.regKo}</b>로 보내면 또렷해져요.`
       : `<b>${p.name}</b>(${p.age}세, ${p.origin}) ${p.pos}. 지금 ${p.grade}, 더 크면 <b>${p.lo}~${p.hi}</b>까지 보여요.${p.find ? ' 우리 스카우트가 직접 찾아낸 선수예요.' : ''}`;
-    X.sheet('hire', x, y, talk, `<div class="pic" style="${p.fog ? 'background:#bfae8a' : `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%`}"><span class="lvtag">${p.regKo || '해외'}</span></div>
+    X.sheet('hire', x, y, talk, `<div class="pic" style="${p.fog ? 'background:#bfae8a' : `background-image:url(${pface(p.name, p.pid)});background-size:118%;background-position:50% 30%`}"><span class="lvtag">${p.regKo || '해외'}</span></div>
       <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px">${p.pos} · ${p.age}세 · ${p.origin}</span></h3>
       <div class="row"><span class="chip">가능성 ${p.fog ? '??' : `${gr(p.lo)}~${gr(p.hi)}`}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span><span class="chip">연봉 ${fmt(p.salary)}</span><span class="chip">계약금 ${fmt(p.fee)}</span></div>
       <div class="row b">${p.why ? `<span class="chip" style="border-color:#c0392b;color:#c0392b">${p.why}</span>` : '<button class="cb" id="fr_ok" style="font-size:14px">1년 계약하기</button>'}<button class="cb or" id="fr_bk" style="font-size:14px">목록으로</button></div>`);
     const ok = X.$('fr_ok'); if (ok) ok.onclick = () => { const r = R.foreignSign(p.pid); X.play(r.ok ? 'applause' : 'mitt', 0.45); if (r.ok) { X.confetti && X.confetti(); X.close(); X.repaint(); cer({ kind: 'foreign', big: true, title: '외국인 선수 영입', sub: p.name, who: { role: 'player', pid: p.pid, name: p.name } }); X.tip(`<b>${p.name}</b> 영입! 2군에서 시작해요. 클럽하우스 작전판에서 1군으로 올릴 수 있어요.`); } else X.tip(r.msg); };
     X.$('fr_bk').onclick = () => foreignSheet(x, y, pg);
   }
-  const gface = (p) => (p.fog ? '' : pface(p.name));
+  const gface = (p) => (p.fog ? '' : pface(p.name, p.pid));
   function reportSheet(x, y, pg) {
     const r = R.scoutReport(); if (!r) return;
     const per = 6, pages = Math.max(1, Math.ceil(r.list.length / per)), L = r.list.slice(pg * per, pg * per + per);
@@ -203,7 +203,7 @@ export function install(PLACES, R, X) {
       : `<div class="row" style="align-items:center;gap:5px"><button class="cb or" data-sal="-" style="${sm};width:30px;padding:0">−</button><span class="chip" style="min-width:118px;justify-content:center">연봉 ${fmt(o.sal)}</span><button class="cb or" data-sal="+" style="${sm};width:30px;padding:0">+</button></div>
          <div class="row" style="align-items:center;gap:4px">${[1, 2, 3, 4].map((v) => `<button class="cb${o.yrs === v ? '' : ' or'}" data-yr="${v}" style="${sm}">${v}년</button>`).join('')}<button class="cb" id="ct_ok" style="height:30px;font-size:13.5px;padding:0 10px;margin-left:4px">도장 쾅</button></div>
          <div class="row" style="gap:10px;font-size:11.5px;margin-top:5px"><span class="chip" id="ct_mt" style="cursor:pointer;height:26px;border-color:#2c6aa0;color:#2c6aa0">코치진 회의</span><span class="chip" id="ct_nx" style="cursor:pointer;height:26px">다른 선수 ▸</span>${m === 'nego' ? '<span class="chip" id="ct_rel" style="cursor:pointer;height:26px;color:#a8343a">내보내기</span>' : ''}</div>`;
-    X.sheet('hire', x, y, talk, `<div class="pic" style="${pface(p.name) ? `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/pl/hs/k0${(p.age + p.name.length) % 6 + 1}_b.webp?v=1);background-size:150%;background-position:50% 18%`}"><span class="lvtag">${m === 'fa' ? 'FA' : p.kind === 'annual' ? '연봉' : '재계약'}</span></div>
+    X.sheet('hire', x, y, talk, `<div class="pic" style="${pface(p.name, p.pid) ? `background-image:url(${pface(p.name, p.pid)});background-size:118%;background-position:50% 30%` : `background-image:url(../../assets/ui/pl/hs/k0${(p.age + p.name.length) % 6 + 1}_b.webp?v=1);background-size:150%;background-position:50% 18%`}"><span class="lvtag">${m === 'fa' ? 'FA' : p.kind === 'annual' ? '연봉' : '재계약'}</span></div>
       <h3 class="ol" style="font-size:16px">${gr(p.grade)}${p.name} <span style="font-size:11px;color:#7a6a4a">${p.pos} ${p.age}세</span><span style="font-size:11px;color:#7a6a4a;margin-left:auto">마음${heart}</span></h3>${body}`);
     X.$('sheet').querySelector('.fcard').style.height = '154px';
     const again = (n) => contractSheet(p, m, x, y, n);
@@ -306,7 +306,7 @@ export function install(PLACES, R, X) {
   function candSheet(p, x, y) {
     const v = R.draftView();
     X.sheet('hire', x, y, p.fog ? `<b>${p.origin}</b> ${p.pos}예요. 스카우트가 아직 잘 못 봐서 가능성이 <b>${p.lo}~${p.hi}</b> 사이로 넓어요. 스카우트 팀장이 좋을수록, 그 지역에 스카우트를 보낼수록 잘 보여요.` : `<b>${p.name}</b>(${p.age}세, ${p.origin}) ${p.pos}${p.arch ? ` · ${p.arch}` : ''}. 지금은 ${p.grade}, 크면 <b>${p.lo}~${p.hi}</b>까지 보여요.${p.gem ? ' 우리 스카우트만 아는 <b>숨은 보석</b>이에요!' : ''}`,
-      `<div class="pic" style="${p.fog || !pface(p.name) ? `background-image:url(../../assets/ui/pl/hs/k0${(p.age + p.name.length) % 6 + 1}_b.webp?v=1);background-size:150%;background-position:50% 18%${p.fog ? ';filter:brightness(.35)' : ''}` : `background-image:url(${pface(p.name)});background-size:118%;background-position:50% 30%`}"><span class="lvtag">${v.round ? `${v.round}라운드` : '우선지명'}</span></div>
+      `<div class="pic" style="${p.fog || !pface(p.name, p.pid) ? `background-image:url(../../assets/ui/pl/hs/k0${(p.age + p.name.length) % 6 + 1}_b.webp?v=1);background-size:150%;background-position:50% 18%${p.fog ? ';filter:brightness(.35)' : ''}` : `background-image:url(${pface(p.name, p.pid)});background-size:118%;background-position:50% 30%`}"><span class="lvtag">${v.round ? `${v.round}라운드` : '우선지명'}</span></div>
       <h3 class="ol">${gr(p.grade)}${p.fog ? '???' : p.name} <span style="font-size:12px;color:#7a6a4a">${p.pos} · ${p.age}세</span></h3>
       <div class="row"><span class="chip">가능성 ${gr(p.lo)}~${gr(p.hi)}</span><span class="chip">보는 눈 ${Math.round(p.acc * 100)}%</span>${p.gem ? '<span class="chip" style="border-color:#c99a2a">★ 숨은 보석</span>' : ''}</div>
       <div class="row b"><button class="cb" id="dr_ok">지명하기</button><button class="cb or" id="dr_mt" style="font-size:14px">코치진 회의</button><span class="chip">정원 ${65 - R.roomLeft()}/65</span></div>`);
@@ -381,7 +381,7 @@ export function install(PLACES, R, X) {
   function tradeSheet(x, y, given) {
     const o = given || R.tradeCall({ keep: 1 });
     if (!o || o.closed) { X.tip(o?.closed ? '지금은 트레이드 기간이 아니에요. 시즌 앞쪽(70%)과 오프시즌에만 전화가 와요.' : '지금은 다른 제안이 없어요. 조금 뒤에 다시 와요.'); phoneSheet(x, y); return; }
-    const row = (L) => L.map((p) => `<div class="chip" style="margin:3px 0 0;height:30px;max-width:100%;overflow:hidden"><span class="ico" style="background:url(${pface(p.name)}) center/120% no-repeat;background-position:50% 30%"></span>${gr(p.grade)}${p.name} <small style="color:#7a6a4a;white-space:nowrap">${p.pos} ${p.age}세 · ${fmt(p.salary)}${p.key ? ` · ${p.key}` : ''}</small></div>`).join('');
+    const row = (L) => L.map((p) => `<div class="chip" style="margin:3px 0 0;height:30px;max-width:100%;overflow:hidden"><span class="ico" style="background:url(${pface(p.name, p.pid)}) center/120% no-repeat;background-position:50% 30%"></span>${gr(p.grade)}${p.name} <small style="color:#7a6a4a;white-space:nowrap">${p.pos} ${p.age}세 · ${fmt(p.salary)}${p.key ? ` · ${p.key}` : ''}</small></div>`).join('');
     X.sheet('hire', x, y, `<b>${o.team.name}</b> 단장 전화예요. 우리 <b>${o.give.map((p) => p.name).join('·')}</b>${jo(o.give.at(-1).name, '을', '를')} 원하고, 대신 <b>${o.get.map((p) => p.name).join('·')}</b>${jo(o.get.at(-1).name, '을', '를')} 주겠대요.`,
       `<span id="tr_ls" class="chip" style="position:absolute;right:30px;top:6px;height:22px;font-size:11px;cursor:pointer;border-color:#2c6aa0;color:#2c6aa0">◂ 통화 목록</span><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:12.5px;line-height:1.5;margin-left:-104px"><div style="min-width:0"><div class="ol" style="font-size:12.5px">보내는 선수</div>${row(o.give)}</div><div style="min-width:0"><div class="ol" style="font-size:12.5px">받는 선수 <img src="${M16}e_${o.team.emblem}.webp" alt="" style="width:18px;height:18px;vertical-align:-4px"></div>${row(o.get)}</div></div>
       <div class="row b" style="margin-left:-104px;flex-wrap:nowrap;gap:7px"><button class="cb" id="tr_ok" style="height:34px;font-size:14px;padding:0 12px;white-space:nowrap">받아들이기</button><button class="cb or" id="tr_no" style="height:34px;font-size:14px;padding:0 12px;white-space:nowrap">거절</button><button class="cb or" id="tr_more" style="height:34px;font-size:14px;padding:0 12px;white-space:nowrap">다른 구단</button><button class="cb or" id="tr_mt" style="height:34px;font-size:14px;padding:0 12px;white-space:nowrap">코치진 회의</button></div>`);

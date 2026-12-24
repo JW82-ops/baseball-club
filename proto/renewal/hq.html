@@ -804,7 +804,7 @@ function drawSquadRN() {
   const sign = (k, t, n) => `<div class="sg${wallTab === k ? ' on' : ''}" data-wt="${k}">${t}<small>${n}명</small></div>`;
   w.innerHTML = `<div class="signs"><div class="sg bk" data-go="home">◀ 사무실</div>${sign('P', '1군 투수', e.nP)}${sign('B', '1군 야수', e.nB)}${sign('F', '2군', e.fut.length)}<div class="sg go" data-go="board">작전판 · 타순 ▶︎</div></div>
     <div class="cork"><div class="grid">${L.map((p) => `<div class="pcd g${p.grade}${p.hurt ? ' hurt' : ''}" data-pid="${p.pid}"><em class="gd">${p.grade}</em>${p.pot && p.pot !== p.grade ? `<span class="pt2">최대 ${p.pot}</span>` : ''}<div class="ph"><i data-face="${p.name}"></i>${p.hurt ? '<span class="rl">부상</span>' : p.role ? `<span class="rl">${p.role}</span>` : ''}</div><b>${p.name}</b><small>${p.pos} · ${p.age}세</small></div>`).join('') || '<div style="grid-column:1/-1;text-align:center;color:#4a2a10;padding:30px">아직 선수가 없어요</div>'}</div></div>`;
-  import('./stadium.js').then(({ headShot, C }) => w.querySelectorAll('[data-face]').forEach((el) => { const u = headShot(el.dataset.face, { cap: C.brick }); if (u) el.style.backgroundImage = `url(${u})`; })).catch(() => {});
+  import('./stadium.js').then(({ headShot, C }) => w.querySelectorAll('[data-face]').forEach((el) => { const u = headShot(el.dataset.face, { cap: C.brick, pid: el.closest('[data-pid]')?.dataset.pid }); if (u) el.style.backgroundImage = `url(${u})`; })).catch(() => {});
 
 }
 function drawSquad() {

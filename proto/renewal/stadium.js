@@ -9,7 +9,7 @@
 // 좌표: 판(844×390)에 그림이 가로로 꽉 차고 위아래는 40% 지점 기준으로 잘려요.
 import * as THREE from '../../lib/three/three.module.min.js';
 import { paintLayer, STAFFRIG, PAINT } from './spr.js';
-import { hsPick } from './rig.js?v=4';
+import { hsPick, promiseFace } from './rig.js?v=4';
 
 export const STAGE = { w: 844, h: 390, imgH: 844 * 9 / 16 };
 STAGE.top = -(STAGE.imgH - STAGE.h) * 0.4;
@@ -643,6 +643,8 @@ const HSN = new Set('c01 c02 c04 c05 c06 c07 c09 c10 c11 c12 c13 c14 c15 c17 c19
 export function headShot(name, look = {}) {
   const f = hsPick(name, look); return HS + f.id + (f.staff ? '' : f.coach || (look.cap === C.navy && HSN.has(f.id)) ? '_n' : '_b') + '.webp?v=' + HSV;   // 남색 모자 그림(_n)은 코치 얼굴에만 있어요: 없는 선수 얼굴은 _b (상대 선수 얼굴이 빈 동그라미로 나오던 것)
 }
+// 아직 계약 전인 후보(스카우트 면담 유망주) 얼굴: 이름으로 약속해 두면 계약 뒤 명단·계약 장면도 같은 얼굴이에요 (rig.js promiseFace)
+export function promiseShot(name, age) { return HS + promiseFace(name, age) + '_b.webp?v=' + HSV; }
 // 머리부터 손발까지 한 장 (면담 판 왼쪽 아래 말하는 사람). headShot과 같은 얼굴이에요.
 export function bodyShot(name, look = {}) {
   const f = hsPick(name, look); return HS + f.id + (f.staff ? '_bd' : f.coach ? '_bn' : '_bb') + '.webp?v=' + HSV;

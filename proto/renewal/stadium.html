@@ -604,7 +604,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 <div id="rot">📱 휴대폰을 가로로 돌려 주세요</div>
 
 <script type="module">
-import { createLife, toStage, sec } from './stadium.js';
+import { createLife, toStage, sec, promiseShot } from './stadium.js';
 import { liveBadge } from './spr.js';
 import { PLACES, ORDER, CAMPS, EXTRA_SUBS } from './places.js';
 import { SUBS as SUBS0 } from '../../js/data/club.js';
@@ -981,7 +981,7 @@ function openInterview(x, y) {
   if (!prospect) newProspect();
   const p = prospect, l = subL(), sure = l === 3 || p.looked;
   const talk = p.looked ? `한 번 더 봤습니다. <b>${GR(p.a)}~${GR(p.b)}</b> 정도예요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ''}` : `구단주님, ${p.from}에서 <b>${jo(p.name, '을', '를')}</b> 데려왔어요.${p.rival ? ' 다른 구단도 노리고 있어요!' : ' 아직 우리만 알아요.'}`;
-  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(../../assets/ui/pl/hs/k0${pIdx % 6 + 1}_b.webp?v=1);background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
+  sheet('act', x, y, talk, `<div class="pic" style="background-image:url(${R ? promiseShot(p.name, p.age) : `../../assets/ui/pl/hs/k0${pIdx % 6 + 1}_b.webp?v=1`});background-size:150%;background-position:50% 18%"><span class="lvtag">${p.age}세 · ${p.pos}</span></div>
       <h3 class="ol">${p.name} <span style="font-size:12px;color:#7a6a4a">${p.km ? '최고 ' + p.km + 'km' : p.from}</span></h3>
       <div class="row">${p.st3.map(([n, g]) => `<span class="chip"><span class="ico">${g === '?' ? '❔' : '⚾'}</span>${n} ${g}</span>`).join('')}</div>
       <div class="row"><span class="chip" style="border-color:#a8343a;color:#a8343a"><span class="ico">✨</span>잠재력 ${GR(p.a)}~${GR(p.b)}${sure ? '' : '?'} · 계약금 ${fmtMoney(p.pay)}</span></div>
