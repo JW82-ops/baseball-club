@@ -169,6 +169,12 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 #decide button:active { transform: translateY(.5cqh); box-shadow: 0 .2cqh 0 #6b2a24; }
 #endbox { position: absolute; left: 50%; top: 3cqh; transform: translateX(-50%); z-index: 16; display: none; text-align: center; background: linear-gradient(#fff8ee, #f3e3cc); border: .5cqh solid #a8323a; border-radius: 2.4cqh; padding: 1.6cqh 4cqh 2cqh; box-shadow: 0 1cqh 0 rgba(107,42,36,.35); white-space: nowrap; }
 #endbox.on { display: block; }
+/* 그림 중계석: 끝 화면 종이는 책상 앞(아래)에 둬서 두 사람 얼굴을 가리지 않게, 자막은 종이가 뜨면 숨김 */
+#stage.pb.boothfull #endbox { top: auto; bottom: 2.4cqh; padding: 1.2cqh 3.4cqh 1.4cqh; }
+#stage.pb.boothfull #endbox b { font-size: 5.2cqh; }
+#stage.pb #endbox .mc { margin-top: .8cqh; font-size: 2.5cqh; }
+#stage.pb.ended #sub { display: none; }
+#booth.paint canvas.pbooth { z-index: 1; }
 #endbox b { display: block; font-size: 6.4cqh; color: #a8323a; font-weight: normal; }
 #endbox .tkt { position: static; display: inline-block; margin-top: 1.2cqh; font-size: 3.2cqh; }
 
@@ -397,6 +403,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: var(--pla
 // 호출: 사무실(index.html)의 '경기 중계' 버튼. 지금 게임 화면·세이브는 읽지도 쓰지도 않아요.
 import { createAtBat, PITCHES, GRADE, setUniform } from './atbat.js';
 import { spLogo, loadImg } from './splogo.js';
+import { makePaintBooth } from './booth-paint.js?v=1';
 // 이어 하는 게임(rn.js): ?rn=1 이면 엔진의 진짜 이번 주 경기를 치르고, 결과가 순위·돈·성장·부상에 반영돼요
 const RM = new URLSearchParams(location.search).get('rn') ? await import('./rn.js') : null;
 if (RM && !RM.load()) { location.replace('./play.html'); await new Promise(() => {}); }
@@ -488,13 +495,14 @@ const LINES = {
           : [[0, '무승부예요. 이긴 것도 진 것도 아닌… 찝찝하네요.'], [1, '다음엔 시원하게 이겨 봅시다!', 'smug']],
 };
 let typeT = null, lineT = null, speakDone = null;
-const booth = () => game && game.booth;
+let PB = null;   // 그림 중계석 (?paint=0 이면 예전 3D 중계석)
+const booth = () => PB || (game && game.booth);
 function typeLine(who, t, fast, done) {
   clearInterval(typeT); clearTimeout(lineT); let i = 0;
   $('who').textContent = WHO[who]; $('who').className = who === 1 ? 'b' : ''; $('say').textContent = '';
   booth()?.speak(who);
   typeT = setInterval(() => {
-    i += FAST ? 2 : 1; $('say').textContent = t.slice(0, i);
+    i += FAST ? 2 : 1; $('say').textContent = t.slice(0, i); booth()?.chr?.(t[i - 1]);
     if (i % 2 === 0 && t[i - 1] && t[i - 1] !== ' ') blip(who);
     if (i >= t.length) { clearInterval(typeT); booth()?.speak(-1); lineT = setTimeout(done, (fast ? 500 : 900 + Math.min(900, t.length * 15)) * (FAST ? 0.5 : 1)); }
   }, 40);
@@ -1180,11 +1188,11 @@ async function runGameRN(type) {
   boothFull(true); await speak(LINES.end(r));
   { const mc = RM.postGameMgr(GS.calls || [], r, !REXH), el = $('mgrC'); if (mc && el) { el.innerHTML = `<i></i><span><small>${mc.name} 감독 (${mc.ko}) · ${mc.head}</small>"${mc.line} ${mc.tail}"${mc.d ? ` <em>관계 ${mc.d > 0 ? '+' : ''}${mc.d}</em>` : ''}</span>`; el.style.display = ''; } }
   // 결과 반영: 이 경기 + 이번 주 나머지 경기 → 순위·돈·성장·부상 → 저장 (시범경기는 기록만 남기고 홈 구장으로)
-  if (REXH) { RM.exhFinishLive(RG); window.RN_WEEK_DONE = 1; $('endTxt').textContent = `시범경기 ${r === 'win' ? '승리!' : r === 'lose' ? '패배' : '무승부'}  ${GS.score.home} : ${GS.score.away}`; const a = $('endbox').querySelector('a'); a.textContent = '시범경기 판으로'; a.href = './stadium.html?k=stadium'; $('endbox').classList.add('on'); return; }
+  if (REXH) { RM.exhFinishLive(RG); window.RN_WEEK_DONE = 1; $('endTxt').textContent = `시범경기 ${r === 'win' ? '승리!' : r === 'lose' ? '패배' : '무승부'}  ${GS.score.home} : ${GS.score.away}`; const a = $('endbox').querySelector('a'); a.textContent = '시범경기 판으로'; a.href = './stadium.html?k=stadium'; $('endbox').classList.add('on'); st.classList.add('ended'); return; }
   RM.playWeek(RG); window.RN_WEEK_DONE = 1;
   $('endTxt').textContent = `${r === 'win' ? `${RME.short} 승리!` : r === 'lose' ? '패배…' : '무승부'}  ${GS.score.home} : ${GS.score.away}`;
   const a = $('endbox').querySelector('a'); a.textContent = '주간 브리핑 보기'; a.href = './news.html?rn=1';
-  $('endbox').classList.add('on');
+  $('endbox').classList.add('on'); st.classList.add('ended');
 }
 async function runGame(type) {
   if (RG) return runGameRN(type);
@@ -1215,14 +1223,15 @@ async function runGame(type) {
   boothFull(true); await speak(LINES.end(r));
   $('endTxt').textContent = `${r === 'win' ? '🌸 매화 승리!' : r === 'lose' ? '패배…' : '무승부'}  ${GS.score.home} : ${GS.score.away}`;
   if (FROM_HQ) { const a = $('endbox').querySelector('a'); a.textContent = '🏢 사무실로'; a.href = `./hq.html?wk=${HQ.wk + 1}&w=${HQ.w + (r === 'win')}&l=${HQ.l + (r === 'lose')}&r=${r}&sc=${GS.score.home}-${GS.score.away}`; }
-  $('endbox').classList.add('on');
+  $('endbox').classList.add('on'); st.classList.add('ended');
 }
 $('skip').addEventListener('click', () => { if (GS) { GS.skip = true; if (speakDone) { const d = speakDone; speakDone = null; clearInterval(typeT); clearTimeout(lineT); d(); } } });
 
 
+if (PAINT) { const rc = RME && /^#[0-9a-f]{6}$/i.test(RME.color || '') ? RME.color : '#c8283c'; PB = makePaintBooth($('booth'), { teamName: RME ? RME.name : '한강 매화', teamColor: rc }); $('booth').classList.add('paint'); st.classList.add('pb'); pre.push(PB.ready); }
 try {
   game = await createAtBat($('view'), {
-    crowdImg, modelUrl: '../../assets/models/player2c.glb?v=1', boothHost: $('booth'), teamName: RME ? RME.name : undefined,
+    crowdImg, modelUrl: '../../assets/models/player2c.glb?v=1', boothHost: PB ? null : $('booth'), teamName: RME ? RME.name : undefined,
     bodies: { B: '../../assets/models/playerB.glb?v=1', C: '../../assets/models/playerC.glb?v=1' }, faceUrl: '../../assets/models/faceparts.webp?v=1',
     say,
     sfx: (k, v) => { play(k, v); if (k === 'homerun') swell(0.75, 2.5); if (k === 'cheer') swell(0.55, 1.2); },
@@ -1249,7 +1258,7 @@ const FASTX = QS.has('fast');
 let last = performance.now(), slow = 0, frames = 0, lowered = false;
 function loop(now) {
   const dt = (now - last) / 1000; last = now;
-  game.booth?.render(Math.min(dt, 0.05));
+  booth()?.render(Math.min(dt, 0.05));
   if (momentOn) {
     if (FASTX) for (let i = 0; i < 8; i++) game.frame(0.05, true);   // 시험용(?fast): 느린 소프트웨어 렌더에서도 장면이 끝나게
     game.frame(dt);
