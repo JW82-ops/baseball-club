@@ -900,7 +900,7 @@ const fa = {
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3], size: [62, 22, 42] }),   // 키: 책장·소파 기준
-  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'meet' : 'talk';   // 다방에선 둘 다 소파에 앉아 얘기 (정해진 얼굴 + 앉은 몸 그림) return [
+  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'meet' : 'talk'; return [   // 다방에선 둘 다 소파에 앉아 얘기 (정해진 얼굴 + 앉은 몸 그림)
     { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
     { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
   ]; },
