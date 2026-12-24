@@ -204,7 +204,7 @@ export function install(PLACES, R, X) {
 
   // ── 프런트 사무실: 코치 면접 ──
   const F = PLACES.front, fPaint = F.paint;
-  F.cast = ((c0) => (lv) => c0(lv).map((x) => (x.say === 'cd' ? { ...x, at: [x.at[0] < 50 ? 45 : 67, 77] } : x.say === 'gm' ? { ...x, at: [24, 78] } : x)))(F.cast);   // 면접 온 두 사람은 말풍선 위로 얼굴이 보이게
+  F.cast = ((c0) => (lv) => c0(lv).map((x) => (x.say === 'cd' ? { ...x, at: [x.at[0] < 50 ? 45 : 67, 77] } : x.say === 'gm' ? { ...x, act: 'readp', at: [20, 68], yaw: 0.3 } : x)))(F.cast);   // 면접 온 두 사람은 말풍선 위로 얼굴이 보이게
   F.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { gm: [20, lv === 5 ? 58 : 60] }]));
   F.info = { gm: { ico: '📋', name: ['우리 코치진'], open: boardSheet } };
   F.paint = (c) => {

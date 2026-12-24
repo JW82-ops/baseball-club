@@ -421,7 +421,7 @@ export function createLife(host, opts = {}) {
     let cast = spec.cast || [];
     if (spec.indoor) cast = cast.flatMap((c) => c.drill === 'catch' ? [{ act: 'talk', at: c.a, look: c.look, k: c.k, yaw: 0.6, say: c.say }, { act: 'talk', at: c.b, look: c.look, k: c.k, yaw: -0.6, say: c.say }] : c.drill === 'line' ? [{ act: 'walk', path: c.path, look: c.look, k: c.k, speed: 2, say: c.say }] : c.drill ? [] : [c]);
     cast = cast.slice(0, spec.indoor ? (spec.room ? 3 : 4) : (spec.maxCast || opts.maxCast || 99));
-    if (spec.indoor) cast = cast.map(workPose).filter(Boolean);
+    if (spec.indoor && spec.work) cast = cast.map(workPose).filter(Boolean);   // 훈련장은 우리 선수(정해진 얼굴)가 이어지는 훈련 동작이라 그대로
     for (const c of arrange(cast)) {
       if (!c.drill) { make(c); continue; }
       const f = !!c.field, base = { field: f, k: c.k };

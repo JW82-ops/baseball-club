@@ -787,6 +787,8 @@ const front = {
   levels: FRONT_LV, buildWord: ['사무실 넓히기', '이사'],
   img: (lv) => `front${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.3, 92, 1.9], size: lv === 1 ? [64, 22, 40, 28] : [68, 26, 40, 28] }),   // 키: 앞쪽 책상 높이의 약 1.6배
+  // 단장은 왼쪽 책상 뒤에 앉아 서류를 읽어요 (책상 앞판이 허리 아래를 가려요). 면접 온 코치 둘은 책상 앞에 서서 손 모으고
+  fore: { 1: [[9.5, 57.5], [30.5, 56], [30.5, 86], [9.5, 86]], 2: [[10, 57.5], [30, 54.5], [30, 84], [10, 84]], 3: [[9, 57.5], [30.5, 55.5], [30.5, 86], [9, 86]], 4: [[9, 57.5], [30.5, 55.5], [30.5, 86], [9, 86]], 5: [[9, 57.5], [30.5, 55], [30.5, 86], [9, 86]] },
   cast: (lv) => {
     const c = [
       { act: 'talk', at: [14, 85], fixed: 1, look: SUIT, yaw: 0.5, say: 'gm' },
@@ -847,7 +849,7 @@ const draft = {
     return c;
   },
   buildCast: () => office.buildCast(),
-  lines: { sc: ['윤시우, 지금 안 잡으면 늦어요!', '가운데 친구는 아직 못 봤어요'], as: ['네, 3번 지명 준비 중입니다'], hs: ['뽑아 주세요!', '매화에서 뛰고 싶어요'], mover: ['의자 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
+  lines: { sc: ['윤시우, 지금 안 잡으면 늦어요!', '가운데 친구는 아직 못 봤어요'], as: ['네, 3번 지명 준비 중입니다'], hs: ['뽑아 주세요!', '이 팀에서 뛰고 싶어요'], mover: ['의자 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
   stat: (lv, L) => ({ ico: '🔍', txt: `보는 눈 ${L.eye}`, label: '드래프트' }),
   subs: [], start: () => ({}), pins: {}, names: {},
   info: {
@@ -898,7 +900,7 @@ const fa = {
   levels: FA_LV, buildWord: ['협상실 옮기기', '이사'],
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3], size: [62, 22, 42] }),   // 키: 책장·소파 기준
-  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'sit' : 'talk'; return [
+  cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'meet' : 'talk';   // 다방에선 둘 다 소파에 앉아 얘기 (정해진 얼굴 + 앉은 몸 그림) return [
     { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
     { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
   ]; },
