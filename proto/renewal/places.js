@@ -562,9 +562,9 @@ const money = {
   cast: (lv) => {
     const CL = STAFF_LOOKS.clerk;
     return [
-      [{ act: 'deskw', at: [18, 64], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [44, 74], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT }],
+      [{ act: 'deskw', at: [26, 63], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [44, 74], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT }],
       [{ act: 'deskw', at: [30, 79], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [52, 72], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [71, 73], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
-      [{ act: 'deskw', at: [34, 78], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [43, 70], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [70, 72], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [84, 71], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'ledger', at: [33, 74], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [43, 70], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [70, 72], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [84, 71], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
       [{ act: 'deskw', at: [21, 70], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [46, 69], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [69, 69], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [80, 70.5], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
       [{ act: 'deskw', at: [30, 73], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [52, 68], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [79, 70], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'talk', paint: 'u_hand', at: [47, 79], fixed: 1, yaw: -1, look: STAFF, say: 'spon' }],
     ][lv - 1];
@@ -587,11 +587,11 @@ const money = {
     safe: { ico: '🪙', name: ['돈 상자', '작은 금고', '철제 금고', '대형 금고', '은행 금고'], quick: true, say: '이번 시즌 쓸 돈이 여기 들어 있어요. 이기고 관중이 늘수록 두둑해져요!' },
   },
   infoPins: {
-    1: { ledger: [16, 60], safe: [24, 54], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
+    1: { ledger: [9, 64], safe: [19, 46], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
     2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [13, 35] },
     3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44], frontdoor: [13, 35] },
     4: { ledger: [26, 63], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
-    5: { ledger: [30, 62], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
+    5: { ledger: [37, 57], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
   },
   tips: {
     1: ['컨테이너 한쪽이 경영실이에요. <b>장부</b> 깃발을 누르면 남은 돈을 볼 수 있어요.', '<b>게시판</b>에는 시설 사진과 홈 이벤트가, <b>선반</b>에는 스폰서 간판이 있어요.'],
