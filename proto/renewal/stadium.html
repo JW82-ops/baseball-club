@@ -1167,7 +1167,7 @@ function openDex() {
   const D = R.dexView(), G = ['SS', 'S+', 'S', 'A', 'B', 'C', 'D', 'E'];
   $('road').innerHTML = `<h2 class="ol">카드 도감 · ${D.total}장 · 특별판 ${D.special}장</h2><div class="x" id="rd_x">✕</div>
     <div class="dxg">${G.filter((g) => D.by[g]).map((g) => `<span class="dxc"><span class="gr g${g}">${g}</span>${D.by[g]}장</span>`).join('')}</div>
-    <div class="dxb">${D.top.map((e) => `<div class="dxk${e.ed.length ? ' holo' : ''}"><img src="${headShot(e.name, { pid: e.id })}" alt=""><span class="gr g${e.best}">${e.best}</span><b>${esc(e.name)}</b>${e.ed.length ? `<small>${e.ed.slice(-2).map((x) => ({ awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '3할5푼', k200: '200K', gold: '원석' }[x.k] || x.k)).join(' · ')}</small>` : `<small>${e.s0}~${e.last ?? e.s0}</small>`}</div>`).join('') || '<p class="dxe">아직 카드가 없어요. 시즌을 치르면 우리 선수 카드가 모여요.</p>'}</div>`;
+    <div class="dxb">${D.top.map((e) => `<div class="dxk${e.ed.length ? ' holo' : ''}"><img src="${headShot(e.name, { pid: e.id })}" alt=""><span class="gr g${e.best}">${e.best}</span><b>${esc(e.name)}</b>${e.ed.length ? `<small>${e.ed.slice(-2).map((x) => ({ awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '3할5푼', k200: '200K', gold: '원석' }[x.k] || x.k)).join(' · ')}</small>` : `<small>${(e.last ?? e.s0) > e.s0 ? `${e.s0}~${e.last}` : `${e.s0}`}</small>`}</div>`).join('') || '<p class="dxe">아직 카드가 없어요. 시즌을 치르면 우리 선수 카드가 모여요.</p>'}</div>`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
 function openRoad() {
