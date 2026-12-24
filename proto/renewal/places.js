@@ -141,7 +141,7 @@ const clubhouse = {
     3: [
       { act: 'rest', at: [32, 73], use: 1, yaw: 0.6, look: GYM, prop: 'towel' },
       { act: 'sit', at: [69, 73], use: 1, yaw: -0.6, look: { ...GYM2, shirt: C.navy } },
-      { act: 'change', at: [87, 84], use: 1, yaw: -1.0, look: { cap: C.brick, shirt: C.white } },
+      { act: 'change', at: [79, 79], use: 1, yaw: -1.0, look: { cap: C.brick, shirt: C.white } },   // 오른쪽 문 앞이 아니라 사물함 앞에서 (화면 끝에 반쯤 잘리지 않게)
       { act: 'coach', at: [50, 80], use: 1, look: COACH, paint: 'cond', prop: 'clip' },
     ],
     4: [
@@ -410,7 +410,7 @@ const roomCast = {
   ],
   rec: (l) => [   // 앉는 사람은 그림 속 벤치·안마 의자·선베드 자리에만 (seat)
     { act: 'sit', at: [[0, 84, 18, 13][l], [0, 67, 69, 74][l]], seat: 1, fixed: 1, look: GYM, prop: 'towel', say: 'sit' },
-    { act: 'patient', at: [[0, 24, 56, 56][l], [0, 72, 72, 72][l]], fixed: 1, look: GYM2, say: 'patient' },
+    ...(l === 2 ? [] : [{ act: 'patient', at: [[0, 24, 56, 56][l], [0, 72, 72, 72][l]], fixed: 1, look: GYM2, say: 'patient' }]),   // 2단계는 안마 의자 둘에만 (방 한가운데 서 있지 않게)
     ...(l >= 2 ? [{ act: 'sit', at: l === 2 ? [75, 67] : [21, 67], seat: 1, fixed: 1, look: GYM, prop: 'towel', say: 'sit' }] : []),
   ],
   din: (l) => [   // 밥은 그림 속 벤치·식탁 의자에 앉아서 (seat)
@@ -426,9 +426,9 @@ const roomCast = {
   ],
   vid: (l) => [
     { act: 'talk', at: [50, 68], look: COACH, paint: 'camp', prop: 'clip', say: 'vidr' },
-    { act: 'sit', at: [38, 82], yaw: UP, look: TEAM, say: 'vidr' },
-    { act: 'sit', at: [54, 84], yaw: UP, look: { cap: C.navy }, say: 'vidr' },
-    ...(l >= 2 ? [{ act: 'sit', at: [68, 82], yaw: UP, look: GYM2, say: 'vidr' }] : []),
+    { act: 'talk', at: [33, 80], fixed: 1, yaw: 0.7, look: TEAM, say: 'vidr' },   // 바퀴 의자 대신 선 채로 코치 설명을 들어요 (방 가운데 빈 의자 그림이 떠 보여서)
+    { act: 'talk', at: [67, 80], fixed: 1, yaw: -0.7, look: { cap: C.navy }, say: 'vidr' },
+    ...(l >= 2 ? [{ act: 'talk', at: [42, 88], fixed: 1, yaw: 0.4, look: GYM2, say: 'vidr' }] : []),
     ...(l >= 3 ? [{ act: 'type', at: [22, 78], yaw: 0.6, look: STAFF, say: 'type' }] : []),
   ],
   dorm: (l) => [
@@ -439,10 +439,9 @@ const roomCast = {
   ],
   acad: (l) => [
     { act: 'talk', at: [50, 68], look: COACH, paint: 'fut', prop: 'clip', say: 'acadr' },
-    { act: 'sit', at: [36, 82], yaw: UP, look: FUT, say: 'acadr' },
-    { act: 'sit', at: [50, 84], yaw: UP, look: FUT, say: 'acadr' },
-    { act: 'sit', at: [64, 82], yaw: UP, look: FUT, say: 'acadr' },
-    ...(l >= 2 ? [{ act: 'sit', at: [43, 90], yaw: UP, look: FUT }, { act: 'sit', at: [57, 90], yaw: UP, look: FUT }] : []),
+    { act: 'talk', at: [32, 80], fixed: 1, yaw: 0.7, look: FUT, say: 'acadr' },   // 책상 사이 통로에 서서 수업을 들어요
+    { act: 'talk', at: [68, 80], fixed: 1, yaw: -0.7, look: FUT, say: 'acadr' },
+    ...(l >= 2 ? [{ act: 'talk', at: [40, 89], fixed: 1, yaw: 0.4, look: FUT }, { act: 'talk', at: [60, 89], fixed: 1, yaw: -0.4, look: FUT }] : []),
   ],
   rehab: (l) => [
     { act: 'patient', at: [[0, 12, 86, 84][l], [0, 74, 71, 66][l]], seat: 1, fixed: 1, look: FUT, say: 'patient' },   // 의자·치료대에 앉아서
@@ -451,7 +450,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
   food: (l) => [
-    { act: 'vendor', path: [[[0, 24, 48, 50][l], [0, 61, 62, 61][l]], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' },   // 카운터 뒤 직원
+    l === 1 ? { act: 'vendor', path: [[24, 61], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' } : { act: 'vendor', at: [l === 2 ? 23 : 21, 75], fixed: 1, yaw: 0.6, look: CHEF, prop: 'tray', say: 'foodr' },   // 2·3단계: 왼쪽 매대 앞 바닥에 서서 (가운데 먼 매대로 걸어가면 떠 보여서)
     { act: 'talk', at: l === 1 ? [30, 70] : [47, 71], fixed: 1, look: FAN, yaw: l === 1 ? -0.9 : 0.5, say: 'foodr' },   // 카운터 앞에 줄 선 손님 (앞사람·뒷사람)
     { act: 'phone', at: l === 1 ? [40, 73] : [56, 75], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.9, say: 'foodr' },
     ...(l >= 2 ? [{ act: 'talk', at: [70, 72], fixed: 1, look: KID, yaw: -0.9, say: 'kid' }] : []),
@@ -892,7 +891,7 @@ export const FA_SET = [
   { ag: [22, 74], pl: [78, 74], sit: 1, ct: [50, 63, 0.72], env: [[28, 62], [72, 62], 0.95], seal: [64, 75, 0.9], rival: [28, 58] },
   { ag: [32, 74], pl: [68, 74], sit: 1, ct: [50, 63, 0.62], env: [[14, 52], [86, 52], 0.95], seal: [57, 77, 0.85], rival: [14, 48] },
   { ag: [25, 74], pl: [75, 74], sit: 1, ct: [50, 64.5, 0.78], env: [[32, 65], [68, 65], 0.95], seal: [63, 77, 0.9], rival: [32, 61] },
-  { ag: [20, 72], pl: [80, 72], sit: 1, ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
+  { ag: [37, 62], pl: [63, 62], ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
 ];
 const fa = {
   ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'chp/agent', who: '에이전트' },
