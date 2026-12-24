@@ -342,12 +342,15 @@ function makeShowRN() {
         if (E.league) S2.push({ k: 'league', en: 'AROUND THE LEAGUE', who: a1, pip: null, say: `${uh()}${E.league}` });
       } }
     const done = R.seasonOver();
+    { const rv = !done && n ? R.rivalInfo?.(n.opp.id) : null;   // 다음 상대가 라이벌이면 한 꼭지 더
+      if (rv) S2.push({ k: 'rival', en: rv.isR ? 'RIVALRY WEEK' : 'GRUDGE MATCH', who: a0, pip: null, say: `${uh()}${rv.isR ? '다음 주는 <b>라이벌전</b>입니다!' : '다음 주는 신경전이 붙은 상대예요.'} <b>${rv.name}</b>와 올해 <b>${rv.w}승 ${rv.l}패</b>${rv.aw + rv.al > rv.w + rv.l ? `, 통산 ${rv.aw}승 ${rv.al}패` : ''}.${rv.gm ? ` 저쪽 <b>${rv.gm.name} 단장</b>은 ${rv.gm.style}로 유명하죠.` : ''} ${rv.isR ? '표가 벌써 동났다는 소식이에요!' : '이번엔 꼭 갚아 줘야죠.'}` }); }
     S2.push({ k: 'next', en: 'NEXT OPPONENT', who: a1, pip: 'next', say: done ? (L.champion ? `${uh()}올해 우승은 <b>${R.teamOf(L.champion).name}</b>! 시즌이 모두 끝났습니다. 응원해 주셔서 고맙습니다!` : '시즌이 모두 끝났습니다. 응원해 주셔서 고맙습니다!') : n ? `${uh()}다음 상대는 <b>${n.opp.name}</b>! ${n.type === 'po' || n.type === 'ks' ? `무려 <b>${TYPE_NAME[n.type]}</b>입니다!` : `${n.home ? '홈' : '원정'}에서 붙어요.`}` : R.S.phase === 'post' ? `${uh()}가을야구가 이어집니다. 우리는 이번엔 관중석이에요.` : `${uh()}다음 주도 기대해 주세요!` });
   }
   S2.push({ k: 'fans', en: 'FAN TALK', who: t <= 2 ? a0 : '현장 리포터', pip: null, say: t === 1 ? '구장 앞에 나와 있습니다. 어… 카메라 잘 나오나요? 팬분들 얘기 들어 볼게요!' : '구장 앞 광장입니다! 팬들 반응 들어 볼게요.' });
   S2.push({ k: 'close', en: 'SEE YOU NEXT WEEK', who: a0, pip: 'close', say: `${uh()}지금까지 ${CH().name}였습니다. <b>다음 주</b>에 또 만나요. ${me.short} 화이팅!` });
   const win = ST.r === 'win', lose = ST.r === 'lose', star = L.pow?.name || me.short;
-  S2.fanQ = OFF ? ['신인들 기대돼요!', '올해는 우승 가자!', '떠난 선수들 고마웠어요'] : win ? ['어제 경기 보고 울었어요!', `${me.short} 올해 우승 각!`, `${star} 사랑해요~`] : lose ? ['괜찮아, 다음 주에 이기면 돼!', '투수 교체가 너무 늦었어요…', '그래도 끝까지 응원할 거예요'] : ['비긴 것도 나쁘지 않죠', '다음엔 꼭 이겨요!', '치킨은 맛있었어요'];
+  const rvN = !OFF && n ? R.rivalInfo?.(n.opp.id) : null;
+  S2.fanQ = rvN ? [`${rvN.short}만큼은 꼭 이겨라!`, rvN.w >= rvN.l ? `올해 ${rvN.short} 상대로는 우리가 위!` : `${rvN.short}한테 진 거 갚아 주자!`, '라이벌전 표 구하느라 밤샜어요'] : OFF ? ['신인들 기대돼요!', '올해는 우승 가자!', '떠난 선수들 고마웠어요'] : win ? ['어제 경기 보고 울었어요!', `${me.short} 올해 우승 각!`, `${star} 사랑해요~`] : lose ? ['괜찮아, 다음 주에 이기면 돼!', '투수 교체가 너무 늦었어요…', '그래도 끝까지 응원할 거예요'] : ['비긴 것도 나쁘지 않죠', '다음엔 꼭 이겨요!', '치킨은 맛있었어요'];
   return S2;
 }
 function pipRN(s) {

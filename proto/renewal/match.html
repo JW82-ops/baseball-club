@@ -396,6 +396,7 @@ const RG = RM ? (REXH ? RM.exhLive() : RM.liveGame()) : null;   // 엔진 경기
 if (RM && !RG) { if (REXH || RM.pre() === 'exhib') { location.replace('./stadium.html?k=stadium'); await new Promise(() => {}); } RM.playWeek(); location.replace('./news.html?rn=1'); await new Promise(() => {}); }
 const RUS = RG ? (RG.homeId === RM.S.userTeamId ? 'home' : 'away') : 'home', RTH = RUS === 'home' ? 'away' : 'home';
 const ROPP = RG ? RM.teamOf(RUS === 'home' ? RG.awayId : RG.homeId) : null, RME = RM ? RM.me() : null;
+const RIV = ROPP && RM.rivalInfo ? RM.rivalInfo(ROPP.id) : null;   // 라이벌전이면 관중이 더 시끄럽고 중계석 띠에도 적어요
 const AWAY = !!(RG && RUS === 'away');   // 원정: 상대 구장 (단계는 hq가 slv로 넘겨요)
 // 스폰서: 메인 스폰서는 우리 유니폼 가슴 패치, 계약한 회사들은 구장 광고판에 (경영실 스폰서 진열장과 같은 계약)
 const RSP = RM && RM.sponsorInfo ? RM.sponsorInfo(6).deals : [];
@@ -442,7 +443,7 @@ const WHO = ['캐스터', '해설'];
 // 메인 방송사 (news.html 의 시험용 계약 'proto-bc'): 중계석 이름표·화질·첫인사가 방송사 단계를 따라가요
 const BC = (() => { try { return JSON.parse(localStorage.getItem('proto-bc')) || { tier: 1 }; } catch { return { tier: 1 }; } })();
 const BC_NAME = ['동네방네 케이블', '한강 지역방송', '누리 광역방송', '다온 스포츠', '다온 스포츠 월드'][BC.tier - 1];
-$('btag').textContent = `LIVE · ${BC_NAME}${BC.tier >= 4 ? ' HD' : ''}`; $('booth').classList.add('bc' + BC.tier);
+$('btag').textContent = `LIVE · ${BC_NAME}${BC.tier >= 4 ? ' HD' : ''}${RIV ? ` · ${RIV.tag}` : ''}`; $('booth').classList.add('bc' + BC.tier);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 const chance = (p) => Math.random() < p;
 const T = { home: '매화', away: '갈매기' };
@@ -537,7 +538,7 @@ function play(k, vol = 0.8, delay = 0) {
 function crowdLoop() {
   if (sndOff()) return;
   if (!ac || !BUF.crowd || crowdGain) return;
-  const s = ac.createBufferSource(); s.buffer = BUF.crowd; s.loop = true; crowdGain = ac.createGain(); crowdGain.gain.value = 0.22; s.connect(crowdGain).connect(ac.destination); s.start();
+  const s = ac.createBufferSource(); s.buffer = BUF.crowd; s.loop = true; crowdGain = ac.createGain(); crowdGain.gain.value = RIV ? 0.32 : 0.22; s.connect(crowdGain).connect(ac.destination); s.start();
 }
 // 블록 목소리: 한 글자마다 삑삑 (캐스터는 조금 높게, 해설은 낮게) + 기분에 따라 짧은 외침
 function syl(f0, dur, when = 0, glide = 1, gain = 0.05, formant = 1000) {
@@ -555,7 +556,7 @@ function voice(m) {
   else if (m === 'sad') { syl(380, 0.12, 0, 1.4, 0.06, 1000); syl(380, 0.45, 0.15, 0.55, 0.06, 700); }
   else if (m === 'smug') { syl(300, 0.12, 0, 1.3, 0.05, 900); syl(420, 0.12, 0.14, 1.3, 0.05, 1100); syl(520, 0.18, 0.28, 0.8, 0.05, 1200); }
 }
-const swell = (v, sec) => { if (!crowdGain) return; const t = ac.currentTime; crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setTargetAtTime(v, t, 0.15); crowdGain.gain.setTargetAtTime(0.22, t + sec, 1.2); };
+const swell = (v, sec) => { if (!crowdGain) return; const t = ac.currentTime; crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setTargetAtTime(v * (RIV ? 1.25 : 1), t, 0.15); crowdGain.gain.setTargetAtTime(RIV ? 0.32 : 0.22, t + sec, 1.2); };
 // ── 보이는 화면 전체를 경기장으로 꽉 채우기 (사파리 주소창·탭바 크기가 바뀌어도 다시 맞춤) ──
 // 경기장 그림·3D는 화면을 빈틈없이 덮도록 키우고(위아래·양옆 조금 잘림), 점수판·자막은 노치·홈 바를 피한 안쪽 16:9 판에 둬요
 let game = null;
@@ -1288,7 +1289,7 @@ if (AUTO) begin(TYPES[QS.get('type')] ? QS.get('type') : 'reg');
 else {
   // 새 사무실 시험 화면(hq.html)에서 왔으면: 그 주 경기 하나만 고르게, 끝나면 사무실로
   if (FROM_HQ) { const t = TYPES[QS.get('type')] ? QS.get('type') : 'reg'; if (t === 'exh') { const b0 = $('start').querySelector('button[data-t="reg"]'); if (b0) b0.dataset.t = 'exh'; } $('start').querySelectorAll('button').forEach((b) => { if (b.dataset.t !== t) b.remove(); else b.querySelector('em').textContent = `${TYPES[t]} 시작`; }); $('start').querySelector('b').textContent = '오늘의 경기'; }
-  if (RG) $('start').querySelector('b').textContent = `${RME.short} vs ${ROPP.short}`;
+  if (RG) $('start').querySelector('b').textContent = `${RME.short} vs ${ROPP.short}${RIV ? ` · ${RIV.tag}` : ''}`;
   $('start').style.display = 'flex'; $('start').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => begin(b.dataset.t), { once: true }));
 }
 document.addEventListener('visibilitychange', () => { last = performance.now(); });

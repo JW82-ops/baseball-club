@@ -828,8 +828,11 @@ $('lineup').addEventListener('click', (e) => { const tr = e.target.closest('tr[d
 function drawVSRN() {
   const n = R.nextGame(), t = gameType(); if (!n) return;
   const v = R.vsInfo(), gu = R.teamGrades(R.S.userTeamId), gt = R.teamGrades(n.opp.id), me = R.me(), ot = R.S.teams[n.opp.id];
-  $('vsTitle').textContent = `${TYPE_NAME[t] || '경기'} · ${n.home ? me.short + ' 홈' : n.opp.short + ' 원정'}`;
-  $('mini').innerHTML = `<i class="mem">${embH(MYEMB(), 14)}</i><i class="mpl">${me.name} 응원 중계석</i><i class="msb">${TYPE_NAME[t] || '경기'}, ${me.name} 대 ${n.opp.name}! 오늘도 무조건 ${me.short} 편</i>`;   // 그림 속 예전 구단 이름 덮기
+  const rv = R.rivalInfo?.(n.opp.id);
+  $('vsTitle').textContent = `${rv ? rv.tag + '! ' : ''}${TYPE_NAME[t] || '경기'} · ${n.home ? me.short + ' 홈' : n.opp.short + ' 원정'}`;
+  { let el = $('vsRiv'); if (!el) { el = document.createElement('div'); el.id = 'vsRiv'; el.style.cssText = 'position:absolute;left:50%;top:86px;transform:translateX(-50%);z-index:6;font-size:11.5px;color:#fff;background:rgba(168,52,58,.92);border:1.5px solid #ffcf3d;border-radius:12px;padding:4px 10px 2px;white-space:nowrap;text-align:center;line-height:1.35'; $('s-vs').appendChild(el); }
+    el.style.display = rv ? '' : 'none'; if (rv) el.innerHTML = `올해 맞대결 <b>${rv.w}승 ${rv.l}패</b>${rv.aw + rv.al > rv.w + rv.l ? ` · 통산 ${rv.aw}승 ${rv.al}패` : ''}${rv.gm ? `<br>${rv.gm.style} 단장 ${rv.gm.name} · ${rv.gm.mood}` : ''}${rv.isR ? '<br>관중이 더 몰려요' : ''}`; }
+  $('mini').innerHTML = `<i class="mem">${embH(MYEMB(), 14)}</i><i class="mpl">${me.name} 응원 중계석</i><i class="msb">${rv ? `${rv.tag}! ` : ''}${TYPE_NAME[t] || '경기'}, ${me.name} 대 ${n.opp.name}! 오늘도 무조건 ${me.short} 편</i>`;   // 그림 속 예전 구단 이름 덮기
   // 우리: 선발 + 오늘 타순 9명(작전판에서 정한 그대로) / 상대: 선발 + 경계할 타자 셋
   const face = (nm, side) => `<i class="vf" data-face="${nm}" data-side="${side}"></i>`;
   const spRow = (sp, side) => sp ? `<div class="vsp">${face(sp.name, side)}<div><small>선발 투수 · ${sp.hand}</small><b>${sp.name} ${g(sp.grade)}</b><small>${sp.era ? `평균자책 ${sp.era}` : '올해 첫 등판'} · 구위 ${sp.velo} 제구 ${sp.ctl}</small></div></div>` : '<div class="vsp">선발 미정</div>';
