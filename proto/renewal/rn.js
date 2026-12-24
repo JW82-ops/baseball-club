@@ -900,7 +900,8 @@ export function rivalInfo(oid) {
   const t = me(); if (!oid || !S.teams[oid] || oid === t.id) return null;
   const heat = Math.round((t.rivalry || {})[oid] || 0), isR = t.rivalId === oid, gm = (S.rivals || []).find((r) => r.tid === oid);
   const H = S.rn.h2h || {}, y = H[S.season]?.[oid] || [0, 0], all = Object.values(H).reduce((a, s) => { const r = s[oid]; if (r) { a[0] += r[0]; a[1] += r[1]; } return a; }, [0, 0]);
-  const g = gm ? grudgeLabel(gm.grudge) : null, lvl = isR ? 2 : heat >= 14 || (gm && gm.grudge >= 45) ? 1 : 0;
+  const top = Object.entries(t.rivalry || {}).filter(([id]) => id !== t.rivalId).sort((a, b) => b[1] - a[1])[0];   // 신경전은 라이벌 다음으로 뜨거운 한 팀, 또는 앙숙이 된 단장 팀만
+  const g = gm ? grudgeLabel(gm.grudge) : null, lvl = isR ? 2 : (top && top[0] === oid && heat >= 16) || (gm && gm.grudge >= 45) ? 1 : 0;
   if (!lvl) return null;
   return { lvl, isR, heat, w: y[0], l: y[1], aw: all[0], al: all[1], name: S.teams[oid].name, short: S.teams[oid].short,
     gm: gm ? { name: gm.name, style: RIVAL_STYLES[gm.style]?.ko || '', mood: g ? g[0] : '' } : null,
@@ -919,7 +920,7 @@ function momentsWeek(sk0) {
   for (const m of out) {
     const p = S.players[m.pid], key = `${S.season}:${m.k}:${m.pid}`; if (!p || S.rn.momMail[key]) continue;
     if (m.k === 'awaken') { S.rn.momMail[key] = 1; pushMail(S, { from: p.id, kind: 'note', subject: '요즘 뭔가 보이기 시작했어요', body: `${p.name}입니다. 요 며칠 훈련하다가 갑자기 뭔가 확 열린 느낌이 들었어요. 코치님도 놀라시더라고요. 이 느낌 놓치지 않게 더 열심히 하겠습니다!` }); }
-    if (m.k === 'cold' && !S.rn.momMail[`${S.season}:cold:${m.pid}`]) { S.rn.momMail[key] = 1; pushMail(S, { from: p.id, kind: 'note', subject: '요즘 많이 답답합니다', body: `${p.name}입니다. 요즘 ${p.type === 'P' ? '던지는 공마다 맞아 나가서' : '방망이가 영 안 맞아서'} 밤에 잠이 잘 안 와요. 코치님이랑 하나씩 다시 보고 있어요. 조금만 기다려 주시면 꼭 다시 올라오겠습니다.` }); }
+    if (m.k === 'cold' && !S.rn.momMail[`${S.season}:cold:${m.pid}`] && (S.rn.weekNo || 0) - (S.rn.momMail.lastCold || -9) >= 4) { S.rn.momMail.lastCold = S.rn.weekNo || 0; S.rn.momMail[key] = 1; pushMail(S, { from: p.id, kind: 'note', subject: '요즘 많이 답답합니다', body: `${p.name}입니다. 요즘 ${p.type === 'P' ? '던지는 공마다 맞아 나가서' : '방망이가 영 안 맞아서'} 밤에 잠이 잘 안 와요. 코치님이랑 하나씩 다시 보고 있어요. 조금만 기다려 주시면 꼭 다시 올라오겠습니다.` }); }
   }
   return out;
 }
