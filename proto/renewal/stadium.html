@@ -742,7 +742,7 @@ DECALS['club/room/vid1'].push({ t: 'emb', x: 34.3, y: 32.6, w: 3.6 });   // 컨�
 function decals() {
   const box = $('decal'), aud = $('aud'); box.innerHTML = ''; aud.innerHTML = '';
   if (!R || S.building) return;
-  const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : IMG(S.k, s, s.night), list = DECALS[p.dir + name]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
+  const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : IMG(S.k, s, s.night), list = DECALS[p.dir + name] || DECALS[p.dir + String(name).replace(/x$/, "")]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
   const emb = `../../assets/ui/m16/e_${R.S.rn.emblem}.webp`, nm = R.me().name.split(' ').pop();
   aud.innerHTML = list.filter((d) => d.t === 'img').map((d) => { const [x, y] = toStage(d.x, d.y); return `<img class="dc img" src="../../assets/ui/${d.src}?v=1" alt="" style="left:${x}px;top:${y}px;width:${d.w * 8.44}px">`; }).join('');
   box.innerHTML = list.filter((d) => d.t !== 'img').map((d) => {
