@@ -148,7 +148,7 @@ export function install(PLACES, R, X) {
       } else if (I.pre === 'camp' && run) {
         const n = run.weeks.length, done = run.w >= n;
         s += `<div class="pt offnav"><div class="st">${run.weeks.map((_, i) => `<i class="${i < run.w ? 'ok' : i === run.w ? 'on' : ''}">${i + 1}주</i>`).join('')}</div>
-          ${done ? '<b class="tap hot" data-tap="cend">캠프 마치기 ▸</b>' : `<b class="tap hot" data-tap="cwk">${run.w + 1}주차 훈련 ▸</b><b class="tap" data-tap="cwall">남은 주 한 번에 ▸</b>`}
+          ${st.jr ? '' : done ? '<b class="tap hot" data-tap="cend">캠프 마치기 ▸</b>' : `<b class="tap hot" data-tap="cwk">${run.w + 1}주차 훈련 ▸</b><b class="tap" data-tap="cwall">남은 주 한 번에 ▸</b>`}
           <small>${I.locs.find((x) => x.k === run.loc)?.ko.split(' (')[0]} · ${I.themes.find((x) => x.k === run.theme)?.ko}</small></div>`;
         if (st.jr) { s += journal(run, done); document.body.classList.add('reading'); }
         else { const [x, y] = c.at(62, 86); s += `<div class="pt cpclip tap" data-tap="cjr" style="left:${x}px;top:${y}px"><b>캠프 일지</b>${run.w}/${n}주</div>`; }
