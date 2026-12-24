@@ -833,7 +833,11 @@ function drawSettleRN() {
   const mv = R.teamMvp(); $('mvpName').textContent = mv?.name || '-'; $('mvpLine').textContent = mv?.line || '';
   const og = rk <= 2 ? 'S' : rk <= 4 ? 'A' : rk <= 6 ? 'B' : 'C'; $('ownerG').className = `g g${og}`; $('ownerG').textContent = og;
   const st = Math.max(1, 6 - Math.ceil(rk / 2)); $('fans').innerHTML = sym(`팬 ${(t.fans || 0).toLocaleString('ko-KR')}명 ` + '★'.repeat(st) + '☆'.repeat(5 - st));
-  $('nextSeason').style.display = over ? '' : 'none'; $('nextSeason').disabled = false; $('s-settle').querySelector('.talk').style.right = over ? '345px' : '200px';
+  $('nextSeason').style.display = over ? '' : 'none';
+  // 시즌이 끝나면 한 번만: 이번 시즌 저장을 파일로 받아 두기 권해요 (폰 안 자동 백업과 따로, 폰을 바꿔도 이어 할 수 있게)
+  { let fb = $('fileBak'); if (!fb) { fb = document.createElement('button'); fb.id = 'fileBak'; fb.className = 'btn sm'; fb.style.cssText = 'position:absolute;right:172px;bottom:62px;height:34px;z-index:6;font-size:13px'; $('s-settle').appendChild(fb); }
+    const ask = over && R.S.rn.fileAsk !== R.S.season; fb.style.display = ask ? '' : 'none'; fb.textContent = '이번 시즌 저장을 파일로 받아 두기';
+    fb.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([R.exportText()], { type: 'application/json' })); a.download = `야구팀-${R.S.season}시즌-백업.json`; a.click(); R.S.rn.fileAsk = R.S.season; R.save(); fb.style.display = 'none'; toast('저장 파일을 받았어요. 폰을 바꿔도 이 파일로 이어 할 수 있어요'); }; } $('nextSeason').disabled = false; $('s-settle').querySelector('.talk').style.right = over ? '345px' : '200px';
   const ch = champ ? R.teamOf(champ) : null;
   // 화면은 전광판 순위표 + 신문 1면으로 (위의 표 카드는 숨겨요)
   const scr = $('s-settle'); scr.classList.add('np');

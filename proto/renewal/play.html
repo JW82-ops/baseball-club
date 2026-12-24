@@ -295,9 +295,16 @@ life.setScene({ indoor: true, maxS: 118, cast: [
   { act: 'dance', at: [77, 90], k: 2.0, fixed: true },
   { act: 'fan', at: [92, 88], k: 2.15, look: STAFF_LOOKS.pl4, prop: 'mitt', fixed: true },
 ] });
-const m = RN.meta();
-if (RN.has() && m) $('saveInfo').textContent = `${m.name} · ${m.season}년 ${m.w}승 ${m.l}패`;
-else { $('bCont').setAttribute('disabled', ''); $('saveInfo').textContent = '저장 없음'; }
+const m = RN.meta(), hlt = RN.health(), bks = RN.backups();
+if (hlt === 'ok' && m) $('saveInfo').textContent = `${m.name} · ${m.season}년 ${m.w}승 ${m.l}패`;
+else { $('bCont').setAttribute('disabled', ''); $('saveInfo').textContent = hlt === 'broken' ? '저장을 읽을 수 없어요' : '저장 없음'; }
+// 저장이 깨졌거나 비었는데 폰 안 자동 백업이 있으면: 가장 최근 백업으로 되살리기 버튼 (지금 저장은 지우지 않고 따로 옮겨 둬요)
+if (hlt !== 'ok' && bks.length) {
+  const b = bks[0], el = document.createElement('button'); el.className = 'gb'; el.id = 'bRest';
+  el.innerHTML = `<img src="../../assets/ui/m16/u_next.webp" alt=""><span>저장 되살리기<small>${b.name || '내 구단'} · ${b.season}년 ${b.w ?? 0}승 ${b.l ?? 0}패 백업</small></span>`;
+  $('bCont').after(el);
+  el.onclick = (e) => { e.stopPropagation(); try { RN.restoreBackup(b.slot); toast('백업으로 되살렸어요! 사무실로 가요'); setTimeout(() => { location.href = './hq.html'; }, 900); } catch (x) { toast(x.message || '되살리지 못했어요'); } };
+}
 $('s-title').addEventListener('click', (e) => {
   if (e.target.closest('#set, #gear, .menu')) return;
   if (!$('menu').classList.contains('on')) { $('tap').style.display = 'none'; $('menu').classList.add('on'); window.RSND?.play('cheer', 0.35); }

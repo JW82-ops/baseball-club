@@ -57,11 +57,45 @@ function repair() {
     for (const k of Object.keys(t.subs)) { const E = ESUBS[k]; if (!E) { delete t.subs[k]; continue; } if (t.subs[k].lv > E.levels.length) t.subs[k].lv = E.levels.length; }
   }
 }
+// ── 자동 백업: 폰 안(localStorage)에 최근 저장 몇 개를 따로 둬요. 저장이 깨지거나 비면 첫 화면에서 되살릴 수 있어요.
+// 지금 하던 저장(rn_save)은 백업 때문에 덮거나 지우지 않아요. 공간이 모자라면 오래된 백업부터 비우고, 그래도 안 되면 백업만 건너뛰어요.
+const BAK_N = 3, BAK_META = 'rn_bak_meta', bakKey = (i) => 'rn_bak_' + i;
+const bakList = () => { try { const a = JSON.parse(localStorage.getItem(BAK_META) || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.slot === 'number') : []; } catch { return []; } };
+const bakWrite = (a) => { try { localStorage.setItem(BAK_META, JSON.stringify(a)); } catch {} };
+function bakDropOldest() { const a = bakList().sort((x, y) => x.at - y.at); const o = a.shift(); if (!o) return false; try { localStorage.removeItem(bakKey(o.slot)); } catch {} bakWrite(a); return true; }
+const okRaw = (raw) => { try { const o = JSON.parse(raw[0] === 'Z' ? decompressFromUTF16(raw.slice(1)) : raw); return !!(o && o.teams && o.rn && o.userTeamId) ? o : null; } catch { return null; } };
+// 덮어쓰기 직전의 저장(마지막으로 잘 읽힌 상태)을 백업 칸에 옮겨 둬요. 같은 주에 10분 안이면 건너뛰어요
+function bakBeforeWrite() {
+  let prev; try { prev = localStorage.getItem(KEY); } catch { return; } if (!prev) return;
+  const o = okRaw(prev); if (!o) return;   // 깨진 저장은 백업하지 않아요
+  const a = bakList(), last = a.slice().sort((x, y) => y.at - x.at)[0], wk = (() => { try { return o.week ?? o.rn?.weekNo ?? 0; } catch { return 0; } })();
+  if (last && last.season === o.season && last.wk === wk && Date.now() - last.at < 10 * 60 * 1000) return;
+  const used = new Set(a.map((x) => x.slot)); let slot = [...Array(BAK_N).keys()].find((i) => !used.has(i));
+  if (slot == null) { const old = a.slice().sort((x, y) => x.at - y.at)[0]; slot = old.slot; a.splice(a.indexOf(old), 1); }
+  const t = o.teams[o.userTeamId] || {}, m = { slot, at: o.savedAt || Date.now(), season: o.season, wk, name: t.name, w: t.w, l: t.l };
+  for (let k = 0; k < BAK_N; k++) {
+    try { localStorage.setItem(bakKey(slot), prev); bakWrite([...a, m]); return; }
+    catch (e) { if (!a.length) return; const old = a.sort((x, y) => x.at - y.at).shift(); try { localStorage.removeItem(bakKey(old.slot)); } catch {} bakWrite(a); }   // 공간 부족: 가장 오래된 백업을 비우고 다시
+  }
+}
+export function backups() { return bakList().filter((x) => { try { return !!localStorage.getItem(bakKey(x.slot)); } catch { return false; } }).sort((x, y) => y.at - x.at); }
+// 저장 상태: ok(잘 읽힘) / empty(없음) / broken(있는데 못 읽음)
+export function health() { let raw; try { raw = localStorage.getItem(KEY); } catch { return 'broken'; } if (!raw) return 'empty'; return okRaw(raw) ? 'ok' : 'broken'; }
+// 백업으로 되살리기: 지금 저장이 깨졌거나 비었을 때만. 깨진 저장은 지우지 않고 rn_save_broken 에 옮겨 둬요
+export function restoreBackup(slot) {
+  const raw = (() => { try { return localStorage.getItem(bakKey(slot)); } catch { return null; } })(); const o = raw && okRaw(raw); if (!o) throw new Error('이 백업은 읽을 수 없어요');
+  if (health() === 'ok') throw new Error('지금 저장이 멀쩡해서 되살리지 않았어요');
+  try { const cur = localStorage.getItem(KEY); if (cur) localStorage.setItem('rn_save_broken', cur); } catch {}
+  for (let k = 0; k <= BAK_N; k++) { try { localStorage.setItem(KEY, raw); break; } catch (e) { if (!bakDropOldest()) throw e; } }
+  S = o; repair(); try { syncFac(); } catch {} save(); return S;
+}
 export function save() {
   if (!S) return false;
   try {
     S.savedAt = Date.now();
-    localStorage.setItem(KEY, 'Z' + compressToUTF16(JSON.stringify(S)));
+    try { bakBeforeWrite(); } catch {}
+    const data = 'Z' + compressToUTF16(JSON.stringify(S));
+    for (let k = 0; ; k++) { try { localStorage.setItem(KEY, data); break; } catch (e) { if (k > BAK_N || !bakDropOldest()) throw e; } }   // 공간이 모자라면 백업을 비워서라도 지금 저장은 꼭 써요
     const t = me(); localStorage.setItem(META, JSON.stringify({ name: t.name, season: S.season, phase: S.phase, w: t.w, l: t.l, wk: week(), emblem: S.rn.emblem, savedAt: S.savedAt }));
     mirror(); return true;
   } catch (e) { console.warn('rn save', e); return false; }
@@ -1843,4 +1877,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, foreignReport, foreignSign, foreignSwapList, cullBoard, signProspect, releaseInfo, releaseStart, waiverTick, waiverList, ivCompPending, ivCompensate, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, persBoard, setCaptain, persTalk, newsExtra, hireGuide, tradeCanPropose, tradeTeams, tradeTargets, tradePack, tradeGuess, tradePropose, facEffects, finInfo, setTicket, budgetMeet, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, backups, health, restoreBackup, foreignReport, foreignSign, foreignSwapList, cullBoard, signProspect, releaseInfo, releaseStart, waiverTick, waiverList, ivCompPending, ivCompensate, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, persBoard, setCaptain, persTalk, newsExtra, hireGuide, tradeCanPropose, tradeTeams, tradeTargets, tradePack, tradeGuess, tradePropose, facEffects, finInfo, setTicket, budgetMeet, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
