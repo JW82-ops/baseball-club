@@ -226,6 +226,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 .plq .balls i { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e9e2d2 60%, #b9ae98); box-shadow: 0 1px 0 #2a170c; position: relative; }
 .plq .balls i::after { content: ''; position: absolute; inset: 2px 3px; border-left: 1.5px solid #d6453f; border-right: 1.5px solid #d6453f; border-radius: 50%; }
 .plq .balls i.off { background: rgba(0,0,0,.3); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); } .plq .balls i.off::after { display: none; }
+.plq .balls i.ht:not(.off) { background: radial-gradient(circle at 35% 30%, #fff8d0, #ffd24a 55%, #b8860b); } .plq .balls i.ht:not(.off)::after { border-color: #8a5a00; }
 .plq .balls i.pop { animation: ballpop .8s cubic-bezier(.3,1.8,.5,1); } @keyframes ballpop { 0% { transform: scale(0) } 60% { transform: scale(1.8) } }
 /* 재화 캡슐 */
 .res { right: calc(10px - var(--ox)); top: 11px; display: flex; gap: 18px; }
@@ -606,7 +607,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 <script type="module">
 import { createLife, toStage, sec, promiseShot } from './stadium.js';
 import { liveBadge } from './spr.js';
-import { PLACES, ORDER, CAMPS, EXTRA_SUBS } from './places.js';
+import { PLACES, ORDER, CAMPS, EXTRA_SUBS, htLevel, htImg } from './places.js';
 import { SUBS as SUBS0 } from '../../js/data/club.js';
 const SUBS = { ...SUBS0, ...EXTRA_SUBS };   // 시험 화면 전용 시설(스카우트 면담실)만 더해요
 
@@ -624,9 +625,13 @@ if (R) { try { const { spLogo } = await import('./splogo.js'), d = R.sponsorInfo
 liveBadge(document.getElementById('mgrImg'), document.getElementById('tip'));   // 담당자 얼굴: 눈 깜빡임·말할 때 고개 까딱
 if (R) import('./release.js').catch(() => {});   // 방출 확인 종이 (드래프트 방 '구단 정원'·선수 카드 아래 방출)   // 저장이 있으면 늘 진짜 게임 (주소의 lv는 시험용, 저장 없을 때만)
 if (R) { S.money = R.me().cash; R.swapText(document.body, R.myPairs()); document.querySelector('#emb .med').innerHTML = `<img src="../../assets/ui/m16/e_${R.S.rn.emblem}.webp" alt="" style="width:100%;height:100%">`; }
-const rnSave = () => { if (!R) return; for (const k of ORDER) { if (k !== 'camp') R.setFac(k, k === S.k && S.building ? S.building : S.places[k].lv); if (Object.keys(S.places[k].subs || {}).length) R.setSubs(k, S.places[k].subs); } R.save(); };
-for (const k of ORDER) { const P = PLACES[k]; if (R) { const lv = Math.min(P.levels.length, Math.max(1, R.facLv(k))); S.places[k] = { lv, subs: R.subsOf(k) || (P.start ? P.start(lv) : {}), night: false }; continue; } const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
-const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => P().levels[st().lv - 1];
+const rnSave = () => { if (!R) return; for (const k of ORDER) { if (k !== 'camp') R.setFac(k, k === S.k && S.building ? (S.buildHt ? 6 : S.building) : S.places[k].lv); if (Object.keys(S.places[k].subs || {}).length) R.setSubs(k, S.places[k].subs); } R.save(); };
+for (const k of ORDER) { const P = PLACES[k]; if (R) { const lv = Math.min(P.levels.length, Math.max(1, R.facLv(k))); S.places[k] = { lv, ht: !!(R.htOn && R.htOn(k)), subs: R.subsOf(k) || (P.start ? P.start(lv) : {}), night: false }; continue; } const lv = k === S.k ? Math.min(P.levels.length, Math.max(1, +Q.get('lv') || +FACS[k] || 1)) : 1; S.places[k] = { lv, subs: P.start ? P.start(lv) : {}, night: k === S.k && Q.get('night') === '1' }; }
+const P = () => PLACES[S.k], st = () => S.places[S.k], L = () => (st().ht && htLevel(S.k)) || P().levels[st().lv - 1];
+// 최첨단 증축: 5단계 다음 공사 (이어 하는 게임만). 사람 자리·깃발은 5단계 그대로, 그림만 최첨단 그림으로
+const NX = (k = S.k) => { const p = PLACES[k], s = S.places[k]; return p.levels[s.lv] || (R && !s.ht && !p.isCamp ? htLevel(k) : null); };
+const IMG = (k, s, night) => (s.ht && htImg(k, night) ? htImg(k, night) : night && PLACES[k].night ? PLACES[k].night(s.lv) : PLACES[k].img(s.lv));
+const BL = () => (S.buildHt ? htLevel(S.k) : P().levels[S.building - 1]);
 saveFac(S.k, S.places[S.k].lv);
 // 스카우트 면담실 단계도 같이 적어 둬요 → 사무실 선수 카드 뒷면의 가능성 범위가 이 단계를 따라가요
 if (S.places.office) { if (FACS.scout >= 1 && FACS.scout <= 3) S.places.office.subs.scout = FACS.scout; else if (S.k === 'office') saveFac('scout', S.places.office.subs.scout); }
@@ -718,7 +723,7 @@ function foreSet() {
 }
 
 let showA = true;
-function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM().pre}${subL()}`); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, s.night && p.night ? p.night(s.lv) : p.img(s.lv)); }
+function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM().pre}${subL()}`); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, IMG(S.k, s, s.night)); }
 // 그림마다 예전 구단 표시가 있는 자리 (그림 가로·세로 %): emb = 벽·포스터 엠블럼, pen = 삼각 깃발, floor = 바닥 무늬
 const DECALS = {
   'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }, { t: 'emb', x: 37.1, y: 76.6, w: 2.9 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
@@ -737,7 +742,7 @@ DECALS['club/room/vid1'].push({ t: 'emb', x: 34.3, y: 32.6, w: 3.6 });   // 컨�
 function decals() {
   const box = $('decal'), aud = $('aud'); box.innerHTML = ''; aud.innerHTML = '';
   if (!R || S.building) return;
-  const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : s.night && p.night ? p.night(s.lv) : p.img(s.lv), list = DECALS[p.dir + name]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
+  const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : IMG(S.k, s, s.night), list = DECALS[p.dir + name]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
   const emb = `../../assets/ui/m16/e_${R.S.rn.emblem}.webp`, nm = R.me().name.split(' ').pop();
   aud.innerHTML = list.filter((d) => d.t === 'img').map((d) => { const [x, y] = toStage(d.x, d.y); return `<img class="dc img" src="../../assets/ui/${d.src}?v=1" alt="" style="left:${x}px;top:${y}px;width:${d.w * 8.44}px">`; }).join('');
   box.innerHTML = list.filter((d) => d.t !== 'img').map((d) => {
@@ -868,7 +873,7 @@ function bubble(x, y, text) { [x, y] = W2S(x, y); document.querySelectorAll('.bu
 
 let shownMoney = S.money;
 function hud() {
-  const p = P(), s = st(), Lv = L(), nx = p.levels[s.lv];
+  const p = P(), s = st(), Lv = L(), nx = NX();
   $('mgrImg').src = `../../assets/ui/${MG().img}.webp?v=2`; $('mgrNm').textContent = MG().who; $('coin').textContent = fmtMoney(shownMoney); $('sIco').textContent = S.snd ? '🔊' : '🔈';
   if (RM() && !SUBS[S.room]) {
     $('sname').textContent = RM().ko; $('balls').style.display = 'none';
@@ -887,10 +892,10 @@ function hud() {
     $('rib').textContent = `‹ ${p.ko}`; $('emb').classList.add('crumb'); document.body.classList.remove('night'); return;
   }
   $('rib').textContent = '한강 매화'; $('emb').classList.remove('crumb'); $('bMap').style.display = '';
-  $('sname').innerHTML = S.building ? `${p.levels[S.building - 1].title} ${p.buildWord ? '이사 중' : '공사 중'}` : (p.isCamp ? `${flagH(Lv.flag)} ${Lv.title}` : Lv.title);
+  $('sname').innerHTML = S.building ? `${BL().title} ${p.buildWord ? '이사 중' : '공사 중'}` : (p.isCamp ? `${flagH(Lv.flag)} ${Lv.title}` : Lv.title);
   $('balls').style.display = p.isCamp ? 'none' : '';
-  $('balls').innerHTML = p.levels.map((_, i) => `<i class="${i < s.lv ? '' : 'off'}"></i>`).join('');
-  const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = sv.txt;
+  $('balls').innerHTML = [...p.levels, ...(R && htLevel(S.k) ? [1] : [])].map((_, i) => `<i class="${i < s.lv + (s.ht ? 1 : 0) ? '' : 'off'}${i === 5 ? ' ht' : ''}"></i>`).join('');
+  const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = s.ht && Lv.eff ? Lv.eff : sv.txt;
   $('coin').textContent = fmtMoney(shownMoney);
   const can = p.isCamp || !!nx;
   $('bld').classList.toggle('max', !can); $('bld').style.display = S.building || (p.isCamp && R && R.pre() === 'camp') ? 'none' : '';   // 캠프 중엔 캠프지를 못 바꾸니 표지판도 숨겨요
@@ -1058,11 +1063,18 @@ function quickInfo(k, x, y) {
   const inf = P().info[k], nm = inf.name[Math.min(st().lv, inf.name.length) - 1];
   play('mitt', 0.4); tip(inf.say); bubble(x, y - 52, `${nm} · ${fmtMoney(S.money)}`); spark(x, y - 20);
 }
+const esc = (v) => String(v ?? '').replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
 function openInfo(k, x, y) {
   const p = P(), inf = p.info[k], lv = st().lv, nm = inf.name[Math.min(lv, inf.name.length) - 1], sv = p.stat(lv, L());
-  sheet(k, x, y, inf.say, `<div class="pic"><span class="big">${icoH(k, inf.ico)}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
-      <h3 class="ol">${nm}</h3>
-      <div class="row"><span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span></div>
+  // 구단주 사무실 트로피장 = 구단 역사: 우승·영구결번·명예의 전당·해외로 간 선수
+  const H = R && S.k === 'office' && k === 'shelf' && R.historyView ? R.historyView() : null;
+  const hSay = H ? (H.titles.length || H.nums.length || H.hof.length
+    ? `${H.titles.length ? `우승 트로피 <b>${H.titles.length}개</b>(${H.titles.map((t) => t.s).join('·')})` : '아직 우승 트로피는 없어요'}${H.nums.length ? `, 영구결번 <b>${H.nums.map((n) => `${n.num}번 ${esc(n.name)}`).join(', ')}</b>` : ''}${H.hof.length ? `. 명예의 전당에 ${H.hof.length}명이 올랐어요` : ''}.`
+    : '우리 구단 역사가 여기 쌓여요. 우승하면 트로피가, 전설이 은퇴하면 영구결번 액자가 걸려요.') : null;
+  const hRow = H ? [...H.nums.map((n) => `<span class="chip"><span class="ico"><img class="mi" src="${M16}u_medal.webp" alt=""></span>${n.num}번 ${esc(n.name)}</span>`), ...H.abroad.map((a) => `<span class="chip"><span class="ico"><img class="mi" src="${M16}u_plane.webp" alt=""></span>${esc(a.name)} · ${esc(a.dest)}</span>`)].slice(0, 4).join('') : '';
+  sheet(k, x, y, hSay || inf.say, `<div class="pic"><span class="big">${icoH(k, inf.ico)}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
+      <h3 class="ol">${H ? '구단 역사관' : nm}</h3>
+      <div class="row">${H ? `<span class="chip"><span class="ico"><img class="mi" src="${M16}i_trophy.webp" alt=""></span>우승 ${H.titles.length}번</span><span class="chip"><span class="ico"><img class="mi" src="${M16}u_crown.webp" alt=""></span>명예의 전당 ${H.hof.length}명</span>` : `<span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span>`}</div>${hRow ? `<div class="row">${hRow}</div>` : ''}
       <div class="row b">${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
   if (inf.link) $('fx_link').onclick = () => { location.href = inf.link.href; };
 }
@@ -1077,19 +1089,19 @@ function openBp() {
   { const lk = R && R.locked(S.k); if (lk) { tip(lk); bubble(640, 300, '아직 잠겨 있어요'); return; } }
   if (RM()) { if (subL() < 3) openFac(S.room, 640, 120); return; }
   if (p.isCamp) return openCamp();
-  const lv = st().lv, nx = p.levels[lv]; if (!nx) return; const now = L();
-  const unlock = p.subs.filter((k) => SUBS[k].minLv === lv + 1);
-  const a = p.stat(lv, now), b = p.stat(lv + 1, nx);
+  const lv = st().lv, nx = NX(); if (!nx) return; const now = L();
+  const unlock = nx.ht ? [] : p.subs.filter((k) => SUBS[k].minLv === lv + 1);
+  const a = p.stat(lv, now), b = nx.ht ? { ico: a.ico, txt: nx.eff } : p.stat(lv + 1, nx);
   const word = p.buildWord ? p.buildWord[1] : '공사';
   $('ovBp').innerHTML = `<div class="bp"><div class="x" id="bp_x">✕</div>
-    <h2 class="ol">${nx.title} ${p.buildWord ? '이사 계획' : '증축 설계도'}<small>${lv + 1}단계</small></h2>
-    <div class="pics"><div class="polar a"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, p.img(lv))})"></div>지금 · ${now.title}</div>
+    <h2 class="ol">${nx.title} ${nx.ht ? '최첨단 증축 설계도' : p.buildWord ? '이사 계획' : '증축 설계도'}<small>${nx.ht ? '최첨단' : `${lv + 1}단계`}</small></h2>
+    <div class="pics"><div class="polar a"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, IMG(S.k, st()))})"></div>지금 · ${now.title}</div>
       <div class="arr sym">▶︎</div>
-      <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, p.img(lv + 1))})"></div>완공 후 · ${nx.title}<div class="stamp">${p.buildWord ? '계약서' : '설계도'}</div></div></div>
+      <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, nx.ht ? htImg(S.k) : p.img(lv + 1))})"></div>완공 후 · ${nx.title}<div class="stamp">${p.buildWord ? '계약서' : '설계도'}</div></div></div>
     <div class="gets"><span class="chip"><span class="ico">${a.ico}</span>${a.txt}<span class="ar sym">▶︎</span><span class="nx">${b.txt}</span></span>
       ${nx.slots ? `<span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar sym">▶︎</span><span class="nx">${nx.slots}</span></span>` : ''}
       ${unlock.map((k) => `<span class="chip"><span class="ico">${icoH(k)}</span>새 자리 · ${p.names[k][0]}</span>`).join('')}</div>
-    <div class="foot"><span class="chip"><span class="i calendar"></span>${word} ${nx.weeks}주</span>
+    <div class="foot"><span class="chip"><span class="i calendar"></span>${word} ${nx.weeks}주</span>${nx.ht ? `<span class="chip"><span class="i coin"></span>유지비 해마다 ${fmtMoney(Math.round(nx.cost * 0.12))}</span>` : ''}
       <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="bp_go"><span class="i coin"></span>${word} 시작 · ${fmtMoney(nx.cost)}</button></div></div>`;
   $('ovBp').classList.add('on');
   $('bp_x').onclick = () => $('ovBp').classList.remove('on');
@@ -1097,26 +1109,26 @@ function openBp() {
 }
 let wk = 0, wTimer = 0;
 function startBuild() {
-  const p = P(), nx = p.levels[st().lv]; spend(nx.cost); S.building = st().lv + 1; wk = 0;
-  if (R) { if (S.k !== 'camp') R.setFac(S.k, S.building); R.save(); }   // 이어 하는 게임: 돈을 내는 순간 단계가 저장돼요 (공사 장면은 보여 주기)
+  const p = P(), nx = NX(); spend(nx.cost); S.buildHt = !!nx.ht; S.building = nx.ht ? st().lv : st().lv + 1; wk = 0;
+  if (R) { if (S.k !== 'camp') R.setFac(S.k, S.buildHt ? 6 : S.building); R.save(); }   // 이어 하는 게임: 돈을 내는 순간 단계가 저장돼요 (공사 장면은 보여 주기)
   closeFac(); setBg(); scene(); deco(); pins(); hud(); ambience();
   $('wT').textContent = `${nx.title} ${p.buildWord ? '이사 중' : '공사 중'}`; $('work').classList.add('on'); weekUi();
   tip(p.buildWord ? '이삿짐 옮기는 중이에요. <b>1주 넘기기</b>로 시간을 보내 보세요.' : '안전모 쓴 분들이 열심히 짓고 있어요. <b>1주 넘기기</b>로 시간을 보내 보세요.');
   clearInterval(wTimer); wTimer = setInterval(() => { const [x, y] = toStage(15 + Math.random() * 70, 55 + Math.random() * 30); dust(x, y, 2); }, 700);
 }
-function weekUi() { const n = P().levels[S.building - 1].weeks; $('wN').textContent = `${wk} / ${n}주`; $('wBar').style.width = (wk / n * 100) + '%'; }
-function nextWeek() { if (!S.building) return; const n = P().levels[S.building - 1].weeks; wk = Math.min(n, wk + 1); weekUi(); const [x, y] = toStage(50, 70); dust(x, y, 5); if (wk >= n) setTimeout(finish, 500); }
+function weekUi() { const n = BL().weeks; $('wN').textContent = `${wk} / ${n}주`; $('wBar').style.width = (wk / n * 100) + '%'; }
+function nextWeek() { if (!S.building) return; const n = BL().weeks; wk = Math.min(n, wk + 1); weekUi(); const [x, y] = toStage(50, 70); dust(x, y, 5); if (wk >= n) setTimeout(finish, 500); }
 function finish() {
-  if (!S.building) return; clearInterval(wTimer); const p = P(), lv = S.building; S.building = null; st().lv = lv; saveFac(S.k, lv); $('work').classList.remove('on');
+  if (!S.building) return; clearInterval(wTimer); const p = P(), lv = S.building, ht = S.buildHt; S.building = null; S.buildHt = false; st().lv = lv; if (ht) st().ht = true; saveFac(S.k, lv); $('work').classList.remove('on');
   const w = document.createElement('div'); w.className = 'whiteflash'; stage.appendChild(w); setTimeout(() => w.remove(), 1000);
   setBg(); scene(); deco();
-  const unlock = p.subs.filter((k) => SUBS[k].minLv === lv);
+  const unlock = ht ? [] : p.subs.filter((k) => SUBS[k].minLv === lv);
   pins(unlock); hud(); confetti(); play('homerun', 0.5); setTimeout(() => play('applause', 0.6), 300); ambience();
-  $('balls').children[lv - 1]?.classList.add('pop');
-  const sv = p.stat(lv, p.levels[lv - 1]);
-  $('dT').textContent = `${p.levels[lv - 1].title} ${p.buildWord ? '입주!' : '준공!'}`; $('dS').textContent = `${sv.label} ${sv.txt}${unlock.length ? ' · 새 시설 자리 ' + unlock.length + '곳' : ''}`;
+  $('balls').children[ht ? lv : lv - 1]?.classList.add('pop');
+  const Ld = ht ? htLevel(S.k) : p.levels[lv - 1], sv = ht ? { label: '최첨단 시설', txt: Ld.eff } : p.stat(lv, Ld);
+  $('dT').textContent = `${Ld.title} ${p.buildWord ? '입주!' : '준공!'}`; $('dS').textContent = `${sv.label} ${sv.txt}${unlock.length ? ' · 새 시설 자리 ' + unlock.length + '곳' : ''}`;
   $('done').classList.remove('on'); void $('done').offsetWidth; $('done').classList.add('on'); setTimeout(() => $('done').classList.remove('on'), 3200);
-  tipI = 0; tip(`${p.levels[lv - 1].title} 완성! ${sv.label}이 <b>${sv.txt}</b>(으)로 올랐어요.`);
+  tipI = 0; tip(`${Ld.title} 완성! ${sv.label}이 <b>${sv.txt}</b>(으)로 올랐어요.`);
 }
 
 function openCamp() {
@@ -1149,8 +1161,8 @@ function openMap() {
   const road = 'M 92 108 L 752 108 M 92 264 L 752 264 M 422 108 L 422 264';
   $('mapov').innerHTML = `<h2 class="ol">구단 지도 · 가고 싶은 곳을 눌러요</h2><div class="x" id="mp_x">✕</div>
     <svg width="844" height="390"><path d="${road}" fill="none" stroke="#c9a86a" stroke-width="18" stroke-linecap="round" opacity=".45"/><path d="${road}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/></svg>
-    ${ORDER.map((k) => { const p = PLACES[k], s = S.places[k], Lv = p.levels[s.lv - 1], [x, y] = SPOT[k];
-      return `<div class="plc sm ${k === S.k ? 'cur' : ''}" data-k="${k}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${url(k, p.img(s.lv))})"><em>${p.isCamp ? flagH(Lv.flag) : PLC16[k] ? `<img class="mi" src="${M16}${PLC16[k]}.webp" alt="">` : p.icon}</em></div>
+    ${ORDER.map((k) => { const p = PLACES[k], s = S.places[k], Lv = (s.ht && htLevel(k)) || p.levels[s.lv - 1], [x, y] = SPOT[k];
+      return `<div class="plc sm ${k === S.k ? 'cur' : ''}" data-k="${k}" style="left:${x}px;top:${y}px"><div class="m" style="background-image:url(${url(k, IMG(k, s))})"><em>${p.isCamp ? flagH(Lv.flag) : PLC16[k] ? `<img class="mi" src="${M16}${PLC16[k]}.webp" alt="">` : p.icon}</em></div>
         <b class="ol">${p.ko}</b>${p.isCamp ? `<small>${flagH(Lv.flag)} ${Lv.title}</small>` : `<div class="lvs">${p.levels.map((_, i) => `<i class="${i < s.lv ? '' : 'off'}"></i>`).join('')}</div><small>${Lv.title}</small>`}</div>`; }).join('')}`;
   $('mapov').classList.add('on'); $('mp_x').onclick = () => $('mapov').classList.remove('on');
   document.querySelectorAll('.plc').forEach((el) => (el.onclick = () => { $('mapov').classList.remove('on'); go(el.dataset.k); }));
@@ -1199,11 +1211,11 @@ $('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambi
 window.cardBackSfx = () => play('mitt', 0.3);
 $('mgr').onclick = () => { const m = $('mgr'); if (m.classList.contains('clamp') && !m.classList.contains('open') && !m.classList.contains('quiet')) { m.classList.add('open'); clearTimeout(quietT); quietT = setTimeout(() => m.classList.add('quiet'), 12000); return; } tip(null, true); };
 $('wNext').onclick = nextWeek;
-$('wDone').onclick = () => { if (!S.building) return; wk = P().levels[S.building - 1].weeks; weekUi(); setTimeout(finish, 300); };
+$('wDone').onclick = () => { if (!S.building) return; wk = BL().weeks; weekUi(); setTimeout(finish, 300); };
 $('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.html'; };
 $('emb').onclick = () => { if (S.room) exitRoom(); };
 
-function preload() { const p = P(); p.levels.forEach((_, i) => { new Image().src = url(S.k, p.img(i + 1)); if (p.night) new Image().src = url(S.k, p.night(i + 1)); if (p.build && i) new Image().src = url(S.k, p.build(i + 1)); }); }
+function preload() { const p = P(); if (R && htLevel(S.k)) { new Image().src = url(S.k, htImg(S.k)); if (p.night) new Image().src = url(S.k, htImg(S.k, 1)); } p.levels.forEach((_, i) => { new Image().src = url(S.k, p.img(i + 1)); if (p.night) new Image().src = url(S.k, p.night(i + 1)); if (p.build && i) new Image().src = url(S.k, p.build(i + 1)); }); }
 { const r = Q.get('room'); if (r && P().rooms && P().rooms[r] && (st().subs[r] || !SUBS[r])) S.room = r; }
 // 방 안 그림 위에 직접 올리는 층: 방(또는 장소)의 paint(ctx) 가 HTML 을 돌려주고, .tap 을 누르면 tap(key, ctx) → [말, 말풍선]
 function pctx() {

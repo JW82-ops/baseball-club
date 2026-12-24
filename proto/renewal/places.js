@@ -931,3 +931,20 @@ export const EXTRA_SUBS = {
 };
 export const PLACES = { stadium, clubhouse, office, futures, camp, money, train, front, draft, fa };
 export const ORDER = ['office', 'money', 'front', 'stadium', 'clubhouse', 'train', 'futures', 'camp', 'draft', 'fa'];
+
+// ───────── 최첨단 증축 (5단계를 다 지은 뒤, 이어 하는 게임) ─────────
+// 6단계처럼 하나 더 짓는 공사예요. 사람 자리·깃발·방은 5단계 그대로 쓰고, 그림만 최첨단으로 바뀐 그림(이름 끝 x)으로 바꿔요.
+// 공사비가 크고, 해마다 유지비(공사비의 12%)가 나가요 (longrun.js FAC_COST 6번째 값과 같아요).
+export const HT = {
+  office: { title: '스마트 사옥 타워', cost: 440000, eff: '이사회 만족도 시즌마다 +4' },
+  money: { title: '핀테크 재무 센터', cost: 400000, eff: '중계권 수입 +10%' },
+  front: { title: '전력분석 데이터 본부', cost: 330000, eff: '스카우트 정확도 +' },
+  stadium: { title: 'AI 스마트 돔', cost: 900000, eff: '관중석 +8,000석' },
+  clubhouse: { title: '스포츠 사이언스 센터', cost: 660000, eff: '1군 훈련 효율 +6%' },
+  train: { title: '모션 캡처 훈련관', cost: 290000, eff: '훈련 효율 +8%' },
+  futures: { title: '퓨처스 데이터 아카데미', cost: 570000, eff: '선수 성장 +4%' },
+  draft: { title: 'AI 드래프트 룸', cost: 260000, eff: '유망주 보는 눈 +' },
+  fa: { title: '스카이 라운지 협상실', cost: 310000, eff: 'FA 마음 얻기 +8' },
+};
+export const htLevel = (k) => { const p = PLACES[k], h = HT[k]; if (!p || !h || p.isCamp) return null; const L5 = p.levels[4]; return { ...L5, title: h.title, cost: h.cost, weeks: 6, ht: 1, eff: h.eff }; };
+export const htImg = (k, night) => { const p = PLACES[k]; const n = night && p.night ? p.night(5) : p.img(5); return n ? `${n}x` : null; };

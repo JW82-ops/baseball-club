@@ -106,12 +106,12 @@ export function catchUp(S) {
 // ── 4. 시설 유지비 (지은 단계만큼, 최첨단은 크게) ──
 // 장소별 단계 공사비 (places.js levels 와 같은 값 + 6단계 최첨단). 6단계 값은 places.js 에서도 이 표를 써요.
 export const FAC_COST = { office: [0, 10000, 30000, 80000, 200000, 440000], money: [0, 8000, 25000, 70000, 180000, 400000], front: [0, 7000, 22000, 60000, 150000, 330000], stadium: [0, 30000, 80000, 180000, 400000, 900000], clubhouse: [0, 20000, 60000, 140000, 300000, 660000], train: [0, 6000, 18000, 50000, 130000, 290000], futures: [0, 20000, 50000, 120000, 260000, 570000], draft: [0, 5000, 16000, 45000, 120000, 260000], fa: [0, 6000, 20000, 55000, 140000, 310000] };
-export function upkeepOf(facLv) { let sum = 0; for (const [k, costs] of Object.entries(FAC_COST)) { const lv = facLv(k) || 1; if (lv <= 1) continue; sum += costs.slice(1, Math.min(lv, 5)).reduce((a, b) => a + b, 0) * 0.05 + (lv >= 6 ? costs[5] * 0.12 : 0); } return Math.round(sum / 100) * 100; }
+export function upkeepOf(facLv, htOn = () => false) { let sum = 0; for (const [k, costs] of Object.entries(FAC_COST)) { const lv = facLv(k) || 1; if (lv > 1) sum += costs.slice(1, lv).reduce((a, b) => a + b, 0) * 0.05; if (htOn(k)) sum += costs[5] * 0.12; } return Math.round(sum / 100) * 100; }
 // 정규시즌 매주 조금씩 나가요 (시즌 끝에 한꺼번에 빼면 감독도 못 뽑을 만큼 돈이 바닥날 수 있어서)
 export const UPKEEP_WEEKS = 24;
 export function upkeepWeek(S, ctx) {
   if (S.phase !== 'regular' || !ctx.facLv) return 0;
-  const sum = Math.round(upkeepOf(ctx.facLv) / UPKEEP_WEEKS / 10) * 10; if (sum <= 0) return 0;
+  const sum = Math.round(upkeepOf(ctx.facLv, ctx.htOn) / UPKEEP_WEEKS / 10) * 10; if (sum <= 0) return 0;
   const t = U(S), L = lr(S); t.cash -= sum; t.ledger = t.ledger || {}; t.ledger.expense = (t.ledger.expense || 0) + sum; t.ledger.upkeep = (t.ledger.upkeep || 0) + sum;
   if ((L.upkeep?.s) !== S.season) L.upkeep = { s: S.season, sum: 0 }; L.upkeep.sum += sum;
   return sum;
@@ -152,7 +152,7 @@ export function offseasonStart(S, ctx) {
   for (const e of S.hofCandidates || []) {
     if (L.seen['hof' + e.id]) continue; L.seen['hof' + e.id] = 1;
     const car = e.car?.pit?.w ? `통산 ${e.car.pit.w}승${e.car.pit.sv ? ' ' + e.car.pit.sv + '세이브' : ''}` : e.car?.bat ? `통산 ${e.car.bat.h || 0}안타 ${e.car.bat.hr || 0}홈런` : '';
-    mail(S, { fromName: '구단 역사위원회', kind: 'rn_hof', subject: `${e.name}, 명예의 전당에 올릴까요?`, body: `${e.name}${josa(e.name, '이', '가')} 은퇴했어요. 우리 팀에서 ${e.userSeasons || 0}시즌을 뛰었어요${car ? ` (${car})` : ''}. 명예의 전당에 올리고 등번호 ${e.num ?? '-'}번을 영구결번할 수 있어요.`, choices: [{ label: `헌액 + ${e.num ?? ''}번 영구결번`, sub: '팬 크게 늘고, 그 번호는 아무도 못 달아요' }, { label: '헌액만', sub: '등번호는 그대로 써요' }, { label: '이번엔 넘기기', sub: '후보에서 빠져요' }], data: { id: e.id } });
+    mail(S, { fromName: '구단 역사위원회', kind: 'rn_hof', subject: `${e.name}, 명예의 전당에 올릴까요?`, body: `${e.name}${josa(e.name, '이', '가')} 은퇴했어요. 우리 팀에서 ${e.userSeasons || 0}시즌을 뛰었어요${car ? ` (${car})` : ''}. 명예의 전당에 올리고 등번호 ${e.num ?? '-'}번을 영구결번할 수 있어요.`, choices: [{ label: `헌액 + ${e.num ?? ''}번 영구결번`, sub: '팬이 크게 늘어요' }, { label: '헌액만', sub: '번호는 계속 써요' }, { label: '이번엔 넘기기', sub: '후보에서 빠져요' }], data: { id: e.id } });
   }
   // 3. 해외 진출 부탁 · 복귀
   askPosting(S);
@@ -176,7 +176,7 @@ function askPosting(S) {
   const o = calcOvr(p), fee = postFee(o, p.age), mlb = o >= 82 || (S.league === 'NPB'), lg = mlb ? 'MLB' : 'NPB', pool = mlb ? MLB_TEAMS : NPB_TEAMS, dest = pool[(o + p.age + S.season) % pool.length];
   L.asked[p.id] = { s: S.season, again: false, dest: dest.name, lg, fee };
   mail(S, { from: p.id, kind: 'rn_post', subject: again ? '이번에는 꼭 가고 싶어요' : `${LEAGUES[lg].ko}에서 뛰어 보고 싶어요`, body: again ? `작년에 1년만 더 뛰겠다고 약속드렸죠. ${dest.name}에서 다시 연락이 왔어요. 이번에 못 가면 정말 힘들 것 같아요.` : `${p.name}입니다. ${dest.name}에서 저를 원한다는 연락을 받았어요. 꿈이었던 무대라서 구단주님께 꼭 허락을 받고 싶어요. 보내 주시면 이적료 ${won(fee)}을 구단이 받아요.`,
-    choices: [{ label: '보내 준다', sub: `이적료 ${won(fee)} · 팬 늘고, 몇 년 뒤 돌아올 수도 있어요` }, ...(again ? [] : [{ label: '1년만 더 뛰어 달라고 한다', sub: '기분 조금 나빠지고, 내년에 다시 물어봐요' }]), { label: '보낼 수 없다', sub: '기분과 구단에 대한 마음이 크게 떨어져요' }], data: { pid: p.id, fee, dest: dest.name, lg, again: !!again } });
+    choices: [{ label: '보내 준다', sub: `이적료 ${won(fee)}` }, ...(again ? [] : [{ label: '1년만 더 뛰어 줘', sub: '내년에 다시 물어봐요' }]), { label: '보낼 수 없다', sub: '크게 실망해요' }], data: { pid: p.id, fee, dest: dest.name, lg, again: !!again } });
 }
 function postAnswer(S, m, idx, ctx) {
   const L = lr(S), t = U(S), d = m.data, p = S.players[d.pid];
@@ -206,7 +206,7 @@ function backOffers(S) {
     // 해외에서 보낸 해만큼 나이 들고, 전성기면 조금 더 늘어서 와요
     p.age += yrs; for (const k of Object.keys(p.r || {})) { const g = p.age <= 30 ? 0.6 + R() * 1.6 : p.age <= 33 ? -0.4 + R() : -1.5 - R(); p.r[k] = clamp(Math.round((p.r[k] + g * yrs * 0.5) * 10) / 10, 20, 99); }
     const sal = Math.round(Math.max(30000, calcOvr(p) * 1600) / 1000) * 1000; a.sal = sal;
-    mail(S, { from: p.id, fromName: p.name, kind: 'rn_back', subject: `${p.name}, 돌아오고 싶어요`, body: `${a.dest}에서 ${yrs}년을 뛰고 돌아오려고 해요. 처음 프로를 시작한 우리 팀에서 다시 뛰고 싶대요. 연봉 ${won(sal)}, 2년 계약을 원해요. 안 데려오면 다른 구단이 데려가요.`, choices: [{ label: '다시 데려온다', sub: `연봉 ${won(sal)} · 2년 · 팬 크게 늘어요` }, { label: '다른 구단에 양보', sub: '라이벌 구단이 데려갈 수도 있어요' }], data: { pid: p.id } });
+    mail(S, { from: p.id, fromName: p.name, kind: 'rn_back', subject: `${p.name}, 돌아오고 싶어요`, body: `${a.dest}에서 ${yrs}년을 뛰고 돌아오려고 해요. 처음 프로를 시작한 우리 팀에서 다시 뛰고 싶대요. 연봉 ${won(sal)}, 2년 계약을 원해요. 안 데려오면 다른 구단이 데려가요.`, choices: [{ label: '다시 데려온다', sub: `연봉 ${won(sal)} · 2년` }, { label: '양보한다', sub: '다른 구단으로 가요' }], data: { pid: p.id } });
   }
 }
 function backAnswer(S, m, idx, ctx) {
@@ -246,6 +246,7 @@ function addExtra(S) {
 // 엔진 이사회 평가(시즌 끝)는 처음 보는 목표를 '못 함'(-9)으로 쳐요 → 해냈으면 바로잡아요 (+21 = -9 취소 +12)
 function judgeExtra(S, rank) {
   const b = S.board, t = U(S); if (!b) return;
+  if (S.rn.ht?.office && b.history?.length && b.history[b.history.length - 1].s === S.season) { b.sat = clamp(b.sat + 4, 5, 100); b.history[b.history.length - 1].sat = b.sat; }   // 스마트 사옥 타워
   for (const g of b.goals || []) {
     if (!g.rn || g.judged) continue; g.judged = true;
     const ok = g.id === 'rn_rank' ? (rank != null && rank <= g.need) : g.id === 'rn_profit' ? ((t.ledger?.income || 0) - (t.ledger?.expense || 0)) >= g.need : false;
