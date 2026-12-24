@@ -937,7 +937,7 @@ function standBall(t) {   // 홈에서 가운데 담장 너머로: 멀어질수�
   const gy = ST.plate[1] - 16 - 206 * gp - (s > 1 ? 14 * (s - 1) / 0.15 : 0), hh = 120 * s * (1.15 - s) / (0.575 * 0.575);
   return [ST.plate[0] + 235 * gp + (s > 1 ? 20 * (s - 1) / 0.15 : 0), gy - hh * sc, Math.max(4, 11 * sc)];   // 오른쪽 가운데 담장 너머로
 }
-// 원정(?hc=상대 팀 색): 앞줄 관중의 빨간 모자·옷을 홈 팀(상대) 색으로 — 남의 구장에 온 느낌
+// ?hc=홈 팀 색: 앞줄 관중의 빨간 모자·옷을 홈 팀 색으로 (원정이면 상대 팀 색 → 남의 구장에 온 느낌)
 const HC = (location.search.match(/[?&]hc=%23([0-9a-fA-F]{6})/) || [])[1] || null;
 let FANSC = null;
 function fansImg() {
