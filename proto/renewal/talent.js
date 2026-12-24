@@ -121,7 +121,7 @@ export function legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSe
   setOvr(p, x.ovr - Math.max(0, age - 34) * 2); setPot(p, x.ovr + 1);
   if (x.throws) p.throws = x.throws;
   p.team = t.id; p.level = 1; p.salary = legendSal(x); p.contract = { years: 3, type: 'multi' }; p.morale = 90; p.service = 10; p.origin = `${x.from} 복귀`;
-  p.legend = x.k; p.nick = x.nick; resetSeasonStats(p);
+  p.legend = x.k; p.nick = x.nick; resetSeasonStats(p); try { addEdition(S, p, 'legend'); } catch (e) {}
   S.players[p.id] = p; t.roster.push(p.id); assignNumber(S, t, p);
   t.fans = Math.round(t.fans * 1.12); g.st = 'signed'; g.pid = p.id; S.rn.lgSigned = p.id;
   addNews(S, `🌟 전설이 왔다! '${x.nick}' ${x.name} 입단`, 'big');
@@ -197,4 +197,42 @@ export function atmAnswer(S, m, idx) {
   if (idx === 0) { p.morale = clamp((p.morale ?? 60) + 22, 0, 100); return `${p.name} 선수와 이야기를 나눴어요. 표정이 한결 밝아졌어요.`; }
   if (idx === 1) { p.level = 2; p.morale = clamp((p.morale ?? 60) - 15, 0, 100); p.loyalty = clamp((p.loyalty ?? 40) - 10, 0, 100); for (const q of S.teams[S.userTeamId].roster.map((id) => S.players[id]).filter((x) => x && x.level === 1)) q.morale = clamp((q.morale ?? 60) + 5, 0, 100); return `${p.name} 선수를 2군으로 보냈어요. 라커룸이 조용해졌어요.`; }
   return '그냥 지켜보기로 했어요.';
+}
+
+// ── ⑤ 카드 도감 · 특별판(반짝이는 홀로) 카드 · 기록 한정 카드 ──
+// 우리 팀을 거쳐 간 선수는 도감에 남아요(가장 높았던 등급). 각성·MVP·신인왕·골든글러브·올스타·전설·대기록은 특별판으로 하나씩 더 붙어요.
+export const EDS = { awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '타율 3할 5푼', k200: '탈삼진 200', gold: '전설의 원석' };
+export const dex = (S) => (S.rn.dex = S.rn.dex || {});
+const GR6 = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : v >= 45 ? 'D' : 'E');
+const RANK = { SS: 8, 'S+': 7, S: 6, A: 5, B: 4, C: 3, D: 2, E: 1 };
+export function dexSee(S, p) {
+  if (!p) return; const D = dex(S), g = GR6(calcOvr(p)), e = (D[p.id] = D[p.id] || { name: p.name, pos: p.pos, type: p.type, best: g, ed: [], s0: S.season });
+  if ((RANK[g] || 0) > (RANK[e.best] || 0)) e.best = g; e.name = p.name; e.last = S.season;
+  return e;
+}
+export function addEdition(S, p, k, year) {
+  const e = dexSee(S, p); if (!e) return false; const id = `${k}${year ?? S.season}`;
+  if (e.ed.some((x) => x.id === id)) return false;
+  e.ed.push({ id, k, s: year ?? S.season }); S.rn.dexNew = (S.rn.dexNew || 0) + 1;
+  addNews(S, `✨ 특별판 카드: ${p.name} '${EDS[k]}' ${year ?? S.season}`, 'info');
+  return true;
+}
+// 시즌 끝: 상과 대기록으로 특별판
+export function dexSeason(S) {
+  const uid = S.userTeamId, h = (S.history || []).at(-1);
+  for (const id of S.teams[uid].roster) dexSee(S, S.players[id]);
+  if (h && h.season === S.season) for (const a of h.awards || []) { const p = S.players[a.pid]; if (!p || p.team !== uid) continue; if (a.award === '정규시즌 MVP') addEdition(S, p, 'mvp'); else if (a.award === '신인왕') addEdition(S, p, 'roy'); else if (/골든글러브/.test(a.award)) addEdition(S, p, 'gg'); }
+  for (const id of S.teams[uid].roster) {
+    const p = S.players[id], b = p?.cur?.bat, q = p?.cur?.pit; if (!p) continue;
+    if (b && (b.hr || 0) >= 30) addEdition(S, p, 'hr30');
+    if (b && (b.ab || 0) >= 400 && (b.h || 0) / b.ab >= 0.35) addEdition(S, p, 'avg350');
+    if (q && (q.w || 0) >= 15) addEdition(S, p, 'w15');
+    if (q && (q.sv || 0) >= 30) addEdition(S, p, 'sv30');
+    if (q && (q.so || 0) >= 200) addEdition(S, p, 'k200');
+  }
+}
+export function dexView(S) {
+  const D = dex(S), all = Object.entries(D).map(([id, e]) => ({ id, ...e })).sort((a, b) => (RANK[b.best] || 0) - (RANK[a.best] || 0) || b.ed.length - a.ed.length);
+  const by = {}; for (const e of all) by[e.best] = (by[e.best] || 0) + 1;
+  return { total: all.length, special: all.reduce((a, e) => a + e.ed.length, 0), by, top: all.slice(0, 24) };
 }

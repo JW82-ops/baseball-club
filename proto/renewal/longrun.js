@@ -130,6 +130,7 @@ export function seasonEnd(S, ctx) {
   L.last.profit = (t.ledger?.income || 0) - (t.ledger?.expense || 0);
   judgeExtra(S, rank);
   L.pendingUpkeep = L.upkeep?.s === S.season ? L.upkeep.sum : 0;
+  try { TL.dexSeason(S); } catch (e) { console.warn('dex', e); }   // 카드 도감: 상·대기록 특별판
 }
 
 // ── 오프시즌 시작 뒤 (은퇴·계약 정리가 끝난 다음) ──

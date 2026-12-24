@@ -84,6 +84,7 @@
   #cbk .pb b{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:#1b2235;box-shadow:0 0 0 1.5px #fff6e0}
   @keyframes cpul{to{opacity:.55}}
   #cbk .rg{width:58px;white-space:nowrap;text-align:right;font-size:12.5px;color:#a8343a}#cbk .rg.stop{color:#7a6a4a}
+  #cbk .fc2.holo{box-shadow:0 0 0 3px #ffe27a,0 0 18px rgba(255,210,90,.75)}#cbk .hol{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;background:linear-gradient(115deg,transparent 20%,rgba(255,120,220,.22) 35%,rgba(120,240,255,.26) 45%,rgba(255,240,140,.28) 55%,transparent 70%);background-size:250% 100%;mix-blend-mode:screen;animation:holo 3.2s linear infinite}@keyframes holo{from{background-position:120% 0}to{background-position:-120% 0}}#cbk .edr{position:absolute;right:10px;top:8px;z-index:6;display:flex;gap:4px}#cbk .edr span{font-size:11px;padding:1px 7px;border-radius:9px;background:linear-gradient(135deg,#fff3b0,#f0b52a);color:#5a3000;border:1.5px solid #8a5a00;white-space:nowrap}
   #cbk .pch{display:flex;flex-wrap:wrap;gap:3px 9px;margin:3px 0 0;font-size:12px;color:#3a2a18}#cbk .pch span{white-space:nowrap}#cbk .pch .gs{font-size:11px;padding:0 4px}
   #cbk .sc{margin-top:6px;background:#fff8e6;border:2px solid #d9a77f;border-radius:10px;padding:6px 9px 4px;font-size:12px;color:#5a4428;display:flex;align-items:center;gap:7px;line-height:1.35}#cbk .sc b{color:#a8343a;font-weight:normal}
   #cbk .gph{height:104px;background:#fffaf0;border:2px solid #d9a77f;border-radius:10px;position:relative;overflow:hidden}
@@ -137,7 +138,8 @@
   window.openCardBack = (p, host, startBack) => {
     if (!document.getElementById('cbkcss')) { const s = document.createElement('style'); s.id = 'cbkcss'; s.textContent = css; document.head.appendChild(s); }
     const D = p.real || build(p); if (p.hist && !D.hist) D.hist = p.hist;
-    const front = `<div class="fc2"><div class="fl"><img src="${p.imgUrl || `../../assets/ui/${p.img}.webp`}" alt=""${p.imgUrl ? ' style="height:236px;bottom:4px"' : ''}><div class="gbig G${p.grade}">${p.grade}</div><div class="no">#${p.no}</div></div>
+    const holo = p.holo && p.holo.length ? p.holo : null;
+    const front = `<div class="fc2${holo ? ' holo' : ''}">${holo ? `<div class="hol"></div><div class="edr">${holo.slice(-3).map((h) => `<span>${h}</span>`).join('')}</div>` : ''}<div class="fl"><img src="${p.imgUrl || `../../assets/ui/${p.img}.webp`}" alt=""${p.imgUrl ? ' style="height:236px;bottom:4px"' : ''}><div class="gbig G${p.grade}">${p.grade}</div><div class="no">#${p.no}</div></div>
      <div class="fr"><div class="nm">${p.name}</div><div class="inf">${p.info}</div>${p.chips.map(([t, c]) => `<span class="pill" style="background:${c}">${t}</span>`).join('')}
      ${p.stats.map(([n, g, v]) => `<div class="st"><span>${n}</span><div class="bar"><i style="width:${v ?? PCT[g]}%"></i></div><span class="gs G${g}">${g}</span></div>`).join('')}
      <div style="font-size:12.5px;color:#7a6a4a;margin-top:6px">특징 · <span style="color:#1f2c4a">${p.traits.join(' · ')}</span></div></div>

@@ -359,6 +359,16 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 /* 성장 길 */
 .road { position: absolute; left: calc(-1 * var(--ox)); right: calc(-1 * var(--ox)); top: calc(-1 * var(--oy)); bottom: calc(-1 * var(--oy)); z-index: 25; display: none; background: radial-gradient(ellipse at 50% 40%, #f3e2bb, #dcc08a 70%, #b9935a); }
 .road.on { display: block; animation: fade .3s; }
+.road .dxg { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); display: flex; gap: 8px; }
+.road .dxc { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #3a2208; background: #fffdf3; border: 2px solid #8a6a3a; border-radius: 12px; padding: 2px 9px; }
+.road .dxb { position: absolute; left: 50%; top: 86px; transform: translateX(-50%); width: 760px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 12px; border-radius: 14px; background: linear-gradient(#5a3418, #3e2210); box-shadow: inset 0 0 0 3px #8a5a2a, 0 6px 0 #2a1608; }
+.road .dxk { position: relative; height: 120px; border-radius: 10px; background: linear-gradient(#fdf7e8, #efdcb4); border: 2px solid #a8343a; overflow: hidden; text-align: center; color: #2a1a0c; }
+.road .dxk img { width: 74px; height: 74px; object-fit: cover; object-position: 50% 15%; margin-top: 4px; }
+.road .dxk .gr { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 12px; }
+.road .dxk b { display: block; font-weight: normal; font-size: 12.5px; line-height: 1.1; } .road .dxk small { display: block; font-size: 10px; color: #8a5a2a; white-space: nowrap; overflow: hidden; }
+.road .dxk.holo { border-color: #d9a21c; box-shadow: 0 0 10px rgba(255,210,90,.8); } .road .dxk.holo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 25%, rgba(255,120,220,.25) 40%, rgba(120,240,255,.28) 50%, rgba(255,240,140,.3) 60%, transparent 75%); background-size: 250% 100%; mix-blend-mode: screen; animation: dxh 3s linear infinite; pointer-events: none; }
+@keyframes dxh { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.road .dxe { position: absolute; left: 0; right: 0; top: 40px; text-align: center; color: #fff3d8; }
 .road h2 { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-weight: normal; font-size: 20px; padding: 5px 30px 3px; background: linear-gradient(#cf4d52, #a8343a); box-shadow: 0 4px 0 #5a161b; white-space: nowrap; z-index: 2; }
 .road svg { position: absolute; inset: 0; }
 .node { position: absolute; width: 0; height: 0; }
@@ -605,7 +615,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 <div id="rot">📱 휴대폰을 가로로 돌려 주세요</div>
 
 <script type="module">
-import { createLife, toStage, sec, promiseShot } from './stadium.js';
+import { createLife, toStage, sec, promiseShot, headShot } from './stadium.js';
 import { liveBadge } from './spr.js';
 import { PLACES, ORDER, CAMPS, EXTRA_SUBS, htLevel, htImg } from './places.js';
 import { SUBS as SUBS0 } from '../../js/data/club.js';
@@ -1081,8 +1091,9 @@ function openInfo(k, x, y) {
   sheet(k, x, y, hSay || inf.say, `<div class="pic"><span class="big">${icoH(k, inf.ico)}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
       <h3 class="ol">${H ? '구단 역사관' : nm}</h3>
       <div class="row">${H ? `<span class="chip"><span class="ico"><img class="mi" src="${M16}i_trophy.webp" alt=""></span>우승 ${H.titles.length}번</span><span class="chip"><span class="ico"><img class="mi" src="${M16}u_crown.webp" alt=""></span>명예의 전당 ${H.hof.length}명</span>` : `<span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span>`}</div>${hRow ? `<div class="row">${hRow}</div>` : ''}
-      <div class="row b">${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : H ? '전설이 은퇴하면 영구결번 액자가 여기 걸려요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
+      <div class="row b">${H && R.dexView ? `<button class="cb" id="fx_dex">카드 도감 ${R.dexView().total}장 <span class="sym">▶︎</span></button>` : ''}${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : H ? '전설이 은퇴하면 영구결번 액자가 여기 걸려요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
   if (inf.link) $('fx_link').onclick = () => { location.href = inf.link.href; };
+  if (H && $('fx_dex')) $('fx_dex').onclick = () => { closeFac(); openDex(); };
 }
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
 function upSub(k, x, y, cost) {
@@ -1150,6 +1161,14 @@ function openCamp() {
   }));
 }
 
+// 카드 도감: 우리 팀을 거쳐 간 선수 카드첩 (가장 높았던 등급, 특별판은 반짝이는 홀로)
+function openDex() {
+  const D = R.dexView(), G = ['SS', 'S+', 'S', 'A', 'B', 'C', 'D', 'E'];
+  $('road').innerHTML = `<h2 class="ol">카드 도감 · ${D.total}장 · 특별판 ${D.special}장</h2><div class="x" id="rd_x">✕</div>
+    <div class="dxg">${G.filter((g) => D.by[g]).map((g) => `<span class="dxc"><span class="gr g${g}">${g}</span>${D.by[g]}장</span>`).join('')}</div>
+    <div class="dxb">${D.top.map((e) => `<div class="dxk${e.ed.length ? ' holo' : ''}"><img src="${headShot(e.name, { pid: e.id })}" alt=""><span class="gr g${e.best}">${e.best}</span><b>${esc(e.name)}</b>${e.ed.length ? `<small>${e.ed.slice(-2).map((x) => ({ awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '3할5푼', k200: '200K', gold: '원석' }[x.k] || x.k)).join(' · ')}</small>` : `<small>${e.s0}~${e.last ?? e.s0}</small>`}</div>`).join('') || '<p class="dxe">아직 카드가 없어요. 시즌을 치르면 우리 선수 카드가 모여요.</p>'}</div>`;
+  $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
+}
 function openRoad() {
   const p = P(), lvN = st().lv, n = p.levels.length;
   const P5 = [[110, 262], [265, 150], [422, 262], [579, 150], [734, 262]].slice(0, n);
