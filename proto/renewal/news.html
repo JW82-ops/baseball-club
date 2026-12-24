@@ -201,7 +201,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
     <div id="lost">· · · 신호가 약합니다 · · ·</div>
     <div id="wipe"></div>
   </div>
-  <div class="pill" id="skip">건너뛰기 <span class="sym">▶▶</span></div>
+  <div class="pill" id="skip">건너뛰기 <span class="sym">▶︎▶︎</span></div>
   <div id="step"></div>
   <div id="hint">화면을 누르면 다음 소식</div>
   <div id="endbox"><div class="bx"><h3 id="endT"></h3><div class="offer" id="endO"></div><div class="row"><button class="cb or" id="toCt">📺 방송 계약</button><button class="cb" id="toHq">🏢 사무실로</button></div></div></div>
@@ -234,7 +234,7 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-const sym = (h) => h.replace(/([▶●★›✕])/g, '<span class="sym">$1</span>');
+const sym = (h) => h.replace(/([▶︎●★›✕])/g, '<span class="sym">$1</span>');
 
 // ── 사무실(hq.html)과 같은 주 계산 ──
 const ST = { wk: +Q.get('wk') || 1, w: +Q.get('w') || 0, l: +Q.get('l') || 0, r: Q.get('r') || 'win', sc: Q.get('sc') || '5-3' };
@@ -380,7 +380,7 @@ function pip(s) {
   const xr = R ? pipRN(s) : null;
   if (xr) ({ bg, h } = xr);
   else if (s.pip === 'open') { bg = `stadium/stad${t}`; h = `<div class="big">🌸</div><div class="nm">주간 매화 브리핑</div><div class="sm">${ST.wk > LAST ? '시즌 결산' : `${ST.wk}주차`} · ${CH().name}</div>`; }
-  else if (s.pip === 'result') { bg = `stadium/night${Math.max(2, t)}`; h = `<span class="tt">지난 경기</span><div class="sc">🌸 ${hs} : ${as} ${oe}</div><div class="sm">한강 매화 vs ${on}</div><div class="stamp" style="color:${ST.r === 'win' ? '#7dff6a' : ST.r === 'lose' ? '#ff8a7a' : '#ffd75a'}">${ST.r === 'win' ? '승리' : ST.r === 'lose' ? '패배' : '무승부'}</div>${t >= 4 ? '<button class="hl" id="hl">▶ 3D 하이라이트</button>' : ''}`; }
+  else if (s.pip === 'result') { bg = `stadium/night${Math.max(2, t)}`; h = `<span class="tt">지난 경기</span><div class="sc">🌸 ${hs} : ${as} ${oe}</div><div class="sm">한강 매화 vs ${on}</div><div class="stamp" style="color:${ST.r === 'win' ? '#7dff6a' : ST.r === 'lose' ? '#ff8a7a' : '#ffd75a'}">${ST.r === 'win' ? '승리' : ST.r === 'lose' ? '패배' : '무승부'}</div>${t >= 4 ? '<button class="hl" id="hl">▶︎ 3D 하이라이트</button>' : ''}`; }
   else if (s.pip === 'potw') { fill = 'linear-gradient(135deg,#ffcf3d,#e0862a)'; h = `<span class="tt">이 주의 선수</span><div class="card"><div style="font-size:28px">⭐</div><div class="nm" style="color:var(--navy)">${s.p[0]}</div><span class="pos">${s.p[1]}</span><div class="sm" style="margin-top:6px;color:#5a4a2a">${s.pline}</div></div>`; }
   else if (s.pip === 'hurt') { bg = `club/room/med${Math.min(3, Math.max(1, t - 1))}`; h = `<span class="tt">부상 소식</span>${s.hurt ? `<div class="big">🩹</div><div class="nm">${s.hurt[0]}</div><div class="sm">${s.hurt[1]} · 치료실에서 회복 중</div>` : '<div class="big">💪</div><div class="nm">부상자 없음</div><div class="sm">모두 건강해요</div>'}`; }
   else if (s.pip === 'next') { bg = `stadium/stad${t}`; h = `<span class="tt">다음 상대</span><div class="big">${ST.wk > LAST ? '🏆' : ne}</div><div class="nm">${ST.wk > LAST ? '시즌 끝' : nn}</div><div class="sm">${ST.wk > LAST ? '수고하셨어요' : TYPE_NAME[gameType(ST.wk)]}</div>`; }

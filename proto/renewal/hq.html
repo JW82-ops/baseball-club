@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
 /* 새 인터페이스 시험 화면. 본 게임·세이브는 읽지도 쓰지도 않아요 (상태는 주소에만 담겨요).
-   844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 글꼴은 카페24 써라운드, 없는 기호(▶●)만 주아. */
+   844×390 판에 그리고 화면에 맞게 늘리고 줄여요. 글꼴은 카페24 써라운드, 없는 기호(▶︎●)만 주아. */
 @font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
 :root { --brick:#a8343a; --brick-d:#6b2a24; --navy:#1f2c4a; --cream:#f6ecd4; --paper:#f4e7c9; --led:#ffb627; --ink:#1b2235; --green:#2f7d3a; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -342,7 +342,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
     <img id="sec" src="../../assets/ui/chp/sec_f.webp" alt="비서">
     <div class="bar" data-bar></div>
     <div style="position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4;width:160px">
-      <button class="btn pri glow" id="bNext" style="height:44px;font-size:18px" data-go="next"><span class="i next" style="width:46px;height:46px"></span><span id="bNextT">다음 주로 ▶</span></button>
+      <button class="btn pri glow" id="bNext" style="height:44px;font-size:18px" data-go="next"><span class="i next" style="width:46px;height:46px"></span><span id="bNextT">다음 주로 ▶︎</span></button>
       <button class="btn" style="height:38px" data-go="squad"><span class="i squad"></span>선수단</button>
       <button class="btn" style="height:38px" data-go="money"><span class="i money"></span>경영</button>
       <button class="btn" style="height:38px" data-go="scout"><span class="i scout"></span>스카우트<span class="n">1</span></button>
@@ -377,7 +377,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
       <div style="color:#fff;font-size:11px;margin-right:auto;background:rgba(31,44,74,.85);border-radius:6px;padding:4px 8px 2px;line-height:1.4">승부처만 3D로 보고<br>나머지는 빠르게 지나가요</div>
       <button class="btn sm" style="height:38px" data-go="home"><span class="i back"></span>사무실</button>
       <button class="btn sm" style="height:38px" data-go="quick">결과만 보기</button>
-      <button class="btn pri glow" style="height:44px;font-size:19px;padding:0 20px" data-go="play">▶ 경기 시작</button>
+      <button class="btn pri glow" style="height:44px;font-size:19px;padding:0 20px" data-go="play">▶︎ 경기 시작</button>
     </div>
     <div class="mini" id="mini"></div>
   </div>
@@ -496,7 +496,7 @@ const won = (x) => { if (x < 0) return '-' + won(-x); const e = Math.floor(x), m
 const g = (x, st = '') => `<span class="g g${x}" style="${st}">${x}</span>`;
 const pct = { S: 95, A: 80, B: 64, C: 48, D: 32, E: 18 };
 const stat = (n, x) => `<div class="stat"><span>${n}</span><div class="b2"><i style="width:${pct[x]}%"></i></div>${g(x)}</div>`;
-const sym = (h) => h.replace(/([▶●○★☆▾⇄›✕])/g, '<span class="sym">$1</span>');
+const sym = (h) => h.replace(/([▶︎●○★☆▾⇄›✕])/g, '<span class="sym">$1</span>');
 const M16 = '../../assets/ui/m16/';   // 새 그림 (엠블럼·아이콘·이벤트 장면)
 const COND16 = { '😆': 'c_sun', '🙂': 'c_suncloud', '😐': 'c_cloud', '😣': 'c_rain' };
 const cw = (e) => COND16[e] ? `<img class="cw" src="${M16}${COND16[e]}.webp" alt="">` : e;
@@ -625,7 +625,7 @@ function finishGame(r, sc) {
 
 // 이어 하는 게임: 사무실 홈 (이번 주 일정·지난주 결과는 진짜 상태에서)
 // 개막 전 (KBO 루틴): 감독·코치 선임 → 스프링캠프 → 시범경기 → 개막. 감독·타격코치·투수코치가 없으면 캠프로 못 가요
-const PRE_BTN = { resign: '재계약하러 가기 ▶', draft: '드래프트 방으로 ▶', fa: 'FA 협상실로 ▶', hire: '스프링캠프 준비 ▶', camp: '스프링캠프 보기 ▶', exhib: '시범경기 하러 가기 ▶', open: '개막! ▶' };
+const PRE_BTN = { resign: '재계약하러 가기 ▶︎', draft: '드래프트 방으로 ▶︎', fa: 'FA 협상실로 ▶︎', hire: '스프링캠프 준비 ▶︎', camp: '스프링캠프 보기 ▶︎', exhib: '시범경기 하러 가기 ▶︎', open: '개막! ▶︎' };
 const OFF_GO = { resign: ['fa', '재계약은 <b>FA 협상실</b>에서 해요. 지금 가 볼게요.'], draft: ['draft', '신인 드래프트 날이에요! <b>드래프트 방</b>으로 가요.'], fa: ['fa', 'FA 시장이 열렸어요. <b>FA 협상실</b>로 가요.'] };
 function preStep() {
   const pr = R.pre();
@@ -647,10 +647,10 @@ function drawPreRN() {
   const steps = inOff ? [['재계약', pr !== 'resign'], ['신인 드래프트', pr === 'fa'], ['FA 시장', false], ['감독·코치 선임', false], ['스프링캠프 · 시범경기', false]]
     : [['감독·코치 선임', pr !== 'hire'], ['스프링캠프', pr === 'exhib' || pr === 'open'], ['시범경기', pr === 'open'], ['개막', false]];
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>${inOff ? '오프시즌' : '개막 준비'}</h4><div style="padding:5px 9px 7px;font-size:12.5px;line-height:1.55;white-space:normal">
-    ${steps.map(([s, d], i) => `<div>${d ? ok(1) : i === steps.findIndex((x) => !x[1]) ? '<b style="color:var(--brick)">▶</b>' : '·'} ${s}</div>`).join('')}
+    ${steps.map(([s, d], i) => `<div>${d ? ok(1) : i === steps.findIndex((x) => !x[1]) ? '<b style="color:var(--brick)">▶︎</b>' : '·'} ${s}</div>`).join('')}
     ${pr === 'hire' ? `<div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px">${R.hireGuide().filter((x) => x.need || x.left).map((x) => `${ok(x.s)} ${x.ko}${x.s ? ` ${x.s.name}` : x.left ? ` <span style="color:#8a6a3a">(${x.left} 계약 끝)</span>` : ''}`).join('<br>')}</div>` : ''}
     <div style="border-top:1px dashed #cdb588;margin-top:4px;padding-top:3px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}</div></div>`);
-  $('bNextT').textContent = PRE_BTN[pr] || '다음 주로 ▶';
+  $('bNextT').textContent = PRE_BTN[pr] || '다음 주로 ▶︎';
   const L = [], need = R.staffNeed();
   if (QS.get('new')) L.push(`창단 축하드려요, 구단주님! 오늘부터 <b>${me.name}</b>예요. KBO는 <b>감독·코치 선임 → 스프링캠프 → 시범경기 → 개막</b> 순서로 시즌을 준비해요.`);
   for (const g of R.takeGoalNews()) L.push(`첫 시즌 목표 달성! <b>${g.ko}</b> — 보상 <b>${won(g.reward / 10000)}</b>이 들어왔어요.`);
@@ -669,7 +669,7 @@ function drawPreRN() {
 function drawHomeRN() {
   drawBars();
   if (R.pre()) return drawPreRN();
-  $('bNextT').textContent = '다음 주로 ▶';
+  $('bNextT').textContent = '다음 주로 ▶︎';
   const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6;white-space:normal">
     ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 6경기` : '가을야구 한 경기'}</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
@@ -725,7 +725,7 @@ function drawSquadRN() {
   let w = scr.querySelector('.cw'); if (!w) { w = document.createElement('div'); w.className = 'cw'; scr.appendChild(w); }
   const e = R.entryView(), L = wallTab === 'F' ? e.fut : e.first.filter((p) => p.type === wallTab);
   const sign = (k, t, n) => `<div class="sg${wallTab === k ? ' on' : ''}" data-wt="${k}">${t}<small>${n}명</small></div>`;
-  w.innerHTML = `<div class="signs"><div class="sg bk" data-go="home">◀ 사무실</div>${sign('P', '1군 투수', e.nP)}${sign('B', '1군 야수', e.nB)}${sign('F', '2군', e.fut.length)}<div class="sg go" data-go="board">작전판 · 타순 ▶</div></div>
+  w.innerHTML = `<div class="signs"><div class="sg bk" data-go="home">◀ 사무실</div>${sign('P', '1군 투수', e.nP)}${sign('B', '1군 야수', e.nB)}${sign('F', '2군', e.fut.length)}<div class="sg go" data-go="board">작전판 · 타순 ▶︎</div></div>
     <div class="cork"><div class="grid">${L.map((p) => `<div class="pcd g${p.grade}${p.hurt ? ' hurt' : ''}" data-pid="${p.pid}"><em class="gd">${p.grade}</em>${p.pot && p.pot !== p.grade ? `<span class="pt2">최대 ${p.pot}</span>` : ''}<div class="ph"><i data-face="${p.name}"></i>${p.hurt ? '<span class="rl">부상</span>' : p.role ? `<span class="rl">${p.role}</span>` : ''}</div><b>${p.name}</b><small>${p.pos} · ${p.age}세</small></div>`).join('') || '<div style="grid-column:1/-1;text-align:center;color:#4a2a10;padding:30px">아직 선수가 없어요</div>'}</div></div>`;
   import('./stadium.js').then(({ headShot, C }) => w.querySelectorAll('[data-face]').forEach((el) => { const u = headShot(el.dataset.face, { cap: C.brick }); if (u) el.style.backgroundImage = `url(${u})`; })).catch(() => {});
 
@@ -770,7 +770,7 @@ function drawVSRN() {
   const tg = (tm) => `<div class="vtg">공격 ${g(tm[0])} 수비 ${g(tm[1])} 투수 ${g(tm[2])}</div>`;
   const us = `<div class="card vsc" style="left:14px;border-color:var(--brick)"><div class="vh" style="background:var(--brick)"><span class="ve">${embH(MYEMB(), 24)}</span>${me.name}<span class="vr">${me.w}승 ${me.l}패 · ${rankNow()}위</span></div>
     ${spRow(v.us.sp, 'u')}<div class="vord">${v.us.order.map((b) => `<div><em>${b.no}</em>${b.name}<span>${b.pos}</span></div>`).join('')}</div>
-    <div class="vft">${tg(gu)}<button class="btn sm vbd" data-go="board">작전판에서 바꾸기 ▶</button></div></div>`;
+    <div class="vft">${tg(gu)}<button class="btn sm vbd" data-go="board">작전판에서 바꾸기 ▶︎</button></div></div>`;
   const them = `<div class="card vsc" style="right:14px;border-color:${n.opp.color || 'var(--navy)'}"><div class="vh" style="background:${n.opp.color || 'var(--navy)'}"><span class="ve">${embH(n.opp.emblem, 24)}</span>${n.opp.name}<span class="vr">${ot.w}승 ${ot.l}패</span></div>
     ${spRow(v.them.sp, 't')}<div class="vtop"><small>경계할 타자</small>${v.them.top.map((b) => `<div>${face(b.name, 't')}<b>${b.no}번 ${b.name}</b><span>${b.pos} ${g(b.grade)}${b.avg ? ` · ${b.avg}` : ''}</span></div>`).join('')}</div>
     <div class="vft">${tg(gt)}</div></div>`;
@@ -909,7 +909,7 @@ async function openFacCard(k, pop) {
     side += `<div style="font-size:12px;color:#6b5a3a">${k === 'stadium' ? `관중석 ${(L[f.lv - 1].cap / 10000).toFixed(1)}만 석` : `성장 효율 ×${L[f.lv - 1].growth}`}</div>`;
     side += nx ? `<button class="btn sm" style="height:32px;margin-top:2px" data-fc="up">다음 단계 짓기 · ${won(nx.cost / 10000)}</button><div style="font-size:10.5px;color:#7a6a4a;margin-top:-2px">→ ${nx.title} (${nx.weeks}주 걸려요)</div>` : '<div style="color:var(--green)">최고 단계예요!</div>';
   }
-  side += `<div style="margin-top:auto;font-size:12px;color:#6b5a3a">안쪽 공간 ${o}/${n}곳 열림</div><button class="btn pri glow" style="height:42px;font-size:17px;justify-content:center" data-fc="enter">들어가기 ▶</button>`;
+  side += `<div style="margin-top:auto;font-size:12px;color:#6b5a3a">안쪽 공간 ${o}/${n}곳 열림</div><button class="btn pri glow" style="height:42px;font-size:17px;justify-content:center" data-fc="enter">들어가기 ▶︎</button>`;
   $('fcSide').innerHTML = sym(side);
   $('fcNote').innerHTML = k === 'camp' ? '그림은 장소마다 달라요. 안에 들어가면 그 장소 분위기로 꾸며져 있어요.' : '그림은 단계마다 달라요. 안에 들어가면 공간을 하나씩 지을 수 있어요.';
   $('fcard').classList.add('on');

@@ -136,7 +136,7 @@ export function install(PLACES, R, X) {
   const say = (html) => { lastSay = html.replace(/<br>/g, ' '); paintSay(true); };
   const TIP = {
     xi: () => '선수는 자기 <b>수비 자리</b>에 서 있어요. 두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 누르면 <b>교체</b>돼요. 두 손가락으로 칠판을 <b>크게</b> 볼 수 있어요.',
-    rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
+    rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶︎</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
     pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
     ent: () => '1군 선수를 누르고 2군 선수를 누르면 <b>자리를 바꿔요</b>. 2군으로 내리면 <b>열흘</b> 뒤에 다시 올릴 수 있어요.',
   };
@@ -157,7 +157,7 @@ export function install(PLACES, R, X) {
     const plates = (list, tag) => list.map((p) => `<div class="pl f${p.hurt ? ' hurt' : ''}" data-s="P:${p.pid}">${fc(p.name, p.pid)}<b>${p.name}</b><span>${tag ? tag + ' · ' : ''}${p.hurt ? '부상' : `구위 ${p.velo} 제구 ${p.ctl}`}</span>${gr(p.grade)}</div>`).join('');
     const line = (p, lb) => `<span class="lb">${lb}</span>${p ? fc(p.name, p.pid) : ''}<b class="na">${p ? p.name : '비어 있음'}</b>${p ? `${gr(p.grade)}<small>${p.era || ''}</small>` : ''}`;
     if (st.tab === 'rot') {
-      const L = v.rotation.map((p, i) => `<div class="rw ck" data-s="R:${i}">${i === v.next ? '<span class="nx">다음▶</span>' : ''}<i class="mg">${i + 1}</i>${line(p, '선발')}</div>`).join('');
+      const L = v.rotation.map((p, i) => `<div class="rw ck" data-s="R:${i}">${i === v.next ? '<span class="nx">다음▶︎</span>' : ''}<i class="mg">${i + 1}</i>${line(p, '선발')}</div>`).join('');
       return `<div class="col cl rot">${L}</div><div class="col cr"><div class="hd ck">불펜 투수 · 눌러서 선발로</div><div class="grid">${plates(v.pen)}${v.closer ? plates([v.closer], '마무리') : ''}${plates(v.setup, '셋업')}</div></div>`;
     }
     const L = `<div class="rw ck" data-s="C"><i class="mg">S</i>${line(v.closer, '마무리')}</div>` + [0, 1].map((i) => `<div class="rw ck" data-s="S:${i}"><i class="mg">${i + 1}</i>${line(v.setup[i], '셋업')}</div>`).join('');
