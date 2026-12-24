@@ -402,7 +402,7 @@ export function createLife(host, opts = {}) {
     lift: ['p_curl'], curl: ['p_curl'], squat: ['p_squat'], stretch: ['p_stretch'], lie: ['p_lie'], treat: ['s_trainer'], patient: ['p_towel'], eat: ['p_eat'], change: ['p_locker'], rest: ['p_towel', 'p_phone'], swing: ['p_bat'] };
   function workPose(c, i) {
     if (c.paint || (c.look && (c.look.paint || c.look.ears)) || c.act === 'dance' || c.act === 'cat' || c.drill || c.field) return c;
-    const staff = !!(c.look && c.look.hat === 'hair'), h = hashStr(JSON.stringify([c.act, c.at || c.path || null, i]));
+    const staff = !!(c.look && c.look.hat === 'hair' && !c.look.pl), h = hashStr(JSON.stringify([c.act, c.at || c.path || null, i]));
     if (c.path || c.act === 'wander' || c.act === 'walk' || c.act === 'run' || c.act === 'vendor') {   // 실내에서 걷던 사람
       if (/kid/.test(c.say || '')) return c;
       if (c.act === 'vendor' && c.path) return { ...c, path: null, act: 'talk', at: c.path[0], paint: 'shop', fixed: 1 };   // 매점 직원은 카운터 뒤에 서서
