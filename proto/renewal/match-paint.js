@@ -7,7 +7,8 @@ const LEFTY = /[?&]lh=1/.test(location.search);
 // 번트 결과 'out'(희생번트·번트 아웃: 1루 아웃) · 'safe'(번트 안타) · 'fail2'/'fail3'(선행 주자가 2루/3루에서 아웃)
 const TESTO = (location.search.match(/[?&]o=([a-z0-9]+)/) || [])[1] || null;
 let SHOTO = TESTO;
-const CUR = () => (PROG[prog] || [])[si];   // 지금 장면 이름 (buntCF 번트 자세, ibbCF 고의사구)
+let FORCECUR = null;
+const CUR = () => FORCECUR || (PROG[prog] || [])[si];   // 지금 장면 이름 (buntCF 번트 자세, ibbCF 고의사구)
 const NAMES = 'bat batL bf0 bf1 bf2 bf3 bfh bfs bft bg_1b bg_blur bg_booth bg_cf bg_crowd bg_of bg_side bg_stand bh0 bh1 bh2 bh3 bh4 bh5 bh6 bh7 bhL0 bhL1 bhL3 bhL4 bhL7 bhd bhdL bsh bshL bt0 bt1 btL caA0 caA1 caA2 caA3 caB0 caB1 caB2 caB3 cahand catA catB cball cf0 cf1 cfm cfs cft ch0 ch1 ch2 ch3 chand cmitt csh ct dug_rail f1a f1b f2a f2b f3a f3b ub0 ub1 cbh cbt ubh ubt bg_cub bg_cup cbH0 cbH1 cbH2 cbT cbF0 cbF1 cbS cpH0 cpH1 cpH2 cpT cpG cpB0 cpB1 cpB2 cpS cpGB dh0 dh1 dh2 dh3 dh4 dh5 dbt0 dbt1 dbt2 pkt5 pkt8 pkt9 pkt24 pkt33 pkt6 pkt11 fans_back fb0 fb1 fb2 fb3 fb4 fb5 fh0 fh1 fh2 fh3 fh4 fh5 fhd ftw pball pfist pgL pglove pglove2 ph0 ph1 ph2 ph3 ph4 ph5 ph6 ph7 phL0 phL1 phL3 phL4 phL7 phand pk0 pk1 pk2 pkb pkg pkh pks pkt psh pt0 pt1 ptL uf0 uf1 uff ufist ufs uft uh0 uh1 uh2 uh3 uopen upoint ush ut0 ut1'.split(' ');
 const IMG = {};
 // 2.5D: 같은 그림 배경·같은 장면·같은 움직임에 사람만 3D 선수(둥근 머리·알 몸통·떠 있는 손발)를 저녁 빛으로 구운 그림으로 바꿔 끼움
@@ -1226,7 +1227,7 @@ window.__ready = () => left === 0;
 window.__mode = m => setMode(m);
 window.__st = () => [prog, si, +lt.toFixed(2), MODE3];
 window.__cam = () => CAM;
-window.__shot = (name, l) => { paused = true; const sh = SHOT[name]; renderShot(sh, l); };
+window.__shot = (name, l, o) => { paused = true; FORCECUR = name; SHOTO = o !== undefined ? o : TESTO; const sh = SHOT[name]; renderShot(sh, l); };
 window.__pitch = k => setPitch(k);
 window.__dur = name => shotDur(SHOT[name]);
 window.__shots = () => Object.fromEntries(Object.entries(SHOT).map(([k, v]) => [k, v.d]));
