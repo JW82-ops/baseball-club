@@ -264,7 +264,7 @@ export function playWeek(live = null) {
   if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
   S.rn.last.goals = goalCheck();
   if (askNew) S.rn.last.mgrAsk = askNew;
-  try { if (S.phase === 'regular') { if (S.rn.growS !== S.season) TL.growSnap(S); TL.capApply(S); TL.rehabWeek(S); TL.seasonFun(S, (x) => pushMail(S, x)); } } catch (e) { console.warn('rehab/fun', e); }
+  try { if (S.phase === 'regular') { if (!(S.rn.growS >= S.season)) TL.growSnap(S); TL.capApply(S); TL.rehabWeek(S); TL.seasonFun(S, (x) => pushMail(S, x)); } } catch (e) { console.warn('rehab/fun', e); }
   try { if (S.phase === 'regular') TL.atmosphereWeek(S, t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1), S.rn.last, (x) => pushMail(S, x)); } catch (e) { console.warn('atm', e); }
   try { syncFac(); const up = LR.upkeepWeek(S, lrCtx()); if (up) S.rn.last.cash -= up; LR.bridgeEvent(S); LR.midSeason(S); lrEnding(); } catch (e) { console.warn('lr', e); }
   save(); return S.rn.last;
@@ -1273,7 +1273,7 @@ export function campBegin() {
   if (pre() !== 'hire' && pre() !== 'camp') return { ok: false };
   if (S.rn.campRun) return { ok: true, run: S.rn.campRun };
   const need = staffNeed(); if (need.length) return { ok: false, need: need.map(roleKo) };
-  try { if (S.rn.growS !== S.season) TL.growSnap(S); } catch (e) {}   // 첫 시즌: 캠프 성장까지 한 해 성장 한도에 넣어요
+  try { if (S.rn.growS == null) TL.growSnap(S); } catch (e) {}   // 첫 시즌: 캠프 성장까지 한 해 성장 한도에 넣어요
   const t = me(), before = Object.fromEntries(t.roster.map((id) => [id, calcOvr(S.players[id])])), plan = { ...campPlan(S) };
   let r;
   if (S.phase === 'camp') { runCampAndStartSeason(S); try { lrEnding(); LR.seasonStart(S); } catch (e) { console.warn('lr', e); } const c = S.campResult || {}; r = { paid: c.paid || 0, weeks: (c.weeks || []).map((w) => { const tp = w.top && S.players[w.top.pid]; return { ...w, topB: tp && tp.type === 'B' ? w.top : null, topP: tp && tp.type === 'P' ? w.top : null }; }), mvp: null, star: null, mlb: [] }; }

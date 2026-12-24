@@ -240,7 +240,7 @@ function backAnswer(S, m, idx, ctx) {
 
 // ── 2. 새 시즌 시작: 이사회 목표 · 지원금 편지 (엔진 startBoardSeason 바로 뒤) ──
 export function seasonStart(S) {
-  try { if (S.rn.growS !== S.season) TL.growSnap(S); else TL.growSnap(S, S.season, true); } catch (e) {}
+  try { if (!(S.rn.growS >= S.season)) TL.growSnap(S); else TL.growSnap(S, S.season, true); } catch (e) {}
   const L = lr(S), b = S.board; if (!b || L.startDone === S.season) return; L.startDone = S.season;
   addExtra(S);
   const [lab] = satLabel(b.sat), sup = U(S).ledger?.support || 0;
