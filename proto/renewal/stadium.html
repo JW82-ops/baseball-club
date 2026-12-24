@@ -29,6 +29,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .bg { position: absolute; left: 0; width: 844px; height: 474.75px; top: -33.9px; background: center / cover no-repeat; transition: opacity 1.1s ease; }
 /* 그림 속에 그려진 예전 구단 표시(매화 깃발·벽 엠블럼·바닥 무늬) 위에 지금 내 구단 엠블럼·이름을 덮어요 */
 .dc { position: absolute; transform: translate(-50%, -50%); }
+.dc.img { transform: translate(-50%, -100%); filter: drop-shadow(0 6px 6px rgba(0,0,0,.3)); }
 .dc.emb { border-radius: 50%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
 .dc.floor { opacity: .9; transform: translate(-50%, -50%) scaleY(.42); filter: drop-shadow(0 6px 4px rgba(0,0,0,.25)); }
 .dc.pen { transform: none; background: #ead6ab; clip-path: polygon(0 0, 0 100%, 100% var(--tip, 50%)); filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); transform-origin: 0 50%; }
@@ -709,7 +710,7 @@ function scene() {
 }
 // 책상 너머에 선 사람: 책상 부분 그림을 사람 위에 한 번 더 그려 허리 아래가 책상에 가려요 (places.js fore)
 function foreSet() {
-  const f = $('fore'), poly = !RM() && !S.building && P().fore ? P().fore[st().lv] : null;
+  const f = $('fore'), fo = S.building ? null : RM() ? RM().fore && RM().fore[subL()] : P().fore && P().fore[st().lv], poly = fo || null;   // 방 그림도 (매점 계산대 등)
   if (!poly) { f.style.display = 'none'; return; }
   f.style.display = ''; f.style.backgroundImage = `url(${bgUrl()})`; f.style.opacity = 1;
   f.style.clipPath = f.style.webkitClipPath = `polygon(${poly.map(([x, y]) => `${x}% ${y}%`).join(',')})`;
@@ -727,6 +728,11 @@ const DECALS = {
 for (const [k, [x, y]] of Object.entries({ 'club/room/agil2': [49.9, 18.5], 'club/room/agil3': [50.0, 18.5], 'club/room/cage2': [49.9, 18.5], 'club/room/cage3': [50.0, 18.5], 'club/room/din2': [49.9, 18.5], 'club/room/din3': [49.9, 18.4], 'club/room/gym2': [49.9, 18.6], 'club/room/gym3': [49.9, 18.5], 'club/room/lng2': [50.0, 18.5], 'club/room/lng3': [49.9, 18.6], 'club/room/med2': [50.0, 18.5], 'club/room/med3': [49.3, 17.7], 'club/room/pitch2': [50.0, 18.5], 'club/room/pitch3': [49.1, 17.7], 'club/room/rec2': [49.9, 18.6], 'club/room/rec3': [49.9, 18.4], 'club/room/vid2': [49.9, 18.5], 'club/room/vid3': [50.0, 18.5], 'futures/room/acad2': [49.9, 18.3], 'futures/room/acad3': [50.0, 18.6], 'futures/room/dorm2': [49.9, 18.5], 'futures/room/dorm3': [49.9, 18.5], 'futures/room/rehab2': [49.1, 17.8], 'futures/room/rehab3': [50.0, 18.6], 'stadium/room/food2': [50.0, 18.5], 'stadium/room/kids2': [50.0, 17.8], 'stadium/room/pen2': [50.0, 18.4], 'stadium/room/pen3': [49.9, 18.6], 'stadium/room/shop3': [49.9, 18.5], 'stadium/room/sky3': [49.9, 18.5] })) DECALS[k] = [{ t: 'emb', x, y, w: 6.2 }];
 DECALS['money/money4'] = [{ t: 'pen', x: 1.2, y: 19.2, w: 10.4, h: 11, tip: '76%' }, { t: 'emb', x: 29.1, y: 40.6, w: 2.9 }];   // 벽 삼각 깃발·걸개의 예전 매화 표시
 for (let i = 1; i <= 5; i++) if (DECALS['office/office' + i]) DECALS['office/onight' + i] = DECALS['office/office' + i];
+// 영상실·아카데미: 의자에 앉아 화면(칠판)을 보는 선수 뒷모습 한 줄 (Higgsfield 그림, 사람 층 아래에 깔려 코치가 앞에 서요)
+const AUD = { vid: { src: 'aud/aud_vid.webp', w: 40 }, acad: { src: 'aud/aud_acad.webp', w: 42 } };
+for (const [k, a, y] of [['club/room/vid1', 'acad', 97], ['club/room/vid2', 'vid', 98], ['club/room/vid3', 'vid', 98], ['futures/room/acad1', 'acad', 97], ['futures/room/acad2', 'acad', 97], ['futures/room/acad3', 'acad', 97]]) (DECALS[k] = DECALS[k] || []).push({ t: 'img', x: 50, y, ...AUD[a] });
+DECALS['club/room/vid2'].push({ t: 'emb', x: 1.8, y: 30.4, w: 4.2 }, { t: 'emb', x: 98.2, y: 30.4, w: 4.2 });   // 양옆 걸개의 예전 매화
+DECALS['club/room/vid1'].push({ t: 'emb', x: 34.3, y: 32.6, w: 3.6 });   // 컨테이너 벽 걸개의 매화
 function decals() {
   const box = $('decal'); box.innerHTML = '';
   if (!R || S.building) return;
@@ -735,6 +741,7 @@ function decals() {
   box.innerHTML = list.map((d) => {
     const [x, y] = toStage(d.x, d.y), w = d.w * 8.44;
     if (d.t === 'pen') { const h = d.h * 4.7475; return `<div class="dc pen" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--tip:${d.tip}"><i><img src="${emb}" alt="">${d.name ? `<b style="font-size:${(h * 0.3).toFixed(0)}px">${nm}</b>` : ''}</i></div>`; }
+    if (d.t === 'img') return `<img class="dc img" src="../../assets/ui/${d.src}?v=1" alt="" style="left:${x}px;top:${y}px;width:${w}px">`;
     return `<img class="dc ${d.t}" src="${emb}" alt="" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px">`;
   }).join('');
 }

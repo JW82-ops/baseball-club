@@ -425,9 +425,7 @@ const roomCast = {
   ],
   vid: (l) => [
     { act: 'talk', at: [50, 68], look: COACH, paint: 'camp', prop: 'clip', say: 'vidr' },
-    { act: 'talk', at: [33, 80], fixed: 1, yaw: 0.7, look: TEAM, say: 'vidr' },   // 바퀴 의자 대신 선 채로 코치 설명을 들어요 (방 가운데 빈 의자 그림이 떠 보여서)
-    { act: 'talk', at: [67, 80], fixed: 1, yaw: -0.7, look: { cap: C.navy }, say: 'vidr' },
-    ...(l >= 2 ? [{ act: 'talk', at: [42, 88], fixed: 1, yaw: 0.4, look: GYM2, say: 'vidr' }] : []),
+    // 선수들은 의자에 앉아 화면을 보는 뒷모습 그림 한 줄 (stadium.html DECALS 'img')
     ...(l >= 3 ? [{ act: 'type', at: [22, 78], yaw: 0.6, look: STAFF, say: 'type' }] : []),
   ],
   dorm: (l) => [
@@ -438,9 +436,7 @@ const roomCast = {
   ],
   acad: (l) => [
     { act: 'talk', at: [50, 68], look: COACH, paint: 'fut', prop: 'clip', say: 'acadr' },
-    { act: 'talk', at: [32, 80], fixed: 1, yaw: 0.7, look: FUT, say: 'acadr' },   // 책상 사이 통로에 서서 수업을 들어요
-    { act: 'talk', at: [68, 80], fixed: 1, yaw: -0.7, look: FUT, say: 'acadr' },
-    ...(l >= 2 ? [{ act: 'talk', at: [40, 89], fixed: 1, yaw: 0.4, look: FUT }, { act: 'talk', at: [60, 89], fixed: 1, yaw: -0.4, look: FUT }] : []),
+    // 학생들은 책상 의자에 앉아 칠판을 보는 뒷모습 그림 한 줄 (stadium.html DECALS 'img')
   ],
   rehab: (l) => [
     { act: 'patient', at: [[0, 12, 86, 84][l], [0, 74, 71, 66][l]], seat: 1, fixed: 1, look: FUT, say: 'patient' },   // 의자·치료대에 앉아서
@@ -449,7 +445,7 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
   food: (l) => [
-    l === 1 ? { act: 'vendor', path: [[24, 61], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' } : { act: 'vendor', at: [l === 2 ? 80 : 81, 74], fixed: 1, yaw: -0.6, look: CHEF, prop: 'tray', say: 'foodr' },   // 2·3단계: 오른쪽 매대 앞 바닥에 서서 (가운데 먼 매대로 걸어가면 떠 보여서)
+    l === 1 ? { act: 'vendor', path: [[24, 61], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' } : { act: 'talk', at: [l === 2 ? 88 : 89, l === 2 ? 64 : 65], fixed: 1, yaw: -0.5, look: CHEF, say: 'foodr' },   // 2·3단계: 오른쪽 매대 계산대 뒤에 서서 손님을 맞아요 (매대 앞판은 room fore가 다시 그려 가려요)
     { act: 'talk', at: l === 1 ? [30, 70] : [47, 71], fixed: 1, look: FAN, yaw: l === 1 ? -0.9 : 0.5, say: 'foodr' },   // 카운터 앞에 줄 선 손님 (앞사람·뒷사람)
     { act: 'phone', at: l === 1 ? [40, 73] : [56, 75], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.9, say: 'foodr' },
     ...(l >= 2 ? [{ act: 'talk', at: [70, 72], fixed: 1, look: KID, yaw: -0.9, say: 'kid' }] : []),
@@ -518,6 +514,7 @@ stadium.rooms = {
 office.rooms = { scout: room('scout', '스카우트가 데려온 선수를 직접 만나는 방이에요. <b>면담</b> 깃발을 눌러 보세요!') };
 office.rooms.scout.mgr = { img: 'chp/scout', who: '스카우트 팀장' };
 office.rooms.scout.act = { ico: '🤝', name: '오늘 면담', kind: 'interview', at: { 1: [50, 50], 2: [46, 46], 3: [52, 52] } };
+stadium.rooms.foodcourt.fore = { 2: [[80.4, 59.2], [96, 59.2], [96, 80], [80.4, 80]], 3: [[80.6, 60], [97.4, 60], [97.4, 76], [80.6, 76]] };   // 오른쪽 매대 계산대 (판매원 허리 아래를 가려요)
 stadium.rooms.teamstore.mgr = { img: 'chp/shop', who: '굿즈샵 점장' };
 stadium.rooms.teamstore.act = { ico: '🧸', name: '새 굿즈 만들기', kind: 'goods', at: { 1: [58, 48], 2: [50, 46], 3: [50, 50] } };
 for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
@@ -890,7 +887,7 @@ export const FA_SET = [
   { ag: [22, 74], pl: [78, 74], sit: 1, ct: [50, 63, 0.72], env: [[28, 62], [72, 62], 0.95], seal: [64, 75, 0.9], rival: [28, 58] },
   { ag: [32, 74], pl: [68, 74], sit: 1, ct: [50, 63, 0.62], env: [[14, 52], [86, 52], 0.95], seal: [57, 77, 0.85], rival: [14, 48] },
   { ag: [25, 74], pl: [75, 74], sit: 1, ct: [50, 64.5, 0.78], env: [[32, 65], [68, 65], 0.95], seal: [63, 77, 0.9], rival: [32, 61] },
-  { ag: [37, 62], pl: [63, 62], ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
+  { ag: [40, 72], pl: [60, 72], sit: 1, yaw: [0.55, -0.55], ct: [50, 76, 0.8], env: [[24, 75], [76, 75], 0.85], seal: [64, 78, 0.85], rival: [24, 71] },   // 긴 탁자 건너편 의자에 둘이 앉아 협상 (탁자 앞쪽은 fore가 다시 그려 허리 아래를 가려요)
 ];
 const fa = {
   ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'chp/agent', who: '에이전트' },
@@ -898,9 +895,10 @@ const fa = {
   img: (lv) => `fa${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [60, 1.6, 92, 2.3], size: [62, 22, 42] }),   // 키: 책장·소파 기준
   cast: (lv) => { const F = FA_SET[lv - 1], act = F.sit ? 'meet' : 'talk'; return [   // 다방에선 둘 다 소파에 앉아 얘기 (정해진 얼굴 + 앉은 몸 그림)
-    { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.sit ? 1.2 : 0.25, say: 'ag' },
-    { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.sit ? -1.2 : -0.2, say: 'fa' },
+    { act, at: F.ag, fixed: 1, look: AGENT, yaw: F.yaw ? F.yaw[0] : F.sit ? 1.2 : 0.25, say: 'ag' },
+    { act, at: F.pl, fixed: 1, look: { cap: C.navy, shirt: C.white }, yaw: F.yaw ? F.yaw[1] : F.sit ? -1.2 : -0.2, say: 'fa' },
   ]; },
+  fore: { 5: [[19.4, 70.4], [80.6, 70.4], [91.2, 80.4], [91.2, 83.4], [8.8, 83.4], [8.8, 80.4]] },   // 5단계 긴 탁자 윗면·앞판
   buildCast: () => office.buildCast(),
   lines: { ag: ['산골여우는 8억 불렀어요~', '조금만 더 쓰시면 사인해요', '여기 커피는 맛있네요'], fa: ['집에서 가까운 팀이면 좋겠어요', '선발로 뛰고 싶어요'], mover: ['소파 들어갑니다~'], worker: ['조금만 기다려 주세요!'] },
   stat: (lv, L) => ({ ico: '🤝', txt: `선수 마음 +${L.heart}%`, label: 'FA 협상' }),
