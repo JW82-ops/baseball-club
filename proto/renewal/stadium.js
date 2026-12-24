@@ -594,8 +594,9 @@ export function createLife(host, opts = {}) {
 // 얼굴 사진 (그림): 이름마다 늘 같은 얼굴 — 한글 이름은 한국 얼굴, 그 밖은 외국 얼굴, 맨머리(직원)는 직원 얼굴, 남색 모자·옷(감독·코치)은 코치 얼굴.
 // 그림은 assets/ui/pl/hs 에 미리 칠해 둠 (_b 빨간 모자, _n 남색 모자, _bb 빨간 유니폼 전신, _bn 코치 점퍼 전신, _bd 직원 전신)
 const HS = '../../assets/ui/pl/hs/', HSV = 1;
+const HSN = new Set('c01 c02 c04 c05 c06 c07 c09 c10 c11 c12 c13 c14 c15 c17 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c40 c41 c42 c43 c44 c45 c46 c47 f01 f02 f03 k01 k02 k03 k04 k05 k06 k07 k08 k09 k10 k11 k12 k13 k14 k15 k16 k17 k18 k19 k20 k21 k22 k23 k24 k25 k26 k27 k28 k29 k30 k31 k32 k33 k34 k35 k36 k37 k38 k39 k40 k41 k42 k43 k44 k45 k46 k47 k48 k49 k50 k51 k52 k53 k54 p01 p02 p03 p04 p05 p06 p07 p08 p09 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20'.split(' '));   // _n.webp 가 있는 얼굴
 export function headShot(name, look = {}) {
-  const f = hsPick(name, look); return HS + f.id + (f.staff ? '' : look.cap === C.navy || f.coach ? '_n' : '_b') + '.webp?v=' + HSV;
+  const f = hsPick(name, look); return HS + f.id + (f.staff ? '' : f.coach || (look.cap === C.navy && HSN.has(f.id)) ? '_n' : '_b') + '.webp?v=' + HSV;   // 남색 모자 그림(_n)은 코치 얼굴에만 있어요: 없는 선수 얼굴은 _b (상대 선수 얼굴이 빈 동그라미로 나오던 것)
 }
 // 머리부터 손발까지 한 장 (면담 판 왼쪽 아래 말하는 사람). headShot과 같은 얼굴이에요.
 export function bodyShot(name, look = {}) {

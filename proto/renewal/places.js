@@ -5,6 +5,7 @@
 import { BUILDINGS } from '../../js/data/club.js';
 import { C, sec, STAFF_LOOKS } from './stadium.js';
 
+const gPct = (g) => (g > 1.004 ? `+${Math.round((g - 1) * 100)}%` : g < 0.996 ? `−${Math.round((1 - g) * 100)}%` : '보통');   // 성장 배율 1.08 → '+8%' (날 숫자 대신)
 const NEAR = { home: [50, 73.1], first: [76.4, 53.2], second: [50, 45.4], third: [23.5, 53.2] };
 const BIG = { home: [50, 79.8], first: [72.3, 61.7], second: [50, 53.5], third: [27.7, 61.7] };
 const CAMPD = { home: [50, 87.2], first: [75.4, 66.2], second: [50, 53.2], third: [24.7, 66.2] };
@@ -157,7 +158,7 @@ const clubhouse = {
     ],
   })[lv],
   buildCast: () => roomWorkers(74),
-  stat: (lv, L) => ({ ico: '💪', txt: `성장 ×${L.growth.toFixed(2)}`, label: '1군 훈련 효율' }),
+  stat: (lv, L) => ({ ico: '💪', txt: `성장 ${gPct(L.growth)}`, label: '1군 훈련 효율' }),
   subs: ['weight', 'cage', 'medical', 'dining', 'pitchlab', 'video', 'recovery', 'data', 'lounge', 'mental', 'agility'],
   start: (lv) => ({ weight: Math.min(3, lv), dining: 1, ...(lv >= 2 ? { medical: Math.min(3, lv - 1) } : {}), ...(lv >= 3 ? { video: 1, cage: 1 } : {}), ...(lv >= 4 ? { lounge: 1, pitchlab: 1 } : {}) }),
   pins: {
@@ -293,7 +294,7 @@ const futures = {
     ];
   },
   buildCast: (lv) => (lv <= 2 ? fieldWorkers() : tinyWorkers(0.75)),
-  stat: (lv, L) => ({ ico: '🌱', txt: `2군 ×${L.growth.toFixed(2)}`, label: '2군 성장' }),
+  stat: (lv, L) => ({ ico: '🌱', txt: `2군 성장 ${gPct(L.growth)}`, label: '2군 성장' }),
   subs: ['dorm', 'academy', 'rehab', 'lights'],
   start: (lv) => ({ dorm: Math.min(3, lv), ...(lv >= 3 ? { academy: 1 } : {}), ...(lv >= 4 ? { rehab: 1 } : {}) }),
   pins: {
@@ -722,7 +723,7 @@ const train = {
     co: ['오태양, 오늘은 세게 간다!', '쉬는 것도 훈련이야', '자세부터 다시!'],
     mover: ['장비 들어갑니다~'], worker: ['조금만 기다려 주세요!'],
   },
-  stat: (lv, L) => ({ ico: '💪', txt: `성장 ×${L.growth.toFixed(2)}`, label: '훈련 효율' }),
+  stat: (lv, L) => ({ ico: '💪', txt: `성장 ${gPct(L.growth)}`, label: '훈련 효율' }),
   subs: [], start: () => ({}), pins: {}, names: {},
   info: {
     cage: { ico: '⚾', name: ['타격 · 4명'], quick: true, say: '배팅 케이지예요. 여기 선수들은 컨택·파워가 자라요.' },
