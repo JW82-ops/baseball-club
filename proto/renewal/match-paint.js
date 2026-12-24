@@ -1033,7 +1033,7 @@ const PROG = {
 let prog = 'all', si = 0, lt = 0, speed = 1, paused = false, last = null;
 // ── 본 게임 승부처에 끼워 쓰기 (?embed=1): 버튼·자막·작은 중계 창 없이, 부모(match.html)가 정해 준 장면 순서만 한 번 돌고 멈춤
 const EMBED = /[?&]embed=1/.test(location.search);
-let EMB = null;   // { list:[{s,p}], done }
+let EMB = null, EMBV = 0;   // { list:[{s,p,v}], done }, v = 엔진이 정한 공 속도
 if (EMBED) { document.documentElement.classList.add('embed'); paused = true; }
 const snd = {}; let unlocked = false;
 function sfx(n, v) { if (EMBED) { try { parent.__mpSfx && parent.__mpSfx(n, v); } catch (e) {} return; } if (!unlocked) return; try { const a = snd[n] || (snd[n] = new Audio('../../assets/sfx/' + n + '.mp3')); a.volume = v; a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }
@@ -1097,7 +1097,7 @@ function renderShot(sh, l) {
   const want = line && !EMBED && prog !== 'strike' && prog !== 'k' && prog !== 'hit' && prog !== 'cf' ? (line.who === 'A' ? '캐스터 · ' : '해설 · ') + line.text : '';
   if (cap.dataset.t !== want) { cap.dataset.t = want; if (want) cap.textContent = want; cap.classList.toggle('on', !!want); }   // 사라질 땐 글자를 둔 채 흐려지게 (빈 말풍선 안 보이게)
   const st = shotTime(sh, al), pt = PITCH[PTYPE];
-  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && !sh.replay && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + pt.kmh + 'km/h' : '');   // 구종 이름과 속도
+  const tg = sh.tag && l < sh.d - 0.2 ? sh.tag : (sh.pitch && !sh.replay && st > T_REL - 0.05 && st < T_REL + shotBase(sh) + 1.1 ? pt.name + ' · ' + (EMBV || pt.kmh) + 'km/h' : '');   // 구종 이름과 속도
   if (tag.dataset.t !== tg) { tag.dataset.t = tg; if (tg) tag.textContent = tg; tag.classList.toggle('on', !!tg); }
   rep.classList.toggle('on', !!sh.replay);
 }
@@ -1133,8 +1133,9 @@ $('bCmp').onclick = () => { unlocked = true; setMode(!MODE3); };   // 그림 ↔
 window.__embedPlay = (list, opt = {}) => new Promise((ok) => {
   const L = list.filter((x) => SHOT[x.s]); if (!L.length) return ok();
   PROG.emb = L.map((x) => x.s); EMB = { list: L, done: ok }; speed = opt.speed || 1;
-  prog = 'emb'; si = 0; lt = 0; lastSh = null; if (L[0].p) setPitch(L[0].p); last = null; paused = false;
+  prog = 'emb'; si = 0; lt = 0; lastSh = null; if (L[0].p) setPitch(L[0].p); EMBV = L[0].v || EMBV; last = null; paused = false;
 });
+window.__pinfo = (k) => PITCH[k] ? { name: PITCH[k].name, kmh: PITCH[k].kmh } : null;
 window.__embedReady = () => left === 0 && !!window.__REALDONE;
 window.__embedStop = () => { if (EMB) { const d = EMB.done; EMB = null; paused = true; d && d(); } };
 /* 점검용 */

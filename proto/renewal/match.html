@@ -985,14 +985,14 @@ async function paRN() {
 function planOf(ev, usBat) {
   const seq = ev.seq || [], out = []; let ps = 0;
   for (const x of seq) {
-    const p = RM.pkey(x.t);
-    if (x.call === 'B' || x.call === 'B4' || x.call === 'HBP') out.push({ k: 'ball', p });
-    else if (x.call === 'S') out.push({ k: 'miss', p });
-    else if (x.call === 'F') { if (x.s > ps) out.push({ k: 'miss', p }); }
-    else if (x.call === 'K') out.push({ k: 'k', p });
+    const p = RM.pkey(x.t), v = x.kmh ? Math.round(x.kmh) : 0;
+    if (x.call === 'B' || x.call === 'B4' || x.call === 'HBP') out.push({ k: 'ball', p, v });
+    else if (x.call === 'S') out.push({ k: 'miss', p, v });
+    else if (x.call === 'F') { if (x.s > ps) out.push({ k: 'miss', p, v }); }
+    else if (x.call === 'K') out.push({ k: 'k', p, v });
     else if (x.call === 'X') {
-      if (ev.type === 'hr') out.push({ k: 'hr', p });
-      else { const res = ev.type === 'out' ? 'out' : 'hit', d = ev.dir || { angle: 0, dist: 0.6, kind: 'ld' }; out.push({ k: 'inplay', p, angle: d.angle, dist: d.dist, kind: d.kind, res, good: usBat === (res === 'hit'), txt: String(ev.text || '') }); }
+      if (ev.type === 'hr') out.push({ k: 'hr', p, v });
+      else { const res = ev.type === 'out' ? 'out' : 'hit', d = ev.dir || { angle: 0, dist: 0.6, kind: 'ld' }; out.push({ k: 'inplay', p, v, angle: d.angle, dist: d.dist, kind: d.kind, res, good: usBat === (res === 'hit'), txt: String(ev.text || '') }); }
     }
     ps = x.s;
   }
@@ -1110,13 +1110,14 @@ function paintPrep(us, bat, pit) {
 function paintSteps(ev, plan) {
   const L = [];
   plan.forEach((x, i) => {
-    const p = PK[x.p] || 'fast', last = i === plan.length - 1;
+    const p = PK[x.p] || 'fast', v = x.v || 0, last = i === plan.length - 1;
     if (x.k === 'ball') L.push({ k: 'b', shots: [{ s: last && ev.type === 'bb' ? 'cfBB' : 'cfBall', p }] });
     else if (x.k === 'miss') L.push({ k: 's', shots: [{ s: 'cfLoop', p }] });
     else if (x.k === 'k') L.push({ k: 'k', shots: [{ s: 'kCF', p }, { s: 'kDug' }] });
     else if (x.k === 'hr') L.push({ k: 'hr', shots: [{ s: 'abCF', p }, { s: 'abDug' }, { s: 'abStand' }, { s: 'replay' }, { s: 'trot' }] });
     else if (x.k === 'inplay') L.push({ k: x.res, shots: x.res !== 'out' ? [{ s: 'abCF', p }, { s: 'hDug' }] : x.kind === 'gb' ? [{ s: 'abCF', p }, { s: 'abDug' }, { s: 'out' }] : [{ s: 'abCF', p }, { s: 'abDug' }, { s: 'ofCatch' }] });
   });
+  plan.forEach((x, i) => { if (L[i] && x.v) L[i].shots[0].v = x.v; });
   return FAST && L.length > 2 ? L.slice(-2) : L;   // 빠르게: 마지막 두 공만
 }
 async function paintPlay(f, ev, plan, outs) {
@@ -1129,7 +1130,9 @@ async function paintPlay(f, ev, plan, outs) {
     S.b = 0; S.s = 0; S.o = outs; drawBoard();
     for (const stp of paintSteps(ev, plan)) {
       if (GS.skip) break;
+      { const f0 = stp.shots[0], pi = w.__pinfo(f0.p); if (pi) { const v = f0.v || pi.kmh; $('kmh').textContent = v; $('spd').classList.remove('new'); void $('spd').offsetWidth; $('spd').classList.add('new'); const e = $('ptype'); e.textContent = pi.name; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } }
       await w.__embedPlay(stp.shots);
+      setTick({ b: stp.shots[0].s === 'cfBB' ? '볼넷!' : '볼!', s: '스트라이크!', k: '삼진!!', hr: '홈런!!!', hit: ev.type === 'err' ? '실책으로 살아 나가요!' : '안타!', out: '아웃!' }[stp.k] || '', ['hr', 'hit'].includes(stp.k) ? 'hot' : '');
       if (stp.k === 'b') S.b = Math.min(3, S.b + 1); else if (stp.k === 's') S.s = Math.min(2, S.s + 1); else if (stp.k === 'k') { S.s = 3; }
       drawBoard();
       if (stp.k === 'hr') { $('hrTxt').classList.remove('on'); void $('hrTxt').offsetWidth; $('hrTxt').classList.add('on'); }
