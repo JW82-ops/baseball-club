@@ -716,6 +716,7 @@ const DECALS = {
   'office/office3': [{ t: 'pen', x: 34.2, y: 21, w: 32.2, h: 18.4, tip: '50%' }], 'office/office5': [{ t: 'pen', x: 35, y: 6.4, w: 28.8, h: 25.6, tip: '62%', name: 1 }],
   'club/club3': [{ t: 'emb', x: 50, y: 20.8, w: 8.4 }], 'club/club4': [{ t: 'emb', x: 50, y: 22, w: 11.2 }, { t: 'floor', x: 49.4, y: 78, w: 25 }], 'club/club5': [{ t: 'floor', x: 49, y: 79.2, w: 32 }],
 };
+DECALS['money/money4'] = [{ t: 'pen', x: 1.2, y: 19.2, w: 10.4, h: 11, tip: '76%' }, { t: 'emb', x: 29.1, y: 40.6, w: 2.9 }];   // 벽 삼각 깃발·걸개의 예전 매화 표시
 for (let i = 1; i <= 5; i++) if (DECALS['office/office' + i]) DECALS['office/onight' + i] = DECALS['office/office' + i];
 function decals() {
   const box = $('decal'); box.innerHTML = '';
