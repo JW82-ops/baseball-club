@@ -199,7 +199,9 @@ export function install(PLACES, R, X) {
   if (FU) {
     const at = { 1: [62, 30], 2: [70, 34], 3: [64, 32], 4: [66, 30], 5: [68, 32] }, fip = FU.infoPins || {};
     FU.info = { ...(FU.info || {}), meet: { ico: '📋', name: ['승격 회의'], open: () => { if (['resign', 'draft', 'fa', 'hire', 'camp'].includes(R.pre())) { X.tip('승격 회의는 캠프가 끝난 뒤부터 열 수 있어요.'); return; } st.meet = true; st.up = null; st.down = undefined; st.msg = ''; X.closeFac && X.closeFac(); X.repaint(); } } };
-    FU.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(fip[lv] || fip.all || {}), meet: at[lv] }]));
+    FU.info.cull = { ico: '📝', name: ['정리 추천'], open: () => { X.closeFac && X.closeFac(); const go = () => window.openCull(() => X.repaint()); if (window.openCull) go(); else import('./release.js').then(go).catch(() => {}); } };   // 2군 감독이 '정리해도 될 선수'를 짚어 줘요
+    const cat = { 1: [34, 30], 2: [40, 30], 3: [36, 28], 4: [38, 28], 5: [40, 30] };
+    FU.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(fip[lv] || fip.all || {}), meet: at[lv], cull: cat[lv] }]));
     if (new URLSearchParams(location.search).get('meet') && !['resign', 'draft', 'fa', 'hire', 'camp'].includes(R.pre())) st.meet = true;
     const p0 = FU.paint, t0 = FU.tap;
     FU.paint = (c) => {
