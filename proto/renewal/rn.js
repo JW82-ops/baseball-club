@@ -238,7 +238,7 @@ export function playWeek(live = null) {
     const v = Math.max(bat, pit);
     if (v > best) { best = v; pow = p.type === 'P' && pit >= bat ? { name: p.name, pos: '투수', line: `${Math.floor((x.outs - y.outs) / 3)}이닝 삼진 ${x.so - y.so}개 ${x.er - y.er}실점` } : { name: p.name, pos: POS_KO[p.pos] || '타자', line: `안타 ${x.h - y.h}개 · 홈런 ${x.hr - y.hr}개 · ${x.rbi - y.rbi}타점` }; }
   }
-  const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
+  const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ pid: p.id, lvl: p.level, name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
   { S.rn.ih = S.rn.ih || {}; for (const id of t.roster) { const p = S.players[id]; if (p && p.injury && !b.stats[id]?.inj && !['camp', 'leave'].includes(p.injury.cause)) S.rn.ih[id] = [...(S.rn.ih[id] || []), { n: clean(p.injury.name), s: S.season, w: p.injury.weeks }].slice(-8); } }   // 카드 이력 탭 부상 기록
   const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;

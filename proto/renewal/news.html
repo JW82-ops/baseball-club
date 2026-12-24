@@ -120,6 +120,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 
 /* 조작 */
 .nxt { display: inline-block; margin-left: 6px; font-style: normal; font-size: .8em; color: #ffcf3d; animation: nxtb .8s ease-in-out infinite alternate; } @keyframes nxtb { to { transform: translateY(3px); opacity: .55; } }   /* 한 꼭지가 끝나면 화면을 눌러 다음으로 가라는 표시 */
+#home { right: auto; left: calc(12px - var(--ox)); } #home::after { content: ''; position: absolute; inset: -9px -4px; }   /* 방송 중에도 언제든 사무실로 (다른 화면의 뒤로 가기와 같은 왼쪽 위) */
 #skip::after { content: ''; position: absolute; inset: -9px -4px; }   /* 건너뛰기: 누르는 자리 넓게 */
 .pill { position: absolute; right: calc(12px - var(--ox)); top: 40px; z-index: 12; height: 26px; padding: 0 10px; border-radius: 13px; display: flex; align-items: center; gap: 4px; font-size: 12px; color: #fff; background: rgba(0,0,0,.55); border: 1.5px solid rgba(255,255,255,.5); cursor: pointer; }
 #step { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 12; display: flex; gap: 5px; pointer-events: none; }
@@ -204,6 +205,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
     <div id="lost">· · · 신호가 약합니다 · · ·</div>
     <div id="wipe"></div>
   </div>
+  <div class="pill" id="home">사무실로</div>
   <div class="pill" id="skip">건너뛰기 <span class="sym">▶︎▶︎</span></div>
   <div id="step"></div>
   <div id="hint">화면을 누르면 다음 소식</div>
@@ -459,6 +461,7 @@ window.RSND?.bgm('bgm_news', 0.16); window.RNAV?.set('주간 브리핑');   // �
 $('tv').onclick = () => { if ($('endbox').classList.contains('on') || $('ct').classList.contains('on')) return; go(i + 1); };
 $('skip').onclick = (e) => { e.stopPropagation(); end(); };
 $('toHq').onclick = () => { location.href = hqUrl(); };
+$('home').onclick = (e) => { e.stopPropagation(); location.href = hqUrl(); };
 $('toCt').onclick = () => { $('endbox').classList.remove('on'); openCt(); };
 
 // ── 계약실 ──

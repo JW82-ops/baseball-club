@@ -638,6 +638,10 @@ document.addEventListener('click', (e) => {
   if (go === 'next') { if (R && R.seasonOver()) { show('settle'); return; } if (R && !R.nextGame()) { R.playWeek(); goNews(); return; } show(ST.wk > LAST ? 'settle' : 'vs'); return; }
   if (go === 'season') { if (!R) return; $('nextSeason').disabled = true; talk('settle', ['시즌을 정리하고 있어요…']); setTimeout(() => { R.offStart(); $('nextSeason').disabled = false; show('home'); }, 80); return; }   // 오프시즌: 재계약 → 드래프트 → FA → 선임 → 캠프 → 시범경기 → 개막 (하나씩 직접)
   if (go === 'play') { const ng = R && R.nextGame(); location.href = R ? `./match.html?from=hq&rn=1&type=${gameType()}${ng && !ng.home ? `&away=1&slv=${R.stadLvOf(ng.opp.id)}` : ''}` : `./match.html?from=hq&type=${gameType(ST.wk)}&wk=${ST.wk}&w=${ST.w}&l=${ST.l}`; return; }
+  if (go === 'fast' && R) { if (fastRun) return; fastPick = true; drawHome(); return; }
+  if (go.startsWith('fast:') && R) { if (fastRun) return; if (go === 'fast:x') { fastPick = false; drawHome(); return; } fastGo(+go.slice(5)); return; }
+  if (go === 'faststop') { if (fastRun) fastRun.stop = true; return; }
+  if (go === 'news') { goNews(); return; }
   if (go === 'quick' && R) { R.playWeek(); goNews(); return; }
   if (go === 'quick') { const h = 2 + Math.floor(Math.random() * 6), a = 1 + Math.floor(Math.random() * 6); finishGame(h > a ? 'win' : h < a ? 'lose' : 'draw', `${h}-${a}`); return; }
   show(go);
@@ -656,15 +660,15 @@ const PRE_BTN = { resign: '재계약하러 가기 ▶︎', draft: '드래프트 
 const OFF_GO = { resign: ['fa', '재계약은 <b>FA 협상실</b>에서 해요. 지금 가 볼게요.'], draft: ['draft', '신인 드래프트 날이에요! <b>드래프트 방</b>으로 가요.'], fa: ['fa', 'FA 시장이 열렸어요. <b>FA 협상실</b>로 가요.'] };
 function preStep() {
   const pr = R.pre();
-  if (OFF_GO[pr]) { const [k, s] = OFF_GO[pr]; talk('home', [s]); setTimeout(() => { location.href = `./stadium.html?k=${k}`; }, 1400); return; }
+  if (OFF_GO[pr]) { const [k, s] = OFF_GO[pr]; talk('home', [s]); setTimeout(() => { location.href = `./stadium.html?k=${k}`; }, 700); return; }
   if (pr === 'hire') {
     const need = R.staffNeed();
     if (need.length) { const m = need.includes('manager'); talk('home', [`개막 전까지 <b>${need.map(R.roleKo).join('·')}</b>를 꼭 뽑아야 해요. 감독 없이 시즌을 시작할 순 없어요!`, m ? '감독은 <b>구단 사무실</b>에서 면접을 봐요. 지금 모셔 올게요.' : '코치는 <b>프런트 사무실</b>에서 면접을 봐요. 지금 가 볼게요.']); setTimeout(() => { location.href = `./stadium.html?k=${m ? 'office' : 'front'}`; }, 2600); return; }
-    talk('home', ['스프링캠프 회의를 열어요. <b>캠프지</b>에서 장소와 훈련 방향을 정하고 출발해요.']); setTimeout(() => { location.href = './stadium.html?k=camp'; }, 1200);
+    talk('home', ['스프링캠프 회의를 열어요. <b>캠프지</b>에서 장소와 훈련 방향을 정하고 출발해요.']); setTimeout(() => { location.href = './stadium.html?k=camp'; }, 700);
     return;
   }
-  if (pr === 'camp') { talk('home', ['선수들이 <b>스프링캠프</b>에서 훈련 중이에요. 캠프지로 가 볼게요.']); setTimeout(() => { location.href = './stadium.html?k=camp'; }, 1000); return; }
-  if (pr === 'exhib') { talk('home', ['시범경기는 <b>홈 구장</b>에서 해요. 한 경기씩 직접 보거나 결과만 볼 수 있어요.']); setTimeout(() => { location.href = './stadium.html?k=stadium'; }, 1100); return; }
+  if (pr === 'camp') { talk('home', ['선수들이 <b>스프링캠프</b>에서 훈련 중이에요. 캠프지로 가 볼게요.']); setTimeout(() => { location.href = './stadium.html?k=camp'; }, 650); return; }
+  if (pr === 'exhib') { talk('home', ['시범경기는 <b>홈 구장</b>에서 해요. 한 경기씩 직접 보거나 결과만 볼 수 있어요.']); setTimeout(() => { location.href = './stadium.html?k=stadium'; }, 700); return; }
   if (pr === 'open') { R.openSeason(); drawHome(); confettiHQ(); talk('home', [`${R.S.season} 시즌 <b>개막</b>이에요! 이번 주 첫 경기부터 정규시즌 144경기가 시작돼요.`, '처음 몇 주는 <b>경기와 훈련</b>에 집중해요. 시설 공사·경영은 4주차부터 열려요.']); }
 }
 function confettiHQ() { try { const s = $('stage'); for (let i = 0; i < 60; i++) { const d = document.createElement('i'); d.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:-10px;width:7px;height:10px;background:${['#ffcf3d', '#e2577e', '#4caf3f', '#3d7fd1', '#fff'][i % 5]};z-index:40;transition:transform 1.6s ease-in, opacity 1.6s;pointer-events:none`; s.appendChild(d); requestAnimationFrame(() => { d.style.transform = `translate(${(Math.random() - 0.5) * 120}px, ${380 + Math.random() * 60}px) rotate(${Math.random() * 720}deg)`; d.style.opacity = '0'; }); setTimeout(() => d.remove(), 1800); } } catch (e) {} }
@@ -700,7 +704,7 @@ function drawHomeRN() {
   const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6;white-space:normal">
     ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 6경기` : '가을야구 한 경기'}</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
-    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위</div></div>`);
+    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위</div>${fastRow(n, done)}</div>`);
   const L = [];
   if (QS.get('new')) L.push(`반가워요, 구단주님! 오늘부터 <b>${me.name}</b> 시작이에요. 녹슨 컨테이너지만 금방 키워 봐요!`, '한 주마다 <b>훈련·시설 공사·경영</b>을 챙기고, <b>다음 주로</b>를 누르면 경기를 치러요.');
   else if (last && last.games && last.games.length && !done) {
@@ -721,6 +725,53 @@ function drawHomeRN() {
   { const sp = R.sponsorInfo?.(2); if (sp && !sp.used && !done && !R.locked('money') && R.S.phase === 'regular') L.push(sp.offers.length ? `경기장 광고판이 아직 <b>광고 모집 중</b>이에요. <b>경영실 → 스폰서 진열장</b>에서 계약하면 광고판에 회사 이름이 걸리고, 메인 스폰서는 유니폼 가슴에도 들어가요.` : `경기장 광고판이 아직 <b>광고 모집 중</b>이에요. 이기고 팬이 늘면 스폰서 제안이 와요. 계약하면 광고판과 유니폼에 이름이 걸려요.`); }
   if (R.mgrWaiting?.()) L.splice(0, 0, '\u2063' + (R.mgrInfo().mails.some((x) => x.kind === 'mgrQuit') ? `구단주님, 큰일이에요. <b>${R.staffOf('manager').name} 감독님</b>이 <b>사퇴하겠다고</b> 구단 사무실에 와 계세요. 2주 안에 답하지 않으면 그대로 떠나세요.` : `구단주님, <b>${R.staffOf('manager').name} 감독님</b>이 면담을 요청했어요. <b>구단 사무실</b>에서 기다리고 계세요. 오래 미루면 더 서운해하세요.`));   // 감독 면담 요청은 맨 먼저   // 빈 자리는 비서·감독이 매주 계속 말해요
   talk('home', L, undefined, true);
+}
+// ── 빨리 넘기기: 결과만 보고 한 주 넘기기(방송 보기) · 여러 주 자동 진행 ──
+// 자동 진행은 한 주씩 그대로 경기·훈련·저장(자동 백업 포함)을 하고, 가을야구 경기·1군 부상·감독 면담·답장할 편지·돈 문제가 생기면 멈춰요.
+let fastPick = false, fastRun = null;
+function fastRow(n, done) {
+  if (!R || done || !n || R.pre()) return '';
+  const b = 'class="btn sm" style="height:40px;flex:1;font-size:13px;padding:0 4px"';
+  if (fastPick) return `<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px"><div style="font-size:11.5px;color:#6b5a3a;margin-bottom:4px;white-space:normal">몇 주를 넘길까요? 가을야구·1군 부상·감독 면담·답장할 편지가 생기면 멈춰요.</div>
+    <div style="display:flex;gap:5px">${R.S.phase === 'regular' ? `<button ${b} data-go="fast:2">2주</button><button ${b} data-go="fast:4">4주</button><button ${b} data-go="fast:99">시즌 끝까지</button>` : `<button ${b} data-go="fast:99">가을야구 끝까지</button>`}<button ${b} data-go="fast:x">취소</button></div></div>`;
+  return `<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px;display:flex;gap:5px"><button ${b} data-go="quick">결과만 보기</button><button ${b} data-go="fast">빨리 넘기기</button></div>`;
+}
+function fastStopWhy(last, ask0, let0) {
+  if (!last) return null;
+  if (R.seasonOver()) return '시즌이 끝났어요';
+  const hurt = (last.hurt || []).filter((h) => h.lvl === 1);
+  if (hurt.length) return `1군 <b>${hurt.map((h) => h.name).join(', ')}</b> 부상(${hurt.map((h) => `${h.weeks}주`).join(', ')})`;
+  if (last.mgrAsk || (R.mgrWaiting?.() && !ask0)) return '감독님이 면담을 요청했어요';
+  const lt = (R.letters?.() || []).filter((x) => x.need).length; if (lt > let0) return `답장할 편지가 <b>${lt}통</b> 와 있어요`;
+  if (last.rescue) return '돈이 바닥났어요';
+  if (last.phase !== last.wasPhase && last.phase === 'post') return '정규시즌이 끝나고 가을야구가 시작돼요';
+  const ng = R.nextGame(); if (ng && R.S.phase === 'post') return `다음은 <b>${TYPE_NAME[R.gameType()] || '가을야구'}</b> 경기예요. 직접 보면 좋겠어요`;
+  return null;
+}
+function fastGo(nWeeks) {
+  fastPick = false; const st = { n: nWeeks, i: 0, w: 0, l: 0, r0: rankNow(), why: null, stop: false, hurt2: [] };
+  fastRun = st; const ask0 = !!R.mgrWaiting?.(), let0 = (R.letters?.() || []).filter((x) => x.need).length;
+  const say = () => talk('home', [`빨리 넘기는 중이에요… <b>${st.i}주</b> 지났어요. 그동안 <b>${st.w}승 ${st.l}패</b>.`], undefined, true);
+  const stopBtn = () => { $('week').querySelector('.fastrow')?.remove(); $('week').insertAdjacentHTML('beforeend', '<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px"><button class="btn sm" style="height:40px;width:100%" data-go="faststop">그만 넘기기</button></div>'); };
+  const end = () => {
+    fastRun = null; drawHome();
+    const L = [`<b>${st.i}주</b>를 넘겼어요. 그동안 <b>${st.w}승 ${st.l}패</b>, 순위는 ${st.r0}위 → <b>${rankNow()}위</b>예요.`];
+    if (st.why) L.push(`${st.why}. 그래서 여기서 멈췄어요.`);
+    if (st.hurt2.length) L.push(`2군에서 다친 선수: ${st.hurt2.join(', ')}.`);
+    L.push('지난주 소식은 <b>방송</b>으로도 볼 수 있어요.');
+    talk('home', L, undefined, true);
+    $('week').querySelector('.fastrow')?.insertAdjacentHTML('beforebegin', '<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 0"><button class="btn sm" style="height:40px;width:100%" data-go="news">지난주 방송 보기</button></div>');
+  };
+  const step = () => {
+    if (st.stop || st.i >= st.n || !R.nextGame() || R.seasonOver()) { if (st.stop && !st.why) st.why = '구단주님이 멈췄어요'; return end(); }
+    if (R.S.phase === 'post' && st.i > 0) { st.why = fastStopWhy({ hurt: [] }, true, 1e9) || st.why; return end(); }
+    let last; try { last = R.playWeek(); } catch (e) { st.why = '문제가 생겨서 멈췄어요'; return end(); }
+    st.i++; st.w += last.w || 0; st.l += last.l || 0;
+    for (const h of (last.hurt || []).filter((h) => h.lvl !== 1)) st.hurt2.push(`${h.name} ${h.weeks}주`);
+    const why = fastStopWhy(last, ask0, let0); if (why) { st.why = why; return end(); }
+    say(); setTimeout(step, 60);
+  };
+  say(); stopBtn(); setTimeout(step, 30);
 }
 // ── 사무실 홈 ──
 function drawHome() {
