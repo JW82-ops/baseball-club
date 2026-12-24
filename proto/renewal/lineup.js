@@ -72,7 +72,7 @@ const CSS = `
 .chalk .backsign { left: calc(8px + var(--ox)); top: calc(8px + var(--oy)); z-index: 3; }   /* 닫기 = 다른 장소와 같은 왼쪽 위 뒤로 가기 */
 .chalk .pl::after { content: ''; position: absolute; inset: -4px -3px; }   /* 카드 사이 틈까지 눌리게 */
 .chalk .more { position: absolute; left: 0; right: 0; bottom: -2px; height: 26px; display: flex; align-items: flex-end; justify-content: center; font-size: 11.5px; color: #ffe58a; pointer-events: none; background: linear-gradient(transparent, rgba(30,48,36,.85)); border-radius: 0 0 8px 8px; padding-bottom: 2px; }
-.chalk .ghost { position: fixed; z-index: 99; pointer-events: none; opacity: .92; transform: translate(-50%, -50%) rotate(-3deg) scale(1.05); box-shadow: 0 8px 14px rgba(0,0,0,.45); }
+.dg-ghost { position: fixed; z-index: 99; pointer-events: none; opacity: .94; box-shadow: 0 8px 14px rgba(0,0,0,.45); }
 .chalk .drop { outline: 2.5px solid #ffe58a; outline-offset: 2px; }
 .chalk .lift { opacity: .35; }
 .chalk .fp, .chalk .rw { touch-action: none; } .chalk .pl { touch-action: pan-y; }   /* 운동장·선발 줄은 바로 끌고, 목록 카드는 옆으로 끌면 잡히고 위아래로 밀면 목록이 움직여요 */
@@ -186,7 +186,7 @@ export function install(PLACES, R, X) {
   function moreHints() {
     for (const g of ov.querySelectorAll('.grid')) {
       const col = g.parentElement; let m = col.querySelector('.more');
-      const upd = () => { const items = [...g.children], hid = items.filter((e) => e.offsetTop + e.offsetHeight / 2 > g.scrollTop + g.clientHeight).length;
+      const upd = () => { const items = [...g.children], gb = g.getBoundingClientRect().bottom, hid = items.filter((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 > gb; }).length;
         if (hid > 0 && g.scrollHeight > g.clientHeight + 4) { if (!m) { m = document.createElement('div'); m.className = 'more ck'; col.appendChild(m); } m.textContent = `▼ ${hid}명 더 · 밀어서 보기`; } else if (m) { m.remove(); m = null; } };
       upd(); g.addEventListener('scroll', upd, { passive: true });
     }
@@ -200,9 +200,9 @@ export function install(PLACES, R, X) {
   ov.addEventListener('pointermove', (e) => {
     if (!DG.el || e.pointerId !== DG.id) return;
     if (!DG.ghost) { if (Math.hypot(e.clientX - DG.x0, e.clientY - DG.y0) < 10) return; if (DG.el.classList.contains('hurt')) { DG.el = null; return; }
-      const r = DG.el.getBoundingClientRect(); DG.ghost = DG.el.cloneNode(true); DG.ghost.classList.add('ghost'); DG.ghost.classList.remove('sel'); DG.ghost.style.width = r.width + 'px'; DG.ghost.style.left = DG.ghost.style.top = '';
-      document.body.appendChild(DG.ghost); DG.el.classList.add('lift'); try { DG.el.releasePointerCapture?.(e.pointerId); } catch (x) {} }
-    e.preventDefault(); DG.ghost.style.left = e.clientX + 'px'; DG.ghost.style.top = e.clientY + 'px';
+      const r = DG.el.getBoundingClientRect(); const k = sc(); DG.ghost = document.createElement('div'); DG.ghost.className = 'chalk dg-ghost'; DG.ghost.style.cssText = `display:block;position:fixed;left:0;top:0;width:${r.width / k}px;background:none;overflow:visible;transform-origin:0 0;transform:translate(-50%,-50%) scale(${k * 1.06}) rotate(-3deg);`;
+      const cl = DG.el.cloneNode(true); cl.classList.remove('sel', 'lift'); cl.style.position = 'relative'; cl.style.left = cl.style.top = '0'; cl.style.transform = 'none'; DG.ghost.appendChild(cl); document.body.appendChild(DG.ghost); DG.el.classList.add('lift'); try { DG.el.releasePointerCapture?.(e.pointerId); } catch (x) {} }
+    e.preventDefault(); DG.ghost.style.left = e.clientX + 'px'; DG.ghost.style.top = e.clientY + 'px'; DG.ghost.style.transformOrigin = '0 0';
     const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-s]'); const o = t && t !== DG.el && !t.classList.contains('hurt') ? t : null;
     if (o !== DG.over) { DG.over?.classList.remove('drop'); DG.over = o; o?.classList.add('drop'); }
   }, { passive: false });
@@ -284,7 +284,7 @@ export function install(PLACES, R, X) {
   });
   function open(tab) {
     if (typeof tab === 'string' && TABS.some((x) => x[0] === tab)) st.tab = tab;
-    st.sel = null; lastSay = ''; Z.k = 1; draw(); ov.classList.add('on'); X.play('mitt', 0.3);
+    st.sel = null; lastSay = ''; Z.k = 1; draw(); ov.classList.add('on'); requestAnimationFrame(moreHints); X.play('mitt', 0.3);
     const m = R.staffOf('manager');
     if (st.tab !== 'xi') { say(TIP[st.tab]()); return; }
     say(m ? (m.conds?.includes('power') ? '선수 기용 전권을 조건으로 왔습니다. 바꾸시면 서운하지만, 구단주님 뜻이라면 따를게요.' : `${TIP.xi()} 정한 대로 경기에 나가요.`) : `감독이 없어서 능력대로 자동으로 짜 뒀어요. ${TIP.xi()}`);
