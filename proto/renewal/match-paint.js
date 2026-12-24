@@ -468,7 +468,7 @@ function drawSide(variant, t, camOv, mirror) {   // t = 실제 시간, 사람 �
 /* =========================================================
    2) 투수 뒤 화면 (가운데 외야 카메라): 투수 뒷모습, 멀리 타자·포수·심판 앞모습
    ========================================================= */
-const PB = { x: 372, y: 436 }, KB = 1.3;   // 투수 뒤 카메라는 살짝 옆에 있어 투수가 왼쪽에 보임 → 공이 날아가는 길이 길게 보임   // 투수는 투수판을 밟고 섬 (투수판은 배경에서 투수 발밑으로 옮겨 그림)
+const PB = { x: LEFTY ? 326 : 372, y: 436 }, KB = 1.3;   // 투수 뒤 카메라는 살짝 옆에 있어 투수가 왼쪽에 보임 → 공이 날아가는 길이 길게 보임   // 투수는 투수판을 밟고 섬 (투수판은 배경에서 투수 발밑으로 옮겨 그림)
 const BF = { x: 622, y: 326 }, CF = { x: 532, y: 334 }, UF = { x: 486, y: 302 }, KF = 1.16;   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽 타석(흰 선 안)   // 오른손 타자: 투수 뒤에서 보면 포수 오른쪽(3루 쪽) 타석   // 타자·포수·심판을 크게 (예전 0.6)
 const cf = {
   end: 3.3,
@@ -872,7 +872,7 @@ function dugFront(t = 0, mood = 'hit') {   // 화면 앞쪽 가장자리: 덕아
 }
 function dugView(variant, t, cam, mood) {   // 왼손 타자는 3루 쪽 덕아웃에서 봄: 세상을 그대로 그리고(타자가 1루 쪽 타석에서 이쪽을 봄), 앞의 난간·동료만 좌우로
   const c = cam || DUG_CAM;
-  if (LEFTY) drawSide(variant, t, [BGS.side[0] - c[0], c[1], c[2], c[3]], false); else drawSide(variant, t, c, true);
+  drawSide(variant, t, c, !LEFTY);   // (거울 카메라도 화면 가운데는 같은 자리)
   dugFront(t, mood);
 }
 function drawDug(t, cam) { dugView('hit', t, cam, 'hit'); }
