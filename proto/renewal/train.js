@@ -28,6 +28,7 @@ export function install(PLACES, R, X) {
 .pt.trc .rk{flex:1;font-size:10px;color:#6a5338;text-align:right}.pt.trc .rk b{font-weight:normal;color:#c0392b}.pt.trc .rk i{font-style:normal;color:#2f7d3a}
 .pt.trc .sp{margin:6px 0 2px;padding:8px 6px;border-radius:10px;background:#f1e2bf;font-size:11.5px}
 .pt.chalk.tap.int{padding:5px 8px;margin:-5px -8px;border-radius:8px;border:1.5px dashed rgba(255,255,255,.45)}
+.pt.chalk.tap.int::after{content:'';position:absolute;inset:-12px -8px}
 .pt.chalk .on{color:#ffe58a;text-decoration:underline}`; document.head.appendChild(css); }
   T.lines = { ...T.lines, co: ['이번 주 훈련표 붙였어요', '쉬는 것도 훈련이야', '자세부터 다시!'] };
   let cur = null;
