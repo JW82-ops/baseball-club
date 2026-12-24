@@ -39,7 +39,7 @@ export const WORK = {
 };
 for (const [k, h] of Object.entries(WORK)) PAINT[k] = { key: k, f: [k], b: null, h, whole: 1 };
 // 앉은 그림 중 의자가 안 그려진 것: 엉덩이 밑에 작은 나무 벤치를 놓아요 (허공에 앉은 듯 보이지 않게). 값 = 앉는 높이(그림 키 비율)
-const SEAT = { p_eat: 0.3, p_towel: 0.3, p_phone: 0.3, u_meet: 0.3, u_sofa: 0.3, u_laptop: 0.3 };
+const SEAT = {};   // 그림에 없는 벤치는 더 놓지 않아요 (앉는 사람은 그림 속 의자·소파 자리에만)
 for (const [k, v] of Object.entries(SEAT)) if (PAINT[k]) PAINT[k].seat = v;
 // 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
 export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };

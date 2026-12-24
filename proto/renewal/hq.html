@@ -281,12 +281,15 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #s-vs .vtop { padding: 0 10px; font-size: 12px; } #s-vs .vtop small { color: #7a6a4a; font-size: 10.5px; } #s-vs .vtop div { display: flex; align-items: center; gap: 6px; line-height: 1.2; margin-top: 3px; } #s-vs .vtop .vf { width: 28px; height: 28px; } #s-vs .vtop b { font-weight: normal; } #s-vs .vtop span { margin-left: auto; color: #7a6a4a; font-size: 11px; }
 #s-vs .vtop span.g { margin: 0 1px; color: #fff; font-size: 12px; width: 18px; height: 18px; vertical-align: -1px; text-shadow: 0 1px 0 rgba(0,0,0,.25); } #s-vs .vtop span.gS { color: #5a2e00; text-shadow: none; }   /* 상대 타자 등급 글자: 위 줄의 갈색 글자색이 덮어써서 안 보이던 것 */
 #s-vs .vft { margin-top: auto; display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; } #s-vs .vtg { font-size: 11px; color: #6b5a3a; white-space: nowrap; } #s-vs .vtg .g { width: 17px; height: 17px; font-size: 10px; } #s-vs .vbd { margin-left: auto; height: 28px; font-size: 12px; padding: 0 8px; }
+#s-vs .vsc.card .vsp small, #s-vs .vsc.card .vtop small, #s-vs .vsc.card .vtop span, #s-vs .vsc.card .vord span, #s-vs .vsc.card .vtg { color: rgba(255,246,220,.88); }   /* 천 위 설명 글씨는 밝게 */
+#s-vs .vsc.card { top: 88px; } #s-vs .vsc.card .vsp { padding: 3px 10px 1px; } #s-vs .vsc.card .vsp .vf { width: 36px; height: 36px; } #s-vs .vsc.card .vord { line-height: 1.28; } #s-vs .vsc.card .vft { padding: 2px 8px 12px; } #s-vs .vsc.card .vbd { height: 25px; }   /* 아래 등급 줄·버튼이 천 끝에서 잘리지 않게 */
 /* 지도 위 이름표: 옆 판 대신, 그 구단 핀에 실로 매단 종이 꼬리표처럼 (핀 옆에 붙어요) */
 #s-map .tagn { position: absolute; z-index: 5; left: -999px; top: 60px; background: #fbf3dc; border: 2.5px solid #3e2414; border-radius: 12px; box-shadow: 0 4px 0 #3e2414, 0 8px 14px rgba(0,0,0,.3); transform: rotate(-1.2deg); transition: left .25s, top .25s; }
 #s-map .tagn::before { content: ''; position: absolute; top: calc(50% - 8px); width: 14px; height: 14px; background: #fbf3dc; border: 2.5px solid #3e2414; transform: rotate(45deg); z-index: -1; }
 #s-map .tagn.tl::before { left: -9px; border-top: 0; border-right: 0; } #s-map .tagn.tr::before { right: -9px; border-bottom: 0; border-left: 0; } #s-map .tagn.tt::before { top: -9px; left: 30px; border-bottom: 0; border-right: 0; }
 #s-map .tagn.tick { background: #1f2c4a; color: var(--cream); border-color: #fff6e2; box-shadow: 0 3px 0 rgba(0,0,0,.45); padding: 5px 10px 4px; font-size: 11px; line-height: 1.55; transform: rotate(1deg); }
 #s-map .tagn.tick::before { background: #1f2c4a; border-color: #fff6e2; }
+#s-map .tagn:not(.tl):not(.tr):not(.tt)::before { display: none; }   /* 바다 쪽 꼬리표는 뾰족한 끝 없이 */
 #s-map .tagn h4 { margin: 0; }
 #mapHost { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #3d9aa8 url(../../assets/ui/m16/map.webp) center / auto 100% no-repeat; overflow: hidden; }
 /* 손그림 전국 지도: 엠블럼 핀 + 이번 주 원정 길 */
@@ -1063,7 +1066,9 @@ function placeTags() {
   const selPin = document.querySelector(`#mapHost [data-pm="${mapSel}"]`), mePin = document.querySelector('#mapHost .pm.me'), bus = document.querySelector('#mapHost .bus');
   const selMe = selPin && selPin.classList.contains('me');
   home.style.display = selMe ? '' : 'none'; team.style.display = selMe ? 'none' : '';   // 꼬리표는 한 번에 하나: 고른 구단 (우리 핀을 누르면 우리 동네)
-  if (selMe) stickTag(home, mePin); else stickTag(team, selPin);
+  // 꼬리표는 핀 옆이 아니라 핀이 없는 바다 쪽에 (고른 핀이 오른쪽이면 왼쪽 바다, 왼쪽이면 오른쪽 바다) — 다른 핀·버스 표를 덮지 않게
+  const sea = (el, pin) => { const host = $('s-map'); if (!el || !pin || !host) return; const H = host.getBoundingClientRect(), A = pin.getBoundingClientRect(); el.classList.remove('tl', 'tr', 'tt'); const w = el.offsetWidth, right = A.left - H.left + A.width / 2 > H.width * 0.42; el.style.left = (right ? 8 : H.width - w - 8) + 'px'; el.style.top = (right ? 96 : 60) + 'px'; };
+  if (selMe) sea(home, mePin); else sea(team, selPin);
   if (trip.innerHTML.trim()) { trip.style.display = ''; stickTag(trip, bus || mePin, 'below'); } else trip.style.display = 'none';
   // 겹치면 우리 동네 꼬리표를 우리 핀 반대쪽으로, 그래도 겹치면 버스 표를 아래로
   const ov = (a, b) => { const r = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return a.style.display !== 'none' && b.style.display !== 'none' && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; };

@@ -371,7 +371,7 @@ export function createLife(host, opts = {}) {
       if (c.use && c.at) {   // 의자·벤치·책상·기구를 쓰는 사람: 그 물건 바로 앞이 자리예요
         for (const [dx, dy] of [[0, 0], [-2.5, 0], [2.5, 0], [-5, 0], [5, 0], [0, 2], [-3, 2], [3, 2], [-7, 0], [7, 0]]) { const x = c.at[0] + dx, y = Math.min(Y + 4, c.at[1] + dy), b = box(x, y, c.k); if (!hitUse(b) && !out(b)) { boxes.push(b); return { ...c, at: [x, y] }; } }
         { const b = box(c.at[0], c.at[1], c.k); if (!(spec.ui || []).some((z) => z[2] - z[0] < 40 && ov(b, z)) && !boxes.some((z) => ov(b, z, -1)) && !out(b)) { boxes.push(b); return c; } }   // 그래도 안 되면 깃발 천 뒤라도 제자리에 (물건 앞이 그 사람 자리)
-        return null;
+        { const at = fit(c.at, c.k); if (!at) return null; return /^w(towel|phone|eat)$/.test(c.act) ? { ...c, at, act: 'wgrip' } : { ...c, at }; }   // 쓰던 의자·벤치 자리를 떠나면 서서
       }
       if (c.fixed && c.at) {   // 정해진 자리 사람도 버튼·화면 끝·다른 사람과 겹치면 가까운 빈자리로, 없으면 빼요
         const b = box(c.at[0], c.at[1], c.k), uiz = (spec.ui || []).some((z) => ov(b, z)); if (!uiz && !boxes.some((z) => ov(b, z, GAP)) && !out(b)) { boxes.push(b); return c; }   // 책상 앞 사람은 깃발 물건 옆이어도 제자리 (버튼·사람·화면 끝만 피함)
@@ -398,23 +398,35 @@ export function createLife(host, opts = {}) {
   }
   // 실내 일하는 자세: 이름 없는 직원·선수는 그 자리에서 하는 일을 하는 그림 한 장으로 (걷기 없이 거의 정지).
   // 얼굴이 정해진 사람(담당자·감독·코치, look.paint·c.paint)은 그대로 두고, 실내를 돌아다니던 사람은 빼요 (고양이·아이·마스코트는 그대로)
-  const WP = { type: ['u_laptop'], phone: ['u_mobile', 'w_phone'], shelf: ['w_trophy'], carry: ['w_files'], write: ['w_ledger'], ledger: ['w_ledger'],
-    lift: ['p_curl'], curl: ['p_curl'], squat: ['p_squat'], stretch: ['p_stretch'], lie: ['p_lie'], treat: ['s_trainer'], patient: ['p_towel'], eat: ['p_eat'], change: ['p_locker'], rest: ['p_towel', 'p_phone'], swing: ['p_bat'] };
+  // 실내 일하는 자세. 선수는 몸 그림 + 그 선수의 명단 얼굴(rig), 이름 없는 직원은 그림 한 장.
+  // 앉는 자세는 그림 속 의자·소파·침대 자리(seat: 1로 표시한 자리)에서만, 아니면 서서 하는 자세로 (방에 없는 벤치를 새로 놓지 않아요)
+  const WP = { type: ['u_laptop'], phone: ['u_mobile', 'w_phone'], shelf: ['w_trophy'], carry: ['w_files'], write: ['w_ledger'], ledger: ['w_ledger'], treat: ['s_trainer'] };
+  const PW = { lift: ['wcurl'], curl: ['wcurl'], squat: ['wsquat'], stretch: ['wstretch'], swing: ['wbat'], eat: ['weat'], rest: ['wtowel', 'wphone'], patient: ['wtowel'], sit: ['wphone', 'wtowel'] };
+  const FANS = /foodr|shopr|skyr|fan|kid|momr|hsr/;
   function workPose(c, i) {
     if (c.paint || (c.look && (c.look.paint || c.look.ears)) || c.act === 'dance' || c.act === 'cat' || c.drill || c.field) return c;
-    const staff = !!(c.look && c.look.hat === 'hair' && !c.look.pl), h = hashStr(JSON.stringify([c.act, c.at || c.path || null, i]));
+    const L = c.look || {}, staff = !!(L.hat === 'hair' && !L.pl), h = hashStr(JSON.stringify([c.act, c.at || c.path || null, i]));
+    const fan = FANS.test(c.say || '') || L.role === 'kid';
+    const sitting = c.act === 'sit' || c.act === 'rest' || c.act === 'patient' || c.act === 'eat';
     if (c.path || c.act === 'wander' || c.act === 'walk' || c.act === 'run' || c.act === 'vendor') {   // 실내에서 걷던 사람
-      if (/kid/.test(c.say || '')) return c;
+      if (/kid/.test(c.say || '') || c.keepWalk) return c;
       if (c.act === 'vendor' && c.path) return { ...c, path: null, act: 'talk', at: c.path[0], paint: 'shop', fixed: 1 };   // 매점 직원은 카운터 뒤에 서서
       if (c.act === 'carry' && c.path) return { ...c, path: null, at: c.path[0], paint: 'w_files', fixed: 1 };
       return null;
     }
-    if (c.act === 'eat' && /foodr/.test(c.say || '')) return null;   // 푸드코트 손님(선수 훈련복 그림이 어울리지 않아) 빼요
-    let list = WP[c.act];
-    if (c.act === 'sit') list = /vidr|acadr/.test(c.say || '') ? ['p_watch'] : staff ? ['u_sofa', 'u_meet'] : ['p_phone', 'p_towel'];   // 영상실·강의실은 의자에 앉아 화면 보는 뒷모습
-    if (c.act === 'read' && staff) list = ['u_hand'];
-    if (!list) return c;
-    return { ...c, paint: list[h % list.length] };
+    if (fan) return sitting && !(c.seat || c.use) ? { ...c, act: 'talk' } : c;   // 손님·관중·면담 온 가족은 조립 캐릭터 그대로 (앉을 자리가 없으면 서서)
+    if (c.act === 'lie') return { ...c, paint: 'p_lie' };
+    if (c.act === 'change') return { ...c, paint: 'p_locker' };
+    if (c.act === 'sit' && /vidr|acadr/.test(c.say || '')) return { ...c, paint: 'p_watch' };   // 영상실·강의실: 의자 달린 뒷모습 그림
+    if (staff) {
+      if (sitting) return (c.seat || c.use) ? { ...c, paint: ['u_sofa', 'u_meet'][h % 2] } : { ...c, act: 'talk', paint: 'u_hand' };
+      if (c.act === 'read') return { ...c, paint: 'u_hand' };
+      const l = WP[c.act]; return l ? { ...c, paint: l[h % l.length] } : c;
+    }
+    const l = WP[c.act]; if (l && c.act !== 'phone' && c.act !== 'type') return { ...c, paint: l[h % l.length] };
+    if (sitting && !(c.seat || c.use)) return { ...c, act: c.act === 'eat' ? 'wgrip' : ['talk', 'wgrip'][h % 2], fixed: 1 };   // 앉을 데가 없으면 서서 얘기
+    const p = PW[c.act]; if (p) return { ...c, act: p[h % p.length], fixed: 1 };
+    return c;
   }
   function spawn() {
     PL.clear(); actors.splice(0).forEach((a) => scene.remove(a.t)); drills.splice(0).forEach((d) => d.balls.forEach((b) => scene.remove(b)));
@@ -491,8 +503,8 @@ export function createLife(host, opts = {}) {
   const hand = (a) => [a.sx, a.sy - a.s * 0.8];
 
   // 실내 방 사람: 하는 일에 맞는 자세 하나로 거의 가만히 (그림 자세는 rig.js POSE). 몸을 흔들거나 고개를 돌리지 않아요
-  const STILL = new Set(['read', 'ledger', 'report', 'talk', 'coach', 'boss', 'phone', 'type', 'shelf', 'sit', 'rest', 'patient', 'write', 'eat', 'treat', 'change', 'deskw', 'meet', 'readp', 'sitj']);
-  const SITS = new Set(['sit', 'rest', 'patient', 'write', 'eat', 'deskw', 'meet', 'readp', 'sitj']);
+  const STILL = new Set(['read', 'ledger', 'report', 'talk', 'coach', 'boss', 'phone', 'type', 'shelf', 'sit', 'rest', 'patient', 'write', 'eat', 'treat', 'change', 'deskw', 'meet', 'readp', 'sitj', 'wbat', 'wcurl', 'weat', 'wgrip', 'wphone', 'wsquat', 'wstretch', 'wtowel']);
+  const SITS = new Set(['sit', 'rest', 'patient', 'write', 'eat', 'deskw', 'meet', 'readp', 'sitj', 'weat', 'wphone', 'wstretch', 'wtowel']);
   function step(dt, T) {
     for (const a of actors) {
       const u = a.t.userData, t = T + a.ph;
