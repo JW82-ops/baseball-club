@@ -160,3 +160,41 @@ export function wantNego(S, L) {
     if (w === 'loyal') { if ((p.morale ?? 60) < 35) { it.kind = 'fa'; it.rnNo = '구단에 서운한 게 많아요. 마음이 떠났어요.'; } else { it.kind = 'stay'; it.demand = Math.round(it.demand * 0.88 / 100) * 100; } }
   }
 }
+
+// ── ④ 성격·멘탈 · 팀 분위기 ──
+// 멘탈: 성격과 특성으로 정해져요 (카드 뒷면에 보여요)
+export function mentalOf(p) {
+  const t = p.traits || [];
+  if (t.includes('clutch') || p.personality === 'leader') return '큰 경기에 강해요';
+  if (p.personality === 'timid') return '슬럼프가 길게 가요';
+  if (p.personality === 'hothead') return '기복이 커요';
+  if (p.personality === 'diligent') return '꾸준해요';
+  if (p.personality === 'ambitious') return '기회가 오면 불타요';
+  return '무난해요';
+}
+// 팀 분위기 -10 ~ +10: 고참 리더, 불만 많은 다혈질, 1군 평균 기분, 최근 연승·연패
+export function atmosphere(S, first, lastW) {
+  const lead = first.filter((p) => p.personality === 'leader' && p.age >= 27).sort((a, b) => calcOvr(b) - calcOvr(a)).slice(0, 2);
+  const grumps = first.filter((p) => (p.personality === 'hothead' || p.personality === 'ambitious') && (p.morale ?? 60) < 40).slice(0, 3);
+  const avgM = first.length ? first.reduce((a, p) => a + (p.morale ?? 60), 0) / first.length : 60;
+  let v = lead.length * 2 - grumps.length * 2 + clamp((avgM - 60) / 5, -4, 4) + clamp(((lastW?.w || 0) - (lastW?.l || 0)) * 0.5, -2, 2) + (first.some((p) => p.legend) ? 1 : 0);
+  v = clamp(Math.round(v), -10, 10);
+  return { v, lead: lead.map((p) => p.name), grumps: grumps.map((p) => ({ id: p.id, name: p.name })), avgM: Math.round(avgM) };
+}
+export const atmKo = (v) => (v >= 6 ? '최고' : v >= 2 ? '좋아요' : v > -2 ? '보통' : v > -6 ? '가라앉았어요' : '험악해요');
+// 매주: 분위기를 다시 재고, 어린 선수 성장과 선수 기분에 반영 · 험악하면 감독이 편지를 보내요
+export function atmosphereWeek(S, first, lastW, mail) {
+  const A = (S.rn.atm = { ...atmosphere(S, first, lastW), wk: S.rn.weekNo || 0 });
+  for (const p of first) p.morale = clamp((p.morale ?? 60) + A.v * 0.15, 0, 100);
+  if (A.v <= -5 && A.grumps.length && !(S.inbox || []).some((m) => m.kind === 'rn_atm' && !m.resolved) && (S.rn.atmMail ?? -9) < (S.rn.weekNo || 0) - 5) {
+    S.rn.atmMail = S.rn.weekNo || 0; const g = A.grumps[0];
+    mail({ fromName: '감독실', kind: 'rn_atm', subject: '라커룸 분위기가 험악해요', body: `${g.name} 선수가 불만을 숨기지 않아서 라커룸이 가라앉았어요. 어린 선수들까지 눈치를 봐요. 어떻게 할까요?`, choices: [{ label: '구단주가 직접 면담', sub: '그 선수 기분이 꽤 풀려요' }, { label: '2군으로 보낸다', sub: '분위기는 좋아지지만 그 선수는 크게 서운해해요' }, { label: '그냥 둔다', sub: '시간이 해결해 주길 바라요' }], data: { pid: g.id } });
+  }
+  return A;
+}
+export function atmAnswer(S, m, idx) {
+  const p = S.players[m.data?.pid]; if (!p) return '';
+  if (idx === 0) { p.morale = clamp((p.morale ?? 60) + 22, 0, 100); return `${p.name} 선수와 이야기를 나눴어요. 표정이 한결 밝아졌어요.`; }
+  if (idx === 1) { p.level = 2; p.morale = clamp((p.morale ?? 60) - 15, 0, 100); p.loyalty = clamp((p.loyalty ?? 40) - 10, 0, 100); for (const q of S.teams[S.userTeamId].roster.map((id) => S.players[id]).filter((x) => x && x.level === 1)) q.morale = clamp((q.morale ?? 60) + 5, 0, 100); return `${p.name} 선수를 2군으로 보냈어요. 라커룸이 조용해졌어요.`; }
+  return '그냥 지켜보기로 했어요.';
+}

@@ -19,7 +19,7 @@ import { LEAGUES } from '../../js/data/club.js';
 import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { formatMoney } from '../../js/core/util.js';
 
-export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend'];
+export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm'];
 const won = (n) => formatMoney(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R = () => Math.random();
@@ -55,6 +55,7 @@ export function answer(S, m, idx, ctx) {
     L.hofShow = { name: e.name, pid: e.id, num: idx === 0 ? e.num : null, season: S.season };
     return idx === 0 && e.num != null ? `${e.name}의 ${e.num}번은 이제 아무도 달 수 없어요. 구단 역사관에 걸렸어요.` : `${e.name}${josa(e.name, '이', '가')} 명예의 전당에 올랐어요.`;
   }
+  if (m.kind === 'rn_atm') return TL.atmAnswer(S, m, idx);
   if (m.kind === 'rn_legend') return TL.legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSeasonStats);
   if (m.kind === 'rn_post') return postAnswer(S, m, idx, ctx);
   if (m.kind === 'rn_back') return backAnswer(S, m, idx, ctx);

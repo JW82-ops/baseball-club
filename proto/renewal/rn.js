@@ -264,6 +264,7 @@ export function playWeek(live = null) {
   if (S.season === S.rn.firstSeason && t.cash < 0 && !S.rn.rescued) { const amt = Math.round((-t.cash + 20000) / 1000) * 1000; t.cash += amt; t.ledger.income = (t.ledger.income || 0) + amt; S.rn.rescued = true; S.rn.last.rescue = amt; }
   S.rn.last.goals = goalCheck();
   if (askNew) S.rn.last.mgrAsk = askNew;
+  try { if (S.phase === 'regular') TL.atmosphereWeek(S, t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1), S.rn.last, (x) => pushMail(S, x)); } catch (e) { console.warn('atm', e); }
   try { syncFac(); const up = LR.upkeepWeek(S, lrCtx()); if (up) S.rn.last.cash -= up; LR.bridgeEvent(S); LR.midSeason(S); lrEnding(); } catch (e) { console.warn('lr', e); }
   save(); return S.rn.last;
 }
@@ -297,7 +298,8 @@ function buildReport(mo) {
     L.push({ t: bat < -0.01 && pit < -0.3 ? '타선도 마운드도 리그 평균보다 처져요. 전력 보강이 필요합니다.' : bat < pit ? `제일 걱정은 <b>타선</b>이에요. 팀 타율 ${f3(avg)} (리그 ${f3(lg.avg)}).` : `제일 걱정은 <b>마운드</b>예요. 팀 평균자책 ${f2(era)} (리그 ${f2(lg.era)}).`, v: bat < -0.01 && pit < -0.3 ? -1 : 0 });
     const tired = first.filter((p) => (p.morale ?? 60) < 40).length;
     if (tired) L.push({ t: `기분이 처진 선수가 <b>${tired}명</b> 있어요. 출전·연봉 편지를 챙겨 주세요.`, v: -1 });
-    { const w = TL.revealWant(S, first, m); if (w) L.push({ t: w, v: 0 }); }   // 선수 속마음 한 명씩
+    { const w = TL.revealWant(S, first, m); if (w) L.push({ t: w, v: 0 }); }
+    { const A = S.rn.atm; if (A) L.push({ t: `팀 분위기는 <b>${TL.atmKo(A.v)}</b>(${A.v > 0 ? '+' : ''}${A.v})${A.lead.length ? `. ${A.lead.join('·')} 선수가 라커룸을 잘 이끌어요` : ''}${A.grumps.length ? `. ${A.grumps.map((g) => g.name).join('·')} 선수는 불만이 많아요` : ''}.`, v: A.v >= 2 ? 1 : A.v <= -2 ? -1 : 0 }); }   // 선수 속마음 한 명씩
     const req = m.req && !m.req.done ? clean(m.req.ko || m.req.text || '') : '';
     if (req) L.push(`구단주님께 부탁드린 건: ${req}`);
     const rel = Math.round(m.rel ?? 55); L.push({ t: rel >= 65 ? '구단주님과 호흡은 좋습니다. 믿고 맡겨 주셔서 감사합니다.' : rel < 40 ? '요즘 제 방식에 간섭이 많다고 느낍니다. 한번 이야기 나누고 싶습니다.' : '앞으로도 잘 맞춰 가 보겠습니다.', v: rel < 40 ? -1 : 0 });
@@ -414,6 +416,7 @@ function syncFac() {
   // 최첨단 증축 효과
   if (htOn('clubhouse')) t.trainMult *= 1.06; if (htOn('train')) t.trainMult *= 1.08; if (htOn('futures')) t.trainMult *= 1.04;
   if (htOn('money')) t.bcMult *= 1.1; if (htOn('front')) t.draftEye += 0.3; if (htOn('draft')) t.draftEye += 0.6; if (htOn('fa')) t.faHeart += 8;
+  { const av = S.rn.atm?.v || 0; if (av) t.trainMult *= 1 + av * 0.006; }   // 팀 분위기: 좋으면 다 같이 빨리 커요 (±6%)
   if (htOn('stadium') && t.capacity !== t._htCap) { t.capacity = (t.capacity || 0) + 8000; t._htCap = t.capacity; }   // 엔진이 매주 관중석을 다시 셈해도 한 번만 더해요
 }
 const pc = (m) => Math.round((m - 1) * 100);
@@ -1031,7 +1034,7 @@ export function cardOf(pid) {
   const chips = [cond, [line, '#1f2c4a'], [`성실도 ${ek}`, et === 'good' ? '#2f7d3a' : et === 'bad' ? '#a8343a' : '#7a6a4a'], ...(p.viceKnown && p.vice ? [[`버릇 ${VICES[p.vice].ko}`, '#a8343a']] : []), ...(me().captain === p.id ? [['주장', '#c0392b']] : []), ...(p.injury ? [[`🩹 ${p.injury.name}`, '#a8343a']] : []), ...(p.age <= 24 && !stalled ? [['🌱 성장기', '#2f7d3a']] : stalled ? [['🔒 다 컸어요', '#7a6a4a']] : [])];
   if (p.legend) chips.unshift([`전설 '${p.nick}'`, '#b8860b']);
   { const mo = momentOf(p.id); if (mo.awaken != null) chips.unshift(['각성', '#c0392b']); if (mo.now === 'hot') chips.unshift(['감 잡음', '#e08a1e']); if (mo.now === 'cold') chips.unshift(['슬럼프', '#3b5a9a']); }
-  const traits = [TL.wantLine(S, p), p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
+  const traits = [TL.wantLine(S, p), `멘탈 · ${TL.mentalOf(p)}`, p.archKo, PERS_KO[p.personality], ...(p.traits || []).map((t) => TRAITS[t]?.ko).filter(Boolean)].filter(Boolean);
   const story = histOf(p);
   return { hist: story, pid: p.id, no: p.num ?? '', name: p.name, info: `${POS_KO[p.pos] || p.pos} · ${p.age}세 · ${p.level === 1 ? '1군' : '2군'} · ${p.throws === 'L' ? '좌투' : '우투'}${isP ? '' : `${p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : '우타'}`}`,
     grade: L6(ovr), chips, age: p.age, stats: rows.map((x) => [x.n, x.g, x.v]), traits: traits.length ? traits : ['특별한 점 없음'], real, role };
