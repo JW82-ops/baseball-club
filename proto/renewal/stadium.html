@@ -734,6 +734,7 @@ const DECALS = {
 for (const [k, [x, y]] of Object.entries({ 'club/room/agil2': [49.9, 18.5], 'club/room/agil3': [50.0, 18.5], 'club/room/cage2': [49.9, 18.5], 'club/room/cage3': [50.0, 18.5], 'club/room/din2': [49.9, 18.5], 'club/room/din3': [49.9, 18.4], 'club/room/gym2': [49.9, 18.6], 'club/room/gym3': [49.9, 18.5], 'club/room/lng2': [50.0, 18.5], 'club/room/lng3': [49.9, 18.6], 'club/room/med2': [50.0, 18.5], 'club/room/med3': [49.3, 17.7], 'club/room/pitch2': [50.0, 18.5], 'club/room/pitch3': [49.1, 17.7], 'club/room/rec2': [49.9, 18.6], 'club/room/rec3': [49.9, 18.4], 'club/room/vid2': [49.9, 18.5], 'club/room/vid3': [50.0, 18.5], 'futures/room/acad2': [49.9, 18.3], 'futures/room/acad3': [50.0, 18.6], 'futures/room/dorm2': [49.9, 18.5], 'futures/room/dorm3': [49.9, 18.5], 'futures/room/rehab2': [49.1, 17.8], 'futures/room/rehab3': [50.0, 18.6], 'stadium/room/food2': [50.0, 18.5], 'stadium/room/kids2': [50.0, 17.8], 'stadium/room/pen2': [50.0, 18.4], 'stadium/room/pen3': [49.9, 18.6], 'stadium/room/shop3': [49.9, 18.5], 'stadium/room/sky3': [49.9, 18.5] })) DECALS[k] = [{ t: 'emb', x, y, w: 6.2 }];
 DECALS['money/money4'] = [{ t: 'pen', x: 1.2, y: 19.2, w: 10.4, h: 11, tip: '76%' }, { t: 'emb', x: 29.1, y: 40.6, w: 2.9 }];   // 벽 삼각 깃발·걸개의 예전 매화 표시
 for (let i = 1; i <= 5; i++) if (DECALS['office/office' + i]) DECALS['office/onight' + i] = DECALS['office/office' + i];
+DECALS['office/office5x'] = DECALS['office/onight5x'] = DECALS['office/office5'].filter((d) => d.t !== 'pen');   // 최첨단 사옥: 벽 깃발 자리는 화면이 됐고, 머그·연필꽂이만
 // 영상실·아카데미: 의자에 앉아 화면(칠판)을 보는 선수 뒷모습 한 줄 (Higgsfield 그림). 사람 층 위(#aud)에 그려 앞에 앉은 선수 머리 너머로 코치가 보여요
 const AUD = { vid: { src: 'aud/aud_vid.webp', w: 31 }, acad: { src: 'aud/aud_acad.webp', w: 33 } };
 for (const [k, a, y] of [['club/room/vid1', 'acad', 90], ['club/room/vid2', 'vid', 91], ['club/room/vid3', 'vid', 91], ['futures/room/acad1', 'acad', 90], ['futures/room/acad2', 'acad', 90], ['futures/room/acad3', 'acad', 90]]) (DECALS[k] = DECALS[k] || []).push({ t: 'img', x: 50, y, ...AUD[a] });
@@ -1075,7 +1076,7 @@ function openInfo(k, x, y) {
   sheet(k, x, y, hSay || inf.say, `<div class="pic"><span class="big">${icoH(k, inf.ico)}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
       <h3 class="ol">${H ? '구단 역사관' : nm}</h3>
       <div class="row">${H ? `<span class="chip"><span class="ico"><img class="mi" src="${M16}i_trophy.webp" alt=""></span>우승 ${H.titles.length}번</span><span class="chip"><span class="ico"><img class="mi" src="${M16}u_crown.webp" alt=""></span>명예의 전당 ${H.hof.length}명</span>` : `<span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span>`}</div>${hRow ? `<div class="row">${hRow}</div>` : ''}
-      <div class="row b">${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
+      <div class="row b">${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : H ? '전설이 은퇴하면 영구결번 액자가 여기 걸려요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
   if (inf.link) $('fx_link').onclick = () => { location.href = inf.link.href; };
 }
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
@@ -1099,7 +1100,7 @@ function openBp() {
       <div class="arr sym">▶︎</div>
       <div class="polar b"><div class="tape"></div><div class="im" style="background-image:url(${url(S.k, nx.ht ? htImg(S.k) : p.img(lv + 1))})"></div>완공 후 · ${nx.title}<div class="stamp">${p.buildWord ? '계약서' : '설계도'}</div></div></div>
     <div class="gets"><span class="chip"><span class="ico">${a.ico}</span>${a.txt}<span class="ar sym">▶︎</span><span class="nx">${b.txt}</span></span>
-      ${nx.slots ? `<span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar sym">▶︎</span><span class="nx">${nx.slots}</span></span>` : ''}
+      ${nx.slots && !nx.ht ? `<span class="chip"><span class="ico">🧩</span>시설 칸 ${now.slots}<span class="ar sym">▶︎</span><span class="nx">${nx.slots}</span></span>` : ''}
       ${unlock.map((k) => `<span class="chip"><span class="ico">${icoH(k)}</span>새 자리 · ${p.names[k][0]}</span>`).join('')}</div>
     <div class="foot"><span class="chip"><span class="i calendar"></span>${word} ${nx.weeks}주</span>${nx.ht ? `<span class="chip"><span class="i coin"></span>유지비 해마다 ${fmtMoney(Math.round(nx.cost * 0.12))}</span>` : ''}
       <button class="cb ${S.money >= nx.cost ? '' : 'no'}" id="bp_go"><span class="i coin"></span>${word} 시작 · ${fmtMoney(nx.cost)}</button></div></div>`;
