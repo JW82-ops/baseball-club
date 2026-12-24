@@ -352,6 +352,8 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 .wkb.ghost { flex: none; padding: 0 10px; background: linear-gradient(#f6efe0, #e6d7b8); color: #6b5a3a; }
 .wkb:active { transform: translateY(2px); box-shadow: 0 1px 0 #5e3a18; }
 .wkb::after { content: ''; position: absolute; inset: -3px; }
+.wkb.sm { padding: 0 5px; font-size: 12px; } .wkb.sm:not(.pri) { flex: .7; }
+.wkx { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 9px; border: 1.5px solid #b09a70; color: #6b5a3a; font-size: 11px; cursor: pointer; position: relative; } .wkx::after { content: ''; position: absolute; inset: -8px; }
 #fzHint { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 5; background: rgba(31,44,74,.85); color: var(--cream); font-size: 12px; border-radius: 99px; padding: 5px 14px 3px; white-space: nowrap; pointer-events: none; transition: opacity .5s; }
 
 /* 3D 지도 기본 자리 (본 게임 css/style.css 의 .isl/.kmap 에서 필요한 것만) */
@@ -741,8 +743,8 @@ let fastPick = false, fastRun = null;
 function fastRow(n, done) {
   if (!R || done || !n || R.pre()) return '';
   const I = (k) => `<img src="../../assets/ui/m16/${k}.webp" alt="">`;
-  if (fastPick) return `<div class="fastrow" style="display:block"><div class="q">몇 주를 넘길까요? 1군 부상·우리 가을야구·막판 5위 싸움에선 멈춰요. 편지는 쌓아 둘게요.</div>
-    ${R.S.phase === 'regular' ? `<div style="display:flex;gap:6px;margin-bottom:7px"><button class="wkb" data-go="fast:2">${I('u_cal')}2주</button><button class="wkb" data-go="fast:4">${I('u_cal')}4주</button></div>` : ''}<div style="display:flex;gap:6px"><button class="wkb pri" data-go="fast:99">${I('u_next')}${R.S.phase === 'regular' ? '시즌 끝까지' : '가을야구 끝까지'}</button><button class="wkb ghost" data-go="fast:x">취소</button></div></div>`;
+  if (fastPick) return `<div class="fastrow" style="display:block"><div class="q">몇 주를 넘길까요? 1군 부상·가을야구·막판 순위 싸움에선 멈춰요. <span class="wkx" data-go="fast:x">취소</span></div>
+    <div style="display:flex;gap:5px">${R.S.phase === 'regular' ? `<button class="wkb sm" data-go="fast:2">2주</button><button class="wkb sm" data-go="fast:4">4주</button><button class="wkb sm pri" data-go="fast:99">시즌 끝까지</button>` : `<button class="wkb pri" data-go="fast:99">${I('u_next')}가을야구 끝까지</button>`}</div></div>`;
   return `<div class="fastrow"><button class="wkb" data-go="quick">${I('u_ledger')}결과만 보기</button><button class="wkb" data-go="fast">${I('u_next')}빨리 넘기기</button></div>`;
 }
 function fastGo(nWeeks) {
