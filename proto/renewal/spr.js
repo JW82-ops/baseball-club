@@ -101,7 +101,7 @@ export function paintLayer(host, stage) {
         el.style.left = (a.sx / stage.w * 100).toFixed(3) + '%';
         el.style.top = (a.sy / stage.h * 100).toFixed(3) + '%';
         el.style.zIndex = String(Math.round(a.sy));
-        if (r.bench) { const bh = h * p.seat, bw = h * 0.62, b = r.bench; b.style.width = (bw / stage.w * 100).toFixed(3) + '%'; b.style.height = (bh / stage.h * 100).toFixed(3) + '%'; b.style.left = el.style.left; b.style.top = ((a.sy - bh * 1.08) / stage.h * 100).toFixed(3) + '%'; b.style.zIndex = String(Math.round(a.sy) - 1); }
+        if (r.bench) { const bh = h * p.seat, bw = h * 0.86, b = r.bench; b.style.width = (bw / stage.w * 100).toFixed(3) + '%'; b.style.height = (bh / stage.h * 100).toFixed(3) + '%'; b.style.left = el.style.left; b.style.top = ((a.sy - bh * 1.08) / stage.h * 100).toFixed(3) + '%'; b.style.zIndex = String(Math.round(a.sy) - 1); }
         el.style.transform = `translate(-50%,-100%) translateY(${(-hop * 100).toFixed(2)}%) scale(${r.dir},${breath.toFixed(4)}) rotate(${(rot * r.dir).toFixed(2)}deg)`;
       }
   }

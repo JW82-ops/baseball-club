@@ -405,9 +405,11 @@ export function createLife(host, opts = {}) {
     const staff = !!(c.look && c.look.hat === 'hair'), h = hashStr(JSON.stringify([c.act, c.at || c.path || null, i]));
     if (c.path || c.act === 'wander' || c.act === 'walk' || c.act === 'run' || c.act === 'vendor') {   // 실내에서 걷던 사람
       if (/kid/.test(c.say || '')) return c;
+      if (c.act === 'vendor' && c.path) return { ...c, path: null, act: 'talk', at: c.path[0], paint: 'shop', fixed: 1 };   // 매점 직원은 카운터 뒤에 서서
       if (c.act === 'carry' && c.path) return { ...c, path: null, at: c.path[0], paint: 'w_files', fixed: 1 };
       return null;
     }
+    if (c.act === 'eat' && /foodr/.test(c.say || '')) return null;   // 푸드코트 손님(선수 훈련복 그림이 어울리지 않아) 빼요
     let list = WP[c.act];
     if (c.act === 'sit') list = /vidr|acadr/.test(c.say || '') ? ['p_watch'] : staff ? ['u_sofa', 'u_meet'] : ['p_phone', 'p_towel'];   // 영상실·강의실은 의자에 앉아 화면 보는 뒷모습
     if (c.act === 'read' && staff) list = ['u_hand'];
