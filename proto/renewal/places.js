@@ -408,19 +408,18 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'patient', at: [36, 82], look: { ...GYM2, shirt: C.white }, say: 'patient' }, { act: 'treat', at: [44, 81], yaw: -1.5, look: { ...TRAINER, cap: C.white }, say: 'medr' }] : []),
     ...(l >= 3 ? [{ act: 'walk', path: [[30, 70], [62, 70]], speed: 2.5, look: TRAINER, prop: 'clip', say: 'medr' }] : []),
   ],
-  rec: (l) => [
-    { act: 'sit', at: [30, 78], look: GYM, prop: 'towel', say: 'sit' },
-    { act: 'patient', at: [56, 80], look: GYM2, say: 'patient' },
-    ...(l >= 2 ? [{ act: 'sit', at: [72, 82], look: GYM, prop: 'towel', say: 'sit' }, { act: 'walk', path: [[20, 88], [48, 88]], speed: 2, look: GYM2, prop: 'towel' }] : []),
+  rec: (l) => [   // 앉는 사람은 그림 속 벤치·안마 의자·선베드 자리에만 (seat)
+    { act: 'sit', at: [[0, 84, 18, 13][l], [0, 67, 69, 74][l]], seat: 1, fixed: 1, look: GYM, prop: 'towel', say: 'sit' },
+    { act: 'patient', at: [[0, 24, 56, 56][l], [0, 72, 72, 72][l]], fixed: 1, look: GYM2, say: 'patient' },
+    ...(l >= 2 ? [{ act: 'sit', at: l === 2 ? [75, 67] : [21, 67], seat: 1, fixed: 1, look: GYM, prop: 'towel', say: 'sit' }] : []),
   ],
-  din: (l) => [
-    { act: 'eat', at: [42, 80], look: TEAM, say: 'dinr' },
-    { act: 'eat', at: [57, 82], look: { cap: C.navy }, say: 'dinr' },
-    { act: 'carry', path: [[24, 90], [74, 90]], speed: 2.4, look: CHEF, prop: 'tray', say: 'dinr' },
-    ...(l >= 2 ? [{ act: 'eat', at: [64, 78], look: GYM2, say: 'dinr' }, { act: 'talk', at: [78, 76], look: TEAM, yaw: -0.8, say: 'lngr' }] : []),
+  din: (l) => [   // 밥은 그림 속 벤치·식탁 의자에 앉아서 (seat)
+    { act: 'eat', at: [[0, 85, 13, 12][l], [0, 80, 72, 72][l]], seat: 1, fixed: 1, look: TEAM, say: 'dinr' },
+    l === 1 ? { act: 'talk', at: [46, 70], fixed: 1, look: { cap: C.navy }, yaw: 0.6, say: 'dinr' } : { act: 'eat', at: l === 2 ? [83, 72] : [81, 73], seat: 1, fixed: 1, look: { cap: C.navy }, say: 'dinr' },
+    l === 1 ? { act: 'talk', at: [58, 70], fixed: 1, look: GYM2, yaw: -0.6, say: 'dinr' } : { act: 'eat', at: l === 2 ? [92, 73] : [93, 73], seat: 1, fixed: 1, look: GYM2, say: 'dinr' },
   ],
   lng: (l) => [
-    { act: 'sit', at: [34, 78], look: GYM, say: 'lngr' },
+    { act: 'sit', at: [[0, 30, 24, 8][l], [0, 77, 68, 72][l]], seat: 1, fixed: 1, look: GYM, say: 'lngr' },
     { act: 'talk', at: [50, 76], look: TEAM, yaw: 0.8, say: 'lngr' },
     { act: 'talk', at: [58, 76], look: GYM2, yaw: -0.8, say: 'lngr' },
     ...(l >= 2 ? [{ act: 'eat', at: [72, 82], look: { cap: C.navy }, say: 'lngr' }] : []),
@@ -433,9 +432,9 @@ const roomCast = {
     ...(l >= 3 ? [{ act: 'type', at: [22, 78], yaw: 0.6, look: STAFF, say: 'type' }] : []),
   ],
   dorm: (l) => [
-    { act: 'sit', at: [32, 82], look: FUT, say: 'dormr' },
-    { act: 'phone', at: [56, 76], look: { ...FUT, cap: undefined, hat: 'hair' }, prop: 'phone', say: 'dormr' },
-    { act: 'stretch', at: [70, 84], look: FUT },
+    { act: 'sit', at: [[0, 24, 14, 70][l], [0, 74, 71, 72][l]], seat: 1, fixed: 1, look: FUT, say: 'dormr' },   // 침대·소파에 앉아서
+    { act: 'phone', at: [56, 74], look: { ...FUT, cap: undefined, hat: 'hair', pl: 1 }, prop: 'phone', say: 'dormr' },
+    { act: 'stretch', at: [70, 80], look: FUT },
     ...(l >= 2 ? [{ act: 'walk', path: [[20, 72], [50, 72]], speed: 2, look: FUT, prop: 'towel', say: 'dormr' }] : []),
   ],
   acad: (l) => [
@@ -446,22 +445,22 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'sit', at: [43, 90], yaw: UP, look: FUT }, { act: 'sit', at: [57, 90], yaw: UP, look: FUT }] : []),
   ],
   rehab: (l) => [
-    { act: 'patient', at: [46, 80], look: FUT, say: 'patient' },
-    { act: 'treat', at: [54, 79], yaw: -1.4, look: TRAINER, paint: 'cond', say: 'medr' },
-    { act: 'stretch', at: [26, 84], look: FUT },
+    { act: 'patient', at: [[0, 12, 86, 84][l], [0, 74, 71, 66][l]], seat: 1, fixed: 1, look: FUT, say: 'patient' },   // 의자·치료대에 앉아서
+    { act: 'treat', at: [[0, 22, 77, 75][l], [0, 74, 72, 68][l]], fixed: 1, yaw: l === 1 ? -1.4 : 1.4, look: TRAINER, paint: 'cond', say: 'medr' },
+    { act: 'stretch', at: [52, 74], look: FUT },
     ...(l >= 2 ? [{ act: 'squat', at: [72, 80], look: FUT }, { act: 'walk', path: [[30, 70], [66, 70]], speed: 1.6, look: FUT, say: 'patient' }] : []),
   ],
   food: (l) => [
     { act: 'vendor', path: [[36, 74], [46, 74]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' },
-    { act: 'walk', path: [[18, 86], [70, 86]], speed: 2.2, look: FAN, say: 'foodr' },
-    { act: 'eat', at: [66, 78], look: FAN2, say: 'foodr' },
-    ...(l >= 2 ? [{ act: 'walk', path: [[80, 80], [30, 80]], speed: 2.6, look: KID, say: 'kid' }, { act: 'vendor', path: [[72, 72], [80, 72]], speed: 0.8, look: CHEF, prop: 'tray', say: 'foodr' }] : []),
+    { act: 'talk', at: [52, 72], fixed: 1, look: FAN, yaw: -0.9, say: 'foodr' },   // 카운터 앞에 줄 선 손님 (앞사람·뒷사람)
+    { act: 'phone', at: [60, 75], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.9, say: 'foodr' },
+    ...(l >= 2 ? [{ act: 'talk', at: [70, 72], fixed: 1, look: KID, yaw: -0.9, say: 'kid' }] : []),
   ],
   shop: (l) => [
     { act: 'talk', at: [54, 72], look: STAFF, say: 'shopr' },
-    { act: 'walk', path: [[22, 84], [44, 80]], speed: 1.6, look: FAN, say: 'shopr' },
-    { act: 'walk', path: [[76, 86], [60, 82]], speed: 1.4, look: KID, say: 'shopr' },
-    ...(l >= 2 ? [{ act: 'phone', at: [34, 74], look: FAN2, prop: 'phone', say: 'shopr' }] : []),
+    { act: 'talk', at: [36, 72], fixed: 1, look: FAN, yaw: -1.1, say: 'shopr' },   // 옷걸이·선반 앞에서 물건 고르는 손님
+    { act: 'talk', at: [68, 74], fixed: 1, look: KID, yaw: 1.1, say: 'shopr' },
+    ...(l >= 2 ? [{ act: 'phone', at: [24, 74], fixed: 1, look: FAN2, prop: 'phone', yaw: -0.6, say: 'shopr' }] : []),
   ],
   pen: (l) => [
     { drill: 'catch', a: [42, 72], b: [44, 90], look: TEAM },
@@ -475,8 +474,8 @@ const roomCast = {
     ...(l >= 2 ? [{ act: 'dance', at: [50, 74] }, { act: 'run', path: [[60, 90], [82, 84]], speed: 3, k: 1.9, look: KID, say: 'kidsr' }] : []),
   ],
   sky: (l) => [
-    { act: 'sit', at: [40, 80], yaw: UP, look: FAN2, say: 'skyr' },
-    { act: 'sit', at: [56, 80], yaw: UP, look: FAN, say: 'skyr' },
+    { act: 'sit', at: [[0, 38, 72, 79][l], [0, 68, 65, 67][l]], seat: 1, fixed: 1, yaw: l === 1 ? UP : 0.4, look: FAN2, say: 'skyr' },   // 접이식 의자·소파에 앉아서
+    { act: 'sit', at: [[0, 45, 85, 90][l], [0, 68, 71, 70][l]], seat: 1, fixed: 1, yaw: l === 1 ? UP : -0.4, look: FAN, say: 'skyr' },
     { act: 'carry', path: [[22, 86], [70, 86]], speed: 2, look: CHEF, prop: 'tray', say: 'skyr' },
     ...(l >= 2 ? [{ act: 'talk', at: [76, 74], look: { ...STAFF, shirt: C.navy }, yaw: -0.6, say: 'skyr' }] : []),
   ],
@@ -485,14 +484,14 @@ const roomCast = {
 {
   const SC = { cap: C.navy, shirt: C.navy, hand: C.skin }, HS = { cap: C.green, shirt: C.white }, MOM = { hat: 'hair', hairC: 0x3a2a1a, shirt: C.pink, hand: C.skin, shoe: C.navy }, AS = { hat: 'hair', hairC: 0x5a3a1a, shirt: C.sky, hand: C.skin };
   roomCast.scout = (l) => [
-    { act: 'talk', at: l === 1 ? [40, 68] : l === 2 ? [34, 70] : [30, 70], look: SC, paint: 'scout', prop: 'clip', yaw: 0.55, say: 'scoutr' },
-    { act: 'sit', at: l === 1 ? [56, 70] : l === 2 ? [56, 66] : [44, 64], yaw: l === 3 ? 0.2 : -0.5, look: HS, say: 'hsr' },
+    { act: 'talk', at: l === 1 ? [50, 72] : l === 2 ? [49, 75] : [52, 77], fixed: 1, look: SC, paint: 'scout', prop: 'clip', yaw: -0.55, say: 'scoutr' },
+    { act: 'sit', at: l === 1 ? [36, 69] : l === 2 ? [64, 72] : [22, 73], seat: 1, fixed: 1, yaw: l === 2 ? -0.5 : 0.5, look: HS, say: 'hsr' },   // 의자·소파에 앉아서
     ...(l === 1 ? [{ act: 'cat', path: [[66, 74], [80, 72]], k: 1, speed: 1, look: { cap: 0xd9a066, shirt: 0xd9a066 } }] : []),
-    ...(l >= 2 ? [{ act: 'sit', at: l === 2 ? [66, 67] : [58, 64], yaw: l === 3 ? -0.2 : -0.6, look: MOM, say: 'momr' }] : []),
+    ...(l >= 2 ? [{ act: 'sit', at: l === 2 ? [33, 73] : [72, 71], seat: 1, fixed: 1, yaw: l === 2 ? 0.5 : -0.5, look: MOM, say: 'momr' }] : []),
     ...(l === 2 ? [{ act: 'carry', path: [[88, 74], [76, 74]], speed: 1.2, look: AS, prop: 'papers', say: 'asr' }] : []),
     ...(l === 3 ? [{ act: 'type', at: [76, 70], look: AS, yaw: -0.6, say: 'asr' }, { act: 'phone', at: [88, 76], look: { ...AS, shirt: C.gold }, prop: 'phone', yaw: -0.5 }] : []),
   ];
-  Object.assign(ROOM_LINES, { scoutr: ['직구가 살아 있어요!', '변화구 하나만 더 보죠', '부모님, 매화 자랑 좀 할게요'], hsr: ['꼭 매화에서 뛰고 싶어요!', '커브 자신 있어요!', '떨려요…'], momr: ['우리 애 잘 부탁드려요', '계약금은 얼마나…?'], asr: ['리포트 정리했습니다', '영상 다시 돌려볼게요'] });
+  Object.assign(ROOM_LINES, { scoutr: ['직구가 살아 있어요!', '변화구 하나만 더 보죠', '부모님, 우리 팀 자랑 좀 할게요'], hsr: ['꼭 이 팀에서 뛰고 싶어요!', '커브 자신 있어요!', '떨려요…'], momr: ['우리 애 잘 부탁드려요', '계약금은 얼마나…?'], asr: ['리포트 정리했습니다', '영상 다시 돌려볼게요'] });
 }
 const room = (pre, tip) => R(pre, roomCast[pre], tip, ROOM_LINES);
 clubhouse.rooms = {
@@ -890,10 +889,10 @@ const FA_LV = [
 ];
 export const FA_SET = [
   { ag: [31, 73], pl: [69, 73], sit: 1, ct: [50, 65, 0.62], env: [[13, 52], [86, 56], 0.95], seal: [58, 81, 0.8], rival: [13, 48] },
-  { ag: [41, 61], pl: [59, 61], ct: [50, 63, 0.72], env: [[28, 62], [72, 62], 0.95], seal: [64, 75, 0.9], rival: [28, 58] },
-  { ag: [35, 66], pl: [65, 66], ct: [50, 63, 0.62], env: [[14, 52], [86, 52], 0.95], seal: [57, 77, 0.85], rival: [14, 48] },
-  { ag: [42, 62], pl: [58, 62], ct: [50, 64.5, 0.78], env: [[32, 65], [68, 65], 0.95], seal: [63, 77, 0.9], rival: [32, 61] },
-  { ag: [44, 63], pl: [56, 63], ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
+  { ag: [22, 74], pl: [78, 74], sit: 1, ct: [50, 63, 0.72], env: [[28, 62], [72, 62], 0.95], seal: [64, 75, 0.9], rival: [28, 58] },
+  { ag: [32, 74], pl: [68, 74], sit: 1, ct: [50, 63, 0.62], env: [[14, 52], [86, 52], 0.95], seal: [57, 77, 0.85], rival: [14, 48] },
+  { ag: [25, 74], pl: [75, 74], sit: 1, ct: [50, 64.5, 0.78], env: [[32, 65], [68, 65], 0.95], seal: [63, 77, 0.9], rival: [32, 61] },
+  { ag: [8, 74], pl: [92, 74], sit: 1, ct: [50, 64, 0.95], env: [[22, 63], [78, 63], 0.95], seal: [68, 79, 1], rival: [22, 59] },
 ];
 const fa = {
   ko: 'FA 협상', icon: '🤝', dir: 'tabs/', mgr: { img: 'chp/agent', who: '에이전트' },

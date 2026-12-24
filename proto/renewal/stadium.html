@@ -634,7 +634,9 @@ const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, w
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const TIPZ = [0, 72, 60, 100];   // 아래 담당자 말풍선 자리 — 말풍선은 몇 초 뒤 접히니 사람은 여기에도 서요(바닥 앞쪽이 비어 보이지 않게)
 const ROOM_SIZE = [62, 18, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
-const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp`;
+// 다시 그린 그림(예전 매화 표시를 야구공 배지로 바꾼 것)은 주소 번호를 올려 폰에 남은 예전 그림 대신 새 그림을 받아요
+const REV = new Set(['club/club3', 'club/club4', 'club/club5', 'club/room/din1', 'club/room/lng1', 'club/room/lng3', 'club/room/rec1', 'futures/room/dorm1', 'office/room/scout3', 'stadium/room/food1', 'stadium/room/food2', 'stadium/room/food3', 'stadium/room/shop1', 'stadium/room/shop2', 'stadium/room/shop3', 'stadium/room/sky1']);
+const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp${REV.has(PLACES[k].dir + name) ? '?v=2' : ''}`;
 
 function fit() {
   const vv = window.visualViewport, W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight, k = Math.min(W / 844, H / 390);
@@ -698,10 +700,10 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { foreSet(); life.setNight(false); life.setScene({ work: true, floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { foreSet(); life.setNight(false); life.setScene({ work: true, floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), work: S.k !== 'train', ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), work: S.k !== 'train', ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
   foreSet();
 }
 // 책상 너머에 선 사람: 책상 부분 그림을 사람 위에 한 번 더 그려 허리 아래가 책상에 가려요 (places.js fore)
@@ -716,8 +718,8 @@ let showA = true;
 function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM().pre}${subL()}`); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, s.night && p.night ? p.night(s.lv) : p.img(s.lv)); }
 // 그림마다 예전 구단 표시가 있는 자리 (그림 가로·세로 %): emb = 벽·포스터 엠블럼, pen = 삼각 깃발, floor = 바닥 무늬
 const DECALS = {
-  'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
-  'office/office3': [{ t: 'pen', x: 34.2, y: 21, w: 32.2, h: 18.4, tip: '50%' }], 'office/office5': [{ t: 'pen', x: 35, y: 6.4, w: 28.8, h: 25.6, tip: '62%', name: 1 }, { t: 'emb', x: 32.4, y: 73.4, w: 2.3 }, { t: 'emb', x: 84.4, y: 72.4, w: 2.5 }],
+  'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }, { t: 'emb', x: 37.1, y: 76.6, w: 2.9 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
+  'office/office3': [{ t: 'pen', x: 34.2, y: 21, w: 32.2, h: 18.4, tip: '50%' }], 'office/office5': [{ t: 'pen', x: 35, y: 6.4, w: 28.8, h: 25.6, tip: '62%', name: 1 }, { t: 'emb', x: 32.3, y: 73.5, w: 3.5 }, { t: 'emb', x: 84.0, y: 74.3, w: 4.6 }],
   'club/club3': [{ t: 'emb', x: 50, y: 20.8, w: 8.4 }], 'club/club4': [{ t: 'emb', x: 50, y: 22, w: 11.2 }, { t: 'floor', x: 49.4, y: 78, w: 25 }], 'club/club5': [{ t: 'floor', x: 49, y: 79.2, w: 32 }],
 };
 // 방 그림 벽 가운데의 예전 매화 엠블럼 (2·3단계 방 대부분이 같은 자리) → 내 구단 엠블럼으로

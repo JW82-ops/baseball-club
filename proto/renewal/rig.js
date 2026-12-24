@@ -191,7 +191,16 @@ const POSE = {
   deskw: { body: 'b_write', sit: 1, bm: { bw: 492, bh: 348, hx: 0.508, hy: -0.368, hr: 0.343 } },    // 책상에 앉아 장부에 쓰기
   meet: { body: 'b_sit', sit: 1, bm: { bw: 465, bh: 338, hx: 0.495, hy: -0.447, hr: 0.368 } },      // 탁자에 앉아 손 모으고 얘기
   readp: { body: 'b_read', sit: 1, bm: { bw: 443, bh: 365, hx: 0.508, hy: -0.342, hr: 0.393 } },    // 앉아서 서류 읽기
-  sitj: { body: 'b_sitj', sit: 1, bm: { bw: 458, bh: 328, hx: 0.525, hy: -0.479, hr: 0.401 } },     // 점퍼 입고 앉아 무릎에 손 (감독·코치)
+  sitj: { body: 'b_sitj', sit: 1, bm: { bw: 458, bh: 328, hx: 0.525, hy: -0.479, hr: 0.401 } },
+  // 실내 선수 일하는 자세: 몸 그림(머리 뗀 것) + 그 선수의 명단 얼굴 (어느 장소에서나 같은 얼굴)
+  wbat: { body: 'bp_bat', bm: { bw: 409, bh: 440, hx: 0.495, hy: 0.287, hr: 0.3 } },                 // 배트 메고 서 있기
+  wcurl: { body: 'bp_curl', bm: { bw: 355, bh: 440, hx: 0.646, hy: 0.304, hr: 0.366 } },              // 아령 들기
+  weat: { body: 'bp_eat', sit: 1, bm: { bw: 338, bh: 440, hx: 0.566, hy: 0.313, hr: 0.407 } },        // 앉아서 밥그릇 들고 먹기
+  wgrip: { body: 'bp_grip', bm: { bw: 258, bh: 440, hx: 0.504, hy: 0.296, hr: 0.474 } },              // 공 쥐고 서서 얘기
+  wphone: { body: 'bp_phone', sit: 1, bm: { bw: 261, bh: 440, hx: 0.491, hy: 0.283, hr: 0.46 } },     // 앉아서 휴대폰 보기
+  wsquat: { body: 'bp_squat', bm: { bw: 548, bh: 440, hx: 0.5, hy: 0.34, hr: 0.25 } },               // 바벨 스쿼트
+  wstretch: { body: 'bp_stretch', sit: 1, bm: { bw: 365, bh: 440, hx: 0.351, hy: 0.313, hr: 0.367 } }, // 바닥에 앉아 스트레칭
+  wtowel: { body: 'bp_towel', sit: 1, bm: { bw: 461, bh: 440, hx: 0.668, hy: 0.302, hr: 0.31 } },    // 앉아서 수건 걸고 쉬기     // 점퍼 입고 앉아 무릎에 손 (감독·코치)
 };
 const BODY = '../../assets/ui/spr/';
 function bodyItems(a, r, put, o, P) {
