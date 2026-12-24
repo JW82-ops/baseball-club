@@ -1273,6 +1273,7 @@ export function campBegin() {
   if (pre() !== 'hire' && pre() !== 'camp') return { ok: false };
   if (S.rn.campRun) return { ok: true, run: S.rn.campRun };
   const need = staffNeed(); if (need.length) return { ok: false, need: need.map(roleKo) };
+  try { if (S.rn.growS !== S.season) TL.growSnap(S); } catch (e) {}   // 첫 시즌: 캠프 성장까지 한 해 성장 한도에 넣어요
   const t = me(), before = Object.fromEntries(t.roster.map((id) => [id, calcOvr(S.players[id])])), plan = { ...campPlan(S) };
   let r;
   if (S.phase === 'camp') { runCampAndStartSeason(S); try { lrEnding(); LR.seasonStart(S); } catch (e) { console.warn('lr', e); } const c = S.campResult || {}; r = { paid: c.paid || 0, weeks: (c.weeks || []).map((w) => { const tp = w.top && S.players[w.top.pid]; return { ...w, topB: tp && tp.type === 'B' ? w.top : null, topP: tp && tp.type === 'P' ? w.top : null }; }), mvp: null, star: null, mlb: [] }; }
