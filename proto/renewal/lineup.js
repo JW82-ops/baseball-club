@@ -22,7 +22,7 @@ const CSS = `
 .chalk .bd { position: absolute; left: 50%; top: 0; bottom: 0; width: min(100%, calc((390px + 2 * var(--oy)) * 2.05)); transform: translateX(-50%); background: url(${IMG}) center / 100% 100% no-repeat; }
 .chalk .fc { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6dc, #d9b77a) center / 120% no-repeat; background-position: 50% 30%; border: 1.5px solid rgba(255,250,225,.8); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .chalk .pl .fc { position: absolute; left: 3px; top: 50%; margin-top: -12px; width: 25px; height: 25px; border-color: #c9a46a; }
-.chalk .pl.f { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 26px 2px 33px; min-width: 0; }   /* 벤치·불펜 카드: 한 줄에 얼굴·이름·정보 (칠판이 좁아도 안 잘리게) */
+.chalk .pl.f { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 26px 2px 33px; min-width: 0; }   /* 벤치·불펜 카드: 한 줄에 얼굴·이름·정보 (칠판이 좁아도 안 잘리게) */
 .chalk .pl.f b { flex: none; } .chalk .pl.f span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chalk .pl.f, .chalk .pl.f:nth-child(even) { transform: rotate(-.6deg); } .chalk .pl.f:nth-child(even) { transform: rotate(.7deg); }
 .chalk .bd * { box-sizing: border-box; }
@@ -69,7 +69,13 @@ const CSS = `
 .chalk .ft .rec { flex: none; cursor: pointer; white-space: nowrap; padding: 4px 12px 3px 26px; border-radius: 14px; position: relative; background: linear-gradient(#ffe27a, #e0a92a); color: #4a2a08; text-shadow: none; box-shadow: 0 3px 0 #8a5a10, 0 4px 5px rgba(0,0,0,.35); }
 .chalk .ft .rec::before { content: ''; position: absolute; left: 7px; top: 50%; width: 13px; height: 13px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a7a, #c63b2e 60%); }
 .chalk .ft .rec:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a10; }
-.chalk .x { right: calc(12px + var(--ox)); top: calc(10px + var(--oy)); z-index: 3; }
+.chalk .backsign { left: calc(8px + var(--ox)); top: calc(8px + var(--oy)); z-index: 3; }   /* 닫기 = 다른 장소와 같은 왼쪽 위 뒤로 가기 */
+.chalk .pl::after { content: ''; position: absolute; inset: -4px -3px; }   /* 카드 사이 틈까지 눌리게 */
+.chalk .more { position: absolute; left: 0; right: 0; bottom: -2px; height: 26px; display: flex; align-items: flex-end; justify-content: center; font-size: 11.5px; color: #ffe58a; pointer-events: none; background: linear-gradient(transparent, rgba(30,48,36,.85)); border-radius: 0 0 8px 8px; padding-bottom: 2px; }
+.chalk .ghost { position: fixed; z-index: 99; pointer-events: none; opacity: .92; transform: translate(-50%, -50%) rotate(-3deg) scale(1.05); box-shadow: 0 8px 14px rgba(0,0,0,.45); }
+.chalk .drop { outline: 2.5px solid #ffe58a; outline-offset: 2px; }
+.chalk .lift { opacity: .35; }
+.chalk .fp, .chalk .rw { touch-action: none; } .chalk .pl { touch-action: pan-y; }   /* 운동장·선발 줄은 바로 끌고, 목록 카드는 옆으로 끌면 잡히고 위아래로 밀면 목록이 움직여요 */
 .chalk .msg { position: absolute; left: 19.8%; right: 21.5%; top: 74.6%; height: 6.4%; display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.3; }
 .chalk .msg b { font-weight: normal; color: #ffe58a; }
 .chalk .msg .by { flex: none; color: #9fd8ff; }
@@ -135,7 +141,7 @@ export function install(PLACES, R, X) {
   };
   const say = (html) => { lastSay = html.replace(/<br>/g, ' '); paintSay(true); };
   const TIP = {
-    xi: () => '선수는 자기 <b>수비 자리</b>에 서 있어요. 두 선수를 차례로 누르면 <b>타순</b>이 바뀌고, 벤치 선수 다음에 누르면 <b>교체</b>돼요. 두 손가락으로 칠판을 <b>크게</b> 볼 수 있어요.',
+    xi: () => '선수는 자기 <b>수비 자리</b>에 서 있어요. 두 선수를 차례로 누르거나 <b>끌어다 놓으면</b> <b>타순</b>이 바뀌고, 벤치 선수 다음에 누르면 <b>교체</b>돼요. 두 손가락으로 칠판을 <b>크게</b> 볼 수 있어요.',
     rot: () => '다섯 명이 차례로 선발로 나가요. <b>다음▶︎</b>이 다음 경기 선발이고, 불펜 투수를 넣을 수도 있어요.',
     pen: () => '<b>마무리</b>는 이기는 9회, <b>셋업</b>은 7·8회에 나가요. 경기 중 마무리 투입도 이 투수예요.',
     ent: () => '1군 선수를 누르고 2군 선수를 누르면 <b>자리를 바꿔요</b>. 2군으로 내리면 <b>열흘</b> 뒤에 다시 올릴 수 있어요.',
@@ -171,11 +177,46 @@ export function install(PLACES, R, X) {
       <div class="msg ck"></div>
       <div class="ft ck">${st.tab === 'ent' ? `<div class="sw"><span data-side="P" class="${st.side === 'P' ? 'on' : ''}">투수</span><span data-side="B" class="${st.side === 'B' ? 'on' : ''}">야수</span></div>` : ''}${st.tab === 'xi' ? `<div class="sw"><span data-m="order" class="${st.mode === 'order' ? 'on' : ''}">타순 바꾸기</span><span data-m="pos" class="${st.mode === 'pos' ? 'on' : ''}">수비 자리 바꾸기</span></div>` : ''}
         <span class="st">${v.mine ? '구단주님이 정한 기용' : `${v.mgr ? '감독' : '자동'} 추천 그대로`}</span><span class="rec" data-a="${st.tab === 'ent' ? 'recE' : 'rec'}">감독 추천대로</span></div>
-    </div><div class="x" data-a="x">✕</div><div class="who"></div><div class="zm">두 번 누르면 원래 크기</div>`;
-    paintSay(); zApply();
+    </div><div class="hud backsign" data-a="x" title="뒤로"><span class="i back"></span></div><div class="who"></div><div class="zm">두 번 누르면 원래 크기</div>`;
+    paintSay(); zApply(); moreHints();
     if (st.sel) ov.querySelector(`[data-s="${st.sel}"]`)?.classList.add('sel');
     if (flash) flash.forEach((s) => ov.querySelector(`[data-s="${s}"]`)?.classList.add('lit'));
   }
+  // 목록이 칠판보다 길면 아래에 '▼ n명 더' (밀어서 보기). 끝까지 내리면 사라져요
+  function moreHints() {
+    for (const g of ov.querySelectorAll('.grid')) {
+      const col = g.parentElement; let m = col.querySelector('.more');
+      const upd = () => { const items = [...g.children], hid = items.filter((e) => e.offsetTop + e.offsetHeight / 2 > g.scrollTop + g.clientHeight).length;
+        if (hid > 0 && g.scrollHeight > g.clientHeight + 4) { if (!m) { m = document.createElement('div'); m.className = 'more ck'; col.appendChild(m); } m.textContent = `▼ ${hid}명 더 · 밀어서 보기`; } else if (m) { m.remove(); m = null; } };
+      upd(); g.addEventListener('scroll', upd, { passive: true });
+    }
+  }
+  // 끌어서 바꾸기: 선수를 꾹 잡고 다른 선수 위에 놓으면, 차례로 누른 것과 똑같이 바뀌어요 (누르기 두 번도 그대로 돼요)
+  const DG = { el: null, s: null, x0: 0, y0: 0, ghost: null, over: null, id: null };
+  ov.addEventListener('pointerdown', (e) => {
+    const s = e.target.closest('[data-s]'); if (!s || !e.isPrimary || Z.k > 1) return;
+    DG.el = s; DG.s = s.dataset.s; DG.x0 = e.clientX; DG.y0 = e.clientY; DG.ghost = null; DG.id = e.pointerId;
+  });
+  ov.addEventListener('pointermove', (e) => {
+    if (!DG.el || e.pointerId !== DG.id) return;
+    if (!DG.ghost) { if (Math.hypot(e.clientX - DG.x0, e.clientY - DG.y0) < 10) return; if (DG.el.classList.contains('hurt')) { DG.el = null; return; }
+      const r = DG.el.getBoundingClientRect(); DG.ghost = DG.el.cloneNode(true); DG.ghost.classList.add('ghost'); DG.ghost.classList.remove('sel'); DG.ghost.style.width = r.width + 'px'; DG.ghost.style.left = DG.ghost.style.top = '';
+      document.body.appendChild(DG.ghost); DG.el.classList.add('lift'); try { DG.el.releasePointerCapture?.(e.pointerId); } catch (x) {} }
+    e.preventDefault(); DG.ghost.style.left = e.clientX + 'px'; DG.ghost.style.top = e.clientY + 'px';
+    const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-s]'); const o = t && t !== DG.el && !t.classList.contains('hurt') ? t : null;
+    if (o !== DG.over) { DG.over?.classList.remove('drop'); DG.over = o; o?.classList.add('drop'); }
+  }, { passive: false });
+  const dgEnd = (e) => {
+    if (!DG.el || (e && e.pointerId !== DG.id)) return;
+    const was = DG.s, to = DG.over?.dataset.s, moved = !!DG.ghost;
+    DG.ghost?.remove(); DG.el.classList.remove('lift'); DG.over?.classList.remove('drop'); DG.el = DG.ghost = DG.over = null;
+    if (!moved) return; ov.__noTap = Date.now();
+    if (!to) return;
+    st.sel = null; const r = act(was, to);
+    if (r === 'swap') { st.sel = null; draw(); say(st.tab === 'xi' ? '벤치 선수끼리는 바꿀 게 없어요. 운동장 선수 위에 놓아 주세요.' : '그 둘은 서로 바꿀 수 없어요.'); return; }
+    draw(r ? [was, to] : null);
+  };
+  ov.addEventListener('pointerup', dgEnd); ov.addEventListener('pointercancel', (e) => { if (DG.ghost) dgEnd(e); else DG.el = null; });
   const find = (v, s) => {
     const [k, a] = s.split(':');
     if (k === 'L') return v.lineup[+a]; if (k === 'R') return v.rotation[+a]; if (k === 'C') return v.closer; if (k === 'S') return v.setup[+a];
