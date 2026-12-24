@@ -414,17 +414,17 @@ export function createLife(host, opts = {}) {
       if (c.act === 'carry' && c.path) return { ...c, path: null, at: c.path[0], paint: 'w_files', fixed: 1 };
       return null;
     }
-    if (fan) return sitting && !c.seat ? { ...c, act: 'talk' } : c;   // 손님·관중·면담 온 가족은 조립 캐릭터 그대로 (앉을 자리가 없으면 서서)
+    if (fan) return sitting && !(c.seat || c.use) ? { ...c, act: 'talk' } : c;   // 손님·관중·면담 온 가족은 조립 캐릭터 그대로 (앉을 자리가 없으면 서서)
     if (c.act === 'lie') return { ...c, paint: 'p_lie' };
     if (c.act === 'change') return { ...c, paint: 'p_locker' };
     if (c.act === 'sit' && /vidr|acadr/.test(c.say || '')) return { ...c, paint: 'p_watch' };   // 영상실·강의실: 의자 달린 뒷모습 그림
     if (staff) {
-      if (sitting) return c.seat ? { ...c, paint: ['u_sofa', 'u_meet'][h % 2] } : { ...c, act: 'talk', paint: 'u_hand' };
+      if (sitting) return (c.seat || c.use) ? { ...c, paint: ['u_sofa', 'u_meet'][h % 2] } : { ...c, act: 'talk', paint: 'u_hand' };
       if (c.act === 'read') return { ...c, paint: 'u_hand' };
       const l = WP[c.act]; return l ? { ...c, paint: l[h % l.length] } : c;
     }
     const l = WP[c.act]; if (l && c.act !== 'phone' && c.act !== 'type') return { ...c, paint: l[h % l.length] };
-    if (sitting && !c.seat) return { ...c, act: c.act === 'eat' ? 'wgrip' : ['talk', 'wgrip'][h % 2], fixed: 1 };   // 앉을 데가 없으면 서서 얘기
+    if (sitting && !(c.seat || c.use)) return { ...c, act: c.act === 'eat' ? 'wgrip' : ['talk', 'wgrip'][h % 2], fixed: 1 };   // 앉을 데가 없으면 서서 얘기
     const p = PW[c.act]; if (p) return { ...c, act: p[h % p.length], fixed: 1 };
     return c;
   }
