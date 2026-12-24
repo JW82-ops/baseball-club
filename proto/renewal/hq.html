@@ -732,31 +732,20 @@ let fastPick = false, fastRun = null;
 function fastRow(n, done) {
   if (!R || done || !n || R.pre()) return '';
   const b = 'class="btn sm" style="height:40px;flex:1;font-size:13px;padding:0 4px"';
-  if (fastPick) return `<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px"><div style="font-size:11.5px;color:#6b5a3a;margin-bottom:4px;white-space:normal">몇 주를 넘길까요? 가을야구·1군 부상·감독 면담·답장할 편지가 생기면 멈춰요.</div>
+  if (fastPick) return `<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px"><div style="font-size:11.5px;color:#6b5a3a;margin-bottom:4px;white-space:normal">몇 주를 넘길까요? 1군 부상·우리 가을야구 경기·시즌 막판 5위 싸움에선 멈춰요. 편지는 쌓아 둘게요.</div>
     <div style="display:flex;gap:5px">${R.S.phase === 'regular' ? `<button ${b} data-go="fast:2">2주</button><button ${b} data-go="fast:4">4주</button><button ${b} data-go="fast:99">시즌 끝까지</button>` : `<button ${b} data-go="fast:99">가을야구 끝까지</button>`}<button ${b} data-go="fast:x">취소</button></div></div>`;
   return `<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px;display:flex;gap:5px"><button ${b} data-go="quick">결과만 보기</button><button ${b} data-go="fast">빨리 넘기기</button></div>`;
 }
-function fastStopWhy(last, ask0, let0) {
-  if (!last) return null;
-  if (R.seasonOver()) return '시즌이 끝났어요';
-  const hurt = (last.hurt || []).filter((h) => h.lvl === 1);
-  if (hurt.length) return `1군 <b>${hurt.map((h) => h.name).join(', ')}</b> 부상(${hurt.map((h) => `${h.weeks}주`).join(', ')})`;
-  if (last.mgrAsk || (R.mgrWaiting?.() && !ask0)) return '감독님이 면담을 요청했어요';
-  const lt = (R.letters?.() || []).filter((x) => x.need).length; if (lt > let0) return `답장할 편지가 <b>${lt}통</b> 와 있어요`;
-  if (last.rescue) return '돈이 바닥났어요';
-  if (last.phase !== last.wasPhase && last.phase === 'post') return '정규시즌이 끝나고 가을야구가 시작돼요';
-  const ng = R.nextGame(); if (ng && R.S.phase === 'post') return `다음은 <b>${TYPE_NAME[R.gameType()] || '가을야구'}</b> 경기예요. 직접 보면 좋겠어요`;
-  return null;
-}
 function fastGo(nWeeks) {
   fastPick = false; const st = { n: nWeeks, i: 0, w: 0, l: 0, r0: rankNow(), why: null, stop: false, hurt2: [] };
-  fastRun = st; const ask0 = !!R.mgrWaiting?.(), let0 = (R.letters?.() || []).filter((x) => x.need).length;
+  fastRun = st;
   const say = () => talk('home', [`빨리 넘기는 중이에요… <b>${st.i}주</b> 지났어요. 그동안 <b>${st.w}승 ${st.l}패</b>.`], undefined, true);
   const stopBtn = () => { $('week').querySelector('.fastrow')?.remove(); $('week').insertAdjacentHTML('beforeend', '<div class="fastrow" style="border-top:1px dashed #cdb588;padding:6px 8px 7px"><button class="btn sm" style="height:40px;width:100%" data-go="faststop">그만 넘기기</button></div>'); };
   const end = () => {
     fastRun = null; drawHome();
     const L = [`<b>${st.i}주</b>를 넘겼어요. 그동안 <b>${st.w}승 ${st.l}패</b>, 순위는 ${st.r0}위 → <b>${rankNow()}위</b>예요.`];
     if (st.why) L.push(`${st.why}. 그래서 여기서 멈췄어요.`);
+    { const w = R.fastWaiting(); if (w.letters) L.push(`답장할 편지가 <b>${w.letters}통</b> 쌓여 있어요. 2주 안에 답하지 않으면 거절한 걸로 알아요. <b>구단 사무실</b> 책상에 있어요.`); if (w.mgr) L.push('감독님이 <b>면담</b>을 기다리고 있어요. <b>구단 사무실</b>에서 만날 수 있어요.'); }
     if (st.hurt2.length) L.push(`2군에서 다친 선수: ${st.hurt2.join(', ')}.`);
     L.push('지난주 소식은 <b>방송</b>으로도 볼 수 있어요.');
     talk('home', L, undefined, true);
@@ -764,11 +753,10 @@ function fastGo(nWeeks) {
   };
   const step = () => {
     if (st.stop || st.i >= st.n || !R.nextGame() || R.seasonOver()) { if (st.stop && !st.why) st.why = '구단주님이 멈췄어요'; return end(); }
-    if (R.S.phase === 'post' && st.i > 0) { st.why = fastStopWhy({ hurt: [] }, true, 1e9) || st.why; return end(); }
     let last; try { last = R.playWeek(); } catch (e) { st.why = '문제가 생겨서 멈췄어요'; return end(); }
     st.i++; st.w += last.w || 0; st.l += last.l || 0;
     for (const h of (last.hurt || []).filter((h) => h.lvl !== 1)) st.hurt2.push(`${h.name} ${h.weeks}주`);
-    const why = fastStopWhy(last, ask0, let0); if (why) { st.why = why; return end(); }
+    const why = R.fastStop(last); if (why) { st.why = why.t; return end(); }
     say(); setTimeout(step, 60);
   };
   say(); stopBtn(); setTimeout(step, 30);

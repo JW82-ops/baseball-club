@@ -220,6 +220,7 @@ export function playWeek(live = null) {
   S.rn.waiverNow = waiverTick();
   if (S.phase === 'regular' || S.phase === 'post') S.rn.staffSeen = Object.fromEntries(Object.entries(me().staff || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, grade: v.grade }]));   // 시즌 끝에 계약이 끝나 떠난 코치진을 선임 안내에서 알려 주려고
   const b = snap(), games = [], lg0 = ledgerSnap();
+  const lv0 = Object.fromEntries(me().roster.map((id) => [id, S.players[id]?.level]));   // 다치면 엔진이 2군(재활)으로 내려서, 다치기 전 자리로 1군 부상을 가려요
   const one = (opts) => { const r = simDay(S, opts); if (r?.g) { const g = r.g, home = g.homeId === S.userTeamId; games.push({ opp: teamOf(home ? g.awayId : g.homeId), us: home ? g.home.runs : g.away.runs, them: home ? g.away.runs : g.home.runs, home, live: !!opts?.liveGame }); } return r; };
   if (S.phase === 'regular') {
     one(live ? { liveGame: live } : {});
@@ -238,7 +239,7 @@ export function playWeek(live = null) {
     const v = Math.max(bat, pit);
     if (v > best) { best = v; pow = p.type === 'P' && pit >= bat ? { name: p.name, pos: '투수', line: `${Math.floor((x.outs - y.outs) / 3)}이닝 삼진 ${x.so - y.so}개 ${x.er - y.er}실점` } : { name: p.name, pos: POS_KO[p.pos] || '타자', line: `안타 ${x.h - y.h}개 · 홈런 ${x.hr - y.hr}개 · ${x.rbi - y.rbi}타점` }; }
   }
-  const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ pid: p.id, lvl: p.level, name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
+  const hurt = t.roster.map((id) => S.players[id]).filter((p) => p && p.injury && !b.stats[p.id]?.inj).map((p) => ({ pid: p.id, lvl: lv0[p.id] ?? p.level, name: p.name, what: p.injury.name, weeks: p.injury.weeks }));
   { S.rn.ih = S.rn.ih || {}; for (const id of t.roster) { const p = S.players[id]; if (p && p.injury && !b.stats[id]?.inj && !['camp', 'leave'].includes(p.injury.cause)) S.rn.ih[id] = [...(S.rn.ih[id] || []), { n: clean(p.injury.name), s: S.season, w: p.injury.weeks }].slice(-8); } }   // 카드 이력 탭 부상 기록
   const risers = (S.weekLog?.risers || []).filter((r) => S.players[r.pid]?.team === S.userTeamId).slice(0, 3).map((r) => ({ ...r, by: coachCredit(r.pid) }));
   S.rn.weekNo = (S.rn.weekNo || 0) + 1;
@@ -802,6 +803,24 @@ export function mgrInfo() {
   return { name: m.name, grade: m.grade, rel, lab, tone, mails, ask: a, req: r, power: !!m.conds?.includes('power'), hands: (S.rn.mgrHands || 0) > (S.rn.weekNo || 0),
     log: (m.relLog || []).slice(-5).reverse().map((x) => ({ d: x.d, why: clean(x.why) })), talkLeft: m.talkAt != null ? Math.max(0, 3 - (now - m.talkAt)) : 0, years: m.years };
 }
+// 빨리 넘기기(여러 주 자동)에서 멈출 때: 1군 부상 · 감독 사퇴 편지 · 돈 바닥 · 우리 가을야구 경기 · 시즌 막판 5위 싸움(시즌에 한 번)
+// 편지·면담 요청은 멈추지 않고 쌓아 뒀다가 멈춘 뒤 알려 줘요 (매주 오는 편지마다 멈추면 넘기는 의미가 없어서)
+export function fastStop(last) {
+  if (!last) return null;
+  if (seasonOver()) return { k: 'end', t: '시즌이 끝났어요' };
+  const hurt = (last.hurt || []).filter((h) => h.lvl === 1);
+  if (hurt.length) return { k: 'injury', t: `1군 <b>${hurt.map((h) => h.name).join(', ')}</b> 선수가 다쳤어요(${hurt.map((h) => `${h.weeks}주`).join(', ')})` };
+  const mi = mgrInfo(); if (mi && mi.mails.some((x) => x.kind === 'mgrQuit')) return { k: 'mgr', t: `<b>${mi.name} 감독님</b>이 사퇴하겠다고 해요` };
+  if (last.rescue) return { k: 'money', t: '돈이 바닥났어요' };
+  if (S.phase === 'post' && nextGame()) return { k: 'post', t: `다음은 우리 <b>${gameType() === 'ks' ? '한국시리즈' : '가을야구'}</b> 경기예요. 직접 보면 좋겠어요` };
+  if (S.phase === 'regular' && S.rn.raceStop !== S.season) {
+    const left = weeks() - week(), st = standingsRows(), mine = st.find((x) => x.id === S.userTeamId), fifth = st[4];
+    const gb = ((fifth.w - mine.w) + (mine.l - fifth.l)) / 2;
+    if (left <= 2 && left > 0 && Math.abs(gb) <= 3) { S.rn.raceStop = S.season; save(); return { k: 'race', t: `시즌이 <b>${left}주</b> 남았고, 5위와 ${gb > 0 ? `<b>${gb}경기</b> 차이` : gb < 0 ? `<b>${-gb}경기</b> 앞서` : '<b>같은 승차</b>'}예요. 가을야구 싸움이에요` }; }
+  }
+  return null;
+}
+export const fastWaiting = () => ({ letters: (letters?.() || []).filter((x) => x.need).length, mgr: !!mgrWaiting() });
 export const mgrWaiting = () => { const i = mgrInfo(); return !!(i && (i.ask || i.mails.length)); };
 export function mgrMeet(i) {
   const m = staffOf('manager'), a = S.rn.mgrAsk; if (!m || !a || a.done) return null;
@@ -1934,4 +1953,4 @@ export function ledgerInfo() {
 // 이번 주 홈 이벤트 (경영실 게시판) — 엔진 PROMOS 그대로, 비용은 홈 경기 날 장부에 적혀요
 export function promo(key) { const e = setPromo(S, key); save(); return e; }
 export const promoNow = () => activePromo(S);
-if (typeof window !== 'undefined') window.RN = { get S() { return S; }, trView, trSet, trSetInt, trBoard, trList, trAllAuto, trRec, TR_KO, backups, health, restoreBackup, foreignReport, foreignSign, foreignSwapList, cullBoard, signProspect, releaseInfo, releaseStart, waiverTick, waiverList, ivCompPending, ivCompensate, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, persBoard, setCaptain, persTalk, newsExtra, hireGuide, tradeCanPropose, tradeTeams, tradeTargets, tradePack, tradeGuess, tradePropose, facEffects, finInfo, setTicket, budgetMeet, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
+if (typeof window !== 'undefined') window.RN = { get S() { return S; }, fastStop, fastWaiting, trView, trSet, trSetInt, trBoard, trList, trAllAuto, trRec, TR_KO, backups, health, restoreBackup, foreignReport, foreignSign, foreignSwapList, cullBoard, signProspect, releaseInfo, releaseStart, waiverTick, waiverList, ivCompPending, ivCompensate, exhInfo, exhSim, exhLive, exhFinishLive, exhPlan, exhToggle, exhConfirm, campInfo, campSet, campOps, campBegin, campWeek, campEnd, campFocus, campFocusList, promoBoard, promoTalk, promoDo, coachSwap, emptyCoach, fireRisk, stadLvOf, me, letters, letterLog, letterAnswer, phoneList, phoneNew, callOpen, promo, promoNow, sponsorInfo, sponsorSign, sponsorSwap, ledgerInfo, faTick, faBoard, tradeTalk, staffReport, reportSeen, reportNew, NEED_ROLES, ROLE_ORDER, roleKo, pre, staffNeed, staffOf, staffBoard, staffGaps, gapNag, faSoon, meeting, cardOf, mgrInfo, mgrWaiting, mgrMeet, mgrBonus, mgrMail, mgrTalk, vsInfo, scoutReport, scoutWatch, staffCands, hire, fire, coachCredit, scoutInfo, setRegion, offStart, negoList, negoAnnual, negoPeek, negoMulti, negoRelease, toDraft, draftView, draftMine, draftAuto, faList, faPeek, faSign, faDone, tradeCall, tradeAccept, tradeDecline, offInfo, roomLeft, releaseList, releaseOne, entryView, entryMove, entrySwap, entryAuto, lineupView, swapOrder, swapPos, benchIn, rotSwap, pitchIn, autoXI, takeMgrNag, startCamp, runExhibition, openSeason, FIRST_GOALS, goals, takeGoalNews, locked, load, save, pull, mirror, has, newGame, exportText, importText, meta, week, weeks, rank, standingsRows, dateLabel, gameType, nextGame, squad, pitcherNames, liveGame, playWeek, seasonOver, userInPost, seasonSummary, runOffseason, teamGrades, teamMvp, teamOf, swapText, myPairs, pchOf, pinchCand, closerCand, live, persBoard, setCaptain, persTalk, newsExtra, hireGuide, tradeCanPropose, tradeTeams, tradeTargets, tradePack, tradeGuess, tradePropose, facEffects, finInfo, setTicket, budgetMeet, tacStyle, teamNeeds, draftMeet, faMeet, momentOpts, pitchAsk, pitchState, relieverCand, postGameMgr, pkey, emblemOf, facLv, setFac, subsOf, setSubs, spend, clean };
