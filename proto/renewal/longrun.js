@@ -19,7 +19,7 @@ import { LEAGUES } from '../../js/data/club.js';
 import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { formatMoney } from '../../js/core/util.js';
 
-export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach'];
+export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach', 'rn_fan'];
 const won = (n) => formatMoney(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R = () => Math.random();
@@ -58,6 +58,7 @@ export function answer(S, m, idx, ctx) {
   if (m.kind === 'rn_atm') return TL.atmAnswer(S, m, idx);
   if (m.kind === 'rn_conv') return TL.convAnswer(S, m, idx);
   if (m.kind === 'rn_coach') return TL.coachAnswer(S, m, idx);
+  if (m.kind === 'rn_fan') return TL.fanAnswer(S, m, idx);
   if (m.kind === 'rn_legend') return TL.legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSeasonStats);
   if (m.kind === 'rn_post') return postAnswer(S, m, idx, ctx);
   if (m.kind === 'rn_back') return backAnswer(S, m, idx, ctx);
@@ -239,7 +240,7 @@ function backAnswer(S, m, idx, ctx) {
 
 // ── 2. 새 시즌 시작: 이사회 목표 · 지원금 편지 (엔진 startBoardSeason 바로 뒤) ──
 export function seasonStart(S) {
-  if (S.rn.growS !== S.season) try { TL.growSnap(S); } catch (e) {}
+  try { if (S.rn.growS !== S.season) TL.growSnap(S); else TL.growSnap(S, S.season, true); } catch (e) {}
   const L = lr(S), b = S.board; if (!b || L.startDone === S.season) return; L.startDone = S.season;
   addExtra(S);
   const [lab] = satLabel(b.sat), sup = U(S).ledger?.support || 0;

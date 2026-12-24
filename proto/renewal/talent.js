@@ -4,6 +4,7 @@
 import { calcOvr, potOvr, createPlayer } from '../../js/engine/player.js';
 import { genStaff, hireStaff, staffSignOf } from '../../js/engine/club.js';
 import { addNews } from '../../js/engine/league.js';
+import { formatMoney } from '../../js/core/util.js';
 
 export const GX = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : 'D');
 const R = () => Math.random();
@@ -242,24 +243,25 @@ export function dexView(S) {
 // ── S급 잠재력이어도 바로 S는 아니에요: 한 시즌에 클 수 있는 폭을 정해요 ──
 // 시즌 시작(캠프 뒤)에 능력을 적어 두고, 시즌이 끝나면 한 시즌 성장 폭이 한도를 넘은 만큼 줄여요 (리그 전체 똑같이)
 // 한도: 종합 +7 (22세 이하 +8), 가끔(12%) '폭풍 성장'이면 +12
-export function growSnap(S) {
-  for (const id in S.players) { const p = S.players[id]; if (!p.team || !p.r) continue; p.rnR0 = { ...p.r }; p.rnO0 = calcOvr(p); }
-  S.rn.growS = S.season;
+export function growSnap(S, season = S.season, onlyMissing = false) {
+  for (const id in S.players) { const p = S.players[id]; if (!p.team || !p.r) continue; if (onlyMissing && p.rnR0) continue; if (potOvr(p) - calcOvr(p) < 8) { delete p.rnR0; delete p.rnO0; continue; } p.rnR0 = Object.fromEntries(Object.entries(p.r).map(([k, v]) => [k, Math.round(v * 10) / 10])); p.rnO0 = Math.round(calcOvr(p) * 10) / 10; }
+  S.rn.growS = season;
 }
+// 한 해(시즌 끝 → 다음 시즌 끝: 오프시즌·캠프·시즌 전부) 성장 폭 한도: 종합 +8 (22세 이하 +9), 가끔(12%) '폭풍 성장' +13
 export function growCap(S) {
   if (S.rn.growS !== S.season || S.rn.growDone === S.season) return; S.rn.growDone = S.season;
   const uid = S.userTeamId, booms = [];
   for (const id in S.players) {
     const p = S.players[id]; if (!p.rnR0 || p.rnO0 == null) continue;
     const gain = calcOvr(p) - p.rnO0;
-    const boom = gain > 7 && Math.random() < 0.12, lim = boom ? 12 : p.age <= 22 ? 8 : 7;
+    const boom = gain > 8 && Math.random() < 0.12, lim = boom ? 13 : p.age <= 23 ? 9 : 8;
     if (gain > lim) {
       const f = lim / gain;
       for (const k of Object.keys(p.r)) if (p.rnR0[k] != null && p.r[k] > p.rnR0[k]) p.r[k] = Math.round((p.rnR0[k] + (p.r[k] - p.rnR0[k]) * f) * 10) / 10;
     }
     if (boom && p.team === uid) booms.push(p.name);
-    delete p.rnR0; delete p.rnO0;
   }
+  growSnap(S, S.season + 1);   // 다음 한 해의 기준
   if (booms.length) addNews(S, `🚀 폭풍 성장: ${booms.slice(0, 3).join(', ')}`, 'good');
 }
 
@@ -323,7 +325,7 @@ export function coachAnswer(S, m, idx) {
   for (const k in c.stats) c.stats[k] = Math.min(99, c.stats[k] + 3);
   S.staffMarket = [c, ...(S.staffMarket || [])];
   const r = hireStaff(S, t, c.id);
-  if (!r.ok) { S.staffMarket = S.staffMarket.filter((x) => x.id !== c.id); m.resolved = false; m.answer = null; return `${r.msg}. 계약금 ${Math.round(staffSignOf(c) / 1000) / 10}억이 모이면 다시 답해 주세요.`; }
+  if (!r.ok) { S.staffMarket = S.staffMarket.filter((x) => x.id !== c.id); m.resolved = false; m.answer = null; return `${r.msg}. 계약금 ${formatMoney(staffSignOf(c))}이 모이면 다시 답해 주세요.`; }
   t.fans = Math.round(t.fans * 1.05);
   addNews(S, `🧢 레전드 ${d.name}, ${ROLE_KO[d.role]}로 친정 복귀`, 'good');
   return `${d.name} ${ROLE_KO[d.role]} 선임! 팬들이 반가워해요.`;
@@ -349,3 +351,63 @@ export function rehabWeek(S) {
   }
 }
 export const injLine = (p) => ((p.chronic || []).length ? `만성 부상 · ${p.chronic.join('·')}` : '');
+
+// ── ⑦ 시즌 중 재미: 올스타 · 신인왕 레이스 · 트레이드 마감 보강 요청 · 팬 이벤트 ──
+const posKo2 = { SP: '선발 투수', RP: '불펜', C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '외야수', CF: '외야수', RF: '외야수', DH: '지명타자' };
+const isRookie = (p) => (p.history || []).length === 0 && p.age <= 24;
+const royVal = (p) => p.type === 'P' ? (p.cur?.pit ? p.cur.pit.so * 0.4 + p.cur.pit.w * 4 + p.cur.pit.sv * 2 + p.cur.pit.outs / 9 - p.cur.pit.er * 0.9 : 0) : (p.cur?.bat ? p.cur.bat.h + p.cur.bat.hr * 2.5 + p.cur.bat.rbi * 0.6 + p.cur.bat.sb * 0.6 : 0);
+export function seasonFun(S, mail) {
+  if (S.phase !== 'regular') return;
+  const uid = S.userTeamId, t = S.teams[uid], wk = S.rn.weekNo || 0, F = (S.rn.fun = S.rn.fun?.s === S.season ? S.rn.fun : { s: S.season });
+  // 올스타: 엔진이 뽑은 우리 올스타에게 특별판 카드 · 편지 · 팬 늘어요 (홈런더비 안내 소식은 이 게임에 없어서 빼요)
+  if (S.allStar?.season === S.season && !F.as) {
+    F.as = 1; S.news = (S.news || []).filter((n) => !/홈런더비에 우리 구단도 초대/.test(n.text || n.t || ''));
+    const mine = (S.allStar.mine || []).map((id) => S.players[id]).filter(Boolean), mvp = S.players[S.allStar.mvp];
+    for (const p of mine) { addEdition(S, p, 'allstar'); p.morale = clamp((p.morale ?? 60) + 6, 0, 100); }
+    if (mine.length) t.fans = Math.round(t.fans * (1 + 0.015 * mine.length));
+    mail({ fromName: 'KBO 올스타 사무국', kind: 'rn_info', subject: `${S.season} 올스타전: 우리 선수 ${mine.length}명`, body: mine.length ? `${mine.map((p) => p.name).join(', ')} 선수가 올스타로 뽑혔어요.${mvp && mvp.team === uid ? ` 그리고 ${mvp.name} 선수가 올스타 MVP예요!` : ''} 팬들 사이에서 우리 구단 이야기가 늘었어요.` : `올해는 우리 선수가 한 명도 못 뽑혔어요. 팬 투표에서 밀렸대요. 내년엔 스타를 키워 봐요.` });
+  }
+  // 신인왕 레이스: 시즌 3분의 1 지점과 3분의 2 지점에 기자단이 중간 순위를 알려줘요
+  const all = Object.values(S.players).filter((p) => p.team && p.level === 1 && isRookie(p)), n = S.schedule?.length || 144, d = S.day || 0;
+  for (const [k, at] of [['roy1', 0.33], ['roy2', 0.66]]) if (!F[k] && d >= n * at && all.length) {
+    F[k] = 1; const top = all.map((p) => ({ p, v: royVal(p) })).sort((a, b) => b.v - a.v).slice(0, 3);
+    const ours = top.find((x) => x.p.team === uid);
+    mail({ fromName: '야구 기자단', kind: 'rn_info', subject: `신인왕 레이스 ${k === 'roy1' ? '첫' : '두 번째'} 중간 점검`, body: `지금 앞서가는 신인은 ${top.map((x, i) => `${i + 1}위 ${x.p.name}(${S.teams[x.p.team]?.short || ''}, ${posKo2[x.p.pos] || x.p.pos})`).join(', ')}예요.${ours ? ` 우리 ${ours.p.name} 선수가 후보에 있어요. 꾸준히 내보내면 신인왕을 노려볼 만해요.` : ' 우리 팀 신인은 아직 이름이 없어요.'}` });
+  }
+  // 트레이드 마감: 문이 열리는 주에 감독이 가장 약한 자리 보강을 부탁해요
+  if (S.dl?.season === S.season && S.dl.opened && !F.dl) {
+    F.dl = 1; const L = t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1);
+    const grp = { SP: L.filter((p) => p.pos === 'SP'), RP: L.filter((p) => p.pos === 'RP'), C: L.filter((p) => p.pos === 'C'), IF: L.filter((p) => ['1B', '2B', '3B', 'SS'].includes(p.pos)), OF: L.filter((p) => ['LF', 'CF', 'RF'].includes(p.pos)) };
+    const ko = { SP: '선발 투수', RP: '불펜', C: '포수', IF: '내야수', OF: '외야수' };
+    const w = Object.entries(grp).filter(([, a]) => a.length).map(([k, a]) => [k, a.reduce((s, p) => s + calcOvr(p), 0) / a.length]).sort((a, b) => a[1] - b[1])[0];
+    if (w) mail({ fromName: '감독실', kind: 'rn_info', subject: '트레이드 마감 전에 부탁이 있어요', body: `마감까지 일주일쯤 남았어요. 지금 우리 팀에서 제일 아쉬운 자리는 ${ko[w[0]]}예요 (1군 평균 ${Math.round(w[1])}). 들어오는 트레이드 제안 중에 ${ko[w[0]]}가 있으면 꼭 봐 주세요. 마감이 지나면 시즌 끝까지 선수를 못 데려와요.` });
+  }
+  // 팬 이벤트: 시즌 중 5~7주마다 마케팅팀이 행사를 제안해요
+  if ((F.fanNext ?? 4) <= wk && !(S.inbox || []).some((m) => m.kind === 'rn_fan' && !m.resolved)) {
+    F.fanNext = wk + 5 + Math.floor(Math.random() * 3);
+    const star = t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1).sort((a, b) => calcOvr(b) - calcOvr(a))[0];
+    const EV = [
+      { k: 'sign', ko: `${star?.name || '주장'} 팬 사인회`, cost: 2000, sub: '2천만 · 팬 +3% · 비 오면 반쯤만' },
+      { k: 'chimac', ko: '치맥 데이 (외야석 할인)', cost: 5000, sub: '5천만 · 관중 크게 · 팬 +5%' },
+      { k: 'kids', ko: '어린이 야구 교실', cost: 3000, sub: '3천만 · 팬 +4% · 지역 신뢰' },
+      { k: 'retro', ko: '추억의 유니폼 데이', cost: 4000, sub: '4천만 · 굿즈 판매 · 팬 +3%' },
+    ].sort(() => Math.random() - 0.5).slice(0, 2);
+    mail({ fromName: '마케팅팀', kind: 'rn_fan', subject: '이번 홈 경기 주간, 팬 행사 하나 할까요?', data: { ev: EV, star: star?.id }, body: `팬들이 구장에 오는 재미를 늘려 볼까 해요. 두 가지를 준비했어요. 돈이 들지만 팬이 늘면 관중과 굿즈로 돌아와요.`, choices: [...EV.map((e) => ({ label: e.ko, sub: e.sub })), { label: '이번엔 쉬어 가요', sub: '돈 안 들어요' }] });
+  }
+}
+export function fanAnswer(S, m, idx) {
+  const t = S.teams[S.userTeamId], e = (m.data?.ev || [])[idx]; if (!e) return '이번엔 쉬어 가기로 했어요.';
+  if (t.cash < e.cost) { m.resolved = false; m.answer = null; return '돈이 모자라요. 다른 걸 고르거나 쉬어 가요.'; }
+  t.cash -= e.cost; t.ledger.expense += e.cost;
+  const rain = e.k === 'sign' && Math.random() < 0.25, star = S.players[m.data?.star];
+  const up = { sign: 0.03, chimac: 0.05, kids: 0.04, retro: 0.03 }[e.k] * (rain ? 0.5 : 1);
+  t.fans = Math.round(t.fans * (1 + up));
+  let back = 0;
+  if (e.k === 'chimac') back = Math.round(e.cost * (0.6 + Math.random() * 0.6) / 100) * 100;
+  if (e.k === 'retro') back = Math.round(e.cost * (0.5 + Math.random() * 0.9) / 100) * 100;
+  if (back) { t.cash += back; t.ledger.income = (t.ledger.income || 0) + back; }
+  if (e.k === 'kids' && t.region) t.region.trust = Math.min(100, (t.region.trust || 50) + 3);
+  if (e.k === 'sign' && star) { star.morale = clamp((star.morale ?? 60) + (star.personality === 'timid' ? -3 : 5), 0, 100); }
+  const backKo = back ? ` 매출로 ${formatMoney(back)}이 돌아왔어요.` : '';
+  return rain ? `${e.ko}! 비가 와서 팬이 절반만 왔어요. 그래도 팬이 조금 늘었어요.` : `${e.ko} 대성공! 팬이 ${Math.round(up * 100)}% 늘었어요.${backKo}`;
+}
