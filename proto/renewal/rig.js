@@ -102,7 +102,7 @@ export function hsPick(name, look = {}) {
   if ((staff || coach) && !kr && nm) return { id: FP.CF[h % FP.CF.length], coach: 1 };
   if (staff) { const P = look.male ? HS_SM : HS_S; return { id: P[h % P.length], staff: 1 }; }
   if (coach) return { id: HS_C[h % HS_C.length], coach: 1 };
-  const S = typeof window !== 'undefined' && window.RN && window.RN.S, byPid = look.pid && S && S.players && S.players[look.pid];
+  const S = typeof window !== 'undefined' && window.RN && window.RN.S, byPid = look.pid && S && ((S.players && S.players[look.pid]) || (S.rn?.lr?.abroad || []).find((a) => a.p.id === look.pid)?.p);   // 해외에 나가 있는 선수도 원래 얼굴
   const pl = byPid || (nm && byName(nm)), fid = pl && faceForPlayer(pl); if (fid) return { id: fid };
   return { id: (kr || !nm ? HS_K : HS_F)[h % (kr || !nm ? HS_K : HS_F).length] };
 }
