@@ -186,7 +186,25 @@ const POSE = {
   eat: { hands: [[22, 4, 'f'], [34, 2, 'f']], hold: ['o_tray', 30, 10, 46, 28, 0], sit: 1, tilt: 0.1 },
   treat: { hands: [[30, 10, 'f'], [42, 8, 'f']], tilt: 0.14 },                            // 치료: 두 손으로 다리를 누름
   change: { hands: [[16, -8, 'f'], [30, -12, 'f']], hold: ['o_towel', 24, -4, 42, 20, 0.1] },   // 라커 앞에서 수건 챙기기
+  // 몸 그림 + 정해진 얼굴: 담당자·감독처럼 얼굴이 정해진 사람이 앉아서 일하는 자세 (몸은 그림 한 장, 머리는 그 사람 얼굴 그림)
+  // bm: 몸 그림 크기(bw·bh)와 머리 자리(hx = 가로 비율, hy = 몸 그림 위 끝에서 몸 높이 비율, 위는 음수, hr = 머리 반지름 / 몸 너비)
+  deskw: { body: 'b_write', sit: 1, bm: { bw: 492, bh: 348, hx: 0.508, hy: -0.368, hr: 0.343 } },    // 책상에 앉아 장부에 쓰기
+  meet: { body: 'b_sit', sit: 1, bm: { bw: 465, bh: 338, hx: 0.495, hy: -0.447, hr: 0.368 } },      // 탁자에 앉아 손 모으고 얘기
+  readp: { body: 'b_read', sit: 1, bm: { bw: 443, bh: 365, hx: 0.508, hy: -0.342, hr: 0.393 } },    // 앉아서 서류 읽기
+  sitj: { body: 'b_sitj', sit: 1, bm: { bw: 458, bh: 328, hx: 0.525, hy: -0.479, hr: 0.401 } },     // 점퍼 입고 앉아 무릎에 손 (감독·코치)
 };
+const BODY = '../../assets/ui/spr/';
+function bodyItems(a, r, put, o, P) {
+  const { B0, HD, U, dir, tz, headIm } = o, m = P.bm;
+  const bi = img(BODY + P.body + '.webp?v=1'); if (!bi.complete || !bi.naturalWidth) return;
+  const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.5) * 0.008;
+  const BW = 74 / (2 * m.hr), BH = BW * m.bh / m.bw;          // 머리(얼굴 공) 지름을 74로 맞춰요 (서 있는 사람 얼굴과 같은 크기)
+  const fy = Math.max(o.FL[1], o.FR[1]) + 6 * U, top = fy - BH * U;
+  put(bi, [B0[0], top + BH * U / 2, tz], BW, BH * (1 + br), 0, dir, tz);
+  let hw = 84, hh = 84; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 84 / ar; else hw = 84 * ar; }
+  const hx = B0[0] + dir * (m.hx - 0.5) * BW * U, hy = top + m.hy * BH * U - BH * U * br;
+  put(headIm, [hx, hy], hw, hh, (P.tilt || 0) * dir, dir, HD[2] + 2000);
+}
 const STAFFW = new Set(['suit', 'cardi', 'vest', 'apron']);   // 사무실 옷 = 구두 (야구화는 선수만)
 const SHOEC = new Map();
 function dressShoe(hex) {   // 구두: 둥근 앞코·광택·굽 (그림 신발과 같은 29×18 비율)
@@ -203,6 +221,7 @@ function dressShoe(hex) {   // 구두: 둥근 앞코·광택·굽 (그림 신발
   SHOEC.set(key, c); return c;
 }
 function poseItems(a, r, put, o) {
+  if (POSE[a.act].body) return bodyItems(a, r, put, o, POSE[a.act]);
   const P = POSE[a.act], { B0, HD, U, dir, tz, headIm, torso, hand } = o;
   const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.5) * 0.012;   // 아주 약한 숨
   const sx = (x) => B0[0] + dir * x * U, sy = (y) => B0[1] + y * U;

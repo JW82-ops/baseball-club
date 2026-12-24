@@ -31,7 +31,12 @@ Object.assign(PAINT, {
 });
 // 일하는 자세 그림 (사람 한 장 통째로): 앉아 장부 쓰기·뒤돌아 게시판에 사진 꽂기·진열장에 트로피 놓기·옆으로 서서 전화·서류 나르기·판서.
 // 조립 캐릭터로 바꾸지 않고 그림 그대로 세워요. 숨쉬기만 아주 조금 (실내는 거의 정지)
-export const WORK = { w_ledger: 1.38, w_pin: 1.5, w_trophy: 1.5, w_phone: 1.55, w_files: 1.5, w_point: 1.5 };
+export const WORK = {
+  w_ledger: 1.38, w_pin: 1.5, w_trophy: 1.5, w_phone: 1.55, w_files: 1.5, w_point: 1.5,                    // 직원: 장부·게시판·진열장·휴대폰·서류 나르기·판서
+  u_meet: 1.38, u_sofa: 1.38, u_laptop: 1.38, u_hand: 1.5, u_mobile: 1.5, u_stool: 1.42,                     // 직원: 회의·소파·노트북·서류 건네기·휴대폰·뒤돌아 앉기
+  p_squat: 1.2, p_curl: 1.5, p_stretch: 1.05, p_lie: 0.78, p_towel: 1.25, p_eat: 1.25,                       // 실내 선수(회색 훈련복)
+  p_bat: 1.45, p_grip: 1.5, p_watch: 1.3, p_phone: 1.32, p_locker: 1.5, s_trainer: 1.35,
+};
 for (const [k, h] of Object.entries(WORK)) PAINT[k] = { key: k, f: [k], b: null, h, whole: 1 };
 // 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
 export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };

@@ -215,7 +215,7 @@ const office = {
     4: [[0, 76.6], [100, 76.2], [100, 100], [0, 100]], 5: [[0, 74], [100, 73], [100, 100], [0, 100]],
   },
   cast: (lv) => {
-    const T = { 1: [[64, 82], [30, 0]], 2: [[34, 80.5], [65, 80]], 3: [[63, 77], [27, 77]], 4: [[21, 84], [22, 86]], 5: [[20, 82], [63, 82]] }[lv];
+    const T = { 1: [[64, 82], [30, 0]], 2: [[34, 80.5], [65, 80]], 3: [[63, 77], [27, 77]], 4: [[21, 84], [31, 86]], 5: [[20, 82], [63, 82]] }[lv];
     const c = [{ act: 'talk', use: 1, at: T[0], yaw: -0.35, look: SEC, prop: 'papers', say: 'sec' }];   // 비서: 책상 건너편에서 결재 서류 들고
     if (lv === 1) c.push({ act: 'cat', path: [[62, 71.5], [86, 71.5]], k: 1.1, speed: 1.2, look: CAT });   // 고양이는 책상 위를 걸어 다녀요
     if (lv === 2 || lv === 3) c.push({ act: 'phone', use: 1, at: T[1], yaw: lv === 2 ? -0.4 : 0.4, look: STAFF, prop: 'phone' });
@@ -552,32 +552,22 @@ const money = {
   img: (lv) => `money${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: (lv) => ({ floor: [64, 1.45, 92, 2.15], size: lv <= 2 ? [57, 20, 38] : lv === 3 ? [64, 25, 40] : [62, 21, 40] }),   // 키: 책상 높이의 약 1.6배
   // 경리는 책상에서 장부를 쓰고, 비서는 게시판을 보고, 직원은 선반·진열장을 정리하고, 창가에서 전화를 받아요
-  // 4단계(재무 본부): 일하는 자세 그림 — 경리는 왼쪽 책상 뒤에 앉아 장부에 쓰고, 직원은 게시판에 사진을 꽂고, 진열장에 트로피를 놓고, 창가에서 옆으로 서서 전화해요
-  fore: { 4: [[10.6, 61.4], [33.4, 60.4], [33.6, 80], [10.4, 80]] },
-  ground: { 4: [[0, 66], [62, 66], [77, 65.6], [100, 80], [100, 100], [0, 100]] },   // 바닥 영역: 오른쪽 벽 나무판 위로 발이 올라가지 않게
+  // 경영실: 경리 담당(아래 배지와 같은 얼굴)은 책상에 앉아 장부를 쓰고, 직원은 게시판에 사진을 꽂고, 선반·진열장을 정리하고, 창가에서 휴대폰으로 통화해요.
+  // 허름한 단계는 사람이 적고(경리 + 직원 하나), 올라갈수록 직원이 늘어요. 모두 그 자리에서 하는 일을 하는 그림 (걷지 않고 숨쉬기만)
+  fore: { 1: [[4, 64.5], [34.5, 57.5], [34.5, 66], [4, 74]], 4: [[10.6, 61.4], [33.4, 60.4], [33.6, 80], [10.4, 80]], 5: [[20.5, 63.6], [40.6, 62], [40.8, 84], [20.4, 84]] },
+  ground: {
+    1: [[0, 72], [100, 72], [100, 100], [0, 100]], 2: [[0, 74], [10, 66], [80, 67], [100, 74], [100, 100], [0, 100]], 3: [[0, 76], [12, 66], [70, 66], [100, 76], [100, 100], [0, 100]],
+    4: [[0, 66], [62, 66], [77, 65.6], [100, 80], [100, 100], [0, 100]], 5: [[0, 78], [14, 66], [76, 66], [100, 76], [100, 100], [0, 100]],
+  },
   cast: (lv) => {
-    if (lv === 4) return [
-      { act: 'write', paint: 'w_ledger', at: [21, 70], fixed: 1, yaw: 0, look: ACC, say: 'acc' },
-      { act: 'read', paint: 'w_pin', at: [46, 69], fixed: 1, yaw: 0, look: STAFF, say: 'sec' },
-      { act: 'shelf', paint: 'w_trophy', at: [69, 69], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
-      { act: 'phone', paint: 'w_phone', at: [80, 70.5], fixed: 1, yaw: 0, look: STAFF, say: 'staff' },
-    ];
-    const P = [
-      { acc: [36, 84], y: -1.0, read: [45, 76], shelf: null, phone: null },
-      { acc: [30, 79], y: -1.0, read: [48, 74], shelf: [68, 78], phone: [88, 84], sit: 1 },
-      { acc: [33, 82], y: -1.0, read: [44, 74], shelf: [70, 78], phone: [88, 85] },
-      { acc: [36, 73], y: -1.1, read: [50, 64], shelf: [68, 64], phone: [86, 68] },   // 4·5단계: 책상·게시판·진열장 바로 앞
-      { acc: [37, 76], y: -1.1, read: [52, 64], shelf: [76, 70], phone: null, spon: [60, 80] },
+    const CL = STAFF_LOOKS.clerk;
+    return [
+      [{ act: 'deskw', at: [18, 64], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [44, 74], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT }],
+      [{ act: 'deskw', at: [30, 79], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [52, 72], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [71, 73], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'deskw', at: [34, 78], fixed: 1, yaw: 0.3, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [43, 70], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [70, 72], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [84, 71], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'deskw', at: [21, 70], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [46, 69], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [69, 69], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'phone', paint: 'w_phone', at: [80, 70.5], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }],
+      [{ act: 'deskw', at: [30, 73], fixed: 1, yaw: 0.2, look: CL, say: 'acc' }, { act: 'read', paint: 'w_pin', at: [52, 68], fixed: 1, yaw: 0, look: STAFF, say: 'sec' }, { act: 'shelf', paint: 'w_trophy', at: [79, 70], fixed: 1, yaw: 0, look: STAFF, say: 'staff' }, { act: 'talk', paint: 'u_hand', at: [47, 79], fixed: 1, yaw: -1, look: STAFF, say: 'spon' }],
     ][lv - 1];
-    const c = [
-      { act: P.sit ? 'write' : lv >= 4 ? 'ledger' : 'type', at: P.acc, use: 1, yaw: P.y, look: ACC, say: 'acc' },
-      { act: 'read', at: P.read, use: 1, yaw: -0.6, look: STAFF_LOOKS.clerk, prop: 'papers', say: 'sec' },
-    ];
-    if (lv === 1) c.push({ act: 'cat', path: [[58, 86], [74, 86]], k: 1.1, speed: 1.1, look: CAT });
-    if (P.shelf) c.push({ act: 'shelf', at: P.shelf, use: 1, yaw: 0.9, look: STAFF, say: 'staff' });
-    if (P.phone) c.push({ act: 'phone', at: P.phone, use: 1, yaw: -0.4, look: { ...STAFF, shirt: C.sky }, prop: 'phone', say: 'staff' });
-    if (P.spon) c.push({ act: 'talk', at: P.spon, use: 1, yaw: -0.5, look: COACH, prop: 'clip', say: 'spon' });
-    return c;
   },
   buildCast: () => office.buildCast(),
   lines: {
