@@ -289,6 +289,7 @@ body::before { content: ''; position: fixed; inset: -40px; background: url('../.
 #s-map .tagn.tl::before { left: -9px; border-top: 0; border-right: 0; } #s-map .tagn.tr::before { right: -9px; border-bottom: 0; border-left: 0; } #s-map .tagn.tt::before { top: -9px; left: 30px; border-bottom: 0; border-right: 0; }
 #s-map .tagn.tick { background: #1f2c4a; color: var(--cream); border-color: #fff6e2; box-shadow: 0 3px 0 rgba(0,0,0,.45); padding: 5px 10px 4px; font-size: 11px; line-height: 1.55; transform: rotate(1deg); }
 #s-map .tagn.tick::before { background: #1f2c4a; border-color: #fff6e2; }
+#s-map .tagn:not(.tl):not(.tr):not(.tt)::before { display: none; }   /* 바다 쪽 꼬리표는 뾰족한 끝 없이 */
 #s-map .tagn h4 { margin: 0; }
 #mapHost { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #3d9aa8 url(../../assets/ui/m16/map.webp) center / auto 100% no-repeat; overflow: hidden; }
 /* 손그림 전국 지도: 엠블럼 핀 + 이번 주 원정 길 */
