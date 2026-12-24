@@ -82,29 +82,36 @@ function hashId(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.c
 function faceOf(pid) { const f = FACES.find(x => x.pid === pid); if (f) return f; const P = FACES.filter(x => (x.c || x.h) && !x.coach && !x.kid); return P[hashId(pid) % P.length]; }
 function playerHead(pid, team, gear, e) { const f = faceOf(pid); if (!f) return null; const nm = facePick(f, gear, e); return tinted(plImg(nm), (TEAMS_PL[team] || TEAMS_PL.user).c, 'green', 86 / 80); }
 window.PL = { TEAMS_PL, tinted, skinHand, skinOf, faceOf, playerHead, plImg, get FACES() { return FACES; } };
-fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; if (window.__rosterInit) window.__rosterInit(); realTeams().catch(() => {}); }).catch(() => {});
+fetch(PLR + 'faces.json?v=' + PLV).then(r => r.json()).then(j => { FACES = j; if (window.__rosterInit) window.__rosterInit(); realTeams().catch(() => {}); }).catch(() => { window.__REALDONE = 1; });
 // ── 진짜 두 팀 (저장된 게임이 있을 때): 우리 팀 1군(공격)과 다음 상대 1군(수비)의 얼굴·팀 색으로 사람 그림을 바꿔 끼움 (?real=0 이면 시안 그대로)
 // 같은 사람은 표정이 바뀌는 장면에서도 같은 얼굴(새 얼굴은 표정 그림이 하나), 상대와 얼굴이 같으면 이 경기에서만 다른 얼굴로 (rig.js matchFaces)
-async function realTeams() {
+async function realTeams() { try { await realTeams0(); } finally { window.__REALDONE = 1; } }
+async function realTeams0() {
   if (/[?&](real=0|roster=1)/.test(location.search)) return;
   let S; try { if (!localStorage.getItem('rn_save')) return; const m = await import('./rn.js'); if (!m.load()) return; S = window.RN && window.RN.S; } catch (e) { return; }
   if (!S || !S.teams || !S.userTeamId) return;
   const RG = await import('./rig.js?v=4'); await RG.rigReady;
   const uid = S.userTeamId, games = (S.schedule || []).flatMap((g) => (g && g.games) ? g.games : [g]);
   const gm = games.find((g) => g && !g.played && (g.home === uid || g.away === uid));
-  const oid = gm ? (gm.home === uid ? gm.away : gm.home) : (S.teamOrder || []).find((x) => x !== uid);
+  const oid0 = gm ? (gm.home === uid ? gm.away : gm.home) : (S.teamOrder || []).find((x) => x !== uid);
+  // 본 게임 승부처(?embed=1&bt=공격팀&ft=수비팀&b=타자&p=투수): 그 타석의 진짜 타자·투수, 공격·수비 팀 색
+  const Q = new URLSearchParams(location.search), qbt = Q.get('bt'), qft = Q.get('ft');
+  const atk = qbt && S.teams[qbt] ? qbt : uid, oid = qft && S.teams[qft] ? qft : (atk === uid ? oid0 : uid);
   if (!oid || !S.teams[oid]) return;
   const first = (tid) => (S.teams[tid].roster || []).map((id) => S.players[id]).filter((p) => p && p.level === 1);
   const hit = (tid) => { const T = S.teams[tid], L = (T.lineup || []).map((x) => S.players[x.pid || x]).filter(Boolean); const H = first(tid).filter((p) => p.type !== 'P'); return L.length >= 3 ? L : H; };
-  const U = first(uid), O = first(oid), bat = hit(uid), def = hit(oid);
-  const sp = O.filter((p) => p.type === 'P').sort((a, b) => (b.pos === 'SP') - (a.pos === 'SP'))[0] || O[0];
-  const FM = RG.matchFaces(U, O), uc = S.teams[uid].color || TEAMS_PL.user.c;
+  const U = first(atk), O = first(oid), bat = hit(atk), def = hit(oid);
+  const qb = S.players[Q.get('b')], qp = S.players[Q.get('p')];
+  if (qb) { const i = bat.indexOf(qb); if (i > 0) bat.splice(i, 1); if (i !== 0) bat.unshift(qb); if (!U.includes(qb)) U.push(qb); }
+  let sp = O.filter((p) => p.type === 'P').sort((a, b) => (b.pos === 'SP') - (a.pos === 'SP'))[0] || O[0];
+  if (qp) { sp = qp; if (!O.includes(qp)) O.push(qp); }
+  const FM = RG.matchFaces(U, O), uc = S.teams[atk].color || (atk === uid ? TEAMS_PL.user.c : '#24345c');
   window.__UC = uc;   // 덕아웃 응원 수건 색
   const dist = (a, b) => { const x = hexRGB(a), y = hexRGB(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }, lum = (h) => { const x = hexRGB(h); return x[0] * 0.3 + x[1] * 0.59 + x[2] * 0.11; };
   let oc = S.teams[oid].color || '#24345c';   // 두 팀 색이 비슷하면 상대는 둘째 색 원정복 (흰색에 가까우면 남색)
   if (dist(uc, oc) < 130) { const c2 = S.teams[oid].color2; oc = c2 && lum(c2) < 200 && dist(uc, c2) >= 130 ? c2 : '#24345c'; }
   // kind: 'c' 모자(투수·수비) | 'h' 헬멧(타자) | 'j' 헬멧 쓰고 활짝 웃는 얼굴(안타·홈런 뒤). 헬멧 그림이 없는 얼굴은 모자 그대로
-  const faceImg = (p, kind = 'c') => { const id = FM.get(p.id), f = FACES.find((x) => x.pid === id); if (!f) return null; if (kind !== 'c' && f.hb) return plImg(id + (kind === 'j' && f.hj ? '_hj' : '_h')); return plImg((f.c && f.c[0]) || f.bare); };
+  const faceImg = (p, kind = 'c') => { const id = FM.get(p.id) || RG.faceForPlayer(p), f = FACES.find((x) => x.pid === id); if (!f) return null; if (kind !== 'c' && f.hb) return plImg(id + (kind === 'j' && f.hj ? '_hj' : '_h')); return plImg((f.c && f.c[0]) || f.bare); };
   const flip = (c) => { if (!c) return c; const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return k; };
   const IMG = MP.IMG, orig = {};
   const want = [];   // [그림 이름들, 선수, 팀 색, 뒤집기]
@@ -125,12 +132,12 @@ async function realTeams() {
   for (const k of bodyU) if (IMG[k] && IMG[k].width) put[k] = tinted(IMG[k], uc, 'body');
   for (const k of bodyO) if (IMG[k] && IMG[k].width) put[k] = tinted(IMG[k], oc, 'body');
   for (const k in put) if (put[k]) { orig[k] = IMG[k]; IMG[k] = put[k]; }
-  window.__REAL = { us: S.teams[uid].name, them: S.teams[oid].name, batter: bat[0] && bat[0].name, pitcher: sp && sp.name, fielders: def.slice(0, 3).map((p) => p.name), faces: [...FM.values()].length };
+  window.__REAL = { us: S.teams[atk].name, them: S.teams[oid].name, batter: bat[0] && bat[0].name, pitcher: sp && sp.name, fielders: def.slice(0, 3).map((p) => p.name), faces: [...FM.values()].length };
   const cmpOn = () => { const b = document.getElementById('bCmp'); return b && b.classList.contains('on'); };
   setInterval(() => { if (cmpOn()) return; for (const k in put) if (put[k] && IMG[k] !== put[k]) IMG[k] = put[k]; }, 500);   // 2.5D 보기에서 돌아오면 다시 끼움
   const tag = document.createElement('div'); tag.id = 'vs';
   tag.style.cssText = 'position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:4px 12px;border-radius:999px;background:rgba(58,40,22,.72);color:#ffe9bf;font-size:11px;pointer-events:none;white-space:nowrap';
-  tag.textContent = `${S.teams[uid].name} 공격 · ${S.teams[oid].name} 수비`; document.body.appendChild(tag);
+  tag.textContent = `${S.teams[atk].name} 공격 · ${S.teams[oid].name} 수비`; document.body.appendChild(tag);
   const NM = [['박한방', bat[0] && bat[0].name], ['최강속', sp && sp.name]].filter((x) => x[1]);   // 자막 속 시안 이름을 진짜 타자·투수 이름으로
   if (NM.length) { const fix = (el) => { if (!el) return; let h = el.innerHTML, ch = false; for (const [a, b] of NM) if (h.includes(a)) { h = h.split(a).join(b); ch = true; } if (ch) el.innerHTML = h; }; for (const id of ['cap', 'ltag']) { const el = document.getElementById(id); if (el) { fix(el); new MutationObserver(() => fix(el)).observe(el, { childList: true, characterData: true, subtree: true }); } } }
 }

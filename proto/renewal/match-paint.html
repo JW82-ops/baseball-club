@@ -30,6 +30,8 @@ body.menu .scn{display:flex}
 #rep{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:5px 12px;border-radius:8px;background:rgba(30,20,10,.7);color:#ffd98a;font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .2s;z-index:5;pointer-events:none}
 #rep.on{opacity:1}
 body.three #cap,body.three #ltag,body.three #rep{display:none}
+html.embed .bar,html.embed .scn,html.embed #cap,html.embed #vs,html.embed #rep{display:none!important}
+html.embed #ltag{top:auto;bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px));left:50%;transform:translateX(-50%)}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -48,6 +50,6 @@ body.three #cap,body.three #ltag,body.three #rep{display:none}
 <div class="tag" id="tag">지금 3D 타석</div>
 <div id="cap"></div><div id="ltag"></div><div id="rep">느린 화면</div>
 <div id="cmp"></div>
-<script src="match-paint.js?v=22"></script>
-<script src="players.js?v=13"></script>
+<script src="match-paint.js?v=23"></script>
+<script src="players.js?v=14"></script>
 </body></html>
