@@ -2,6 +2,7 @@
 // 저장: localStorage 'rn_save'(압축) — 본 게임 세이브와 따로예요. 화면들(hq·match·news·stadium·play)이 이 모듈 하나로 같은 상태를 읽고 써요.
 // 예전 시험 화면이 쓰던 칸('proto-fac'·'proto-sec'·'proto-bc'·'proto-goods')은 이 상태에서 다시 채워 주고(mirror), 화면이 바꾼 값은 pull()로 되가져와요.
 import { compressToUTF16, decompressFromUTF16 } from '../../js/core/lz.js';
+import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { createNewGame, standings, addNews } from '../../js/engine/league.js';
 import {
   simDay, prepareUserLiveGame, userGameToday, currentPostGame, userTeam, runOffseasonStart, proceedToDraft,
@@ -48,6 +49,7 @@ export function load() {
 }
 // 시험 화면에만 있는 방(면담실·장부 등)이 엔진 시설 칸에 들어가 경기·주간 진행이 멈추던 저장을 고쳐요 (엔진에 없는 칸은 빼고, 단계는 엔진 최대까지)
 function repair() {
+  for (const d of [...NPB_TEAMS, ...MLB_TEAMS]) { const t = S.teams?.[d.id]; if (t && d.id !== S.userTeamId && t.name !== d.name) { t.name = d.name; t.short = d.short; t.city = d.city; } }   // 해외 리그 구단 이름: 예전 저장에 남은 실제 구단 비슷한 이름을 가상 이름으로
   if (S.rn && !S.rn.ivComp) S.rn.ivComp = { pending: true };   // 고치기 전 저장: '오늘 면담' 계약금 보상 한 번 (새 게임은 newGame에서 done)
   { const t = S.teams?.[S.userTeamId]; if (t && t.name && t.name.includes(' ') && t.short && !t.name.split(' ').includes(t.short)) t.short = t.name.split(' ').pop(); }   // '한강 두'처럼 잘린 짧은 이름 → '두꺼비'
   for (const t of Object.values(S.teams || {})) {

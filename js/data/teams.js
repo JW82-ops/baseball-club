@@ -60,29 +60,31 @@ export const EMBLEMS = {
 
 export const CITIES = ['서울', '인천', '수원', '대전', '대구', '광주', '부산', '창원', '울산', '청주', '전주', '제주', '포항', '춘천'];
 
+// 해외 리그 구단은 모두 가상 이름이에요 (실제 구단·모기업 이름을 쓰지 않아요). 예전 저장에 남은 이름은 rn.js repair()가 id로 찾아 바꿔요
 export const NPB_TEAMS = [
-  { id: 'hawks', city: '후쿠오카', name: '소프트뱅크 호크쓰', short: '호크쓰', color: '#f59e0b', color2: '#111827', emblem: 'wings', strength: 72, style: 'win' },
-  { id: 'tigers', city: '오사카', name: '한신 타이거쓰', short: '한신', color: '#eab308', color2: '#111827', emblem: 'flame', strength: 71, style: 'balanced' },
-  { id: 'giants', city: '도쿄', name: '요미우리 자이언쓰', short: '요미우리', color: '#f97316', color2: '#111827', emblem: 'crown', strength: 71, style: 'win' },
-  { id: 'buffaloes', city: '오사카', name: '오릭스 버팔로쓰', short: '오릭스', color: '#1e3a8a', color2: '#c7a84f', emblem: 'bolt', strength: 70, style: 'develop' },
-  { id: 'swallows', city: '도쿄', name: '야쿠르트 스왈로쓰', short: '야쿠르트', color: '#15803d', color2: '#e5e7eb', emblem: 'wings', strength: 69, style: 'balanced' },
-  { id: 'baystars', city: '요코하마', name: '요코하마 베이스타쓰', short: '요코하마', color: '#2563eb', color2: '#e5e7eb', emblem: 'star', strength: 69, style: 'develop' },
-  { id: 'carp', city: '히로시마', name: '히로시마 카프쓰', short: '히로시마', color: '#dc2626', color2: '#e5e7eb', emblem: 'anchor', strength: 68, style: 'develop' },
-  { id: 'fighters', city: '삿포로', name: '니혼햄 파이터쓰', short: '니혼햄', color: '#0284c7', color2: '#111827', emblem: 'shield', strength: 68, style: 'develop' },
-  { id: 'marines', city: '지바', name: '지바 마린쓰', short: '지바', color: '#334155', color2: '#e5e7eb', emblem: 'anchor', strength: 67, style: 'balanced' },
+  { id: 'hawks', city: '후쿠오카', name: '후쿠오카 썬호크스', short: '썬호크스', color: '#f59e0b', color2: '#111827', emblem: 'wings', strength: 72, style: 'win' },
+  { id: 'tigers', city: '오사카', name: '오사카 스트라이프스', short: '스트라이프스', color: '#eab308', color2: '#111827', emblem: 'flame', strength: 71, style: 'balanced' },
+  { id: 'giants', city: '도쿄', name: '도쿄 타이탄즈', short: '타이탄즈', color: '#f97316', color2: '#111827', emblem: 'crown', strength: 71, style: 'win' },
+  { id: 'buffaloes', city: '오사카', name: '나니와 바이슨즈', short: '바이슨즈', color: '#1e3a8a', color2: '#c7a84f', emblem: 'bolt', strength: 70, style: 'develop' },
+  { id: 'swallows', city: '도쿄', name: '도쿄 레인보우즈', short: '레인보우즈', color: '#15803d', color2: '#e5e7eb', emblem: 'wings', strength: 69, style: 'balanced' },
+  { id: 'baystars', city: '요코하마', name: '요코하마 하버라이츠', short: '하버라이츠', color: '#2563eb', color2: '#e5e7eb', emblem: 'star', strength: 69, style: 'develop' },
+  { id: 'carp', city: '히로시마', name: '히로시마 모미지스', short: '모미지스', color: '#dc2626', color2: '#e5e7eb', emblem: 'anchor', strength: 68, style: 'develop' },
+  { id: 'fighters', city: '삿포로', name: '삿포로 스노우베어즈', short: '스노우베어즈', color: '#0284c7', color2: '#111827', emblem: 'shield', strength: 68, style: 'develop' },
+  { id: 'marines', city: '지바', name: '지바 씨걸스', short: '씨걸스', color: '#334155', color2: '#e5e7eb', emblem: 'anchor', strength: 67, style: 'balanced' },
 ];
 
 export const MLB_TEAMS = [
-  { id: 'dodgers', city: 'LA', name: 'LA 다저쓰', short: '다저쓰', color: '#005a9c', color2: '#e5e7eb', emblem: 'star', strength: 73, style: 'win' },
-  { id: 'yankees', city: '뉴욕', name: '뉴욕 양키쓰', short: '양키쓰', color: '#1e293b', color2: '#e5e7eb', emblem: 'crown', strength: 72, style: 'win' },
-  { id: 'braves', city: '애틀랜타', name: '애틀랜타 브레이브쓰', short: '브레이브쓰', color: '#ce1141', color2: '#13274f', emblem: 'flame', strength: 71, style: 'balanced' },
-  { id: 'phillies', city: '필라델피아', name: '필라델피아 필리쓰', short: '필리쓰', color: '#e81828', color2: '#002d72', emblem: 'bolt', strength: 71, style: 'win' },
-  { id: 'astros', city: '휴스턴', name: '휴스턴 애스트로쓰', short: '애스트로쓰', color: '#eb6e1f', color2: '#002d62', emblem: 'star', strength: 70, style: 'balanced' },
-  { id: 'padres', city: '샌디에이고', name: '샌디에이고 파드레쓰', short: '파드레쓰', color: '#78350f', color2: '#ffc425', emblem: 'shield', strength: 70, style: 'balanced' },
-  { id: 'orioles', city: '볼티모어', name: '볼티모어 오리올쓰', short: '오리올쓰', color: '#df4601', color2: '#111827', emblem: 'wings', strength: 69, style: 'develop' },
-  { id: 'rangers', city: '텍사스', name: '텍사스 레인저쓰', short: '레인저쓰', color: '#003278', color2: '#c0111f', emblem: 'bolt', strength: 69, style: 'balanced' },
-  { id: 'cubs', city: '시카고', name: '시카고 컵쓰', short: '컵쓰', color: '#0e3386', color2: '#cc3433', emblem: 'ball', strength: 68, style: 'develop' },
+  { id: 'dodgers', city: 'LA', name: 'LA 선셋츠', short: '선셋츠', color: '#005a9c', color2: '#e5e7eb', emblem: 'star', strength: 73, style: 'win' },
+  { id: 'yankees', city: '뉴욕', name: '뉴욕 스카이라이너즈', short: '스카이라이너즈', color: '#1e293b', color2: '#e5e7eb', emblem: 'crown', strength: 72, style: 'win' },
+  { id: 'braves', city: '애틀랜타', name: '애틀랜타 피치스', short: '피치스', color: '#ce1141', color2: '#13274f', emblem: 'flame', strength: 71, style: 'balanced' },
+  { id: 'phillies', city: '필라델피아', name: '필라델피아 리버티즈', short: '리버티즈', color: '#e81828', color2: '#002d72', emblem: 'bolt', strength: 71, style: 'win' },
+  { id: 'astros', city: '휴스턴', name: '휴스턴 오비터즈', short: '오비터즈', color: '#eb6e1f', color2: '#002d62', emblem: 'star', strength: 70, style: 'balanced' },
+  { id: 'padres', city: '샌디에이고', name: '샌디에이고 서퍼즈', short: '서퍼즈', color: '#78350f', color2: '#ffc425', emblem: 'shield', strength: 70, style: 'balanced' },
+  { id: 'orioles', city: '볼티모어', name: '볼티모어 크랩스', short: '크랩스', color: '#df4601', color2: '#111827', emblem: 'wings', strength: 69, style: 'develop' },
+  { id: 'rangers', city: '텍사스', name: '텍사스 론스타즈', short: '론스타즈', color: '#003278', color2: '#c0111f', emblem: 'bolt', strength: 69, style: 'balanced' },
+  { id: 'cubs', city: '시카고', name: '시카고 윈디즈', short: '윈디즈', color: '#0e3386', color2: '#cc3433', emblem: 'ball', strength: 68, style: 'develop' },
 ];
+
 
 // 도시별 엠블럼 — v7부터 블록 타일 위 이모지(emo)로 그려요. img는 예전 세이브 호환용
 export const CITY_EMBLEMS = {
