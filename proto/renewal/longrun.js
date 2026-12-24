@@ -130,6 +130,7 @@ export function seasonEnd(S, ctx) {
   L.last.profit = (t.ledger?.income || 0) - (t.ledger?.expense || 0);
   judgeExtra(S, rank);
   L.pendingUpkeep = L.upkeep?.s === S.season ? L.upkeep.sum : 0;
+  try { TL.growCap(S); } catch (e) { console.warn('grow', e); }   // 한 시즌 성장 폭 한도
   try { TL.dexSeason(S); } catch (e) { console.warn('dex', e); }   // 카드 도감: 상·대기록 특별판
 }
 
@@ -235,6 +236,7 @@ function backAnswer(S, m, idx, ctx) {
 
 // ── 2. 새 시즌 시작: 이사회 목표 · 지원금 편지 (엔진 startBoardSeason 바로 뒤) ──
 export function seasonStart(S) {
+  if (S.rn.growS !== S.season) try { TL.growSnap(S); } catch (e) {}
   const L = lr(S), b = S.board; if (!b || L.startDone === S.season) return; L.startDone = S.season;
   addExtra(S);
   const [lab] = satLabel(b.sat), sup = U(S).ledger?.support || 0;

@@ -236,3 +236,27 @@ export function dexView(S) {
   const by = {}; for (const e of all) by[e.best] = (by[e.best] || 0) + 1;
   return { total: all.length, special: all.reduce((a, e) => a + e.ed.length, 0), by, top: all.slice(0, 24) };
 }
+
+// ── S급 잠재력이어도 바로 S는 아니에요: 한 시즌에 클 수 있는 폭을 정해요 ──
+// 시즌 시작(캠프 뒤)에 능력을 적어 두고, 시즌이 끝나면 한 시즌 성장 폭이 한도를 넘은 만큼 줄여요 (리그 전체 똑같이)
+// 한도: 종합 +7 (22세 이하 +8), 가끔(12%) '폭풍 성장'이면 +12
+export function growSnap(S) {
+  for (const id in S.players) { const p = S.players[id]; if (!p.team || !p.r) continue; p.rnR0 = { ...p.r }; p.rnO0 = calcOvr(p); }
+  S.rn.growS = S.season;
+}
+export function growCap(S) {
+  if (S.rn.growS !== S.season || S.rn.growDone === S.season) return; S.rn.growDone = S.season;
+  const uid = S.userTeamId, booms = [];
+  for (const id in S.players) {
+    const p = S.players[id]; if (!p.rnR0 || p.rnO0 == null) continue;
+    const gain = calcOvr(p) - p.rnO0;
+    const boom = gain > 7 && Math.random() < 0.12, lim = boom ? 12 : p.age <= 22 ? 8 : 7;
+    if (gain > lim) {
+      const f = lim / gain;
+      for (const k of Object.keys(p.r)) if (p.rnR0[k] != null && p.r[k] > p.rnR0[k]) p.r[k] = Math.round((p.rnR0[k] + (p.r[k] - p.rnR0[k]) * f) * 10) / 10;
+    }
+    if (boom && p.team === uid) booms.push(p.name);
+    delete p.rnR0; delete p.rnO0;
+  }
+  if (booms.length) addNews(S, `🚀 폭풍 성장: ${booms.slice(0, 3).join(', ')}`, 'good');
+}
