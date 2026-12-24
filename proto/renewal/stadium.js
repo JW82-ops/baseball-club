@@ -322,7 +322,7 @@ export function createLife(host, opts = {}) {
     const t = c.act === 'dance' ? mascot() : toy({ cap: C.brick, faceN: hashStr(JSON.stringify([actors.length, c.act, c.at || c.path || null, c.look || null, spec.floor || null])), ...(c.look || {}) });
     if (c.prop) [].concat(c.prop).forEach((p) => prop(t, p));
     t.rotation.x = spec.indoor ? 0.12 : spec.front ? 0.2 : 0.32; scene.add(t);   // 실내는 눈높이에 가깝게 (얼굴이 잘 보이게)
-    const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act };
+    const a = { ...c, t, ph: Math.random() * 6, yaw: c.yaw || 0, sx: 0, sy: 0, s: 1, d: Math.random(), say: c.say || c.act, indoor: !!spec.indoor };
     if (c.path) { a.pts = c.path; a.len = a.pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - a.pts[i][0], q[1] - a.pts[i][1]), 0); a.d = Math.random() * a.len; }
     if (a.at) put(a, pt(a, a.at)); else if (a.pts) put(a, pt(a, a.pts[0]));
     // 그림 캐릭터: 사람(look.paint·c.paint) 또는 캠프 장면의 동작(spec.paintAct) → 3D 몸은 숨기고 그림자만 남겨요
@@ -466,11 +466,20 @@ export function createLife(host, opts = {}) {
   function arc(m, P0, P1, f, h, r) { m.position.set(lerp(P0[0], P1[0], f), -(lerp(P0[1], P1[1], f) - Math.sin(f * Math.PI) * h), Math.max(P0[1], P1[1]) + 40); m.scale.setScalar(r); }
   const hand = (a) => [a.sx, a.sy - a.s * 0.8];
 
+  // 실내 방 사람: 하는 일에 맞는 자세 하나로 거의 가만히 (그림 자세는 rig.js POSE). 몸을 흔들거나 고개를 돌리지 않아요
+  const STILL = new Set(['read', 'ledger', 'report', 'talk', 'coach', 'boss', 'phone', 'type', 'shelf', 'sit', 'rest', 'patient', 'write', 'eat', 'treat', 'change']);
+  const SITS = new Set(['sit', 'rest', 'patient', 'write', 'eat']);
   function step(dt, T) {
     for (const a of actors) {
       const u = a.t.userData, t = T + a.ph;
       if (a.pop > 0) a.pop -= dt;
       u.body.rotation.z = 0; u.body.rotation.x = 0;
+      if (a.indoor && STILL.has(a.act) && !a.pts) {
+        put(a, pt(a, a.at)); a.yaw = a.yaw0 ?? (a.yaw0 = a.yaw); const sitA = SITS.has(a.act);
+        u.body.position.y = sitA ? -0.3 : 0; u.head.rotation.set(0, 0, 0);
+        if (sitA) { u.fL.position.set(-0.15, 0.38, 0.4); u.fR.position.set(0.15, 0.38, 0.4); } else { u.fL.position.set(-0.14, 0.09, 0.06); u.fR.position.set(0.14, 0.09, 0.06); }
+        u.body.rotation.y = faceFront(a.yaw); continue;
+      }
       switch (a.act) {
         case 'run': case 'walk': case 'carry': case 'rake': case 'vendor': case 'cat': {
           a.d += dt * (a.speed || (a.field ? 0.05 : 2.5)); const ox = a.sx, oy = a.sy; put(a, pt(a, along(a, a.d))); face(a, a.sx - ox, a.sy - oy);

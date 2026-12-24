@@ -165,6 +165,79 @@ function roster() {
   ROSTER0 = [...ord(K).slice(0, 28 - FOR.length), ...FOR]; return ROSTER0;   // 게임 밖(시험 화면): 정해 둔 28명
 }
 
+// ── 실내 자세: 방·사무실 사람은 그 자리에서 하는 일에 맞는 자세 하나로 거의 가만히 있어요 (3D 동작을 따라 손이 허공에 뜨지 않게)
+// 손 자리는 몸통 가운데 기준, 바라보는 쪽이 +x (단위 U = 경기 화면 선수 1/80 키). 손은 늘 무언가를 쥐거나 몸 가까이에.
+// hold: 들고 있는 물건 [그림, x, y, 폭, 높이, 기울기], tilt: 고개 숙임(일하는 쪽으로), sit: 앉은 자세 (몸이 내려앉음)
+const P_CLIP = { hands: [[-1, 10, 'f'], [27, -6, 'f']], hold: ['o_clip', 13, 0, 28, 32, 0.06], tilt: 0.1 };
+const POSE = {
+  read: P_CLIP,                                                                          // 서류·보고서 들고 읽기 (스카우트 보고)
+  ledger: { hands: [[-2, 12, 'f'], [21, -2, 'f']], hold: ['o_clip', 12, 2, 28, 32, 0.12], pen: [22, -6], tilt: 0.16 },   // 장부에 적기 (한 손은 받치고 한 손은 펜)
+  report: P_CLIP,                                                                        // 보고서 들고 보고하기 (감독·비서)
+  talk: { hands: [[5, 15, 'f'], [15, 13, 'f']] },                                       // 두 손 모으고 얘기 듣기
+  coach: { hands: [[-21, 7, 'b'], [-13, 11, 'b']] },                                    // 뒷짐 지고 지켜보기
+  boss: { hands: [[-21, 7, 'b'], [-13, 11, 'b']] },
+  phone: { hands: [[-25, 6, 'b'], ['ear']], hold: ['o_phone', 'ear'], tilt: -0.04 },    // 수화기·휴대폰 귀에 대고, 다른 손은 허리
+  type: { hands: [[24, 10, 'f'], [36, 8, 'f']], hold: ['o_laptop', 30, 16, 40, 28, 0], tilt: 0.12 },   // 노트북 받쳐 들고 치기
+  shelf: { hands: [[30, -30, 'f'], [16, 8, 'f']], hold: ['o_box', 34, -36, 26, 22, 0], tilt: -0.1 },  // 선반에 상자 올리기
+  sit: { hands: [[8, 17, 'f'], [20, 17, 'f']], sit: 1 },                                 // 앉아서 무릎에 손
+  rest: { hands: [[2, 9, 'f'], [12, 7, 'f']], sit: 1, tilt: -0.06 },                      // 등 기대고 배 위에 손
+  patient: { hands: [[8, 17, 'f'], [20, 17, 'f']], sit: 1 },
+  write: { hands: [[-2, 12, 'f'], [21, -2, 'f']], hold: ['o_clip', 12, 2, 28, 32, 0.12], pen: [22, -6], tilt: 0.16, sit: 1 },
+  eat: { hands: [[22, 4, 'f'], [34, 2, 'f']], hold: ['o_tray', 30, 10, 46, 28, 0], sit: 1, tilt: 0.1 },
+  treat: { hands: [[30, 10, 'f'], [42, 8, 'f']], tilt: 0.14 },                            // 치료: 두 손으로 다리를 누름
+  change: { hands: [[16, -8, 'f'], [30, -12, 'f']], hold: ['o_towel', 24, -4, 42, 20, 0.1] },   // 라커 앞에서 수건 챙기기
+};
+const STAFFW = new Set(['suit', 'cardi', 'vest', 'apron']);   // 사무실 옷 = 구두 (야구화는 선수만)
+const SHOEC = new Map();
+function dressShoe(hex) {   // 구두: 둥근 앞코·광택·굽 (그림 신발과 같은 29×18 비율)
+  const key = hex || 'd'; if (SHOEC.has(key)) return SHOEC.get(key);
+  const c = document.createElement('canvas'); c.width = 116; c.height = 72; const g = c.getContext('2d');
+  const base = hex && hex !== '#24345c' && hex !== '#b2423f' ? hex : '#2b211c';
+  g.fillStyle = '#1a1410'; g.beginPath(); g.moveTo(10, 58); g.lineTo(106, 58); g.quadraticCurveTo(112, 58, 112, 64); g.lineTo(10, 64); g.quadraticCurveTo(4, 64, 6, 60); g.fill();   // 밑창
+  g.fillRect(12, 58, 22, 12);   // 굽
+  const gr = g.createLinearGradient(0, 18, 0, 60); gr.addColorStop(0, '#5a4638'); gr.addColorStop(0.35, base); gr.addColorStop(1, '#120d0a');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(10, 58); g.bezierCurveTo(6, 34, 18, 20, 40, 22); g.bezierCurveTo(56, 23, 66, 32, 82, 36); g.bezierCurveTo(104, 40, 114, 48, 110, 58); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = 'rgba(255,240,220,.55)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(66, 36); g.quadraticCurveTo(90, 40, 102, 48); g.stroke();   // 앞코 광택
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(40, 26); g.quadraticCurveTo(50, 36, 62, 34); g.stroke();   // 발등 줄
+  SHOEC.set(key, c); return c;
+}
+function poseItems(a, r, put, o) {
+  const P = POSE[a.act], { B0, HD, U, dir, tz, headIm, torso, hand } = o;
+  const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.5) * 0.012;   // 아주 약한 숨
+  const sx = (x) => B0[0] + dir * x * U, sy = (y) => B0[1] + y * U;
+  const FZ = HD[2] + 2500, BZ = tz - 1;   // 몸 앞 손 · 몸 뒤 손
+  const props = o.props;
+  // 발: 바닥에 두 발 (앉으면 앞으로 모아 내민 발), 그림자는 3D 그림자 그대로
+  const fy = Math.max(o.FL[1], o.FR[1]);
+  if (P.sit) { put(o.shoe, [sx(6), fy + 3 * U], 29, 18, 0, dir, tz + 1); put(o.shoe, [sx(18), fy + 5 * U], 29, 18, 0, dir, tz + 2); }
+  else { put(o.shoe, [sx(-9), fy + 5 * U], 29, 18, 0, dir, tz - 5000); put(o.shoe, [sx(9), fy + 5 * U], 29, 18, 0, dir, tz + 1); }
+  put(torso, [B0[0], B0[1] + 2 * U - 52 * U * br / 2, tz], 52, 52 * (1 + br), 0, dir, tz);
+  const SP = window.__RIGSP;
+  if (SP && r.wear === 'uni' && r.cap === '#b2423f' && SP.main) { const li = img(SP.main); if (li.complete && li.naturalWidth) { const ar = li.naturalWidth / li.naturalHeight; put(li, [B0[0] + dir * 2 * U, B0[1] - 3 * U], Math.min(22, 13 * ar), Math.min(22, 13 * ar) / ar, 0, 1, tz + 0.5); } }
+  let hw = 82, hh = 82; if (headIm) { const ar = (headIm.width || headIm.naturalWidth) / (headIm.height || headIm.naturalHeight); if (ar > 1) hh = 82 / ar; else hw = 82 * ar; hh = Math.min(hh, 88); }
+  const tilt = (P.tilt || 0) * dir;
+  const hx = HD[0] + dir * 2 * U, hy = HD[1] - 2 * U - (hh - 76) * U * 0.5 - 52 * U * br;
+  put(headIm, [hx, hy], hw, hh, tilt, dir, HD[2] + 2000);
+  const ear = [HD[0] + dir * 40 * U, HD[1] + 10 * U];
+  // 들고 있는 물건 (place의 prop 이 있으면 그 물건으로: 서류철·휴대폰)
+  let hold = P.hold;
+  if (props.includes('clip') || props.includes('papers')) hold = hold && hold[0] === 'o_clip' ? hold : P_CLIP.hold;
+  if (hold) {
+    if (hold[1] === 'ear') put(pl('o_phone'), [ear[0], ear[1] - 8 * U], 12, 20, 0.2 * dir, 1, HD[2] + 3001);
+    else put(pl(hold[0]), [sx(hold[1]), sy(hold[2])], hold[3], hold[4], (hold[5] || 0) * dir, 1, FZ - 1);
+  }
+  const hands = hold && hold[0] === 'o_clip' && !P.hold ? P_CLIP.hands : P.hands;
+  for (const h of hands) {
+    if (h[0] === 'ear') { put(hand, ear, 20, 20, 0, dir, HD[2] + 3000); continue; }
+    put(hand, [sx(h[0]), sy(h[1])], 20, 20, 0, dir, h[2] === 'b' ? BZ : FZ);
+  }
+  if (P.pen) { const pen = penImg(); put(pen, [sx(P.pen[0] + 6), sy(P.pen[1] - 6)], 6, 26, 0.5 * dir, 1, FZ + 1); }
+  if (props.includes('towel') && a.act !== 'change') put(pl('o_towel'), [B0[0], B0[1] - 18 * U, 0], 42, 20, 0.15, dir, tz + 1);
+}
+let PEN = null;
+function penImg() { if (PEN) return PEN; const c = document.createElement('canvas'); c.width = 12; c.height = 52; const g = c.getContext('2d'); g.fillStyle = '#23324f'; g.beginPath(); g.roundRect ? g.roundRect(2, 0, 8, 44, 3) : g.rect(2, 0, 8, 44); g.fill(); g.fillStyle = '#d9b45a'; g.fillRect(2, 8, 8, 3); g.fillStyle = '#3b3b3b'; g.beginPath(); g.moveTo(2, 44); g.lineTo(10, 44); g.lineTo(6, 52); g.fill(); PEN = c; return c; }
+
 let FOGC = null;
 export function rigLayer(L, stage) {
   const cv = document.createElement('canvas');
@@ -246,6 +319,7 @@ export function rigLayer(L, stage) {
     const ok = (im) => im && (im.naturalWidth || im.width);
     const put = (im, p, wv, hv, rot = 0, flip = dir, z = p[2]) => { if (ok(im)) items.push({ im, x: p[0], y: p[1], w: wv * U, h: hv * U, rot, flip, z }); };
     const tz = B0[2];
+    if (a.indoor && POSE[a.act] && !a.pts) { poseItems(a, r, put, { B0, HD, FL, FR, U, k, dir, tz, headIm, torso, hand, shoe: STAFFW.has(r.wear) ? dressShoe(r.shoe) : shoe, props }); return paintItems(items, r); }
     // 걷기·달리기: 3D 발은 앞뒤로만 움직여 그림에선 서 있는 듯 보여서, 앞으로 나간 발을 들어 올리고 몸을 앞으로 기울여요
     const mv = !!a.pts && /run|walk|carry|vendor|rake|wander/.test(a.act || ''), lift = (f) => (mv ? Math.max(0, f.position.z - 0.05) * k * (a.act === 'run' ? 1.6 : 1.1) : 0);
     const lean = mv ? dir * (a.act === 'run' ? 0.16 : 0.06) : 0;
@@ -280,6 +354,9 @@ export function rigLayer(L, stage) {
       else if (pk === 'rake') put(pl('o_rake'), [B0[0] + dir * 30 * U, B0[1] + 4 * U, 0], 44, 64, 0, dir, tz - 1);
       else if (pk === 'phone') put(pl('o_phone'), [HRp[0], HRp[1] - 8 * U, 0], 12, 20, 0.2 * dir, 1, a.act === 'phone' ? HD[2] + 3001 : handZ(HR) + 1);
     }
+    paintItems(items, r);
+  }
+  function paintItems(items, r) {
     items.sort((p, q) => p.z - q.z);
     let G = g, off = null;
     if (r.fog) {   // 아직 모르는 선수(드래프트 '???'): 같은 모양을 어두운 그림자로
