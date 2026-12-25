@@ -333,8 +333,10 @@ const camp = {
   img: (lv) => CAMPS[lv - 1].id, night: null, build: null,
   geo: () => ({ diamond: CAMPD }),
   cast: () => [
-    { drill: 'bp', field: true, look: TEAM, of: [[1.7, 1.25], [1.25, 1.7], [1.55, 1.55]] },
+    // 12/25: 캠프 그림은 홈 플레이트가 화면 맨 아래(87%)라 타자·포수가 말풍선에 가려 잘렸어요 → 내야·외야에서 하는 훈련으로
+    { drill: 'catch', field: true, a: [0.55, 1.0], b: [1.0, 0.55], look: TEAM },
     { drill: 'catch', field: true, a: [-0.16, 0.45], b: [-0.16, 0.92], look: TEAM },
+    { drill: 'catch', field: true, a: [1.35, 1.05], b: [1.05, 1.35], look: TEAM },
     { drill: 'line', field: true, path: [[1.15, -0.18], [2.0, -0.18]], loop: false, n: 4, speed: 0.22, look: { cap: C.navy } },
     { act: 'coach', field: true, at: [-0.3, 0.12], look: COACH, paint: 'camp', prop: 'clip' },
     { act: 'stretch', field: true, at: [0.25, -0.25], look: TEAM },
