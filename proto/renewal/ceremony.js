@@ -125,9 +125,10 @@ export async function ceremony(o) {
     else if (w.role === 'manager') them = { face: hsPick(w.name, { cap: 0x24345c, shirt: 0x24345c }).id, cap: team, wear: 'uni' };   // 감독: 면접 때 그 얼굴 + 우리 모자·유니폼
     else if (w.role === 'coach') them = { face: hsPick(w.name, { hat: 'hair', male: 1 }).id, cap: null, wear: 'jack' };   // 코치: 면접 때 그 얼굴(맨머리) + 우리 색 점퍼
     else { const p = w.pid && S && S.players && S.players[w.pid]; const id = (p && faceForPlayer(p)) || hsPick(w.name || '').id; them = { face: id, cap: team, wear: 'uni' }; }
+    // 배경: 은퇴식(명예의 전당 헌액)은 구장 위 레드카펫 무대, 큰 계약은 기자회견장
     const [A, B, bg, shakeIm, jersey, bouquet, cam, logo] = await Promise.all([
       person({ face: 's03', cap: null, wear: 'suit' }, team), person(them, team),
-      o.retire ? img(CER + 'retire.webp?v=1') : o.big ? img(CER + 'press.webp?v=' + V) : null,   // 은퇴식(명예의 전당 헌액): 구장 위 레드카펫 무대 img(CER + 'shake.webp?v=' + V), img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
+      o.retire ? img(CER + 'retire.webp?v=1') : o.big ? img(CER + 'press.webp?v=' + V) : null, img(CER + 'shake.webp?v=' + V), img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
     const el = document.createElement('div'); el.className = 'cer ' + (o.big ? 'big' : 'small') + (o.gold ? ' gold' : '');
     el.innerHTML = `<div class="bg"${bg ? ` style="background-image:url(${bg.src})"` : ''}></div><canvas class="bd" width="878" height="438"></canvas><canvas class="cv" width="1688" height="780"></canvas><div class="fl"></div>${o.gold ? '<div class="gray"></div><div class="gsp"><i></i><i></i><i></i><i></i><i></i><i></i></div>' : ''}<div class="ttl">${o.title || '계약'}</div><div class="ph"><img alt=""><b>${o.title || ''}${o.sub ? ' · ' + o.sub : ''}</b></div>`;
     host.appendChild(el); host.classList.add('cer-on'); requestAnimationFrame(() => el.classList.add('on'));
