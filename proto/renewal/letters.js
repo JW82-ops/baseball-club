@@ -30,7 +30,7 @@ export function install(PLACES, R, X) {
   const face = (l) => (l.pid ? headShot(l.who, { cap: C.brick, pid: l.pid }) : null);
   const esc = (s) => String(s || '').replace(/</g, '&lt;');
 
-  const ST = { need: ['답장 기다림', 'nd'], done: ['답장 완료', 'dn'], auto: ['기한 지남', 'au'], read: ['읽음', 'rd'] };
+  const ST = { need: ['답장 기다림', 'nd'], done: ['답장 완료', 'dn'], auto: ['기한 지남', 'au'], read: ['읽음', 'rd'], sec: ['비서가 정리', 'dn'] };
   const oPaint = O.paint, oTap = O.tap;
   O.paint = (c) => {
     let s = oPaint ? oPaint(c) : '';
@@ -58,7 +58,7 @@ export function install(PLACES, R, X) {
         : l.trade ? `<div class="tcmp"><div><small>우리가 보내는 선수</small>${l.trade.give.map(tcard).join('')}</div><div><small>${l.trade.team ? esc(l.trade.team.short) + '에서 ' : ''}받는 선수</small>${l.trade.get.map(tcard).join('')}</div></div>`
         : `<p>${esc(l.body)}</p>${l.ops ? (() => { const m = l.ops.find((o) => o.role === 'manager' && !o.empty) || l.ops.find((o) => !o.empty); return m ? `<div class="op1 v${m.verdict}">${opRow(m)}</div>` : ''; })() : ''}`}
       ${l.need ? `<div class="stamps">${l.choices.map((ch, i) => `<div class="stp tap" data-tap="la:${i}" style="--r:${[-3, 2, -1.5][i] || 0}deg"><b>${esc(ch.label)}</b>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</div>`).join('')}${l.choices.length ? '' : '<div class="stp tap" data-tap="la:-1"><b>잘 읽었어요</b></div>'}</div>
-        ${l.choices.length ? `<span class="due">${l.left <= 1 ? '이번 주 안에 답장해야 해요' : `답장 기한 ${l.left}주`}</span>` : ''}`
+        ${l.choices.length ? `<span class="due">${l.bySec ? '비서가 무난하게 정리했어요' : l.sec ? (l.need ? '한 주 안에 답이 없으면 비서가 정리해요' : '답장 완료') : l.left <= 1 ? '이번 주 안에 답장해야 해요' : `답장 기한 ${l.left}주`}</span>` : ''}`
         : `<div class="stamps"><div class="stp sealed ${ST[l.st][1]}"><b>${ST[l.st][0]}</b>${l.ans ? `<small>${esc(l.ans)}</small>` : l.st === 'auto' ? '<small>2주 안에 답이 없어 거절로 처리됐어요</small>' : ''}</div></div>`}
       <span class="lx tap" data-tap="lx">내려놓기</span><span class="ln tap" data-tap="ln">◂ 편지 목록</span>
     </div>`;
@@ -78,6 +78,10 @@ export function install(PLACES, R, X) {
         const pid = R.S.rn.lgSigned, P = R.S.players[pid]; R.S.rn.lgSigned = null; R.save();
         if (P) import('./ceremony.js?v=2').then((m) => m.ceremony({ play: X.play, kind: 'legend', big: true, gold: true, title: '전설 영입', sub: `'${P.nick}' ${P.name}`, who: { role: 'player', pid, name: P.name } })).catch(() => {});
       }
+      { const H = R.S.rn.lr?.hofShow; if (H && !H.cer) {   // 명예의 전당 헌액 → 구장 은퇴식 (12/25 끊긴 연결 채우기)
+        H.cer = 1; R.save();
+        import('./ceremony.js?v=3').then((m) => m.ceremony({ play: X.play, kind: 'retire', big: true, retire: true, gold: true, title: H.num != null ? `은퇴식 · ${H.num}번 영구결번` : '은퇴식 · 명예의 전당', sub: H.name, who: { role: 'player', pid: H.pid, name: H.name } })).catch(() => {});
+      } }
       if (R.S.rn.chalGo) { X.play && X.play('applause', 0.5); setTimeout(() => { location.href = './play.html?challenge=1'; }, 1400); }   // 새 도전: 새로 맡을 구단 이름 정하러
       st.open = null; st.list = true;
       X.play && X.play('mitt', 0.6); X.repaint();

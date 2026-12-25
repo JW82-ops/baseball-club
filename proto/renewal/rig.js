@@ -225,7 +225,7 @@ const POSE = {
 const BODY = '../../assets/ui/spr/';
 function bodyItems(a, r, put, o, P) {
   const { B0, HD, U, dir, tz, headIm } = o, m = P.bm;
-  const bi = img(BODY + P.body + '.webp?v=1'); if (!bi.complete || !bi.naturalWidth) return;
+  const bi = img(BODY + P.body + '.webp?v=2'); if (!bi.complete || !bi.naturalWidth) return;
   const T = performance.now() / 1000 + (a.ph || 0), br = Math.sin(T * 1.5) * 0.008;
   const BW = 74 / (2 * m.hr), BH = BW * m.bh / m.bw;          // 머리(얼굴 공) 지름을 74로 맞춰요 (서 있는 사람 얼굴과 같은 크기)
   const fy = Math.max(o.FL[1], o.FR[1]) + 6 * U, top = fy - BH * U;

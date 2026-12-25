@@ -127,12 +127,12 @@ export async function ceremony(o) {
     else { const p = w.pid && S && S.players && S.players[w.pid]; const id = (p && faceForPlayer(p)) || hsPick(w.name || '').id; them = { face: id, cap: team, wear: 'uni' }; }
     const [A, B, bg, shakeIm, jersey, bouquet, cam, logo] = await Promise.all([
       person({ face: 's03', cap: null, wear: 'suit' }, team), person(them, team),
-      o.big ? img(CER + 'press.webp?v=' + V) : null, img(CER + 'shake.webp?v=' + V), img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
+      o.retire ? img(CER + 'retire.webp?v=1') : o.big ? img(CER + 'press.webp?v=' + V) : null,   // 은퇴식(명예의 전당 헌액): 구장 위 레드카펫 무대 img(CER + 'shake.webp?v=' + V), img(CER + 'jersey.webp?v=' + V), img(CER + 'bouquet.webp?v=' + V), img(CER + 'camera.webp?v=' + V), w.logo ? img(w.logo) : null]);
     const el = document.createElement('div'); el.className = 'cer ' + (o.big ? 'big' : 'small') + (o.gold ? ' gold' : '');
     el.innerHTML = `<div class="bg"${bg ? ` style="background-image:url(${bg.src})"` : ''}></div><canvas class="bd" width="878" height="438"></canvas><canvas class="cv" width="1688" height="780"></canvas><div class="fl"></div>${o.gold ? '<div class="gray"></div><div class="gsp"><i></i><i></i><i></i><i></i><i></i><i></i></div>' : ''}<div class="ttl">${o.title || '계약'}</div><div class="ph"><img alt=""><b>${o.title || ''}${o.sub ? ' · ' + o.sub : ''}</b></div>`;
     host.appendChild(el); host.classList.add('cer-on'); requestAnimationFrame(() => el.classList.add('on'));
     const cv = el.querySelector('canvas.cv'), g = cv.getContext('2d'); g.scale(2, 2);
-    if (o.big) {   // 회견장 뒤 벽: 우리 엠블럼과 스폰서 로고를 번갈아 찍은 백드롭
+    if (o.big && !o.retire) {   // 회견장 뒤 벽: 우리 엠블럼과 스폰서 로고를 번갈아 찍은 백드롭
       const L = [];
       if (S && S.rn && S.rn.emblem) L.push(img('../../assets/ui/m16/e_' + S.rn.emblem + '.webp'));
       if (w.role === 'sponsor' && w.logo) L.push(img(w.logo));
@@ -142,7 +142,7 @@ export async function ceremony(o) {
     }
     const jer = jersey && tint(jersey, team, 'green');
     const shk = shakeIm && A && B ? skinMix(shakeIm, A.face, B.face) : null;   // 맞잡은 손 색은 두 사람 살색의 가운데
-    const GY = o.big ? 296 : 334, SC = o.big ? 0.62 : 0.66, XL = 336, XR = 508, prop = w.role === 'sponsor' ? 'logo' : w.role === 'coach' || w.role === 'manager' ? 'bouquet' : 'jersey';
+    const GY = o.big ? 296 : 334, SC = o.big ? 0.62 : 0.66, XL = 336, XR = 508, prop = o.retire ? 'bouquet' : w.role === 'sponsor' ? 'logo' : w.role === 'coach' || w.role === 'manager' ? 'bouquet' : 'jersey';
     let t0 = performance.now(), shot = false, done = false, flashes = 0, raf = 0;
     const play = (k, v) => { try { if (o.play) o.play(k, v); } catch (e) {} };
     const flash = () => { const f = el.querySelector('.fl'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); play('shutter', 0.5); };

@@ -714,9 +714,10 @@ function drawHomeRN() {
   $('bNextT').textContent = '다음 주로 ▶︎';
   const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();
   const wg = !done && R.S.phase === 'regular' ? R.wgNow?.() : null;   // 이번 주 작은 목표 (kbo.js)
+  const bv = wg ? R.boardView?.() : null;   // 이번 주 목표 → 이번 시즌 이사회 목표로 이어지게 같은 줄에
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6;white-space:normal">
     ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 6경기` : '가을야구 한 경기'}</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
-    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위${wg ? `<br><span class="i trophy" style="width:22px;height:22px"></span> <span style="color:var(--brick)">목표</span> ${wg.ko.replace('이번 주 ', '')}` : ''}</div>${fastRow(n, done)}</div>`);
+    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위${wg ? `<br><span class="i trophy" style="width:22px;height:22px"></span> <span style="color:var(--brick)">목표</span> ${wg.ko.replace('이번 주 ', '').replace('지난주 아픔 털기: ', '')}${bv ? ` · 이사회 ${bv.sat}점` : ''}` : ''}</div>${fastRow(n, done)}</div>`);
   const L = [];
   if (QS.get('new')) L.push(`반가워요, 구단주님! 오늘부터 <b>${me.name}</b> 시작이에요. 녹슨 컨테이너지만 금방 키워 봐요!`, '한 주마다 <b>훈련·시설 공사·경영</b>을 챙기고, <b>다음 주로</b>를 누르면 경기를 치러요.');
   else if (last && last.games && last.games.length && !done) {
@@ -732,7 +733,13 @@ function drawHomeRN() {
   else if (n && (t === 'po' || t === 'ks')) L.push(`드디어 <b>${TYPE_NAME[t]}</b>예요! 떨리네요, 구단주님.`);
   else if (n) L.push(`이번 주 첫 경기는 <b>${n.opp.short}</b>전이에요.`, '준비되면 <b>다음 주로</b>를 눌러 주세요.');
   else if (R.S.phase === 'post') L.push('우리는 가을야구에 못 나갔어요. 다른 팀 경기 결과만 보고 넘어가요.');
-  { const n = (R.letters?.() || []).filter((x) => x.need).length; if (n) L.splice(0, 0, `구단주님, 편지가 <b>${n}통</b> 와 있어요. <b>구단 사무실</b> 책상 위에 올려 뒀어요. 2주 안에 답장 안 하면 거절한 걸로 알아요.`); }
+  { const LL = (R.letters?.() || []).filter((x) => x.need), key = LL.filter((x) => !x.sec).length, small = LL.length - key;   // 우편함 정리: 꼭 정할 편지와 자잘한 편지 나눠서
+    if (key) L.splice(0, 0, `구단주님, 꼭 정하실 편지가 <b>${key}통</b> 있어요. <b>구단 사무실</b> 책상 위에 올려 뒀어요. 2주 안에 답장이 없으면 거절한 걸로 알아요.${small ? ` 자잘한 편지 ${small}통은 한 주 안에 답이 없으면 제가 무난하게 정리할게요.` : ''}`);
+    else if (small) L.splice(0, 0, `자잘한 편지가 <b>${small}통</b> 와 있어요. 바쁘시면 한 주 뒤에 제가 무난하게 정리해 둘게요.`); }
+  if (last && last.sec && last.sec.length && !done) { const X = last.sec; L.push(`지난주 자잘한 편지 <b>${X.length}통</b>은 제가 정리했어요: ${X.slice(0, 2).map((x) => `${x.subj.replace(/[^\p{L}\p{N}\s·.,!?~%()'"-]/gu, '').trim().slice(0, 16)}(${x.pick.replace(/["“”]/g, '').slice(0, 14)})`).join(', ')}${X.length > 2 ? ` 외 ${X.length - 2}통` : ''}. 기록은 책상 위 편지함에 있어요.`); }
+  if (last && last.why && !done) { const y = last.why, sig = (v, u) => `${v > 0 ? '+' : ''}${v}${u}`; if (Math.abs(y.df) >= 0.3 || Math.abs(y.dm) >= 1) {
+    const parts = y.parts.filter((x) => Math.abs(x.df) >= 0.3 || Math.abs(x.dm) >= 1).map((x) => `${x.what}(${[Math.abs(x.df) >= 0.3 ? `팬 ${sig(x.df, '%')}` : '', Math.abs(x.dm) >= 1 ? `기분 ${sig(Math.round(x.dm), '')}` : ''].filter(Boolean).join(', ')})`);
+    L.push(`지난주 팬은 <b>${sig(y.df, '%')}</b>, 선수단 기분은 <b>${sig(Math.round(y.dm), '')}</b>이에요. ${parts.length ? `편지 답 때문에: ${parts.join(', ')}. 나머지는 경기 결과와 한 주 흐름이에요.` : '대부분 경기 결과와 한 주 흐름 때문이에요.'}`); } }
   { const g = R.gapNag(R.S.day || 0); if (g) { L.splice(Math.min(1, L.length), 0, '\u2063' + g.sec); if (g.mgr) L.push('\u2063' + g.mgr); } }
   { const sp = R.sponsorInfo?.(6), rk = rankNow(), wk = R.week ? R.week() : 0; if (sp && R.S.phase === 'regular' && !done && wk >= 4) for (const d of sp.deals.filter((x) => x.condV && rk > x.condV)) L.splice(Math.min(1, L.length), 0, `구단주님, <b>${d.name}</b> 계약은 시즌이 끝날 때 <b>${d.condV}위 안</b>이어야 이어져요. 지금 <b>${rk}위</b>라 이대로 끝나면 계약이 끝나고, 해마다 들어오던 <b>${won(d.per / 10000)}</b>도 끊겨요.`); }
   if (R.reportNew?.() && !done) L.splice(Math.min(1, L.length), 0, '구단주님, 이번 달 <b>감독·코치진 보고서</b>가 올라왔어요. <b>구단 사무실</b> 책상 위 파일을 눌러 보세요. 2군 감독이 2군을 어떻게 돌리는지도 적혀 있어요.');

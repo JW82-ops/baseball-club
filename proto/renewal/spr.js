@@ -3,6 +3,7 @@
 // 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
 import { rigLayer } from './rig.js?v=4';
 export const SPR = '../../assets/ui/spr/';
+const SV = '.webp?v=2';   // 그림을 고치면 숫자를 올려요 (폰에 저장된 예전 그림 대신 새 그림을 받게) — 12/25 손 개수 고침
 // 담당자 → 그림 조립 캐릭터 (얼굴 고정: 어느 장소에서든 같은 얼굴). 비서 한별·민재는 고른 그림 그대로 둬요.
 export const STAFFRIG = {
   scout: { fix: 's09', wear: 'suit', hat: 'hair' }, clerk: { fix: 's01', wear: 'cardi', hat: 'hair' }, agent: { fix: 's07', wear: 'suit', hat: 'hair' },
@@ -43,7 +44,7 @@ const SEAT = {};   // 그림에 없는 벤치는 더 놓지 않아요 (앉는 �
 for (const [k, v] of Object.entries(SEAT)) if (PAINT[k]) PAINT[k].seat = v;
 // 캠프 장면: 3D 동작 → 그림 동작 (여러 개면 사람마다 번갈아)
 export const CAMP_ACT = { carry: ['walkA', 'walkB'], walk: ['walkA', 'walkB'], run: ['run'], fan: ['fan'], swing: ['swing'], catch: ['catch'], medball: ['catch'], stretch: ['stretch'], squat: ['curl'], lift: ['curl'], curl: ['curl'], coach: ['camp'], talk: ['camp'] };
-export function preload(keys) { for (const k of keys) { const p = PAINT[k]; if (!p) continue; for (const f of [...p.f, p.b].filter(Boolean)) { const i = new Image(); i.src = SPR + f + '.webp'; } } }
+export function preload(keys) { for (const k of keys) { const p = PAINT[k]; if (!p) continue; for (const f of [...p.f, p.b].filter(Boolean)) { const i = new Image(); i.src = SPR + f + SV; } } }
 
 // 그림 층: createLife 의 판(host) 위에 겹쳐요. 사람마다 <img> 하나, 매 장면 위치·크기를 3D 자리에서 받아요.
 export function paintLayer(host, stage) {
@@ -59,7 +60,7 @@ export function paintLayer(host, stage) {
       const p = PAINT[key]; if (!p) return false;
       const el = document.createElement('img'); el.alt = ''; el.draggable = false; el.dataset.k = key;
       el.style.cssText = 'position:absolute;width:auto;transform-origin:50% 100%;will-change:transform;filter:drop-shadow(0 2px 2px rgba(40,24,10,.25))';
-      el.src = SPR + p.f[0] + '.webp';
+      el.src = SPR + p.f[0] + SV;
       let bench = null;
       if (p.seat) { bench = document.createElement('i'); bench.style.cssText = 'position:absolute;transform:translate(-50%,0);border-radius:4px 4px 2px 2px;background:linear-gradient(#b07a46 0 38%,#7a4f2a 38% 52%,transparent 52%),linear-gradient(90deg,transparent 10%,#6a4322 10% 18%,transparent 18% 82%,#6a4322 82% 90%,transparent 90%);box-shadow:0 2px 2px rgba(40,24,10,.25)'; L.appendChild(bench); }
       L.appendChild(el);
@@ -89,7 +90,7 @@ export function paintLayer(host, stage) {
         }
         // 눈 깜빡임 (사람만)
         if (p.b) { r.bt -= dt; if (r.bt <= 0) { r.blink = 0.13; r.bt = Math.random() < 0.2 ? 0.25 : 2.2 + Math.random() * 3.5; } if (r.blink > 0) { r.blink -= dt; name = p.b; } }
-        if (name !== r.cur) { el.src = SPR + name + '.webp'; r.cur = name; }
+        if (name !== r.cur) { el.src = SPR + name + SV; r.cur = name; }
         // 말할 때 고개 까딱: 누르면 + 말하는 동작이면 가끔
         if (a.pop > 0.2 && r.nod <= 0) r.nod = 0.55;
         if (p.staff && /talk|coach|boss|read/.test(a.act || '')) { r.nt -= dt; if (r.nt <= 0) { r.nod = 0.5; r.nt = 3 + Math.random() * 4; } }

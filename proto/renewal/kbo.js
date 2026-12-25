@@ -184,6 +184,8 @@ function pressWeek(S, mail) {
   const K = kb(S), G = S.rn.last?.games || [], wk = S.rn.weekNo || 0;
   for (const g of G) { const w = g.us > g.them, l = g.us < g.them; K.st = w ? Math.max(0, K.st || 0) + 1 : l ? Math.min(0, K.st || 0) - 1 : K.st || 0; }
   if (K.boast && K.boast.s === S.season && K.st <= -4 && !K.boast.hit) { K.boast.hit = 1; const t = U(S); t.fans = Math.round(t.fans * 0.95); addNews(S, '📰 "큰소리치더니…" 연패에 팬들이 등을 돌렸어요', 'bad'); }
+  // 12/25: 엔진도 연승·연패 때 기자회견 편지(press)를 보내서 겹쳤어요 → 이쪽 편지는 그만 보내고, 위의 큰소리 뒤 역풍만 남겨요
+  if (S.rn) return;
   if (open(S, 'rn_press') || (K.prS === S.season && (K.prWk ?? -9) > wk - 4)) return;
   const lose = K.st <= -5, win = K.st >= 7; if (!lose && !win) return;
   K.prWk = wk; K.prS = S.season; const n = Math.abs(K.st);
@@ -284,7 +286,8 @@ export const KB_KINDS = ['rn_mil', 'rn_win', 'rn_acad', 'rn_acadg', 'rn_press', 
 // ── ⑧ 이번 주 작은 목표 (12/25 전체 점검: 한 주 한 주 붙잡을 거리) ──
 // 정규시즌 매주 하나. 이루면 작은 보상, 못 이뤄도 벌은 없어요. 세 주 연속 이루면 덤 보상.
 // 상태: S.rn.wg = { s, n(이 목표가 걸린 주 번호 = 그 주를 치른 뒤의 weekNo), k, need, ko, rw, rko }
-const WG_RW = [['fan', 0.015, '팬 +1.5%'], ['cash', 3000, '3천만'], ['mood', 3, '선수단 기분 +3']];
+// 보상은 이번 시즌 목표(이사회)와 이어져요: 팬·기분·이사회 만족 (12/25 목표 정리 — 돈 보상이 여기저기 겹쳐 가벼워져서 돈은 세 주 연속 덤에만)
+const WG_RW = [['fan', 0.015, '팬 +1.5%'], ['trust', 2, '이사회 만족 +2'], ['mood', 3, '선수단 기분 +3']];
 export function wgEnsure(S) {
   if (S.phase !== 'regular') return null;
   const n = (S.rn.weekNo || 0) + 1, g = S.rn.wg;
@@ -309,7 +312,8 @@ export function wgCheck(S, last) {
   if (ok) {
     const [k, v] = g.rw;
     if (k === 'fan') t.fans = Math.round(t.fans * (1 + v));
-    if (k === 'cash') { t.cash += v; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + v; }
+    if (k === 'trust' && S.board) S.board.sat = clamp((S.board.sat ?? 50) + v, 0, 100);
+    if (k === 'cash') { t.cash += v; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + v; }   // 예전 저장에 걸려 있던 돈 보상
     if (k === 'mood') for (const id of t.roster) { const p = S.players[id]; if (p && p.level === 1) p.morale = clamp((p.morale ?? 60) + v, 0, 100); }
     S.rn.wgRun = (S.rn.wgRun || 0) + 1;
     if (S.rn.wgRun % 3 === 0) { t.cash += 5000; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + 5000; bonus = '세 주 연속 성공! 덤으로 5천만'; }
