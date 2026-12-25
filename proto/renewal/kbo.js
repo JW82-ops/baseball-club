@@ -280,3 +280,40 @@ export function week(S, mail) {
   try { lifeFx(S, mail); } catch (e) { console.warn('life', e); }
 }
 export const KB_KINDS = ['rn_mil', 'rn_win', 'rn_acad', 'rn_acadg', 'rn_press', 'rn_life2', 'rn_chal'];
+
+// ── ⑧ 이번 주 작은 목표 (12/25 전체 점검: 한 주 한 주 붙잡을 거리) ──
+// 정규시즌 매주 하나. 이루면 작은 보상, 못 이뤄도 벌은 없어요. 세 주 연속 이루면 덤 보상.
+// 상태: S.rn.wg = { s, n(이 목표가 걸린 주 번호 = 그 주를 치른 뒤의 weekNo), k, need, ko, rw, rko }
+const WG_RW = [['fan', 0.015, '팬 +1.5%'], ['cash', 3000, '3천만'], ['mood', 3, '선수단 기분 +3']];
+export function wgEnsure(S) {
+  if (S.phase !== 'regular') return null;
+  const n = (S.rn.weekNo || 0) + 1, g = S.rn.wg;
+  if (g && g.s === S.season && g.n === n) return g;
+  const t = S.teams[S.userTeamId], gp = t.w + t.l, wp = gp ? t.w / gp : 0.5, last = S.rn.last;
+  const lostBig = last && last.l >= 4 && last.phase === 'regular' && R() < 0.5;
+  const pool = lostBig ? ['bounce'] : ['win', 'win', 'run', 'def', 'big'];
+  const k = pool[Math.floor(R() * pool.length)];
+  const need = { win: wp >= 0.56 ? 4 : 3, bounce: 3, run: 28, def: 24, big: 5 }[k];
+  const ko = { win: `이번 주 ${need}승 이상`, bounce: `지난주 아픔 털기: ${need}승 이상`, run: `이번 주 ${need}점 이상 뽑기`, def: `이번 주 ${need}점 이하로 막기`, big: `한 경기 ${need}점 차 이상으로 크게 이기기` }[k];
+  const rw = WG_RW[(n + S.season) % WG_RW.length];
+  return (S.rn.wg = { s: S.season, n, k, need, ko, rw: [rw[0], rw[1]], rko: rw[2] });
+}
+export function wgCheck(S, last) {
+  const g = S.rn.wg; if (!g || g.s !== S.season || g.n !== S.rn.weekNo || !last?.games?.length) return null;
+  const G = last.games, sc = G.reduce((a, x) => a + x.us, 0), al = G.reduce((a, x) => a + x.them, 0);
+  // 한 주에 6경기가 안 되면(시즌 끝 주 등) 점수 목표는 경기 수만큼 줄여요
+  const f = Math.min(1, G.length / 6);
+  const ok = { win: last.w >= g.need, bounce: last.w >= g.need, run: sc >= Math.round(g.need * f), def: al <= Math.round(g.need * f), big: G.some((x) => x.us - x.them >= g.need) }[g.k];
+  const t = S.teams[S.userTeamId];
+  let bonus = '';
+  if (ok) {
+    const [k, v] = g.rw;
+    if (k === 'fan') t.fans = Math.round(t.fans * (1 + v));
+    if (k === 'cash') { t.cash += v; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + v; }
+    if (k === 'mood') for (const id of t.roster) { const p = S.players[id]; if (p && p.level === 1) p.morale = clamp((p.morale ?? 60) + v, 0, 100); }
+    S.rn.wgRun = (S.rn.wgRun || 0) + 1;
+    if (S.rn.wgRun % 3 === 0) { t.cash += 5000; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + 5000; bonus = '세 주 연속 성공! 덤으로 5천만'; }
+  } else S.rn.wgRun = 0;
+  const now = { win: `${last.w}승`, bounce: `${last.w}승`, run: `${sc}점`, def: `${al}점 내줌`, big: `가장 큰 차이 ${Math.max(...G.map((x) => x.us - x.them))}점` }[g.k];
+  return { ok, ko: g.ko, rko: g.rko, now, bonus, run: S.rn.wgRun || 0 };
+}

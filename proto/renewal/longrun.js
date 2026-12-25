@@ -98,7 +98,9 @@ export function catchUp(S) {
     const a = topAvg(S, tid), rival = S.teams[tid].rivalId === uid || U(S).rivalId === tid;
     // 우리가 많이 이길수록(지난 시즌 승률) 다들 이를 갈고, 우리보다 약한 구단일수록 더 크게 투자해요
     const wp = last.wp ?? 0.5, push = (wp - 0.5 - margin * 0.01) * 34 + (last.champ ? 1.2 : 0) + clamp((u - a) * 0.25, -1, 2);
-    const d = clamp(push * k * (rival ? 1.25 : 1) + (R() - 0.5) * 0.8, 0, 4.5);
+    // 우리가 너무 앞서면(승률 .620 넘게) 따라오는 힘도 더 커져요 — 6년차쯤 110승씩 하며 싱거워지던 것 막기 (12/25)
+    const top = 4.5 + Math.max(0, wp - 0.62) * 25 + (last.champ && L.prevChamp ? 1 : 0);
+    const d = clamp(push * k * (rival ? 1.25 : 1) + (R() - 0.5) * 0.8, 0, top);
     if (d < 0.6) continue;
     const ps = S.teams[tid].roster.map((id) => S.players[id]).filter((p) => p && !p.amateur).sort((x, y) => calcOvr(y) - calcOvr(x)).slice(0, 12);
     for (const p of ps) for (const key of Object.keys(p.r || {})) {
@@ -107,6 +109,7 @@ export function catchUp(S) {
     }
     out.push({ tid, d: Math.round(d * 10) / 10, name: S.teams[tid].name, short: S.teams[tid].short });
   }
+  L.prevChamp = !!last.champ;
   out.sort((x, y) => y.d - x.d);
   L.esc = [...(L.esc || []), { s: S.season, u: Math.round(u * 10) / 10, teams: out.slice(0, 5) }].slice(-8);
   if (out.length) {
