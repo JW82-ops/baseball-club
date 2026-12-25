@@ -78,6 +78,7 @@ export function install(PLACES, R, X) {
         const pid = R.S.rn.lgSigned, P = R.S.players[pid]; R.S.rn.lgSigned = null; R.save();
         if (P) import('./ceremony.js?v=2').then((m) => m.ceremony({ play: X.play, kind: 'legend', big: true, gold: true, title: '전설 영입', sub: `'${P.nick}' ${P.name}`, who: { role: 'player', pid, name: P.name } })).catch(() => {});
       }
+      if (R.S.rn.chalGo) { X.play && X.play('applause', 0.5); setTimeout(() => { location.href = './play.html?challenge=1'; }, 1400); }   // 새 도전: 새로 맡을 구단 이름 정하러
       st.open = null; st.list = true;
       X.play && X.play('mitt', 0.6); X.repaint();
       if (idx < 0) return ['읽음 도장을 찍었어요.', '읽음'];

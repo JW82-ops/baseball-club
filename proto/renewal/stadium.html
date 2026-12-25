@@ -1092,9 +1092,10 @@ function openInfo(k, x, y) {
   sheet(k, x, y, hSay || inf.say, `<div class="pic"><span class="big">${icoH(k, inf.ico)}</span><span class="lvtag">${p.isCamp ? L().title : lv + '단계'}</span></div>
       <h3 class="ol">${H ? '구단 역사관' : nm}</h3>
       <div class="row">${H ? `<span class="chip"><span class="ico"><img class="mi" src="${M16}i_trophy.webp" alt=""></span>우승 ${H.titles.length}번</span><span class="chip"><span class="ico"><img class="mi" src="${M16}u_crown.webp" alt=""></span>명예의 전당 ${H.hof.length}명</span>` : `<span class="chip"><span class="ico">${sv.ico}</span>${sv.label} · ${sv.txt}</span>`}</div>${hRow ? `<div class="row">${hRow}</div>` : ''}
-      <div class="row b">${H && R.dexView ? `<button class="cb" id="fx_dex">카드 도감 ${R.dexView().total}장 <span class="sym">▶︎</span></button>` : ''}${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : H ? '전설이 은퇴하면 영구결번 액자가 여기 걸려요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
+      <div class="row b">${H && R.dexView ? `<button class="cb" id="fx_dex">카드 도감 ${R.dexView().total}장 <span class="sym">▶︎</span></button>` : ''}${H && R.acadView && R.acadView() ? `<button class="cb" id="fx_acad">도미니카 아카데미 ${R.acadView().kids.length}명 <span class="sym">▶︎</span></button>` : ''}${inf.link ? `<button class="cb" id="fx_link">${inf.link.txt} <span class="sym">▶︎</span></button>` : `<span class="chip"><span class="ico">💡</span>${p.isCamp ? '캠프지를 바꾸면 그림과 효과가 달라져요' : H ? '전설이 은퇴하면 영구결번 액자가 여기 걸려요' : '단계가 오르면 이 물건도 바뀌어요'}</span>`}</div>`);
   if (inf.link) $('fx_link').onclick = () => { location.href = inf.link.href; };
   if (H && $('fx_dex')) $('fx_dex').onclick = () => { closeFac(); openDex(); };
+  if (H && $('fx_acad')) $('fx_acad').onclick = () => { closeFac(); openAcad(); };
 }
 function closeFac() { $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('mgr').style.display = ''; $('rbtns').style.display = ''; document.querySelectorAll('.hot').forEach((p) => p.classList.remove('hot')); }
 function upSub(k, x, y, cost) {
@@ -1167,7 +1168,16 @@ function openDex() {
   const D = R.dexView(), G = ['SS', 'S+', 'S', 'A', 'B', 'C', 'D', 'E'];
   $('road').innerHTML = `<h2 class="ol">카드 도감 · ${D.total}장 · 특별판 ${D.special}장</h2><div class="x" id="rd_x">✕</div>
     <div class="dxg">${G.filter((g) => D.by[g]).map((g) => `<span class="dxc"><span class="gr g${g}">${g}</span>${D.by[g]}장</span>`).join('')}</div>
-    <div class="dxb">${D.top.map((e) => `<div class="dxk${e.ed.length ? ' holo' : ''}"><img src="${headShot(e.name, { pid: e.id })}" alt=""><span class="gr g${e.best}">${e.best}</span><b>${esc(e.name)}</b>${e.ed.length ? `<small>${e.ed.slice(-2).map((x) => ({ awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '3할5푼', k200: '200K', gold: '원석' }[x.k] || x.k)).join(' · ')}</small>` : `<small>${(e.last ?? e.s0) > e.s0 ? `${e.s0}~${e.last}` : `${e.s0}`}</small>`}</div>`).join('') || '<p class="dxe">아직 카드가 없어요. 시즌을 치르면 우리 선수 카드가 모여요.</p>'}</div>`;
+    <div class="dxb">${D.top.map((e) => `<div class="dxk${e.ed.length ? ' holo' : ''}"><img src="${headShot(e.name, { pid: e.id })}" alt=""><span class="gr g${e.best}">${e.best}</span><b>${esc(e.name)}</b>${e.ed.length ? `<small>${e.ed.slice(-2).map((x) => ({ awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '3할5푼', k200: '200K', gold: '원석', nat: '태극마크', natGold: '국대 금' }[x.k] || x.k)).join(' · ')}</small>` : `<small>${(e.last ?? e.s0) > e.s0 ? `${e.s0}~${e.last}` : `${e.s0}`}</small>`}</div>`).join('') || '<p class="dxe">아직 카드가 없어요. 시즌을 치르면 우리 선수 카드가 모여요.</p>'}</div>`;
+  $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
+}
+// 도미니카 아카데미: 우리가 키우는 중남미 아이들 (18세가 되면 졸업 편지가 와요)
+function openAcad() {
+  const A = R.acadView(); if (!A) return;
+  const PK = { P: '투수', C: '포수', SS: '유격수', '2B': '2루수', CF: '중견수', RF: '우익수' };
+  $('road').innerHTML = `<h2 class="ol">도미니카 아카데미 · ${A.since}년부터 · ${A.kids.length}명</h2><div class="x" id="rd_x">✕</div>
+    <div class="dxg"><span class="dxc">18세가 되면 졸업 편지가 와요 · 데려오면 외국인 자리 하나</span></div>
+    <div class="dxb">${A.kids.map((k) => `<div class="dxk"><img src="${headShot(k.name, { foreign: 'lat' })}" alt=""><span class="gr g${k.grade}">${k.grade}</span><b>${esc(k.name)}</b><small>${k.age}세 · ${PK[k.pos] || k.pos} · ${k.est.lo}~${k.est.hi}</small></div>`).join('') || '<p class="dxe">아직 아이들이 없어요.</p>'}</div>`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
 function openRoad() {

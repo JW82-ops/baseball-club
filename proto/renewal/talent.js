@@ -203,7 +203,7 @@ export function atmAnswer(S, m, idx) {
 
 // ── ⑤ 카드 도감 · 특별판(반짝이는 홀로) 카드 · 기록 한정 카드 ──
 // 우리 팀을 거쳐 간 선수는 도감에 남아요(가장 높았던 등급). 각성·MVP·신인왕·골든글러브·올스타·전설·대기록은 특별판으로 하나씩 더 붙어요.
-export const EDS = { awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '타율 3할 5푼', k200: '탈삼진 200', gold: '전설의 원석' };
+export const EDS = { awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '타율 3할 5푼', k200: '탈삼진 200', gold: '전설의 원석', nat: '태극마크', natGold: '국가대표 금메달' };
 export const dex = (S) => (S.rn.dex = S.rn.dex || {});
 const GR6 = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : v >= 45 ? 'D' : 'E');
 const RANK = { SS: 8, 'S+': 7, S: 6, A: 5, B: 4, C: 3, D: 2, E: 1 };

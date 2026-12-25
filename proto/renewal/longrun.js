@@ -12,6 +12,7 @@ import { resolveEvent } from '../../js/engine/events.js';
 import { induct, passHof, assignNumber } from '../../js/engine/hof.js';
 import { calcOvr, resetSeasonStats, createPlayer } from '../../js/engine/player.js';
 import * as TL from './talent.js';
+import * as KB from './kbo.js';
 import { addMoodEvent } from '../../js/engine/mood.js';
 import { addNews } from '../../js/engine/league.js';
 import { goalProgress, satLabel } from '../../js/engine/front.js';
@@ -19,7 +20,7 @@ import { LEAGUES } from '../../js/data/club.js';
 import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { formatMoney } from '../../js/core/util.js';
 
-export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach', 'rn_fan'];
+export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach', 'rn_fan', ...KB.KB_KINDS];
 const won = (n) => formatMoney(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R = () => Math.random();
@@ -59,6 +60,13 @@ export function answer(S, m, idx, ctx) {
   if (m.kind === 'rn_conv') return TL.convAnswer(S, m, idx);
   if (m.kind === 'rn_coach') return TL.coachAnswer(S, m, idx);
   if (m.kind === 'rn_fan') return TL.fanAnswer(S, m, idx);
+  if (m.kind === 'rn_mil') return KB.milAnswer(S, m, idx);
+  if (m.kind === 'rn_win') return KB.winAnswer(S, m, idx);
+  if (m.kind === 'rn_acad') return KB.acadAnswer(S, m, idx);
+  if (m.kind === 'rn_acadg') return KB.acadGAnswer(S, m, idx, assignNumber, resetSeasonStats);
+  if (m.kind === 'rn_press') return KB.pressAnswer(S, m, idx);
+  if (m.kind === 'rn_life2') return KB.life2Answer(S, m, idx);
+  if (m.kind === 'rn_chal') return KB.chalAnswer(S, m, idx);
   if (m.kind === 'rn_legend') return TL.legendAnswer(S, m, idx, ctx, createPlayer, assignNumber, resetSeasonStats);
   if (m.kind === 'rn_post') return postAnswer(S, m, idx, ctx);
   if (m.kind === 'rn_back') return backAnswer(S, m, idx, ctx);
@@ -166,6 +174,7 @@ export function offseasonStart(S, ctx) {
   // 전설 선수 소문·조건·협상
   try { TL.legendTick(S, ctx, (x) => mail(S, x), L); } catch (e) { console.warn('legend', e); }
   try { TL.agingNote(S); TL.convOffer(S, (x) => mail(S, x)); TL.starCoach(S, (x) => mail(S, x)); } catch (e) { console.warn('talent6', e); }   // 노쇠·전향·레전드 코치
+  try { KB.offStart(S, (x) => mail(S, x)); } catch (e) { console.warn('kbo', e); }   // 군 입대·국가대표·윈터리그·아카데미·새 도전
   // 3. 해외 진출 부탁 · 복귀
   askPosting(S);
   backOffers(S);
@@ -241,6 +250,7 @@ function backAnswer(S, m, idx, ctx) {
 // ── 2. 새 시즌 시작: 이사회 목표 · 지원금 편지 (엔진 startBoardSeason 바로 뒤) ──
 export function seasonStart(S) {
   try { if (!(S.rn.growS >= S.season)) TL.growSnap(S); else TL.growSnap(S, S.season, true); } catch (e) {}
+  try { const K = KB.kb(S); if (K.ss !== S.season) { K.ss = S.season; KB.seasonStart(S, (x) => mail(S, x)); } } catch (e) { console.warn('kbo', e); }   // 전역·국가대표·윈터리그 결과
   const L = lr(S), b = S.board; if (!b || L.startDone === S.season) return; L.startDone = S.season;
   addExtra(S);
   const [lab] = satLabel(b.sat), sup = U(S).ledger?.support || 0;

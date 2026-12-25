@@ -100,6 +100,8 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .balls i.on { background: radial-gradient(circle at 35% 35%, #fff, #e9e2d0); box-shadow: 0 0 8px #ffd35a; }
 .back { left: calc(12px - var(--ox)); top: 10px; }
 .go { position: absolute; right: calc(16px - var(--ox)); bottom: 16px; z-index: 6; padding: 0 12px 0 22px; }
+.chalB { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 30; display: none; padding: 5px 18px 3px; border-radius: 14px; background: linear-gradient(#ffe27a, #f0b52a); color: #4a2600; border: 2px solid #8a5a00; box-shadow: 0 3px 0 #6a4000; font-size: 14px; white-space: nowrap; }
+.chalB.on { display: block; }
 .sceneT { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); z-index: 5; font-size: 24px; color: #fff; -webkit-text-stroke: 6px #3a2208; paint-order: stroke fill; text-shadow: 0 4px 6px rgba(0,0,0,.4); white-space: nowrap; pointer-events: none; }
 
 /* 1. 지도 */
@@ -192,6 +194,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
       <h3>설정</h3><p>게임은 이 폰에 저장돼요. 다른 폰으로 옮기거나 지켜 두려면 백업 파일을 만들어 두세요.</p>
       <div class="row"><button class="gb" id="bSndT"><img src="../../assets/ui/m16/u_snd_on.webp" alt=""><span id="sndL">소리 켜짐</span></button></div>
       <div class="row"><button class="gb" id="bExp"><img src="../../assets/ui/m16/u_letter.webp" alt="">백업 저장</button><button class="gb" id="bImp"><img src="../../assets/ui/m16/u_env_open.webp" alt="">백업 불러오기</button></div>
+      <div class="row" id="dynRow" style="display:none"><button class="gb" id="bDyn"><img src="../../assets/ui/m16/u_next.webp" alt=""><span id="dynL">보관한 구단으로 바꾸기</span></button></div>
     </div></div>
     <input type="file" id="file" accept=".json,.txt,application/json" style="display:none">
   </div>
@@ -243,6 +246,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
     <div class="balls"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
     <button class="gb red stamp" id="bStart"><img src="../../assets/ui/m16/u_sparkle.webp" alt=""><span>창단하기<small id="goSub"></small></span></button>
   </div>
+  <div class="chalB" id="chalB"></div>
   <div id="toast"></div>
 </div>
 <div id="rotate"><div>폰을 가로로 돌려 주세요</div></div>
@@ -411,18 +415,24 @@ function drawSec() {
       <div class="plate${on ? ' on' : ''}" data-g="${g}" style="left:${x.toFixed(0)}px;top:336px">${SECS[g].name}${on ? ' · 같이 해요' : ''}</div>`;
   }).join('');
   $('secT').textContent = '비서를 골라 주세요';
+  if (CHAL) { NEW.diff = 'hard'; $('diff').innerHTML = `<div class="dt">새 도전</div><div class="wtag on">꼴찌 구단<small>명성 별 ${CHAL.lv}개 · 우승 ${CHAL.titles}번</small></div>`; $('goSub').textContent = `${n} · 비서 ${SECS[NEW.sec].name} · 새 도전`; return; }
   $('diff').innerHTML = '<div class="dt">난이도</div>' + Object.entries(DIFF).map(([k, [ko, d]]) => `<div class="wtag${NEW.diff === k ? ' on' : ''}" data-d="${k}">${ko}<small>${d}</small></div>`).join('');
   $('goSub').textContent = `${n} · 비서 ${SECS[NEW.sec].name} · ${DIFF[NEW.diff][0]}`;
 }
-$('diff').addEventListener('click', (e) => { const d = e.target.closest('[data-d]'); if (!d) return; NEW.diff = d.dataset.d; drawSec(); });
+$('diff').addEventListener('click', (e) => { const d = e.target.closest('[data-d]'); if (!d || CHAL) return; NEW.diff = d.dataset.d; drawSec(); });
 $('secUI').addEventListener('click', (e) => { const h = e.target.closest('[data-g]'); if (!h) return; NEW.sec = h.dataset.g; drawSec(); });
 
 $$('[data-to]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const t = b.dataset.to; if (t === 'emb' && !NEW.name) { toast('구단 이름을 정해 주세요'); return; } show(t); }));
 $('bStart').onclick = () => {
-  $('bStart').setAttribute('disabled', ''); $('goSub').textContent = '창단 중…';
-  setTimeout(() => { RN.newGame(NEW); location.href = './hq.html?new=1'; }, 80);
+  $('bStart').setAttribute('disabled', ''); $('goSub').textContent = CHAL ? '구단 인수 중…' : '창단 중…';
+  setTimeout(() => { if (CHAL) { if (!RN.startChallenge(NEW)) { toast('폰 저장 공간이 모자라 시작하지 못했어요'); $('bStart').removeAttribute('disabled'); return; } } else RN.newGame(NEW); location.href = './hq.html?new=1'; }, 80);
 };
-show('title');
+// 새 도전: 지금 구단을 보관하고 꼴찌 구단을 새로 맡아요 (?challenge=1 로 와요)
+const CHAL = new URLSearchParams(location.search).get('challenge') && RN.load() && RN.challengeInfo();
+if (CHAL) { $('chalB').textContent = `새 도전 · ${CHAL.from} 왕조는 따로 보관돼요 · 꼴찌 구단 새 이름을 정해 주세요`; $('chalB').classList.add('on'); }
+{ const d = RN.dynInfo(); if (d) { $('dynRow').style.display = ''; $('dynL').textContent = `보관한 ${d.name || '구단'}(${d.season}년)으로 바꾸기`; } }
+$('bDyn').onclick = (e) => { e.stopPropagation(); const r = RN.swapDynasty(); if (!r) { toast('보관한 구단을 읽을 수 없어요'); return; } toast('보관한 구단을 불러왔어요! 지금 구단은 대신 보관해 둬요'); setTimeout(() => { location.href = './hq.html'; }, 900); };
+show(CHAL ? 'city' : 'title');
 window.PLAY_READY = 1;
 window.PLAY = { NEW, show };
 </script>
