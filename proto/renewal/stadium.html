@@ -366,6 +366,7 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .road .dxk img { width: 74px; height: 74px; object-fit: cover; object-position: 50% 15%; margin-top: 4px; }
 .road .dxk .gr { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 12px; }
 .road .dxk b { display: block; font-weight: normal; font-size: 12.5px; line-height: 1.1; } .road .dxk small { display: block; font-size: 10px; color: #8a5a2a; white-space: nowrap; overflow: hidden; }
+  .road .dxk.ak b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 0 3px; } .road .dxk.ak small { font-size: 9.5px; }
 .road .dxk.holo { border-color: #d9a21c; box-shadow: 0 0 10px rgba(255,210,90,.8); } .road .dxk.holo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 25%, rgba(255,120,220,.25) 40%, rgba(120,240,255,.28) 50%, rgba(255,240,140,.3) 60%, transparent 75%); background-size: 250% 100%; mix-blend-mode: screen; animation: dxh 3s linear infinite; pointer-events: none; }
 @keyframes dxh { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 .road .dxe { position: absolute; left: 0; right: 0; top: 40px; text-align: center; color: #fff3d8; }
@@ -1177,7 +1178,7 @@ function openAcad() {
   const PK = { P: '투수', C: '포수', SS: '유격수', '2B': '2루수', CF: '중견수', RF: '우익수' };
   $('road').innerHTML = `<h2 class="ol">도미니카 아카데미 · ${A.since}년부터 · ${A.kids.length}명</h2><div class="x" id="rd_x">✕</div>
     <div class="dxg"><span class="dxc">18세가 되면 졸업 편지가 와요 · 데려오면 외국인 자리 하나</span></div>
-    <div class="dxb">${A.kids.map((k) => `<div class="dxk"><img src="${headShot(k.name, { foreign: 'lat' })}" alt=""><span class="gr g${k.grade}">${k.grade}</span><b>${esc(k.name)}</b><small>${k.age}세 · ${PK[k.pos] || k.pos} · ${k.est.lo}~${k.est.hi}</small></div>`).join('') || '<p class="dxe">아직 아이들이 없어요.</p>'}</div>`;
+    <div class="dxb">${A.kids.map((k) => `<div class="dxk ak"><img src="${headShot(k.name, { foreign: 'lat' })}" alt=""><span class="gr g${k.grade}">${k.grade}</span><b>${esc(k.name)}</b><small>${k.age}세 · ${PK[k.pos] || k.pos} · ${k.est.lo}~${k.est.hi}</small></div>`).join('') || '<p class="dxe">아직 아이들이 없어요.</p>'}</div>`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
 function openRoad() {

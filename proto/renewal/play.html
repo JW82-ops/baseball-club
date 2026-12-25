@@ -410,7 +410,7 @@ function drawSec() {
   const n = `${NEW.city} ${NEW.name}`;
   $('secUI').innerHTML = ['f', 'm'].map((g) => {
     const x = SPOT[g][0] * 8.44, on = g === NEW.sec;
-    return `<div class="bub sbub${on ? '' : ' dim'}" style="left:${(x - 96).toFixed(0)}px;top:${on ? 88 : 100}px">${on ? `<b>${n}</b> 창단 준비 끝! 녹슨 컨테이너 사무실에서 시작해요. 같이 가을야구까지 가요!` : LINE[g]}</div>
+    return `<div class="bub sbub${on ? '' : ' dim'}" style="left:${(x - 96).toFixed(0)}px;top:${on ? 88 : 100}px">${on ? (CHAL ? `<b>${n}</b> 인수 준비 끝! 꼴찌 구단이라 사무실도 허름해요. 구단주님 명성으로 다시 일으켜 봐요!` : `<b>${n}</b> 창단 준비 끝! 녹슨 컨테이너 사무실에서 시작해요. 같이 가을야구까지 가요!`) : LINE[g]}</div>
       <div class="hitbox" data-g="${g}" style="left:${x.toFixed(0)}px;top:180px"></div>
       <div class="plate${on ? ' on' : ''}" data-g="${g}" style="left:${x.toFixed(0)}px;top:336px">${SECS[g].name}${on ? ' · 같이 해요' : ''}</div>`;
   }).join('');
@@ -429,7 +429,7 @@ $('bStart').onclick = () => {
 };
 // 새 도전: 지금 구단을 보관하고 꼴찌 구단을 새로 맡아요 (?challenge=1 로 와요)
 const CHAL = new URLSearchParams(location.search).get('challenge') && RN.load() && RN.challengeInfo();
-if (CHAL) { $('chalB').textContent = `새 도전 · ${CHAL.from} 왕조는 따로 보관돼요 · 꼴찌 구단 새 이름을 정해 주세요`; $('chalB').classList.add('on'); }
+if (CHAL) { const sp = $('bStart').querySelector('span'); if (sp && sp.firstChild) sp.firstChild.textContent = '인수하기'; $('chalB').textContent = `새 도전 · ${CHAL.from} 왕조는 따로 보관돼요 · 꼴찌 구단 새 이름을 정해 주세요`; $('chalB').classList.add('on'); }
 { const d = RN.dynInfo(); if (d) { $('dynRow').style.display = ''; $('dynL').textContent = `보관한 ${d.name || '구단'}(${d.season}년)으로 바꾸기`; } }
 $('bDyn').onclick = (e) => { e.stopPropagation(); const r = RN.swapDynasty(); if (!r) { toast('보관한 구단을 읽을 수 없어요'); return; } toast('보관한 구단을 불러왔어요! 지금 구단은 대신 보관해 둬요'); setTimeout(() => { location.href = './hq.html'; }, 900); };
 show(CHAL ? 'city' : 'title');

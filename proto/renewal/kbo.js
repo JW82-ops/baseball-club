@@ -15,6 +15,7 @@ import { formatMoney } from '../../js/core/util.js';
 const R = () => Math.random();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+const eok = (v) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${Math.round(v / 1000) * 1000 / 1000}천만`);
 const GX = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : 'D');
 export const kb = (S) => (S.rn.kb = S.rn.kb || { natSeen: (S.international || []).length });
 const U = (S) => S.teams[S.userTeamId];
@@ -29,11 +30,11 @@ export const setEdition = (f) => { edition = f; };
 export function milOffer(S, mail) {
   const K = kb(S), asked = (K.milAsk = K.milAsk || {});
   const c = ours(S).filter((p) => !p.foreign && (ensureMil(p), p.mil === 'none') && p.age >= 24 && p.age < MIL_AGE_LIMIT && (asked[p.id] ?? -9) < S.season)
-    .sort((a, b) => b.age - a.age || calcOvr(b) - calcOvr(a)).filter((p, i, A) => p.age + 1 >= MIL_AGE_LIMIT || A.slice(0, i).filter((q) => q.age + 1 < MIL_AGE_LIMIT).length < 1).slice(0, 4);
+    .sort((a, b) => b.age - a.age || calcOvr(b) - calcOvr(a)).filter((p, i, A) => p.age + 1 >= MIL_AGE_LIMIT || A.slice(0, i).filter((q) => q.age + 1 < MIL_AGE_LIMIT).length < 1).slice(0, 3);
   for (const p of c) {
     asked[p.id] = S.season; const last = p.age + 1 >= MIL_AGE_LIMIT, ch = Math.round(sangmuChance(p) * 100);
     mail({ from: p.id, kind: 'rn_mil', data: { pid: p.id }, subject: `${p.name}, 군대 문제로 상의드려요`,
-      body: `${p.name}입니다. 내년이면 ${p.age + 1}세예요.${last ? ' 내년엔 미룰 수가 없어서 이번이 고를 수 있는 마지막 해예요.' : ''} 상무에 붙으면 경기를 뛰면서 다녀올 수 있고, 현역은 확실하지만 2년 동안 감각이 떨어져요. 어떻게 할까요?`,
+      body: `${p.name}입니다. 내년이면 ${p.age + 1}세예요.${last ? ' 올해가 고를 수 있는 마지막 해예요.' : ''} 상무는 경기를 뛰며 다녀오고, 현역은 2년 동안 감각이 떨어져요.`,
       choices: [{ label: '상무에 지원한다', sub: `합격 ${ch}% · 2년 뒤 복귀` }, { label: '현역으로 간다', sub: '2년 · 감각 떨어짐' }, { label: last ? '1년 더 (마지막)' : '1년 더 뛴다', sub: last ? '내년엔 현역' : '나이만 한 살 더' }] });
   }
 }
@@ -146,7 +147,7 @@ export function acadAnswer(S, m, idx) {
   addNews(S, `🏫 ${t.short || '우리 구단'}, 도미니카 아카데미 문 열어`, 'good');
   return '도미니카 아카데미 문을 열었어요! 첫 아이 세 명이 들어왔어요. 사무실 구단 역사관에서 볼 수 있어요.';
 }
-const kidFee = (k) => Math.round((k.pot >= 85 ? 300000 : k.pot >= 75 ? 80000 : 20000) * clamp(k.cur / 60, 0.5, 1.3) / 1000) * 1000;
+const kidFee = (k) => Math.round((k.pot >= 85 ? 200000 : k.pot >= 75 ? 60000 : 15000) * clamp(k.cur / 60, 0.5, 1.3) / 1000) * 1000;
 function sellKid(S, k, f = 1) { const v = Math.round(kidFee(k) * f / 1000) * 1000, t = U(S); t.cash += v; t.ledger = t.ledger || {}; t.ledger.income = (t.ledger.income || 0) + v; addNews(S, `🏫 아카데미 출신 ${k.name}, 해외 구단과 계약 (이적료 ${formatMoney(v)})`, 'info'); return v; }
 function acadTick(S, mail) {
   const K = kb(S), A = K.acad; if (!A || A.tick === S.season) return; A.tick = S.season;
@@ -160,7 +161,7 @@ function acadTick(S, mail) {
     g.asked = S.season; const e = kidEst(S, g), fee = kidFee(g);
     mail({ fromName: '아카데미 코치', kind: 'rn_acadg', data: { id: g.id }, subject: `아카데미 졸업생 ${g.name}, 어디로 보낼까요`,
       body: `${g.name}(${g.age}세, ${g.pos === 'P' ? '투수' : '야수'}) 선수가 졸업할 때가 됐어요. 지금은 ${GX(g.cur)}급이고, 스카우트는 ${e.lo}~${e.hi}까지 클 거래요. 데려오면 외국인 자리 하나를 써요. 미국 구단은 이적료 ${formatMoney(fee)}을 제시했어요.`,
-      choices: [{ label: '우리 팀으로 데려온다', sub: '외국인 자리 · 연봉 5천만' }, { label: '미국 구단에 넘긴다', sub: `이적료 ${formatMoney(fee)}` }, { label: '1년 더 키운다', sub: '21세까지' }] });
+      choices: [{ label: '우리 팀으로', sub: '외국인 자리' }, { label: '미국 구단에', sub: `이적료 ${eok(fee)}` }, { label: '1년 더 키운다', sub: '21세까지' }] });
   }
 }
 export function acadGAnswer(S, m, idx, assignNumber, resetSeasonStats) {
@@ -245,7 +246,7 @@ export function fameOf(S) {
 function chalOffer(S, mail) {
   const K = kb(S), mine = ((S.rn.lr || {}).titles || []).length, f = fameOf(S); if (mine < 3 || open(S, 'rn_chal') || (K.chalAsk ?? -9) > S.season - 2) return;
   K.chalAsk = S.season;
-  mail({ fromName: '꼴찌 구단 모기업', kind: 'rn_chal', subject: '저희 구단을 맡아 주실 수 있을까요?', body: `우승을 ${mine}번 한 구단주님 이야기를 들었어요. 저희는 몇 년째 꼴찌인 구단이에요. 선수도 시설도 허름하지만, 처음부터 다시 일으켜 주실 분을 찾고 있어요. 구단주님 명성(별 ${f.lv}개)은 그대로 따라가서 선수와 스폰서가 먼저 알아봐요. 지금 구단은 따로 보관돼서 언제든 돌아올 수 있어요.`,
+  mail({ fromName: '꼴찌 구단 모기업', kind: 'rn_chal', subject: '저희 구단을 맡아 주실 수 있을까요?', body: `우승을 ${mine}번 한 구단주님께 부탁드려요. 저희는 몇 년째 꼴찌라 선수도 시설도 허름해요. 구단주님 명성(별 ${f.lv}개)은 그대로 따라가서 선수와 스폰서가 먼저 알아봐요. 지금 구단은 따로 보관돼서 언제든 돌아올 수 있어요.`,
     choices: [{ label: '새 도전을 받아들인다', sub: '꼴찌 구단 · 명성 이어 감' }, { label: '지금 구단에 남는다', sub: '2년 뒤 다시' }] });
 }
 export function chalAnswer(S, m, idx) {
