@@ -5,11 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>프로야구팀을 만들자</title>
+<meta name="description" content="허름한 구단에서 시작해 우리 팀을 우승까지 키우는 야구 경영 게임" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="프로야구팀을 만들자" />
+<meta property="og:description" content="허름한 구단에서 시작해 우리 팀을 우승까지 키우는 야구 경영 게임" />
+<meta property="og:image" content="https://jw82-ops.github.io/baseball-club/assets/ui/title/og.jpg?v=1" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://jw82-ops.github.io/baseball-club/proto/renewal/play.html" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#16203d" />
+<meta name="apple-mobile-web-app-title" content="야구팀 만들자" />
+<link rel="apple-touch-icon" href="../../assets/ui/title/icon-180.png?v=1" />
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/ui/title/icon-192.png?v=1" />
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/ui/title/icon-32.png?v=1" />
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <style>
 html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }   /* 빠르게 두 번 눌러도 화면이 확대되지 않게, 끌어도 화면이 통째로 밀리지 않게 */
 /* 이어 하는 게임의 첫 화면.
-   타이틀(밤 구장·불꽃·움직이는 선수들) → 터치해서 시작 → 이어하기 / 새 게임.
+   타이틀(움직임 없는 그림 한 장: 밤 구장과 캐릭터 6명 + 로고) → 터치해서 시작 → 이어하기 / 새 게임.
    새 게임은 장면 4개: 손그림 지도에서 연고지 핀 → 구장 정문 간판에 구단 이름 새기기 → 모자에 자수 엠블럼 달기 → 사무실에서 비서 고르고 창단.
    백업 저장·불러오기는 톱니(설정) 안에. 상태는 rn.js 가 'rn_save' 에 저장해요 (본 게임 세이브와 따로). 844×390 판을 화면에 맞춰요. */
 @font-face { font-family: 'Cafe24Ssurround'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-display: swap; }
@@ -29,8 +43,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 /* ───── 타이틀 ───── */
 #s-title .gb { height: 72px; font-size: 27px; padding: 0 28px 0 14px; } #s-title .gb img { height: 54px; } #s-title .gb small { font-size: 13px; }
 #s-title .round { width: 58px; height: 58px; } #s-title .round img { width: 42px; height: 42px; }
-#s-title .bgimg { animation: slowzoom 24s ease-in-out infinite alternate; transform-origin: 50% 40%; }
-@keyframes slowzoom { to { transform: scale(1.05); } }
+/* 첫 화면은 움직임 없는 그림 한 장 (준우 12/25) */
 .beam { position: absolute; width: 90px; height: 520px; margin-left: -45px; transform-origin: 50% 0; background: linear-gradient(rgba(255,244,200,.55), rgba(255,244,200,.08) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); mix-blend-mode: screen; filter: blur(2px); animation: sweep 7s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes sweep { from { transform: rotate(var(--a0)); } to { transform: rotate(var(--a1)); } }
 .flare { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, rgba(255,240,190,.75) 30%, transparent 70%); mix-blend-mode: screen; animation: flick 2.4s ease-in-out infinite; pointer-events: none; }
@@ -43,17 +56,17 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 @keyframes fw { 0% { transform: scale(.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 #life { position: absolute; inset: 0; pointer-events: none; }
 /* 로고: 크림색 입체 글자 + 벽돌색 테두리 + 빛 지나가기 */
-.logo { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); text-align: center; white-space: nowrap; animation: drop .9s cubic-bezier(.3, 1.6, .5, 1) both; }
+.logo { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
 @keyframes drop { from { transform: translate(-50%, -160px) scale(.6); } }
 .lg { position: relative; display: block; line-height: 1; letter-spacing: 1px; }
-.lg span { display: inline-block; animation: bob 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .12s); }
+.lg span { display: inline-block; }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 .lg1 { font-size: 52px; color: #fff3cf; -webkit-text-stroke: 8px var(--navy); paint-order: stroke fill; text-shadow: 0 4px 0 #0e1630, 0 8px 12px rgba(0,0,0,.45); }
 .lg2 { margin-top: 0; font-size: 104px; color: #ffe08a; -webkit-text-stroke: 12px var(--brick-d); paint-order: stroke fill; text-shadow: 0 3px 0 #8c2a26, 0 6px 0 #6b1f1c, 0 9px 0 #4a1513, 0 14px 18px rgba(0,0,0,.55); }
 .lg2 b { font-weight: normal; }
 .lg .shine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.95) 48%, transparent 58%) no-repeat; background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none; animation: shine 3.6s ease-in-out infinite; }
 @keyframes shine { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
-.ball3d { position: absolute; width: 76px; height: 76px; left: -66px; top: 34px; animation: spin 6s linear infinite; filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
+.ball3d { position: absolute; width: 76px; height: 76px; left: -66px; top: 34px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .ribbon { position: relative; display: inline-block; margin-top: 8px; padding: 6px 34px 5px; font-size: 18px; color: #fff; background: linear-gradient(#c9504c, var(--brick)); box-shadow: 0 3px 0 var(--brick-d), 0 6px 10px rgba(0,0,0,.4); }
 .ribbon::before, .ribbon::after { content: ''; position: absolute; top: 6px; border: 13px solid #8c2a26; z-index: -1; }
@@ -63,11 +76,10 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .pen i::before { content: ''; position: absolute; left: -3px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #b8861e); }
 .pen svg { position: absolute; left: 3px; top: 2px; width: 60px; height: 38px; transform-origin: 0 50%; animation: wave 1.6s ease-in-out infinite; }
 @keyframes wave { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(6deg) scaleX(.92); } }
-.tap { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); font-size: 30px; color: #fff; -webkit-text-stroke: 5px var(--navy); paint-order: stroke fill; letter-spacing: 2px; animation: pulse 1.4s ease-in-out infinite; white-space: nowrap; }
+.tap { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); font-size: 30px; color: #fff; -webkit-text-stroke: 5px var(--navy); paint-order: stroke fill; letter-spacing: 2px; white-space: nowrap; }
 @keyframes pulse { 50% { opacity: .35; transform: translateX(-50%) scale(.96); } }
 .menu { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; gap: 16px; align-items: flex-end; }
-.menu.on { display: flex; animation: rise .35s cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes rise { from { transform: translate(-50%, 50px); opacity: 0; } }
+.menu.on { display: flex; animation: fadeIn .2s; }
 /* 게임 버튼: 통통한 사탕 버튼 */
 .gb { position: relative; display: flex; align-items: center; gap: 8px; height: 58px; padding: 0 22px 0 12px; border: 3px solid var(--navy); border-radius: 18px; background: linear-gradient(#ffe9a3, #f2c14e 55%, #e3a22a); box-shadow: inset 0 3px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(150,90,10,.45), 0 5px 0 var(--navy), 0 9px 14px rgba(0,0,0,.45); font-family: inherit; font-size: 22px; color: var(--navy); cursor: pointer; white-space: nowrap; transition: transform .06s; text-align: left; }
 .gb:active { transform: translateY(4px); box-shadow: inset 0 3px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(150,90,10,.45), 0 1px 0 var(--navy); }
@@ -172,11 +184,8 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 <div id="stage">
   <!-- 타이틀 -->
   <div id="s-title" class="scr on">
-    <div class="world"><img class="bgimg" src="../../assets/ui/title/title.webp" alt="">
-    <div id="fx"></div>
-    <div id="life"></div></div>
-    <div class="pen" style="left:168px"><i></i><svg viewBox="0 0 60 38"><path d="M0 0 L60 19 L0 38 Z" fill="#b2423f" stroke="#3a1010" stroke-width="2"/><circle cx="18" cy="19" r="7" fill="#fff6dc"/></svg></div>
-    <div class="pen" style="left:610px"><i></i><svg viewBox="0 0 60 38"><path d="M0 0 L60 19 L0 38 Z" fill="#24345c" stroke="#0e1630" stroke-width="2"/><circle cx="18" cy="19" r="7" fill="#f2c14e"/></svg></div>
+    <div class="world"><img class="bgimg" src="../../assets/ui/title/key.webp?v=1" alt="">
+</div>
     <div class="logo" id="logo">
       <span class="lg lg1" id="lg1"></span>
       <span class="lg lg2" id="lg2"></span>
@@ -276,33 +285,9 @@ function show(s) {
   ({ city: drawCity, name: drawName, emb: drawEmb, sec: drawSec })[s]?.();
 }
 
-// ───── 타이틀: 글자 하나씩 통통, 조명 비추기, 반짝이, 불꽃, 선수들 ─────
-const wrap = (t) => [...t].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
-$('lg1').innerHTML = wrap('프로야구팀을') + '<span class="shine">프로야구팀을</span>';
-$('lg2').innerHTML = `<b>${wrap('만들자')}</b><span class="shine">만들자</span>`;
-{
-  const fx = $('fx'); let h = '';
-  // 그림 속 조명탑 자리에 불빛 + 천천히 움직이는 빛줄기
-  for (const [x, y, a0, a1] of [[18, 38, 8, 26], [198, 72, -6, 18], [646, 72, 6, -18], [828, 38, -8, -26]]) h += `<div class="flare" style="left:${x}px;top:${y}px"></div><div class="beam" style="left:${x}px;top:${y}px;--a0:${a0}deg;--a1:${a1}deg;animation-delay:${(-Math.random() * 7).toFixed(2)}s"></div>`;
-  for (let i = 0; i < 26; i++) h += `<i class="twk" style="left:${(Math.random() * 800 + 20) | 0}px;top:${(Math.random() * 120 + 8) | 0}px;animation-delay:${(-Math.random() * 2.2).toFixed(2)}s"></i>`;
-  fx.innerHTML = h;
-  const COL = ['#ffd35a', '#ff6b8a', '#7cd3ff', '#9dff8a', '#ffffff', '#ff9a3c'];
-  setInterval(() => {
-    if (cur !== 'title' || document.hidden) return;
-    const x = 60 + Math.random() * 720, y = 20 + Math.random() * 100, c = COL[(Math.random() * COL.length) | 0], R = 34 + Math.random() * 30;
-    const d = document.createElement('div'); d.className = 'fw'; d.style.left = x + 'px'; d.style.top = y + 'px';
-    d.style.boxShadow = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return `${(Math.cos(a) * R).toFixed(1)}px ${(Math.sin(a) * R).toFixed(1)}px 0 1.5px ${c}`; }).join(',');
-    fx.appendChild(d); setTimeout(() => d.remove(), 1700);
-  }, 900);
-}
-// 선수들: 경기 화면과 같은 큰 머리·작은 몸통·못생긴데 귀여운 얼굴. 넷만, 가운데는 비워서 글자가 잘 보이게
-const life = window.__life = createLife($('life'), { scale: 2 });
-life.setScene({ indoor: true, maxS: 118, cast: [
-  { act: 'swing', at: [8, 88], k: 2.15, look: STAFF_LOOKS.pl1, prop: 'bat', yaw: -0.4, fixed: true },
-  { act: 'fan', at: [21, 90], k: 1.95, look: STAFF_LOOKS.pl3, fixed: true },
-  { act: 'dance', at: [77, 90], k: 2.0, fixed: true },
-  { act: 'fan', at: [92, 88], k: 2.15, look: STAFF_LOOKS.pl4, prop: 'mitt', fixed: true },
-] });
+// ───── 타이틀: 움직임 없는 그림 한 장 + 로고 ─────
+$('lg1').textContent = '프로야구팀을';
+$('lg2').innerHTML = '<b>만들자</b>';
 const m = RN.meta(), hlt = RN.health(), bks = RN.backups();
 if (hlt === 'ok' && m) $('saveInfo').textContent = `${m.name} · ${m.season}년 ${m.w}승 ${m.l}패`;
 else { $('bCont').setAttribute('disabled', ''); $('saveInfo').textContent = hlt === 'broken' ? '저장을 읽을 수 없어요' : '저장 없음'; }
