@@ -1345,7 +1345,7 @@ export function thirdView() {
   const t = me(), all = t.roster.map((id) => S.players[id]).filter(Boolean), f = staffOf('futuresMgr');
   const fe = (p) => potOvr(p) + (f ? (100 - eyeOf(f, ['develop'])) / 5 * noise(f.name + p.id + 'th') : 8 * noise('t' + p.id));
   const sayOf = (v) => (!f ? '2군 감독이 없어 평가가 없어요' : v >= 78 ? '1군 주전감으로 클 수 있어요' : v >= 68 ? '2~3년 뒤 1군감이에요' : v >= 58 ? '백업으로 클 것 같아요' : '조금 더 지켜볼게요');
-  const card = (p) => ({ ...pcard(p), pot: G5(Math.round(fe(p))).replace('E', 'D'), say: sayOf(fe(p)) });
+  const card = (p) => ({ ...pcard(p), pot: f ? G5(Math.round(fe(p))).replace('E', 'D') : '?', say: sayOf(fe(p)) });   // 2군 감독이 없으면 잠재력은 '?'
   const dev = all.filter((p) => p.devContract).map((p) => ({ ...card(p), canUp: canConvertDev(S) }));
   const young = all.filter((p) => p.level !== 1 && !p.devContract && !p.injury && p.age <= 21).sort((a, b) => fe(b) - fe(a)).slice(0, 4).map(card);
   const rehab = all.filter((p) => p.injury && p.level !== 1).slice(0, 4).map((p) => ({ ...pcard(p), weeks: p.injury.weeks || 0, what: p.injury.name || '부상' }));
