@@ -75,7 +75,7 @@
   let here = '', pend = null;
   const take = () => { try { const v = sessionStorage.getItem('rn_last'); sessionStorage.removeItem('rn_last'); return v; } catch (e) { return null; } };
   function show(from, to) {
-    if (!from || !to || from === to) return;
+    if (!from || !to || from === to || to === '첫 화면') return;   // 첫 화면은 그림 한 장 그대로 (띠 안 띄움)
     if (!document.getElementById('rnav-css')) { const c = document.createElement('style'); c.id = 'rnav-css'; c.textContent = `.rnav{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);z-index:9999;display:flex;align-items:center;gap:8px;padding:7px 16px 6px;border-radius:22px;background:linear-gradient(#6b4426,#4a2c16);border:2px solid #d9a85a;box-shadow:0 6px 14px rgba(0,0,0,.5);color:#f3dcb0;font:15px 'Cafe24Ssurround','Jua',sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}.rnav.on{opacity:1;transform:translate(-50%,0)}.rnav b{font-weight:normal;color:#ffd36a}.rnav .to{color:#fff}`; document.head.appendChild(c); }
     const d = document.createElement('div'); d.className = 'rnav'; d.innerHTML = `<span>${from}</span><b>▸</b><span class="to">${to}</span>`; document.body.appendChild(d);
     requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1500); setTimeout(() => d.remove(), 1900);
