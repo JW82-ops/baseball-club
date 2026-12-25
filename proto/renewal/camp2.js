@@ -259,7 +259,7 @@ export function install(PLACES, R, X) {
       document.body.classList.add('reading');
       const V = R.thirdView();
       const row = (p, key, right) => `<div class="pr${key ? ' tap' : ''}"${key ? ` data-tap="${key}"` : ''}>${gr(p.grade)}<span><b style="font-weight:normal">${p.name}</b> <small>${p.pos} ${p.age}세${p.pot ? ` · 잠재 ${p.pot}` : ''}${p.say ? ` · ${p.say}` : ''}${p.what ? ` · ${p.what} ${p.weeks}주` : ''}</small></span><em>${right || ''}</em></div>`;
-      const tabs = [['dev', `육성선수 ${V.dev.length}/${V.devMax}`], ['young', '어린 유망주'], ['cand', '육성 계약 후보'], ['rehab', `재활군 ${V.rehab.length}`]];
+      const tabs = [['dev', `육성선수 ${V.dev.length}/${V.devMax}`], ['young', '유망주'], ['cand', '계약 후보'], ['rehab', `재활 ${V.rehab.length}`]];
       const tab = st.ttab || 'dev';
       let body = '';
       if (tab === 'dev') body = V.dev.length ? V.dev.map((p) => row(p, p.canUp ? `tu:${p.pid}` : '', p.canUp ? '정식 등록' : '5월부터')).join('') : '<div class="sub">육성선수가 없어요. <b style="font-weight:normal">육성 계약 후보</b>에서 데려올 수 있어요.</div>';
@@ -268,7 +268,7 @@ export function install(PLACES, R, X) {
       if (tab === 'rehab') body = V.rehab.map((p) => row(p, '', '')).join('') || '<div class="sub">재활 중인 2군 선수가 없어요.</div>';
       const tb = tabs.map(([k, ko]) => `<b class="tap${k === tab ? ' hot' : ''}" data-tap="tt:${k}">${ko}</b>`).join('');
       const fl = `<div class="sub">${V.fm ? `2군 감독 ${V.fm.name}이 3군까지 같이 봐요.` : '2군 감독이 없으면 3군 평가가 흐려요.'}${V.acad ? ` 해외 아카데미에서 크는 아이 ${V.acad}명은 다 크면 여기로 와요.` : ''}</div>`;
-      return s + `<div class="pt letter cp"><div class="ttl">3군 · 육성군<small>육성선수는 5월부터 정식 선수로 올려 2군·1군에 쓸 수 있어요</small></div><div class="bt" style="justify-content:flex-start;flex-wrap:wrap">${tb}</div>${st.tmsg ? `<div class="note">${st.tmsg}</div>` : ''}${fl}<div class="pl">${body}</div><div class="bt"><b class="tap" data-tap="tx">덮기</b></div></div>`;
+      return s + `<div class="pt letter cp"><div class="ttl">3군 · 육성군<small>육성선수는 5월부터 정식 선수로 올려 2군·1군에 쓸 수 있어요</small></div><div class="bt" style="justify-content:flex-start;flex-wrap:wrap">${tb}</div>${st.tmsg ? `<div class="note">${st.tmsg}</div>` : ''}${fl}<div class="pl" style="max-height:118px;overflow-y:auto">${body}</div><div class="bt"><b class="tap" data-tap="tx">덮기</b></div></div>`;
     };
     FU.tap = (k, c) => {
       if (k === 'tx') { st.third = false; st.tmsg = ''; X.repaint(); return null; }
