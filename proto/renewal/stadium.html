@@ -952,7 +952,7 @@ function puff(x, y, kind, n = 3) { for (let i = 0; i < n; i++) { const d = ambEl
 function ambFx() {
   ambClear(); if (S.building) return;
   const p = P(), lv = st().lv, room = S.room, ip = p.infoPins ? (p.infoPins[lv] || p.infoPins.all || {}) : {};
-  const full = liveFx();   // 사람까지 그린 통그림이면 그 그림에 맞춘 움직임만 쓰고, 예전 캐릭터 자리에 맞춘 소품(전화·먼지·김)은 쓰지 않아요
+  const full = liveFx(); unclutter();   // 숨쉬는 조각(사람 몸 자리)이 생기면 표지를 다시 비켜 세워요. 사람까지 그린 통그림이면 그 그림에 맞춘 움직임만 쓰고, 예전 캐릭터 자리에 맞춘 소품(전화·먼지·김)은 쓰지 않아요
   if (full) { if (room && TVR[room] && TVR[room][subL()]) tvOn(TVR[room][subL()]); return; }
   if (!room && S.k === 'office') {   // 사무실 전화: 그림 속 전화기를 그대로 흔들어요 (전화기가 안 그려진 1·2단계는 책상에 전화기 하나를 놓아요)
     const PH = { 1: { put: 'o_phone', at: [45, 76.5], w: 2.6 }, 2: { put: 'a_phone', at: [70.5, 74.5], w: 6 }, 3: { cut: [76.3, 76.5, 9.5, 11] }, 4: { cut: [74.8, 71.5, 11.5, 13] }, 5: { cut: [74.9, 69.6, 11.5, 13] } }[lv];
