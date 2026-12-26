@@ -860,7 +860,7 @@ function drawBooth(t, lines) {
    ========================================================= */
 const DUG_CAM = [772, 318, 470, 235];   // 맞는 자리가 화면 안쪽에, 사람들은 조금 위로 (아래는 난간·감독 자리)
 // 덕아웃 동료: 난간 뒤에서 머리만 내밀고 두 손은 난간 위. 맞는 순간 벌떡 뛰며 두 손을 번쩍, 삼진이면 고개를 떨굼
-const MATES = [[0.575, 'dh0', 0.0, 'dbt0'], [0.665, 'dh2', 1.3, 'dbt1'], [0.745, 'dh3', 2.1, 'dbt2']];   // [화면 x, 뒷머리, 박자 어긋남]
+const MATES = [[0.555, 'dh0', 0.0, 'dbt0'], [0.665, 'dh2', 1.3, 'dbt1'], [0.775, 'dh3', 2.1, 'dbt2']];   // 12/25: 옆 사람 손과 겹쳐 손이 몇 개인지 헷갈리지 않게 간격을 벌림   // [화면 x, 뒷머리, 박자 어긋남]
 function dugMates(t, mood, rh, front) {
   const hitT = unwarpT(T_HIT, BASE_H), kT = 2.0;
   const up = mood === 'hit' ? sm(hitT + 0.04, hitT + 0.2, t) : 0, down = mood === 'k' ? sm(kT, kT + 0.45, t) : 0;
@@ -875,7 +875,7 @@ function dugMates(t, mood, rh, front) {
     // 손: 평소엔 난간 위에 얹고, 맞으면 머리 위로 흔들고, 삼진이면 난간 아래로 축 늘어짐
     const hsz = VH * 0.075;
     for (const sd of [-1, 1]) {
-      const rx = x + sd * hs * 0.42, ry = railY + VH * 0.008 + down * VH * 0.03;
+      const rx = x + sd * hs * 0.3, ry = railY + VH * 0.008 + down * VH * 0.03;
       const ux = x + sd * hs * 0.56, uy = hy - hs * 0.42 + Math.sin((tt - hitT) * 11 + sd + ph) * VH * 0.02;
       if (up <= 0.4) part(IMG.pkh, lerp(rx, ux, up), lerp(ry, uy, up), hsz, hsz, sd * 12, sd < 0 ? -1 : 1, 1);
     }
