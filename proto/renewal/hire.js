@@ -221,7 +221,7 @@ export function install(PLACES, R, X) {
     window.__RIGWHO = { ...(window.__RIGWHO || {}), cd: { names: [a.name, b && b !== a ? b.name : null], look: { hat: 'hair', male: 1 } } };   // 그림 사람 얼굴 = 이름표 사람 얼굴
     const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum(role, p).replace('성장 속도', '성장')}</small><span class="go">면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(H[1], b, 'b') : '')
-      + X.tapAt(c, 17, 27, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>${R.staffOf(role) ? `지금 ${R.staffOf(role).name} 코치 있음 · 뽑으면 교체` : '눌러서 다른 분야'}</small>`, 'tag2' + (R.staffOf(role) ? ' swp' : ''), 'role');
+      + X.tapAt(c, 17, 27, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>${R.staffOf(role) ? `지금 ${R.staffOf(role).name} 코치 있음 · 뽑으면 교체` : '눌러서 다른 분야'}</small>`, 'tag2 wall' + (R.staffOf(role) ? ' swp' : ''), 'role');
   };
   F.tap = (k, c) => {
     const role = st.role || firstNeed(), L = R.staffCands(role);
