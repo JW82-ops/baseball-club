@@ -311,9 +311,9 @@ export function install(PLACES, R, X) {
   const HUB = { 1: [[37, 51.8], [71, 50.4], [86, 60.8]], 2: [[37, 51.8], [67, 49.2], [86, 60.8]], 3: [[63, 50.4], [8.5, 51.8], [49, 50.4]], 4: [[47, 51.8], [8.6, 51.8], [63.5, 51.2]], 5: [[51, 53.4], [8.6, 51.8], [87, 58.4]] };   // [보드, 육성군, 외국인] — 사람 머리·손·안내판을 피해 벽·칠판·창가에 꽂아요(폰 874×348에서 단계마다 보고 맞춤)
   const myForeign = () => R.me().roster.map((id) => R.S.players[id]).filter((p) => p && p.foreign);
   function hubTags(c) {
-    const pr = R.pre(), RT = { 1: [14, 57.4], 2: [14, 58.2], 3: [7.5, 60.4], 4: [8.6, 60.2], 5: [22, 52.8] }[c.lv] || [14, 57.4];
+    const pr = R.pre(), RT = { 1: [14, 57.4], 2: [14, 58.2], 3: [63, 57.6], 4: [8.6, 57.0], 5: [51, 45.8] }[c.lv] || [14, 57.4];
     const route = pr === 'resign' ? ['재계약하러 가기', '협상실에서 마치면 여기서 지명', 'gofa'] : pr === 'fa' ? ['FA 협상실로', '드래프트는 끝났어요', 'gofa'] : pr === 'hire' ? ['사무실로', '드래프트·FA 끝', 'gohq'] : null;
-    const go = route ? tapAt(c, RT[0], RT[1], `<b>${route[0]} ▸</b><br><small>${route[1]}</small>`, 'tag2 hub hot', route[2]) : '';
+    const go = route ? tapAt(c, RT[0], RT[1], `<b>${route[0]} ▸</b>`, 'tag2 hub hot', route[2]) : '';
     const at = HUB[c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
     const w = r ? r.list.filter((x) => x.watched).length : 0;
     return go + tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b><br><small>${r ? `관심 ${w} · 후보 ${r.list.length}명` : '보고서 아직 없음'}</small>`, 'tag2 hub' + (w ? ' hot' : ''), 'rh:rep')
