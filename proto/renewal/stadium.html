@@ -397,13 +397,24 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
   .road .dxk.ak b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 0 3px; } .road .dxk.ak small { font-size: 9.5px; }
 .road .dxk.holo { border-color: #d9a21c; box-shadow: 0 0 10px rgba(255,210,90,.8); } .road .dxk.holo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 25%, rgba(255,120,220,.25) 40%, rgba(120,240,255,.28) 50%, rgba(255,240,140,.3) 60%, transparent 75%); background-size: 250% 100%; mix-blend-mode: screen; animation: dxh 3s linear infinite; pointer-events: none; }
 @keyframes dxh { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-.road .dxb.ach { top: 84px; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 8px 10px; } .road .dxk.at { height: 74px; border-color: #8a6a3a; } .road .dxk.at img { width: 34px; height: 34px; margin-top: 4px; filter: grayscale(1) brightness(.55); opacity: .5; } .road .dxk.at.on { border-color: #d9a21c; box-shadow: 0 0 8px rgba(255,210,90,.7); } .road .dxk.at.on img { filter: none; opacity: 1; } .road .dxk.at b { font-size: 11.5px; padding: 0 3px; }
-.road .dxb.grown { top: 266px; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 6px 10px; min-height: 92px; } .road .dxk.gw { height: 92px; } .road .dxk.gw img { width: 50px; height: 50px; } .road .dxk.gw b { font-size: 11px; white-space: nowrap; overflow: hidden; } .road .dxe2 { grid-column: 1 / -1; color: #fff3d8; text-align: center; margin: 30px 0; }
-.road .legs { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; gap: 10px; }
-.road .lg { width: 150px; padding: 6px 6px 8px; background: #fffdf3; border-radius: 6px; box-shadow: 0 4px 0 #8a6a3a, 0 8px 14px rgba(0,0,0,.25); text-align: center; color: #2a1a0c; transform: rotate(-1.5deg); } .road .lg:nth-child(even) { transform: rotate(1.5deg); }
-.road .lg .im { position: relative; height: 92px; border-radius: 4px; background-size: cover; background-position: center; } .road .lg.dn .im { box-shadow: inset 0 0 0 3px #d9a21c; }
-.road .lg .stp { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border: 2px solid #c0392b; color: #c0392b; background: rgba(255,250,235,.85); border-radius: 4px; font-size: 11px; transform: rotate(-8deg); }
-.road .lg b { display: block; font-weight: normal; font-size: 13px; margin: 5px 0 2px; } .road .lg p { margin: 0 0 6px; font-size: 10.5px; line-height: 1.3; color: #6b5a3a; min-height: 40px; } .road .lg .cb { font-size: 12px; padding: 3px 10px; }
+.road.troom { background: #1a0f08; } .road.troom .x { z-index: 5; }
+.road .tbox { position: absolute; left: 50%; top: 50%; width: 100%; aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background-size: cover; background-position: center; }
+.road .tro { position: absolute; width: 5.6%; transform: translate(-50%, -94%); filter: grayscale(1) brightness(.5) drop-shadow(0 0 2px rgba(255,240,200,.35)); opacity: .45; cursor: pointer; }
+.road .tro.on { filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,214,110,.7)); opacity: 1; animation: trg 2.6s ease-in-out infinite alternate; }
+@keyframes trg { to { filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)) drop-shadow(0 0 16px rgba(255,224,140,.95)); } }
+.road .tfr { position: absolute; top: 61.4%; width: 4.2%; height: 8.6%; transform: translate(-50%, -50%); object-fit: cover; object-position: 50% 18%; background: #f3e6c8; cursor: pointer; }
+.road .tpl { position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 12px 1px; border-radius: 4px; background: linear-gradient(#e9c873, #b88a32); color: #3a2408; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 0 #6b4a18, inset 0 1px 0 rgba(255,255,255,.5); }
+.road .tpl.top { top: 20.5%; } .road .tpl.mid { top: 74.5%; font-size: 12px; } .road .tpl.cash { top: 20%; }
+.road .hot { position: absolute; transform: translate(-50%, -50%); cursor: pointer; border-radius: 14px; }
+.road .tsay { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); max-width: 80%; padding: 5px 16px 4px; border-radius: 10px; background: rgba(40,24,10,.82); border: 2px solid #c99a55; color: #fff3d8; font-size: 13.5px; line-height: 1.45; text-align: center; z-index: 4; }
+.road .tsay b { color: #ffd77a; font-weight: normal; } .road .tsay .cb { margin-left: 8px; font-size: 12px; padding: 2px 10px; vertical-align: middle; }
+.road .lgp { position: absolute; width: 13%; padding: 4px 4px 3px; transform: translate(-50%, -50%) rotate(-2deg); background: rgba(255,255,255,.12); border: 2px dashed rgba(235,245,255,.85); border-radius: 4px; text-align: center; color: #eef6ff; cursor: pointer; }
+.road .lgp:nth-child(even) { transform: translate(-50%, -50%) rotate(2deg); }
+.road .lgp .im { position: relative; height: 0; padding-bottom: 56%; background-size: cover; background-position: center; filter: grayscale(1) sepia(1) hue-rotate(170deg) saturate(2.2) brightness(1.05) contrast(.9); opacity: .85; }
+.road .lgp b { display: block; font-weight: normal; font-size: 11.5px; margin-top: 2px; white-space: nowrap; } .road .lgp small { display: block; font-size: 10.5px; color: #cfe4ff; }
+.road .lgp.dn { background: #fffdf3; border: 0; color: #2a1a0c; box-shadow: 0 4px 8px rgba(0,0,0,.35); } .road .lgp.dn .im { filter: none; opacity: 1; } .road .lgp.dn small { color: #8a6a3a; }
+.road .lgp.dn::before { content: ''; position: absolute; left: 50%; top: -6px; width: 40px; height: 12px; margin-left: -20px; background: rgba(240,220,160,.75); transform: rotate(-3deg); }
+.road .lgp .stp { position: absolute; right: 3px; bottom: 3px; padding: 0 5px; border: 2px solid #c0392b; color: #c0392b; background: rgba(255,250,235,.85); border-radius: 4px; font-size: 10.5px; transform: rotate(-8deg); }
 .road .dxe { position: absolute; left: 0; right: 0; top: 40px; text-align: center; color: #fff3d8; }
 .road h2 { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-weight: normal; font-size: 20px; padding: 5px 30px 3px; background: linear-gradient(#cf4d52, #a8343a); box-shadow: 0 4px 0 #5a161b; white-space: nowrap; z-index: 2; }
 .road svg { position: absolute; inset: 0; }
@@ -1234,6 +1245,7 @@ function quickInfo(k, x, y) {
 }
 const esc = (v) => String(v ?? '').replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
 function openInfo(k, x, y) {
+  if (R && S.k === 'office' && k === 'shelf' && R.achView) { play('mitt', 0.4); openAch(); return; }   // 트로피장 = 판 없이 바로 진열장 방 장면
   const p = P(), inf = p.info[k], lv = st().lv, nm = inf.name[Math.min(lv, inf.name.length) - 1], sv = p.stat(lv, L());
   // 구단주 사무실 트로피장 = 구단 역사: 우승·영구결번·명예의 전당·해외로 간 선수
   const H = R && S.k === 'office' && k === 'shelf' && R.historyView ? R.historyView() : null;
@@ -1325,24 +1337,46 @@ function openDex() {
     <div class="dxb">${D.top.map((e) => `<div class="dxk${e.ed.length ? ' holo' : ''}"><img src="${headShot(e.name, { pid: e.id })}" alt=""><span class="gr g${e.best}">${e.best}</span><b>${esc(e.name)}</b>${e.ed.length ? `<small>${e.ed.slice(-2).map((x) => ({ awaken: '각성', mvp: 'MVP', roy: '신인왕', gg: '골든글러브', allstar: '올스타', legend: '전설', hr30: '30홈런', w15: '15승', sv30: '30세이브', avg350: '3할5푼', k200: '200K', gold: '원석', nat: '태극마크', natGold: '국대 금' }[x.k] || x.k)).join(' · ')}</small>` : `<small>${(e.last ?? e.s0) > e.s0 ? `${e.s0}~${e.last}` : `${e.s0}`}</small>`}</div>`).join('') || '<p class="dxe">아직 카드가 없어요. 시즌을 치르면 우리 선수 카드가 모여요.</p>'}</div>`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
-// 트로피장 업적: 위 선반 = 오래 할 목표 12개(채우면 금빛 트로피), 아래 선반 = 우리가 키운 선수(입단 때 → 가장 높았던 등급)
+// 트로피장: 진열장 방 그림(legacy/troom) 위 받침대 12곳에 업적 트로피, 아래 액자 8곳에 우리가 키운 선수.
+// 앨범 = 카드 도감, 탁자 위 청사진·구장 모형 = 기념 사업. 판·라벨 없이 물건을 누르면 아래 명판에 한 줄
+const TR_PED = [[23.5, 30.6], [34, 30.6], [44.6, 30.6], [55.2, 30.6], [65.9, 30.6], [76.4, 30.6], [23.5, 46.6], [34, 46.6], [44.6, 46.6], [55.2, 46.6], [65.9, 46.6], [76.4, 46.6]];
+const TR_FR = [22.7, 30.5, 38.3, 46.1, 53.9, 61.7, 69.6, 77.3];
 function openAch() {
-  const A = R.achView(), G = R.grownList(), rv = R.rivalNow(), cups = R.S.rn.fx?.cups || [];
-  $('road').innerHTML = `<h2 class="ol">트로피장 · 업적 ${A.done}/${A.total}</h2><div class="x" id="rd_x">✕</div>
-    <div class="dxg"><span class="dxc"><img class="mi" src="${M16}i_trophy.webp" alt="" style="width:20px;height:20px">라이벌 컵 ${cups.length}개${cups.length ? ` (${cups.slice(-3).join('·')})` : ''}</span>${rv ? `<span class="dxc">라이벌 ${esc(rv.short)} · 올해 ${rv.w}승 ${rv.l}패</span>` : ''}</div>
-    <div class="dxb ach">${A.list.map((x) => `<div class="dxk at${x.done ? ' on' : ''}"><img src="${M16}i_trophy.webp" alt=""><b>${esc(x.ko)}</b><small>${x.done ? `${x.s}년` : '아직'}</small></div>`).join('')}</div>
-    <div class="dxb grown">${G.length ? G.slice(0, 8).map((g) => `<div class="dxk gw"><img src="${headShot(g.name, { pid: g.pid })}" alt=""><b>${esc(g.name)}</b><small>${g.from !== g.to ? `${g.s} ${g.from} → ${g.to}` : `${g.s} 입단 · +${g.gain}`}</small></div>`).join('') : '<p class="dxe2">우리 팀에서 크는 선수가 생기면 여기 걸려요.</p>'}</div>`;
-  $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
+  const A = R.achView(), G = R.grownList().slice(0, 8), H = R.historyView ? R.historyView() : { titles: [], nums: [], hof: [] }, cups = R.S.rn.fx?.cups || [], D = R.dexView ? R.dexView() : { total: 0 }, ac = R.acadView ? R.acadView() : null;
+  const line = `우승 ${H.titles.length} · 라이벌 컵 ${cups.length}${H.nums.length ? ` · 영구결번 ${H.nums.map((n) => n.num).join('·')}` : ''}${H.hof.length ? ` · 명예의 전당 ${H.hof.length}` : ''}`;
+  $('road').innerHTML = `<div class="tbox" style="background-image:url(../../assets/ui/legacy/troom.webp)">
+      ${A.list.map((x, i) => `<img class="tro${x.done ? ' on' : ''}" data-i="${i}" src="${M16}i_trophy.webp" alt="" style="left:${TR_PED[i][0]}%;top:${TR_PED[i][1]}%">`).join('')}
+      ${G.map((g, i) => `<img class="tfr" data-g="${i}" src="${headShot(g.name, { pid: g.pid })}" alt="" style="left:${TR_FR[i]}%">`).join('')}
+      <div class="tpl top">업적 ${A.done} / ${A.total}</div>
+      <div class="tpl mid">${line}</div>
+      <div class="hot" id="tr_dex" style="left:13.5%;top:69%;width:20%;height:16%"></div>
+      <div class="hot" id="tr_leg" style="left:79%;top:81%;width:34%;height:16%"></div>
+      ${ac ? '<div class="hot" id="tr_acad" style="left:93%;top:42%;width:9%;height:40%"></div>' : ''}
+    </div><div class="tsay" id="tr_say">트로피나 액자, 앨범, 탁자 위 청사진을 눌러 보세요.</div><div class="x" id="rd_x">✕</div>`;
+  $('road').className = 'road troom on'; $('rd_x').onclick = () => { $('road').className = 'road'; };
+  const say = (h) => { $('tr_say').innerHTML = h; };
+  $('road').querySelectorAll('.tro').forEach((el) => (el.onclick = () => { const x = A.list[+el.dataset.i]; say(x.done ? `<b>${esc(x.ko)}</b> · ${x.s}년에 채웠어요` : `<b>${esc(x.ko)}</b> · 아직 빈 자리예요`); play('mitt', 0.3); }));
+  $('road').querySelectorAll('.tfr').forEach((el) => (el.onclick = () => { const g = G[+el.dataset.g]; say(`<b>${esc(g.name)}</b> · ${g.s}년 입단 ${g.from} → ${g.to}${g.here ? '' : ' · 지금은 다른 팀'}`); }));
+  $('tr_dex').onclick = () => { if (D.total) { $('road').className = 'road'; openDex(); } else say('카드 도감은 시즌이 끝나면 우리 선수 카드로 채워져요.'); };
+  $('tr_leg').onclick = () => openLeg();
+  if (ac) $('tr_acad').onclick = () => { $('road').className = 'road'; openAcad(); };
 }
-// 기념 사업: 시설을 다 지은 뒤에도 돈 쓸 곳. 지으면 사진에 '완공' 도장
+// 기념 사업: 설계 탁자(legacy/ltable) 위 청사진에 다섯 장. 아직이면 파란 설계도, 지으면 색 사진에 '완공' 도장
+const LG_AT = [[36, 36], [52, 34], [36, 66], [52, 66], [68, 66]];
 function openLeg() {
-  const draw = () => {
+  const draw = (msg) => {
     const V = R.legacyView();
-    $('road').innerHTML = `<h2 class="ol">기념 사업 · 남은 돈 ${fmtMoney(R.me().cash)}</h2><div class="x" id="rd_x">✕</div>
-      <div class="legs">${V.map((x) => `<div class="lg${x.done ? ' dn' : ''}"><div class="im" style="background-image:url(../../assets/ui/legacy/${x.img}.webp)">${x.done ? `<span class="stp">${x.yearly ? '올해 완료' : `${x.when} 완공`}</span>` : ''}</div>
-        <b>${esc(x.ko)}${x.who ? ` · ${esc(x.who)}` : ''}</b><p>${esc(x.eff)}</p>${x.done ? '' : `<button class="cb ${x.can ? '' : 'no'}" data-lg="${x.id}"><span class="i coin"></span>${fmtMoney(x.cost)}</button>`}</div>`).join('')}</div>`;
-    $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
-    $('road').querySelectorAll('[data-lg]').forEach((b) => (b.onclick = () => { const r = R.legacyBuild(b.dataset.lg); if (r.ok) { try { S.money = R.me().cash; hud(); } catch (e) {} play('homerun', 0.5); confetti(); draw(); } tip(r.msg || ''); }));
+    $('road').innerHTML = `<div class="tbox" style="background-image:url(../../assets/ui/legacy/ltable.webp)">
+      ${V.map((x, i) => `<div class="lgp${x.done ? ' dn' : ''}" data-i="${i}" style="left:${LG_AT[i][0]}%;top:${LG_AT[i][1]}%"><div class="im" style="background-image:url(../../assets/ui/legacy/${x.img}.webp)">${x.done ? `<span class="stp">${x.yearly ? '올해 끝' : '완공'}</span>` : ''}</div><b>${esc(x.ko)}</b><small>${x.done ? (x.who ? esc(x.who) : x.yearly ? '내년에 또' : `${x.when}년`) : fmtMoney(x.cost)}</small></div>`).join('')}
+      <div class="tpl cash">남은 돈 ${fmtMoney(R.me().cash)}</div>
+    </div><div class="tsay" id="tr_say">${msg || '설계도를 누르면 무엇이 좋아지는지 알려 드려요.'}</div><div class="x" id="rd_x">✕</div>`;
+    $('road').className = 'road troom on'; $('rd_x').onclick = () => openAch();
+    $('road').querySelectorAll('.lgp').forEach((el) => (el.onclick = () => {
+      const x = V[+el.dataset.i];
+      if (x.done) { $('tr_say').innerHTML = `<b>${esc(x.ko)}</b> · ${esc(x.eff)}`; return; }
+      $('tr_say').innerHTML = `<b>${esc(x.ko)}</b> · ${esc(x.eff)} <button class="cb ${x.can ? '' : 'no'}" id="lg_go"><span class="i coin"></span>${fmtMoney(x.cost)}</button>`;
+      $('lg_go').onclick = () => { const r = R.legacyBuild(x.id); if (r.ok) { try { S.money = R.me().cash; hud(); } catch (e) {} play('homerun', 0.5); confetti(); } draw(r.msg || ''); };
+    }));
   };
   draw();
 }
