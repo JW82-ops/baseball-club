@@ -1347,8 +1347,7 @@ function openAch() {
   $('road').innerHTML = `<div class="tbox" style="background-image:url(../../assets/ui/legacy/troom.webp)">
       ${A.list.map((x, i) => `<img class="tro${x.done ? ' on' : ''}" data-i="${i}" src="${M16}i_trophy.webp" alt="" style="left:${TR_PED[i][0]}%;top:${TR_PED[i][1]}%">`).join('')}
       ${G.map((g, i) => `<img class="tfr" data-g="${i}" src="${headShot(g.name, { pid: g.pid })}" alt="" style="left:${TR_FR[i]}%">`).join('')}
-      <div class="tpl top">업적 ${A.done} / ${A.total}</div>
-      <div class="tpl mid">${line}</div>
+      <div class="tpl mid">업적 ${A.done}/${A.total} · ${line}</div>
       <div class="hot" id="tr_dex" style="left:13.5%;top:69%;width:20%;height:16%"></div>
       <div class="hot" id="tr_leg" style="left:79%;top:81%;width:34%;height:16%"></div>
       ${ac ? '<div class="hot" id="tr_acad" style="left:93%;top:42%;width:9%;height:40%"></div>' : ''}
@@ -1368,8 +1367,7 @@ function openLeg() {
     const V = R.legacyView();
     $('road').innerHTML = `<div class="tbox" style="background-image:url(../../assets/ui/legacy/ltable.webp)">
       ${V.map((x, i) => `<div class="lgp${x.done ? ' dn' : ''}" data-i="${i}" style="left:${LG_AT[i][0]}%;top:${LG_AT[i][1]}%"><div class="im" style="background-image:url(../../assets/ui/legacy/${x.img}.webp)">${x.done ? `<span class="stp">${x.yearly ? '올해 끝' : '완공'}</span>` : ''}</div><b>${esc(x.ko)}</b><small>${x.done ? (x.who ? esc(x.who) : x.yearly ? '내년에 또' : `${x.when}년`) : fmtMoney(x.cost)}</small></div>`).join('')}
-      <div class="tpl cash">남은 돈 ${fmtMoney(R.me().cash)}</div>
-    </div><div class="tsay" id="tr_say">${msg || '설계도를 누르면 무엇이 좋아지는지 알려 드려요.'}</div><div class="x" id="rd_x">✕</div>`;
+    </div><div class="tsay" id="tr_say">${msg || `남은 돈 ${fmtMoney(R.me().cash)} · 설계도를 누르면 무엇이 좋아지는지 알려 드려요.`}</div><div class="x" id="rd_x">✕</div>`;
     $('road').className = 'road troom on'; $('rd_x').onclick = () => openAch();
     $('road').querySelectorAll('.lgp').forEach((el) => (el.onclick = () => {
       const x = V[+el.dataset.i];
