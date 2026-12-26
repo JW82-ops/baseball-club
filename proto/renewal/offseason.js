@@ -15,9 +15,9 @@ const HRT = '<i class="hrt"></i>';
 const r100 = (v) => Math.round(v / 100) * 100;
 // 오프시즌 길잡이 판: 지금 몇 번째 단계인지 + 다음 단계로 가는 버튼 (오른쪽 위 '옮기기' 간판 밑, 화면 어디서나 보여요)
 const STEPS = [['resign', '재계약'], ['draft', '드래프트'], ['fa', 'FA'], ['hire', '선임']];
-function navH(cur, btns = [], note = '') {
+function navH(cur, btns = [], note = '') {   // 12/26 밤: 오른쪽 큰 단계 판 → 천장 아래 한 줄 작은 표지 (사람을 덮지 않게). 설명은 아래 말풍선에
   const ci = STEPS.findIndex((x) => x[0] === cur);
-  return `<div class="pt offnav"><div class="st">${STEPS.map(([k, t], i) => `<i class="${i === ci ? 'on' : i < ci ? 'ok' : ''}">${i < ci ? '✓' : i + 1} ${t}</i>`).join('')}</div>${btns.map(([label, key, cls]) => `<b class="tap${cls ? ' ' + cls : ''}" data-tap="${key}">${label} ▸</b>`).join('')}${note ? `<small>${note}</small>` : ''}</div>`;
+  return `<div class="pt drow"><i>오프시즌 ${ci + 1}/4 ${STEPS[ci] ? STEPS[ci][1] : ''}</i>${btns.map(([label, key, cls]) => `<b class="tap${cls ? ' ' + cls : ''}" data-tap="${key}">${label} ▸</b>`).join('')}</div>`;
 }
 
 export function install(PLACES, R, X) {
@@ -174,7 +174,7 @@ export function install(PLACES, R, X) {
     if (!m) {   // 시즌 중: 에이전트 혼자. 시즌이 끝나면 계약이 끝나는 우리 선수를 미리 알려 줘요
       const L = R.faSoon(4), A = X.heads('ag')[0];
       if (!A || !L.length) return '';
-      return X.tapPx(A[0], A[1], `시즌 끝나고 계약 끝나는 우리 선수<br><small>${L.map((p) => `${gr(p.grade)}${p.name}${p.fa ? '(FA)' : p.foreign ? '(외국인)' : ''}`).join(' · ')}</small>`, 'tag2', 'soon');
+      return X.tapPx(A[0], A[1], `계약 끝나는 우리 선수 ${L.length}명 ▸<br><small>${L.slice(0, 2).map((p) => `${gr(p.grade)}${p.name}`).join(' · ')}${L.length > 2 ? ' 외' : ''} · 시즌 끝나고 협상</small>`, 'tag2', 'soon');
     }
     const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
     let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot']], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
@@ -256,7 +256,7 @@ export function install(PLACES, R, X) {
     if (k === 'godr') { X.go('./stadium.html?k=draft'); return null; }
     if (k === 'gohq') { back(); return null; }
     const m = mode();
-    if (!m) return k === 'soon' ? ['이 선수들은 시즌이 끝나면 계약이 끝나요. <b>(FA)</b> 표시는 다른 구단으로 갈 수도 있는 선수예요. 기분과 대우를 미리 챙겨 두면 남을 확률이 올라가요.', '미리 챙겨요'] : null;
+    if (!m) return k === 'soon' ? [`<b>${R.faSoon(4).map((p) => `${p.name}${p.fa ? '(FA)' : p.foreign ? '(외국인)' : ''}`).join(' · ')}</b>. 이 선수들은 시즌이 끝나면 계약이 끝나요. <b>(FA)</b> 표시는 다른 구단으로 갈 수도 있는 선수예요. 기분과 대우를 미리 챙겨 두면 남을 확률이 올라가요.`, '미리 챙겨요'] : null;
     if (k === 'next') {
       if (m === 'nego') { const n = R.negoList().length; if (!R.toDraft()) return null; X.tip(n ? `남은 ${n}명은 엔진 규칙대로 정리됐어요. 이제 <b>드래프트</b> 날이에요!` : '재계약 끝! 이제 <b>드래프트</b> 날이에요!'); setTimeout(() => X.go('./stadium.html?k=draft'), 1300); return ['드래프트 방으로 가요', '드래프트로!']; }
       const o = R.faDone(); X.tip(`오프시즌 정리 끝! 재계약 ${o.resigned}명 · 신인 ${o.drafted.length}명 · FA ${o.signed.length}명. 이제 감독·코치 선임으로 가요.`); setTimeout(back, 1500); return ['사무실로 돌아가요', '선임으로!'];
@@ -304,7 +304,7 @@ export function install(PLACES, R, X) {
     const H = X.heads('hs'), page = v.cand.slice(st.ci * 3, st.ci * 3 + 3);
     page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.watched ? HRT : ''}${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2 hs' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
     // 12/26 밤: 오른쪽 큰 단계 판이 전화하는 직원을 덮어서, 천장 아래 벽에 작은 표지 셋으로 (지명 순서는 아래 말풍선에)
-    s += `<div class="pt drow"><b class="tap hot" data-tap="dmeet">지명 회의 ▸</b><b class="tap" data-tap="more">다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)} ▸</b><b class="tap" data-tap="auto">팀장에게 맡기기 ▸</b><small>${rd} · 우리 지명 ${v.mine.length}명</small></div>`;
+    s += `<div class="pt drow"><i>${rd} · 우리 지명 ${v.mine.length}명</i><b class="tap hot" data-tap="dmeet">지명 회의 ▸</b><b class="tap" data-tap="more">다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)} ▸</b><b class="tap" data-tap="auto">팀장에게 맡기기 ▸</b></div>`;
     return s;
   };
   // ── 영입 본부 (12/26 준우 "영입 본부로 만들어줘"): 드래프트가 아닐 때 이 방 벽·탁자·전화에 세 갈래 ──
