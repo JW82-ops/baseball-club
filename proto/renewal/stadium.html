@@ -1297,7 +1297,7 @@ $('back').onclick = () => { if (S.room) exitRoom(); else location.href = 'hq.htm
 $('emb').onclick = () => { if (S.room) exitRoom(); };
 
 function preload() { const p = P(); if (R && htLevel(S.k)) { new Image().src = url(S.k, htImg(S.k)); if (p.night) new Image().src = url(S.k, htImg(S.k, 1)); } p.levels.forEach((_, i) => { new Image().src = url(S.k, p.img(i + 1)); if (p.night) new Image().src = url(S.k, p.night(i + 1)); if (p.build && i) new Image().src = url(S.k, p.build(i + 1)); }); }
-{ const r = Q.get('room'); if (r && P().rooms && P().rooms[r] && (st().subs[r] || !SUBS[r])) S.room = r; }
+{ const r = Q.get('room'); if (!R && r && Q.get('rl') && P().rooms && P().rooms[r]) st().subs[r] = Math.max(1, Math.min(3, +Q.get('rl'))); if (r && P().rooms && P().rooms[r] && (st().subs[r] || !SUBS[r])) S.room = r; }   // ?rl= 는 시험 화면에서 방 단계 고르기
 // 방 안 그림 위에 직접 올리는 층: 방(또는 장소)의 paint(ctx) 가 HTML 을 돌려주고, .tap 을 누르면 tap(key, ctx) → [말, 말풍선]
 function pctx() {
   const facLv = (k) => Math.max(1, Math.min(PLACES[k].levels.length, +FACS[k] || (k === S.k ? st().lv : 1)));
