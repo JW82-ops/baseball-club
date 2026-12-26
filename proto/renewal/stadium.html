@@ -551,11 +551,11 @@ body:has(#paint .pt.trc) #pins, body:has(#paint .pt.lspread) #pins, body:has(#pa
 /* 오프시즌 길잡이 판 (offseason.js): 오른쪽 위 '옮기기' 간판 밑에 걸린 작은 나무 판 — 단계 표시 + 다음 단계 버튼 */
 #paint .pt.offnav { right: 8px; top: 128px; width: 184px; padding: 6px 7px 7px; border-radius: 10px; background: linear-gradient(#8a5a32, #5e3a1e); border: 2px solid #c99a5a; box-shadow: 0 4px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,230,180,.35); display: flex; flex-direction: column; gap: 4px; z-index: 3; }
 #paint .offnav .st { display: flex; gap: 2px; }
-#paint .pt.drow { left: 132px; top: 52px; width: 520px; display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 3px 6px; pointer-events: auto; }
+#paint .pt.drow { left: 8px; top: 50px; width: auto; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 4px; pointer-events: auto; }   /* 왼쪽 벽 위 세로 한 줄: 그림 속 사람 머리 위에 안 걸리게 */
 #paint .pt.drow b { font-weight: normal; font-size: 11.5px; line-height: 1.25; color: #3e2414; background: #fff6d8; border: 2px solid #8a5a2c; border-radius: 9px; padding: 1px 7px 0; box-shadow: 0 3px 0 rgba(60,30,10,.35); white-space: nowrap; cursor: pointer; }
 #paint .pt.drow b.hot { background: #ffe08a; border-color: #a8343a; animation: navP 1.2s ease-in-out infinite; }
 #paint .pt.drow i { font-style: normal; font-size: 10.5px; color: #fff3d6; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
-#paint .pt.drow small { flex-basis: 100%; text-align: center; font-size: 10.5px; color: #fff3d6; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#paint .pt.drow small { text-align: left; font-size: 10.5px; color: #fff3d6; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 #paint .offnav .st i { flex: 1; font-style: normal; font-size: 9.5px; text-align: center; white-space: nowrap; color: #d9c4a0; background: rgba(0,0,0,.25); border-radius: 5px; padding: 2px 0 1px; }
 #paint .offnav .st i.on { background: #e0462e; color: #fff; box-shadow: 0 0 0 1.5px #ffd38a; }
 #paint .offnav .st i.ok { color: #a8e0a0; }
@@ -1485,14 +1485,13 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
   const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   const R0a = (r, p = 3) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p }), hitA = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   const faces = [...document.querySelectorAll('#amb .amb.br .cp')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 8).map((r) => ({ l: r.left + r.width * 0.15, t: r.top + r.height * 0.08, r: r.right - r.width * 0.15, b: r.top + r.height * 0.4 }));
-  const dr = document.querySelector('#paint > .pt.drow'), pq = document.querySelector('.hud.plq');   // 한 줄 표지는 가운데 현판 바로 아래, 사람 얼굴과 공사 표지는 피해 옆으로
-  if (dr && pq && vis(pq)) {
-    dr.style.marginLeft = dr.style.marginTop = ''; const a = pq.getBoundingClientRect(), r = dr.getBoundingClientRect();
-    const by = a.bottom + 1 - r.top, bx = (a.left + a.right) / 2 - (r.left + r.right) / 2, hud = [...document.querySelectorAll('.hud')].filter((e) => vis(e) && e.id !== 'mgr').map((e) => R0a(e.getBoundingClientRect(), 1));
-    let pick = [bx, by];
-    for (const dy of [0, 10, 20]) { let ok = false; for (const dx of [0, -50, 50, -100, 100, -150, 150, -200, 200]) { const q = { l: r.left + bx + dx, t: r.top + by + dy, r: r.right + bx + dx, b: r.bottom + by + dy }; if (q.l < 2 || q.r > VW - 2) continue; if (!faces.concat(hud).some((z) => hitA(q, z))) { pick = [bx + dx, by + dy]; ok = true; break; } } if (ok) break; }
-    dr.style.marginLeft = pick[0] / k + 'px'; dr.style.marginTop = pick[1] / k + 'px';
+  const dr = document.querySelector('#paint > .pt.drow');   // 세로 표지는 왼쪽 벽 위 고정, 위쪽 구단 이름 띠와 겹치면 그만큼만 아래로
+  if (dr && vis(dr)) {
+    dr.style.marginLeft = dr.style.marginTop = ''; const r = dr.getBoundingClientRect();
+    const low = Math.max(0, ...[...document.querySelectorAll('.hud')].filter((e) => vis(e) && e.id !== 'mgr').map((e) => e.getBoundingClientRect()).filter((h) => h.left < r.right && r.left < h.right && h.top < r.top + 8 && h.bottom > r.top).map((h) => h.bottom + 2 - r.top));
+    if (low) dr.style.marginTop = low / k + 'px';
   }
+
   const fixed = [];
   document.querySelectorAll('.hud').forEach((el) => { if (!vis(el)) return; if (el.id === 'mgr') { const sy = el.querySelector('.say'); [el.querySelector('img'), vis(sy) ? sy : null].forEach((x) => x && fixed.push(R0(x.getBoundingClientRect(), 2))); return; } const r = el.getBoundingClientRect(); if (r.width > 0 && r.width < VW * 0.6) fixed.push(R0(r, 2)); });
   const movers = [];
