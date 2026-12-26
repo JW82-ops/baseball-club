@@ -231,7 +231,7 @@ const office = {
   // 스카우트 면담실 (컨테이너 → 면담실 → 데이터 라운지). 단계가 오르면 선수 카드 뒷면의 가능성 범위가 좁아져요
   subs: ['scout'],
   start: (lv) => ({ scout: lv >= 4 ? 2 : 1 }),
-  pins: { 1: { scout: [44, 44] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [63, 37] }, 5: { scout: [50, 40] } },
+  pins: { 1: { scout: [44, 44] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [44, 46] }, 5: { scout: [50, 40] } },
   names: { scout: ['컨테이너 면담실', '스카우트 면담실', '스카우팅 라운지'] },
   say: { scout: ['컨테이너라 좁지만… 눈은 살아 있습니다! 오늘 고교생 하나 불렀어요.', '면담실이 생기니 부모님들 표정이 달라요. 계약이 훨씬 수월해졌습니다.', '데이터 화면으로 보니 <b>잠재력 범위</b>가 훨씬 좁게 보여요!'] },
   pic: (k, l) => (k === 'scout' && l ? `room/scout${l}` : null),
@@ -243,10 +243,10 @@ const office = {
   },
   infoPins: {
     1: { desk: [74, 74], shelf: [18, 32], window: [88, 51], phone: [36, 64] },   // 창 깃발은 창 아래쪽: 감독 이름표와 안 겹치게
-    2: { desk: [44, 62], shelf: [14, 36], window: [82, 34], phone: [66, 66] },
+    2: { desk: [26, 74], shelf: [14, 36], window: [82, 34], phone: [50, 80] },   // 12/26 통그림: 직원 얼굴·감독 몸 피해서
     3: { desk: [46, 66], shelf: [12, 46], window: [93, 42], phone: [86, 72] },
-    4: { desk: [42, 73], shelf: [36, 38], window: [95, 58], phone: [79, 63] },   // 이름표가 감독 얼굴·현판·이사 버튼·구단 배지에 안 닿게
-    5: { desk: [44, 72], shelf: [31, 60], window: [94, 67], phone: [74, 64] },
+    4: { desk: [42, 73], shelf: [36, 38], window: [95, 58], phone: [93, 76] },   // 이름표가 감독 얼굴·현판·이사 버튼·구단 배지에 안 닿게
+    5: { desk: [44, 72], shelf: [31, 60], window: [95, 30], phone: [74, 64] },
   },
   steam: { 1: [37.5, 54], 2: [61, 68], 3: [37.5, 72], 4: [29.5, 69], 5: [86, 70] },
   tips: {
@@ -947,7 +947,7 @@ export const DR_SCR = [
   { x: 37, y: 39.5, s: 0.78 }, { x: 37.5, y: 39, s: 0.8 }, { x: 37, y: 34, s: 0.9 }, { x: 38, y: 39.5, s: 0.78, tv: 1 }, { x: 37.5, y: 33.5, s: 0.95 },
 ];
 const draft = {
-  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'chp/scout', who: '스카우트 팀장' },
+  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'chp/scout', who: '스카우트 팀장', lv: { 2: 'chp/lead2', 3: 'chp/lead3', 4: 'chp/lead4', 5: 'chp/lead5' } },
   levels: DRAFT_LV, buildWord: ['회의실 넓히기', '공사'],
   img: (lv) => `draft${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.25, 92, 1.8], size: [62, 17.5, 42] }),   // 키: 문 높이의 절반

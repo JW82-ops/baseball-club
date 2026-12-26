@@ -677,7 +677,7 @@ saveFac(S.k, S.places[S.k].lv);
 if (S.places.office) { if (FACS.scout >= 1 && FACS.scout <= 3) S.places.office.subs.scout = FACS.scout; else if (S.k === 'office') saveFac('scout', S.places.office.subs.scout); }
 // 방 안 (시설 깃발을 누르면 들어가는 곳)
 const RM = () => (S.room && P().rooms ? P().rooms[S.room] : null), subL = () => Math.max(1, st().subs[S.room] || 0);
-const MG0 = () => (RM() && RM().mgr) || P().mgr;
+const MG0 = () => { const m = (RM() && RM().mgr) || P().mgr, s = st(), k = s.ht ? 'x' : s.lv; return m && m.lv && m.lv[k] && !RM() && !S.building ? { ...m, img: m.lv[k] } : m; };   // 통그림 속 그 사람 얼굴로 (드래프트 방 2~5단계)
 const MG = () => { const m = MG0(); return m.img === 'sec' ? { img: sec().img, who: `${m.who} ${sec().name}` } : m; };   // 비서는 고른 사람(여성·남성)   // 방마다 담당자 (면담실 = 스카우트 팀장, 굿즈샵 = 점장)
 const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const TIPZ = [0, 72, 60, 100];   // 아래 담당자 말풍선 자리 — 말풍선은 몇 초 뒤 접히니 사람은 여기에도 서요(바닥 앞쪽이 비어 보이지 않게)
