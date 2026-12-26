@@ -9,14 +9,13 @@ const LAMP1 = { 'club/room/gymP1a': [50, 13], 'club/room/gymP1n': [50, 13], 'clu
 export const FX = {};
 const add = (k, o) => { FX[k] = { ...(FX[k] || {}), ...o }; };
 for (const [k, at] of Object.entries(LAMP1)) add(k, { lamp: [at] });
-add('club/room/dinP1a', { steam: [[32, 60], [66, 62], [81, 66]] });
-add('club/room/dinP2b', { steam: [[22, 60]], flag: [[17, 1, 70, 21]] });
-add('club/room/dinP3a', { steam: [[49, 60]] });
-add('stadium/room/foodP1a', { steam: [[18, 45]] });
-add('stadium/room/foodP3a', { steam: [[13, 50]] });
-add('tabs/faR1', { steam: [[47, 56]] });
-add('tabs/faP1', { steam: [[46, 60]] });
-add('futures/room/rehabP3a', { water: [[16, 64, 74, 100]], steam: [[40, 66], [60, 70]] });
+add('club/room/dinP1a', { steam: [[20, 48], [25.5, 46.5]] });   // 밥솥·뒤 냄비 (사람 얼굴 앞 그릇은 김을 안 띄워요)
+add('club/room/dinP2b', { flag: [[17, 1, 70, 21]] });
+add('stadium/room/foodP1a', { steam: [[27.5, 52]] });   // 그릴 오른쪽 (요리사 얼굴 피해서)
+add('stadium/room/foodP3a', { steam: [[14.5, 53]] });   // 불붙은 팬 왼쪽 위
+add('tabs/faR1', { steam: [[46.5, 67.5], [55, 68]] });   // 탁자 위 찻잔
+add('tabs/faP1', { steam: [[46, 66.5], [54, 67]] });
+add('futures/room/rehabP3a', { water: [[16, 64, 74, 100]], steam: [[32, 84], [60, 90]] });   // 사람 없는 물 위
 add('club/room/vidP2a', { screen: [[40, 32, 60, 51]] });
 add('club/room/vidP2n', { screen: [[40, 32, 60, 47]] });
 add('club/room/vidP3a', { screen: [[33, 33, 66, 56]] });

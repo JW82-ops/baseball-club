@@ -455,6 +455,8 @@ body:has(#paint .pt.letter, #paint .pt.trc) .amb { visibility: hidden; }   /* �
 .amb.puff.dust img { width: 54px; left: -27px; animation-duration: 1.6s; }
 @keyframes ambPuff { 0% { transform: translateY(0) scale(.45); opacity: 0 } 18% { opacity: .9 } 100% { transform: translateY(-46px) scale(1.25); opacity: 0 } }
 .amb.puff.dust img { animation-name: ambDust; }
+.amb.puff.lo img { width: 26px; left: -13px; animation-name: ambPuffLo; }   /* 통그림 김: 그릇·냄비 위에서만 작게 (사람 얼굴에 안 닿게) */
+@keyframes ambPuffLo { 0% { transform: translateY(0) scale(.5); opacity: 0 } 20% { opacity: .85 } 100% { transform: translateY(-22px) scale(1.1); opacity: 0 } }
 @keyframes ambDust { 0% { transform: translateY(0) scale(.4); opacity: 0 } 15% { opacity: .95 } 100% { transform: translateY(-14px) scale(1.3); opacity: 0 } }
 .amb.phone .cut, .amb.phone .put { position: absolute; bottom: 0; display: block; transform-origin: 50% 90%; }
 .amb.phone .cut { background-repeat: no-repeat; background-size: 844px 474.75px; -webkit-mask-image: radial-gradient(ellipse at 50% 55%, #000 55%, transparent 72%); mask-image: radial-gradient(ellipse at 50% 55%, #000 55%, transparent 72%); }
@@ -890,7 +892,7 @@ function liveFx() {
     crop(cx - w / 2, top, cx + w / 2, Math.min(100, b + 2), cx, Math.min(100, b + 2), 'br', `animation-duration:${R(2.7, 3.9).toFixed(2)}s;animation-delay:-${R(0, 3).toFixed(2)}s`);
   }
   for (const [x, y] of fx.lamp || []) { crop(x - 3.2, y - 14, x + 3.2, y + 4.5, x, y - 14, 'lamp'); const g = ambEl('<b></b>', x, y, 'lv lamp'); }
-  for (const [x, y] of fx.steam || []) ambLoop(() => puff(x + (Math.random() - 0.5) * 3, y, 'steam', 1), R(200, 900), () => R(1300, 2100));
+  for (const [x, y] of fx.steam || []) ambLoop(() => { const d = ambEl(`<img src="${AMB}a_steam.webp?v=${AMBV}" alt="">`, x + (Math.random() - 0.5) * 0.8, y, 'puff steam lo'); if (d) setTimeout(() => d.remove(), 2600); }, R(200, 900), () => R(1300, 2100));
   for (const [x1, y1, x2, y2] of fx.screen || []) ambEl(`<i style="left:0;top:0;width:${(x2 - x1) / 100 * IW}px;height:${(y2 - y1) / 100 * IH}px;animation-delay:-${R(0, 3).toFixed(2)}s,-${R(0, 2).toFixed(2)}s"></i>`, x1, y1, 'lv scr');
   for (const [x1, y1, x2, y2] of fx.crowd || []) { const n = Math.max(3, Math.round((x2 - x1) / 6)), sw = (x2 - x1) / n; for (let i = 0; i < n; i++) { const a = x1 + i * sw - sw * 0.3, c = x1 + (i + 1) * sw + sw * 0.3; crop(a, y1, c, y2, a, y1, 'crowd', `animation-duration:${R(2, 3.6).toFixed(2)}s;animation-delay:-${R(0, 3).toFixed(2)}s`); } }
   for (const [x1, y1, x2, y2] of fx.flag || []) crop(x1, y1, x2, y2, x1, y1, 'flag', `animation-delay:-${R(0, 3).toFixed(2)}s`);
@@ -985,7 +987,8 @@ function deco() {
   const p = P(), lv = st().lv;
   $('sky').style.display = outdoor() ? '' : 'none';
   $('lights').innerHTML = S.building || S.room ? '' : ((p.towers || {})[lv] || []).map(([x, y]) => { const [sx, sy] = toStage(x, y); return `<div class="flare" style="left:${sx}px;top:${sy}px"></div>`; }).join('');
-  const m = (p.steam || {})[lv];
+  const bgk = (bgUrl().match(/assets\/ui\/(.+?)\.webp/) || [])[1];
+  const m = bgk && PEOPLE[bgk] ? null : (p.steam || {})[lv];   // 사람까지 그린 통그림엔 예전 자리 김을 안 띄워요 (얼굴 위로 지나가서)
   $('deco').innerHTML = m && !S.building && !S.room ? (() => { const [x, y] = toStage(...m); return `<div class="steam" style="left:${x}px;top:${y}px"><i></i><i></i><i></i></div>`; })() : '';
 }
 setInterval(() => {

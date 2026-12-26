@@ -850,7 +850,7 @@ const train = {
     // 12/26 저녁: 2단계부터는 사람까지 그린 그림이라, 깃발을 그림 속 사람·강도 팻말을 피한 빈 바닥·벽에 세워요 (x = 최첨단)
     2: { cage: [10, 30], pitchlab: [40, 58], agility: [61.7, 72.6], track: [84.4, 78.5], recovery: [94.5, 46.4] },
     3: { cage: [10, 33], pitchlab: [21.1, 76.5], agility: [57.8, 76.1], track: [66, 72.6], recovery: [97.6, 50.7] },
-    4: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [46.9, 50.7], track: [98, 50.7], recovery: [96, 42.8] },
+    4: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [52, 84], track: [98, 50.7], recovery: [96, 42.8] },   // 수비 깃발은 칠판 대신 사다리 앞 바닥
     5: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [66.4, 47.3], track: [98, 67.5], recovery: [96, 50.7] },
     x: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [57.8, 72.6], track: [64, 78.5], recovery: [84.4, 48.9] },
   },
@@ -867,11 +867,7 @@ const train = {
       ? [['이번 주 훈련', 'chalk t'], ['오태양 · 투구 <span class="r">세게</span>', 'chalk'], ['타4 · 투3 · 수5', 'chalk']]
       : [['이번 주 훈련표', 'chalk t'], ['오태양 · 투구 · <span class="r">세게</span>', 'chalk'], ['윤시우 · 타격 · <span class="y">보통</span>', 'chalk'], ['한결 · 주루 · <span class="g">가볍게</span>', 'chalk'], ['타4 · 투3 · 수5 · 주2 · 휴2', 'chalk']];
     const ICS = [['i_cage', '타격'], ['i_pitchlab', '투구', 1], ['i_agility', '수비'], ['u_road', '주루'], ['i_recovery', '휴식']];
-    return rows.map(([h, cls], i) => at2(c, B.x, B.y[i], h, cls, st)).join('')
-      + at2(c, 24, 50, `<div class="nm">오태양 #23 · 투수</div>
-          <div class="ics">${ICS.map(([i, n, on]) => `<span class="tap${on ? ' on' : ''}" data-tap="d">` + `<img src="${c.M16}${i}.webp" alt="">${n}</span>`).join('')}</div>
-          <div class="pw">가볍게<i class="on"></i><i class="on"></i><i class="on"></i>세게</div>
-          <div class="rk"><em>성장 ${c.L.growth >= 1.25 ? '아주 빠름' : '빠름'}</em> · 부상 <b>${[14, 13, 12, 10, 8][c.lv - 1]}%</b></div>`, 'say2', 'transform:translate(-50%,-100%) scale(.84);transform-origin:50% 100%');
+    return rows.map(([h, cls], i) => at2(c, B.x, B.y[i], h, cls, st)).join('');   // 시험 화면에서도 선수 카드는 늘 펼쳐 두지 않아요 (본 게임은 train.js가 접어 둔 카드)
   },
   tap: () => ['투구 · 세게로 정했어요. 성장 그래프는 선수 카드 뒷면에 쌓여요.', '투구 · 세게'],
 };
