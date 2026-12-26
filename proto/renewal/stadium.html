@@ -1477,7 +1477,7 @@ function pctx() {
 function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
 function paint() { document.body.classList.remove('reading', 'mtg'); const f = RM() ? RM().paint : P().paint; try { $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; } catch (e) { showErr(e); } unclutter(); }
 // 12/26 밤: 깃발·이름표·쪽지가 위 띠(구단 이름·돈·공사 표지)나 서로 위에 겹치지 않게, 그린 뒤 화면에서 재서 조금씩 비켜 세워요
-function unclutter() { cancelAnimationFrame(unclutter.f); (unclutter.t || []).forEach(clearTimeout); unclutter.f = requestAnimationFrame(() => { unclutter.t = [40, 450, 1300].map((ms) => setTimeout(unclutterNow, ms)); }); }   // 그림·화면 크기가 자리 잡는 동안 몇 번 더
+function unclutter() { cancelAnimationFrame(unclutter.f); (unclutter.t || []).forEach(clearTimeout); unclutter.f = requestAnimationFrame(() => { unclutter.t = [40, 450, 1300, 2600].map((ms) => setTimeout(unclutterNow, ms)); }); }   // 그림·화면 크기가 자리 잡는 동안 몇 번 더
 function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 제자리(다른 표지가 피해요), 비켜 서는 건 이름표(tag2)와 깃발만
   const sb = stage.getBoundingClientRect(), VW = innerWidth, VH = innerHeight;
   const K = (el) => { const pa = el.offsetParent || el.parentElement; const w = pa && pa.offsetWidth; return w ? pa.getBoundingClientRect().width / w || 1 : 1; };   // 12/27: 깃발 상자·그림 판의 실제 확대 비율 (예전엔 무대 너비로 재서 깃발이 화면 밖으로 밀렸어요)
