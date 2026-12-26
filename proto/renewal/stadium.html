@@ -1488,8 +1488,8 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
   const dr = document.querySelector('#paint > .pt.drow');   // 세로 표지는 왼쪽 벽 위 고정, 위쪽 구단 이름 띠와 겹치면 그만큼만 아래로
   if (dr && vis(dr)) {
     dr.style.marginLeft = dr.style.marginTop = ''; const r = dr.getBoundingClientRect();
-    const low = Math.max(0, ...[...document.querySelectorAll('.hud')].filter((e) => vis(e) && e.id !== 'mgr').map((e) => e.getBoundingClientRect()).filter((h) => h.left < r.right && r.left < h.right && h.top < r.top + 8 && h.bottom > r.top).map((h) => h.bottom + 2 - r.top));
-    if (low) dr.style.marginTop = low / k + 'px';
+    const top = Math.max(Math.max(0, sb.top) + 44, ...[...document.querySelectorAll('.hud')].filter((e) => vis(e) && e.id !== 'mgr').map((e) => e.getBoundingClientRect()).filter((h) => h.left < r.right && r.left < h.right && h.top < 70 && h.bottom < 90).map((h) => h.bottom + 4));   // 그림은 화면보다 커서 위가 잘려요: 실제 보이는 화면 기준으로 구단 이름 띠 바로 아래
+    dr.style.marginTop = (top - r.top) / k + 'px';
   }
 
   const fixed = [];
