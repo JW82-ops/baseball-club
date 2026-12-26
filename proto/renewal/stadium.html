@@ -1483,6 +1483,8 @@ function unclutterNow() {
   const vis = (el) => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
   const R0 = (r, p = 3) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p });
   const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const dr = document.querySelector('#paint > .pt.drow'), pq = document.querySelector('.hud.plq');   // 한 줄 표지는 가운데 현판 바로 아래에
+  if (dr && pq && vis(pq)) { dr.style.marginLeft = dr.style.marginTop = ''; const a = pq.getBoundingClientRect(), r = dr.getBoundingClientRect(); dr.style.marginTop = (a.bottom + 3 - r.top) / k + 'px'; dr.style.marginLeft = ((a.left + a.right) / 2 - (r.left + r.right) / 2) / k + 'px'; }
   const fixed = [];
   document.querySelectorAll('.hud').forEach((el) => { if (!vis(el)) return; if (el.id === 'mgr') { const sy = el.querySelector('.say'); [el.querySelector('img'), vis(sy) ? sy : null].forEach((x) => x && fixed.push(R0(x.getBoundingClientRect(), 2))); return; } const r = el.getBoundingClientRect(); if (r.width > 0 && r.width < VW * 0.6) fixed.push(R0(r, 2)); });
   const movers = [];
