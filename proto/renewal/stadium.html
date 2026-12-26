@@ -1477,7 +1477,7 @@ function pctx() {
 function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
 function paint() { document.body.classList.remove('reading', 'mtg'); const f = RM() ? RM().paint : P().paint; try { $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; } catch (e) { showErr(e); } unclutter(); }
 // 12/26 밤: 깃발·이름표·쪽지가 위 띠(구단 이름·돈·공사 표지)나 서로 위에 겹치지 않게, 그린 뒤 화면에서 재서 조금씩 비켜 세워요
-function unclutter() { cancelAnimationFrame(unclutter.f); unclutter.f = requestAnimationFrame(() => setTimeout(unclutterNow, 40)); }
+function unclutter() { cancelAnimationFrame(unclutter.f); (unclutter.t || []).forEach(clearTimeout); unclutter.f = requestAnimationFrame(() => { unclutter.t = [40, 450, 1300].map((ms) => setTimeout(unclutterNow, ms)); }); }   // 그림·화면 크기가 자리 잡는 동안 몇 번 더
 function unclutterNow() {
   const sb = stage.getBoundingClientRect(), k = sb.width / 844 || 1, VW = innerWidth, VH = innerHeight;
   const vis = (el) => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
