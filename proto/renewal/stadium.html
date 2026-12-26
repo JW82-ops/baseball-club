@@ -433,7 +433,7 @@ body:has(#paint .pt.letter, #paint .pt.trc) .amb { visibility: hidden; }   /* �
 /* 12/26 저녁: 통그림 장면 작은 움직임 — 그림에서 그 자리만 오려 아주 살짝 움직여요 (가장자리는 흐리게 풀어서 배경과 이어져요) */
 .amb.lv i.cp { position: absolute; display: block; background-repeat: no-repeat; background-size: 844px 474.75px; will-change: transform; }
 .amb.lv.br i.cp { -webkit-mask-image: radial-gradient(closest-side, #000 64%, transparent 100%); mask-image: radial-gradient(closest-side, #000 64%, transparent 100%); transform-origin: 50% 96%; animation: lvBreath 3.2s ease-in-out infinite; }
-@keyframes lvBreath { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.005, 1.016) } }
+@keyframes lvBreath { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.007, 1.022) } }
 .amb.lv.lamp i.cp { -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%); mask-image: radial-gradient(closest-side, #000 55%, transparent 100%); transform-origin: 50% 0; animation: lvSway 4.6s ease-in-out infinite; }
 @keyframes lvSway { 0%, 100% { transform: rotate(-1.6deg) } 50% { transform: rotate(1.6deg) } }
 .amb.lv.lamp b { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(255,222,150,.42), rgba(255,210,120,0) 62%); mix-blend-mode: screen; animation: lvGlow 5s ease-in-out infinite; }
