@@ -638,6 +638,7 @@ stadium.rooms.teamstore.mgr = { img: 'chp/shop', who: '굿즈샵 점장' };
 stadium.rooms.teamstore.act = { ico: '🧸', name: '새 굿즈 만들기', kind: 'goods', at: { 1: [44, 74], 2: [42, 80], 3: [60, 82] } };
 for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.values(P.rooms)) r.dir = P.dir;
 for (const [P, k, pre] of [[futures, 'dorm', 'dorm'], [futures, 'academy', 'acad'], [futures, 'rehab', 'rehab'], [stadium, 'foodcourt', 'food'], [stadium, 'teamstore', 'shop'], [stadium, 'bullpen', 'pen'], [stadium, 'kidszone', 'kids'], [stadium, 'skybox', 'sky'], [office, 'scout', 'scout']]) P.rooms[k].scene = sceneOf(pre);
+{ const f = office.rooms.scout.scene; office.rooms.scout.scene = (l, c) => ((l || 1) >= 3 ? null : f(l, c)); }   // 12/26: 3단계 라운지 통그림은 팔이 그려져 있어 빈 방 + 우리 캐릭터로 (다시 그리기 전까지)
 // 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
 clubhouse.info = { roster: { ico: '👕', name: ['라커룸 · 선수단'], say: '우리 선수들 라커예요. 선수 명단과 라인업은 여기서 봐요.', link: { txt: '선수 명단 보기', href: 'hq.html?go=squad' } } };
 clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [30.0, 46.1] }, 3: { roster: [46, 54] }, 4: { roster: [35.9, 67.2] }, 5: { roster: [98, 71.8] }, x: { roster: [42.5, 67.2] } };
