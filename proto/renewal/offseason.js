@@ -295,7 +295,7 @@ export function install(PLACES, R, X) {
     if (st.dm === undefined && R.draftView()?.onUs) st.dm = false;   // 12/26: 칠판은 평소 접어 두고 오른쪽 '지명 회의'로 펼쳐요
     if (st.dm && R.pre() === 'draft') { const ppr = draftPaper(); if (ppr) return ppr; }
     const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
-    if (!v) { const pr = R.pre(); return (pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot']]) : '') + hubTags(c); }
+    if (!v) { const pr = R.pre(); return (pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot'], ['외국인 시장', 'rh:fr']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot'], ['외국인 시장', 'rh:fr']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot'], ['외국인 시장', 'rh:fr']]) : '') + hubTags(c); }
     const ord = v.round ? v.order.slice(Math.max(0, v.idx - 1), v.idx + 3) : v.order.slice(0, 3);
     // 통그림 드래프트 방(12/26)에선 칠판 종이·지명 쪽지가 그림 속 유망주 머리를 가려서, 순번은 오른쪽 안내판 글에 넣어요
     const FULLD = !!PLACES.draft.full, rd = v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명';
@@ -315,7 +315,7 @@ export function install(PLACES, R, X) {
     const w = r ? r.list.filter((x) => x.watched).length : 0;
     return tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b><br><small>${r ? `관심 ${w} · 후보 ${r.list.length}명` : '보고서 아직 없음'}</small>`, 'tag2 hub' + (w ? ' hot' : ''), 'rh:rep')
       + (V ? tapAt(c, at[1][0], at[1][1], `<b>육성군 계약</b><br><small>육성 ${V.dev.length}/${V.devMax} · 후보 ${V.cands.length}명</small>`, 'tag2 hub' + (V.cands.length ? ' hot' : ''), 'rh:dev') : '')
-      + (f ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b><br><small>${f.have}/${f.max}명 · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체'}</small>`, 'tag2 hub', 'rh:fr') : '');
+      + (f && !off ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b><br><small>${f.have}/${f.max}명 · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체'}</small>`, 'tag2 hub', 'rh:fr') : '');
   }
   function devSheet(x, y, msg) {
     const V = R.thirdView(); if (!V) return;
