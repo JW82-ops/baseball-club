@@ -632,7 +632,7 @@ body:has(#paint .pt.trc) #pins, body:has(#paint .pt.lspread) #pins, body:has(#pa
 <div id="blur"></div>
 <div id="stage">
   <div id="wfill"><div id="world">
-    <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+    <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div id="vidL" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="decal" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="ads" style="position:absolute;inset:0;pointer-events:none"></div>
     <div id="sky"></div>
@@ -894,7 +894,7 @@ setInterval(() => { if (st().night || !outdoor() || document.hidden) return; con
 // 치료실·회복실: 찜질 김 · 식당: 라면 김 · 클럽하우스 TV: 화면 깜빡임
 const AMB = '../../assets/ui/amb/', AMBV = 1;
 let ambT = [];
-function ambClear() { ambT.forEach(clearTimeout); ambT = []; const a = $('amb'); if (a) a.innerHTML = ''; }
+function ambClear() { ambT.forEach(clearTimeout); ambT = []; const a = $('amb'); if (a) a.innerHTML = ''; const v = $('vidL'); if (v) v.innerHTML = ''; }
 function ambEl(html, x, y, cls) { const a = $('amb'); if (!a) return null; const [sx, sy] = toStage(x, y); const d = document.createElement('div'); d.className = 'amb ' + cls; d.style.left = sx + 'px'; d.style.top = sy + 'px'; d.innerHTML = html; a.appendChild(d); return d; }
 function ambLoop(fn, first, every) { const go = () => { if (!document.hidden) fn(); ambT.push(setTimeout(go, every())); }; ambT.push(setTimeout(go, first)); }
 // 12/26 저녁: 통그림 작은 움직임. 지금 배경 그림 이름으로 PEOPLE·FX 를 찾아요 (밤 그림·공사 그림은 표에 없어 그대로)
@@ -908,7 +908,7 @@ function liveFx() {
     return ambEl(`<i class="cp" style="left:${l}px;top:${t}px;width:${w}px;height:${hh}px;background-image:url(${u});background-position:${-x1 / 100 * IW}px ${-y1 / 100 * IH}px;${st}"></i>`, ax, ay, 'lv ' + cls);
   };
   if (VID[key] && !/[?&]still\b/.test(location.search)) {   // 시험: 체력실 2단계는 짧은 반복 영상 (주소에 ?still 을 붙이면 영상 없이 숨쉬기로 비교)
-    ambEl(`<video src="../../assets/ui/${VID[key]}?v=1" muted loop autoplay playsinline preload="auto" disablepictureinpicture style="position:absolute;left:0;top:0;width:${IW}px;height:${IH}px;object-fit:fill"></video>`, 0, 0, 'lv vid');
+    { const vd = ambEl(`<video src="../../assets/ui/${VID[key]}?v=1" muted loop autoplay playsinline preload="auto" disablepictureinpicture style="position:absolute;left:0;top:0;width:${IW}px;height:${IH}px;object-fit:fill"></video>`, 0, 0, 'lv vid'); if (vd) $('vidL').appendChild(vd); }   // 영상은 그림 바로 위 칸에 (깃발·이름표·카드가 영상 위로 보이게)
   } else
   for (const [cx, t, b] of ppl || []) {   // 숨쉬기: 발밑을 붙인 채 몸만 아주 살짝 위아래로
     const hh = b - t, top = t - hh * 0.07, w = hh * 1.08 * (IH / IW) * 0.9;

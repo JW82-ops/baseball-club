@@ -7,7 +7,7 @@ import { faceOf } from './hire.js';
 export function install(PLACES, R, X) {
   const O = PLACES.office; if (!O || !R.staffReport) return;
   const st = { open: false, i: 0 };
-  const FILE = { 1: [87, 62], 2: [85, 58], 3: [86, 60], 4: [87, 62], 5: [85, 60] };   // 창가 쪽(비서 말풍선과 사람 자리 피함)
+  const FILE = { 1: [44, 60], 2: [69, 58], 3: [63, 50], 4: [47, 47], 5: [50, 47] };   // 12/26 밤: 사람까지 그린 사무실 그림에선 창가에 감독이 서 있어서, 사람 사이 빈 벽·책상 위로   // 창가 쪽(비서 말풍선과 사람 자리 피함)
   const gr = (g) => (g ? `<span class="gr g${g}">${g}</span>` : '');
   if (!document.getElementById('rp-css')) { const css = document.createElement('style'); css.id = 'rp-css'; css.textContent = `
 .pt.rpfile{transform:translate(-50%,-100%) rotate(3deg);width:92px;padding:16px 6px 6px;background:linear-gradient(#e9d6a6,#d8bf86);border:1.5px solid #9a7a40;border-radius:4px 4px 6px 6px;box-shadow:0 4px 5px rgba(0,0,0,.4);text-align:center;color:#3e2414;font-size:11px;line-height:1.2}

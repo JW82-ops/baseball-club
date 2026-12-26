@@ -46,6 +46,7 @@ export const VID = {
   'club/room/cageP3a': 'club/room/vid/cageP3a_loop.mp4',
   'club/room/vidP3a': 'club/room/vid/vidP3a_loop.mp4',
   'club/room/lngP3a': 'club/room/vid/lngP3a_loop.mp4',
+  'club/room/agilP3a': 'club/room/vid/agilP3a_loop.mp4',
   'office/officeR5x': 'office/vid/officeR5x_loop.mp4',
   'office/room/scoutP3a': 'office/vid/scoutP3a_loop.mp4',
   'tabs/trainRx': 'tabs/vid/trainRx_loop.mp4',
