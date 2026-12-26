@@ -934,6 +934,7 @@ function liveFx() {
   };
   if (VID[key] && !/[?&]still\b/.test(location.search)) {   // 시험: 체력실 2단계는 짧은 반복 영상 (주소에 ?still 을 붙이면 영상 없이 숨쉬기로 비교)
     { const vd = ambEl(`<video src="../../assets/ui/${VID[key]}?v=1" muted loop autoplay playsinline preload="auto" disablepictureinpicture style="position:absolute;left:0;top:0;width:${IW}px;height:${IH}px;object-fit:fill"></video>`, 0, 0, 'lv vid'); if (vd) $('vidL').appendChild(vd); }   // 영상은 그림 바로 위 칸에 (깃발·이름표·카드가 영상 위로 보이게)
+    for (const [cx, t, b] of ppl || []) { const hh = b - t, w = hh * 1.08 * (IH / IW) * 0.9; const d = ambEl(`<i class="cp" style="left:${-w / 200 * IW}px;top:${-(hh * 1.07) / 100 * IH}px;width:${w / 100 * IW}px;height:${hh * 1.07 / 100 * IH}px;opacity:0"></i>`, cx, b, 'lv br ghost'); }   // 12/27: 영상 방도 사람 자리를 남겨 깃발이 피해요 (안 보임)
   } else
   for (const [cx, t, b] of ppl || []) {   // 숨쉬기: 발밑을 붙인 채 몸만 아주 살짝 위아래로
     const hh = b - t, top = t - hh * 0.07, w = hh * 1.08 * (IH / IW) * 0.9;
