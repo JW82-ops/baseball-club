@@ -174,7 +174,7 @@ export function install(PLACES, R, X) {
     if (!m) {   // 시즌 중: 에이전트 혼자. 시즌이 끝나면 계약이 끝나는 우리 선수를 미리 알려 줘요
       const L = R.faSoon(4), A = X.heads('ag')[0];
       if (!A || !L.length) return '';
-      return X.tapPx(A[0], A[1], `계약 끝나는 우리 선수 ${L.length}명 ▸<br><small>${L.slice(0, 2).map((p) => `${gr(p.grade)}${p.name}`).join(' · ')}${L.length > 2 ? ' 외' : ''} · 시즌 끝나고 협상</small>`, 'tag2', 'soon');
+      return X.tapPx(A[0], A[1] - 16, `계약 끝나는 우리 선수 ${L.length}명 ▸<br><small>${L.slice(0, 2).map((p) => `${gr(p.grade)}${p.name}`).join(' · ')}${L.length > 2 ? ' 외' : ''} · 시즌 끝나고 협상</small>`, 'tag2', 'soon');
     }
     const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
     let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot']], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
