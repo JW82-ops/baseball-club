@@ -292,9 +292,10 @@ export function install(PLACES, R, X) {
     SR.paint = (c) => {
       const h = R.staffOf('headScout'), si = R.scoutInfo(), reg = si.regions.find((r) => r.k === si.assign[0]) || si.regions[0];
       let s = sPaint ? sPaint(c) : '';
-      if (h) s += X.tapAt(c, 19, 44, `${gr(h.grade)}스카우트 팀장 ${h.name}`, 'tag2', 'now');
-      else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, 19, 44, `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
-      s += X.tapAt(c, 78, 42, `파견 지역 <b>${reg.ko}</b> ▸<br><small>${si.slots}명 파견 · 리포트 ${Math.round(si.pts[reg.k] || 0)}</small>`, 'tag2', 'reg');
+      const s3 = /scoutP3/.test(c.bg || ''), TP = s3 ? [12, 66] : [19, 44], RP = s3 ? [72, 88] : [78, 42];   // 12/26 밤: 3단계 라운지 그림은 사람 머리가 이 높이라 이름표를 소파·바닥 쪽으로
+      if (h) s += X.tapAt(c, TP[0], TP[1], `${gr(h.grade)}스카우트 팀장 ${h.name}`, 'tag2', 'now');
+      else { const L = R.staffCands('headScout'), p = L[st.si % L.length]; if (p) s += X.tapAt(c, TP[0], TP[1], `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum('headScout', p)}</small><span class="go">팀장 면접</span>`, 'tag2 hot', 'cand'); }
+      s += X.tapAt(c, RP[0], RP[1], `파견 지역 <b>${reg.ko}</b> ▸<br><small>${si.slots}명 파견 · 리포트 ${Math.round(si.pts[reg.k] || 0)}</small>`, 'tag2', 'reg');
       return s;
     };
     SR.tap = (k, c) => {

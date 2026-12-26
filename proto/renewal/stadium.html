@@ -17,7 +17,7 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 #blur { position: fixed; inset: -40px; background: center / cover; filter: blur(14px) brightness(.85) saturate(1.15); }   /* 양옆 빈 곳: 지금 그림을 흐리게 */
 #stage { position: absolute; width: 844px; height: 390px; transform-origin: 0 0; overflow: visible; background: #3a281c; --ox: 0px; --oy: 0px; --s: 1; }
 /* 폰 화면이 판보다 넓으면 그림을 가운데 기준으로 키워 양옆 빈 곳 없이 채우고, 버튼은 실제 화면 끝에 붙여요 */
-#wfill { position: absolute; inset: 0; transform: scale(var(--s)); transform-origin: 422px 290px; }
+#wfill { position: absolute; inset: 0; transform: translate(0, var(--ty, 0px)) scale(var(--s)); transform-origin: 422px 290px; }   /* --ty: 사람까지 그린 그림은 그림 속 사람 머리~발이 화면 안에 들어오게 위아래로 옮겨요 */
 .sym { font-family: 'Jua', sans-serif !important; }
 /* 글자 테두리: 게임 숫자처럼 */
 .ol { color: #fff; text-shadow: -1.5px -1.5px 0 #3a2208, 1.5px -1.5px 0 #3a2208, -1.5px 1.5px 0 #3a2208, 1.5px 1.5px 0 #3a2208, 0 3px 0 #3a2208; }
@@ -429,7 +429,15 @@ body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져�
 .adb.rope::before { left: 1px; } .adb.rope::after { right: 1px; }
 .adb.empty { background: linear-gradient(#e9e2d2, #d9cfb8); color: #8a7a60; }
 .amb { position: absolute; width: 0; height: 0; pointer-events: none; }
-body:has(#paint .pt.letter, #paint .pt.trc) .amb { visibility: hidden; }   /* 편지·종이·선수 카드가 열려 있을 땐 소품 움직임이 종이 위로 안 올라오게 */
+body:has(#paint .pt.letter, #paint .pt.trc) .amb { visibility: hidden; }
+/* 12/26 밤: 폰(화면이 낮아 그림을 키워 보여 줌)에서도 펼친 종이·카드는 원래 크기로, 지금 보이는 화면 가운데·아래에 맞춰요 (--s 키운 배율, --ty 위아래로 옮긴 만큼) */
+#stage .pt.lspread, #stage .pt.lspread.th3 { left: 422px !important; top: calc(290px + (-92px - var(--ty, 0px)) / var(--s, 1)) !important; transform: translate(-50%, -50%) scale(calc(.74 / var(--s, 1))) !important; }
+#stage .pt.letter { left: 422px !important; top: calc(290px + (-86px - var(--ty, 0px)) / var(--s, 1)) !important; transform: translate(-50%, -50%) rotate(-1deg) scale(calc(.9 / var(--s, 1))) !important; }
+#stage .pt.letter.cp.mt.bd, #stage .pt.letter.cp.mt.fo { transform: translate(-50%, -50%) rotate(-1deg) scale(calc(.84 / var(--s, 1))) !important; }
+#stage .pt.trc { left: 422px !important; top: calc(290px + (96px - var(--ty, 0px)) / var(--s, 1)) !important; transform: translate(-50%, -100%) rotate(-1deg) scale(calc(.8 / var(--s, 1))) !important; }
+#stage .pt.trint[data-tap="tr:open"] { top: calc(290px + (72px - var(--ty, 0px)) / var(--s, 1)) !important; transform: translate(-50%, -50%) scale(calc(1 / var(--s, 1))) !important; }
+body:has(#paint .pt.trc) #pins, body:has(#paint .pt.lspread) #pins, body:has(#paint .pt.letter) #pins { opacity: 0; pointer-events: none; }   /* 카드·편지를 펼치면 깃발은 잠시 숨겨요 */
+   /* 편지·종이·선수 카드가 열려 있을 땐 소품 움직임이 종이 위로 안 올라오게 */
 /* 12/26 저녁: 통그림 장면 작은 움직임 — 그림에서 그 자리만 오려 아주 살짝 움직여요 (가장자리는 흐리게 풀어서 배경과 이어져요) */
 .amb.lv i.cp { position: absolute; display: block; background-repeat: no-repeat; background-size: 844px 474.75px; will-change: transform; }
 .amb.lv.br i.cp { -webkit-mask-image: radial-gradient(closest-side, #000 64%, transparent 100%); mask-image: radial-gradient(closest-side, #000 64%, transparent 100%); transform-origin: 50% 96%; animation: lvBreath 3.2s ease-in-out infinite; }
@@ -716,8 +724,22 @@ function fit() {
   const ox = Math.max(0, (W / k - 844) / 2), oy = Math.max(0, (H / k - 390) / 2); S.s = Math.max((844 + 2 * ox) / 844, (390 + 2 * oy) / 390) * 1.002; S.ox = ox; S.oy = oy;
   stage.style.setProperty('--ox', ox.toFixed(1) + 'px'); stage.style.setProperty('--oy', oy.toFixed(1) + 'px'); stage.style.setProperty('--s', S.s.toFixed(4));
   stage.style.transform = `translate(${(W - 844 * k) / 2}px, ${(H - 390 * k) / 2}px) scale(${k})`; S.k2 = k;
+  try { band(); } catch (e) {}
 }
-const W2S = (x, y) => [422 + (x - 422) * (S.s || 1), 290 + (y - 290) * (S.s || 1)], S2W = (x, y) => [422 + (x - 422) / (S.s || 1), 290 + (y - 290) / (S.s || 1)];   // 그림 좌표 ↔ 판 좌표
+const W2S = (x, y) => [422 + (x - 422) * (S.s || 1), 290 + (y - 290) * (S.s || 1) + (S.ty || 0)], S2W = (x, y) => [422 + (x - 422) / (S.s || 1), 290 + (y - (S.ty || 0) - 290) / (S.s || 1)];   // 그림 좌표 ↔ 판 좌표
+// 12/26 밤: 폰(아이폰 앱 안 브라우저, 위 주소 막대)에선 그림의 위아래가 많이 잘려요 → 사람까지 그린 그림이면 그림 속 사람 머리~발이 보이게 그림을 위아래로 옮겨요
+function band() {
+  const m = (bgUrl().match(/assets\/ui\/(.+?)\.webp/) || [])[1], ppl = m && PEOPLE[m] && !S.building ? PEOPLE[m] : null, s = S.s || 1, oy = S.oy || 0;
+  let ty = 0;
+  if (ppl) {
+    const Y = (pc) => pc / 100 * 474.75 - 33.9, A = Y(Math.min(...ppl.map((p) => p[1]))), B = Y(Math.max(...ppl.map((p) => p[2])));
+    const tyB = 100 + oy - (B + 12 - 290) * s;           // 발 아래 조금 여유
+    const tyT = -oy - 290 - (A - 52 / s - 290) * s;      // 머리 위는 위쪽 현판·돈 자리만큼 비워요
+    ty = tyT <= tyB ? Math.min(Math.max(0, tyT), tyB) : (tyT + 2 * tyB) / 3;
+    ty = Math.min(Math.max(ty, 100 + oy - 150.85 * s), -oy - 290 + 323.9 * s);   // 그림 밖 빈 곳은 안 보이게
+  }
+  S.ty = ty; stage.style.setProperty('--ty', ty.toFixed(1) + 'px');
+}
 addEventListener('resize', fit); fit();
 
 const ICON = (k) => SUBS[k].icon;
@@ -857,6 +879,7 @@ function decals() {
 }
 function setBg(instant) {
   decals();
+  band();
   const u = `url(${bgUrl()})`, a = $('bgA'), b = $('bgB');
   $('blur').style.backgroundImage = u;
   if (instant) { a.style.backgroundImage = u; a.style.opacity = 1; b.style.opacity = 0; showA = true; return; }
@@ -1378,7 +1401,7 @@ function preload() { const p = P(); if (R && htLevel(S.k)) { new Image().src = u
 // 방 안 그림 위에 직접 올리는 층: 방(또는 장소)의 paint(ctx) 가 HTML 을 돌려주고, .tap 을 누르면 tap(key, ctx) → [말, 말풍선]
 function pctx() {
   const facLv = (k) => Math.max(1, Math.min(PLACES[k].levels.length, +FACS[k] || (k === S.k ? st().lv : 1)));
-  return { at: toStage, money: S.money, fmt: fmtMoney, M16, url, lv: st().lv, L: L(), facLv, facImg: (k) => PLACES[k].img(facLv(k)), go: (h) => { location.href = h; }, spend, confetti, repaint: () => setTimeout(paint, 750) };
+  return { at: toStage, money: S.money, fmt: fmtMoney, M16, url, lv: st().lv, room: S.room, sub: S.room ? subL() : 0, bg: (bgUrl().match(/assets\/ui\/(.+?)\.webp/) || [])[1] || '', L: L(), facLv, facImg: (k) => PLACES[k].img(facLv(k)), go: (h) => { location.href = h; }, spend, confetti, repaint: () => setTimeout(paint, 750) };
 }
 // 이름표가 사람 머리 위에 붙는 곳은 사람이 자리 잡은 뒤 한 번 더 그려요 (느린 폰에서 처음엔 사람이 아직 없을 수 있어요)
 function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
