@@ -308,14 +308,14 @@ export function install(PLACES, R, X) {
   };
   // ── 영입 본부 (12/26 준우 "영입 본부로 만들어줘"): 드래프트가 아닐 때 이 방 벽·탁자·전화에 세 갈래 ──
   //   드래프트 보드(고교·대학 후보 보고서·관심 표시, 지명은 오프시즌 드래프트 날) · 육성군 계약(3군) · 외국인 영입(오프시즌은 시장, 시즌 중엔 자리가 꽉 차면 누구를 내보낼지 골라 교체)
-  const HUB = { 1: [[24, 24], [50, 21], [77, 27]], 2: [[24, 22], [50, 20], [77, 26]], 3: [[22, 22], [50, 19], [80, 30]], 4: [[22, 22], [50, 18], [80, 30]], 5: [[22, 20], [50, 17], [80, 28]] };
+  const HUB = { 1: [[37, 51.8], [68.6, 50.4], [86, 60.8]], 2: [[37, 51.8], [68.6, 50.4], [86, 60.8]], 3: [[62.7, 50.4], [7.4, 51.8], [75, 54.8]], 4: [[52, 51.8], [8.6, 51.8], [87, 53.8]], 5: [[52, 51.8], [8.6, 51.8], [87, 53.8]] };   // [보드, 육성군, 외국인] — 사람 머리·안내판을 피해 벽·창가에 꽂아요(폰 844×330에서 하나씩 보고 맞춤)
   const myForeign = () => R.me().roster.map((id) => R.S.players[id]).filter((p) => p && p.foreign);
   function hubTags(c) {
     const at = HUB[c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
     const w = r ? r.list.filter((x) => x.watched).length : 0;
-    return tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b>${r ? ` ${r.list.length}명` : ''} ▸<br><small>${r ? `${r.year} 후보 · 관심 ${w}명` : '후보 보고서'} · 지명은 ${R.pre() === 'resign' ? '재계약 뒤' : '시즌 끝'}</small>`, 'tag2' + (w ? ' hot' : ''), 'rh:rep')
-      + (V ? tapAt(c, at[1][0], at[1][1], `<b>육성군 계약</b> ▸<br><small>육성선수 ${V.dev.length}/${V.devMax} · 계약 후보 ${V.cands.length}명</small>`, 'tag2' + (V.cands.length ? ' hot' : ''), 'rh:dev') : '')
-      + (f ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b> ▸<br><small>우리 외국인 ${f.have}/${f.max} · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체로 영입'}</small>`, 'tag2', 'rh:fr') : '');
+    return tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b><br><small>${r ? `관심 ${w} · 후보 ${r.list.length}명` : '보고서 아직 없음'}</small>`, 'tag2 hub' + (w ? ' hot' : ''), 'rh:rep')
+      + (V ? tapAt(c, at[1][0], at[1][1], `<b>육성군 계약</b><br><small>육성 ${V.dev.length}/${V.devMax} · 후보 ${V.cands.length}명</small>`, 'tag2 hub' + (V.cands.length ? ' hot' : ''), 'rh:dev') : '')
+      + (f ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b><br><small>${f.have}/${f.max}명 · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체'}</small>`, 'tag2 hub', 'rh:fr') : '');
   }
   function devSheet(x, y, msg) {
     const V = R.thirdView(); if (!V) return;
