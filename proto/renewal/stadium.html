@@ -982,7 +982,7 @@ function tip(html, force) {
   tip.last = txt; $('tip').innerHTML = txt; tipFit();
   clearTimeout(quietT);
   if (!html && !force && tipHeard(tipKey(txt))) { $('mgr').classList.add('quiet'); return; }
-  $('mgr').classList.remove('quiet'); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint : P().paint) ? 3500 : 6500);
+  $('mgr').classList.remove('quiet'); quietT = setTimeout(() => $('mgr').classList.add('quiet'), (RM() ? RM().paint || RM().scene : P().paint) ? 3500 : 6500);   // 통그림 방은 그림을 가리지 않게 빨리 접어요
 }
 
 function pins(fresh = []) {
