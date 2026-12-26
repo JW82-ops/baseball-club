@@ -1507,7 +1507,7 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
   for (const m of movers) {
     const r = R0(m.box.getBoundingClientRect());
     let best = null;
-    for (const obs of m.pri ? [placed.concat(faces), placed, fixed] : [placed, fixed]) {   // 다 피할 자리가 없으면 얼굴 → 다른 표지 순으로 양보, 위 띠만은 꼭 피해요
+    for (const obs of [placed.concat(faces), placed, fixed]) {   // 다 피할 자리가 없으면 얼굴 → 다른 표지 순으로 양보, 위 띠만은 꼭 피해요
       for (const [dx, dy] of OFF) { const q = { l: r.l + dx, t: r.t + dy, r: r.r + dx, b: r.b + dy }; if (q.l < 2 || q.r > VW - 2 || q.t < 2 || q.b > VH - 2) continue; if (!obs.some((z) => hit(q, z))) { best = [dx, dy, q]; break; } }
       if (best) break;
     }
