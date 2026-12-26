@@ -1518,6 +1518,7 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
     if (best[0] || best[1]) { { const kk = K(m.el); m.el.style.marginLeft = best[0] / kk + 'px'; m.el.style.marginTop = best[1] / kk + 'px'; } }
     placed.push(best[2]);
   }
+  if (window.__uncDbg) window.__uncDbg.placed = placed.map((z) => [z.l, z.t, z.r, z.b].map(Math.round)), window.__uncDbg.movers = movers.map((m) => [m.pri, (m.el.textContent || '').trim().slice(0, 5)]);
 }
 window.__unc = unclutterNow;   // 점검 스크립트용
 addEventListener('resize', () => unclutter());
