@@ -221,7 +221,7 @@ export function install(PLACES, R, X) {
     window.__RIGWHO = { ...(window.__RIGWHO || {}), cd: { names: [a.name, b && b !== a ? b.name : null], look: { hat: 'hair', male: 1 } } };   // 그림 사람 얼굴 = 이름표 사람 얼굴
     const H = X.heads('cd'), tg = (h, p, k, hot) => (h ? X.tapPx(h[0], h[1], `${gr(p.grade)}${p.name}<br><small>${fmt(p.sign)} · ${effNum(role, p).replace('성장 속도', '성장')}</small><span class="go">면접</span>`, 'tag2' + (hot ? ' hot' : ''), k) : '');
     return tg(H[0], a, 'a', R.NEED_ROLES.includes(role) && !R.staffOf(role)) + (b && b !== a ? tg(H[1], b, 'b') : '')
-      + X.tapAt(c, 31, 40, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>${R.staffOf(role) ? `지금 ${R.staffOf(role).name} 코치 있음 · 뽑으면 교체` : '눌러서 다른 분야'}</small>`, 'tag2' + (R.staffOf(role) ? ' swp' : ''), 'role');
+      + X.tapAt(c, 17, 27, `면접 분야 <b>${R.roleKo(role)}</b> ▸<br><small>${R.staffOf(role) ? `지금 ${R.staffOf(role).name} 코치 있음 · 뽑으면 교체` : '눌러서 다른 분야'}</small>`, 'tag2' + (R.staffOf(role) ? ' swp' : ''), 'role');
   };
   F.tap = (k, c) => {
     const role = st.role || firstNeed(), L = R.staffCands(role);
@@ -249,15 +249,15 @@ export function install(PLACES, R, X) {
   };
   O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'] };
   // 감독이 있으면 사무실을 감독까지 그려 넣은 통그림으로 (12/26). 면접 중(감독 없음)이면 예전처럼 후보 두 사람을 세워요
-  // 감독이 있으면 사무실을 감독까지 그려 넣은 통그림으로. 감독은 창가에서 구장을 보는 뒷모습이라, 누가 감독이 돼도 얼굴이 어긋나지 않아요 (12/26)
+  // 이름표는 감독 머리 위쪽(위 상태줄·이사 버튼에 안 가리게 머리 가운데 높이). 감독이 있으면 사무실을 감독까지 그려 넣은 통그림으로. 감독은 창가에서 구장을 보는 뒷모습이라, 누가 감독이 돼도 얼굴이 어긋나지 않아요 (12/26)
   // 2단계는 아직 예전 통그림(정면 감독). 면접 중(감독 없음)이면 예전처럼 후보 두 사람을 세워요
   const OSP = {
-    1: { img: 'officeQ1', mgr: [65, 30], tags: [] },
+    1: { img: 'officeQ1', mgr: [65, 40], tags: [] },
     2: { img: 'officeP2', mgr: [20, 28], tags: [[53, 41, '사무 직원', ['네, 구단 사무실입니다!', '티켓 문의는 내일 다시 주세요~']]] },
-    3: { img: 'officeQ3', mgr: [82, 45], tags: [[40, 52, '사무 직원', ['감독님, 기자 전화예요!', '오늘 전화만 서른 통째예요']]] },
-    4: { img: 'officeQ4', mgr: [86, 28], tags: [[16, 30, '스카우트', ['고교 대회 보고서 정리 중이에요', '이 선수, 눈여겨볼 만해요']]] },
-    5: { img: 'officeQ5', mgr: [75, 26], tags: [[14, 30, '스카우트', ['해외 리그 보고서도 왔어요', '다음 드래프트 1순위 후보예요']]] },
-    x: { img: 'officeQ5x', mgr: [89, 24], tags: [[33, 22, '스카우트', ['데이터 팀 보고서도 왔어요', '이번 지명은 숫자가 말해 줘요']]] },
+    3: { img: 'officeQ3', mgr: [82, 55], tags: [[40, 52, '사무 직원', ['감독님, 기자 전화예요!', '오늘 전화만 서른 통째예요']]] },
+    4: { img: 'officeQ4', mgr: [86, 44], tags: [[16, 30, '스카우트', ['고교 대회 보고서 정리 중이에요', '이 선수, 눈여겨볼 만해요']]] },
+    5: { img: 'officeQ5', mgr: [75, 42], tags: [[14, 30, '스카우트', ['해외 리그 보고서도 왔어요', '다음 드래프트 1순위 후보예요']]] },
+    x: { img: 'officeQ5x', mgr: [89, 40], tags: [[40, 30, '스카우트', ['데이터 팀 보고서도 왔어요', '이번 지명은 숫자가 말해 줘요']]] },
   };
   O.scene = (lv, ctx, s) => {
     const o = OSP[s && s.ht ? 'x' : lv];

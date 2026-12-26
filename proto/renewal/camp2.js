@@ -124,7 +124,7 @@ export function install(PLACES, R, X) {
   // ── 캠프지 ──
   const CP = PLACES.camp;
   if (CP) {
-    CP.infoPins = { all: { field: [50, 46], pen: [68, 60], track: [86, 80], dorm: [30, 24] } };
+    CP.infoPins = { all: { field: [50, 24], pen: [68, 60], track: [86, 80], dorm: [30, 24] } };
     const p0 = CP.paint, t0 = CP.tap, tips0 = CP.tips;
     const live = () => ['hire', 'camp'].includes(R.pre());
     CP.paint = (c) => {
@@ -249,7 +249,7 @@ export function install(PLACES, R, X) {
   }
   // ── 2군 구장: 3군(육성군) 판 (12/25 끊긴 연결 채우기) — 아카데미 아이 → 3군 → 2군 → 1군 승격 회의
   if (FU) {
-    const tp = { 1: [30, 64], 2: [40, 60], 3: [18, 58], 4: [16, 60], 5: [20, 62] };
+    const tp = { 1: [30, 64], 2: [20, 36], 3: [8, 38], 4: [16, 60], 5: [20, 62] };   // 2·3단계는 통그림 속 선수 얼굴을 안 가리게 하늘·관중석 쪽
     FU.info.third = { ico: '🌱', name: ['3군 · 육성군'], open: () => { X.closeFac && X.closeFac(); st.third = true; st.tmsg = ''; X.repaint(); } };
     for (const lv of [1, 2, 3, 4, 5]) FU.infoPins[lv] = { ...(FU.infoPins[lv] || {}), third: tp[lv] };
     const p1 = FU.paint, t1 = FU.tap;

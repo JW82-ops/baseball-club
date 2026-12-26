@@ -164,8 +164,8 @@ const clubhouse = {
     1: { weight: [53, 60], cage: [10, 62], medical: [82, 72], dining: [28, 64] },
     2: { weight: [84, 56], cage: [91, 66], medical: [91, 46], dining: [24, 64], pitchlab: [50, 34], video: [74, 36], recovery: [12, 30], data: [58, 58] },
     3: { weight: [7, 42], cage: [93, 42], medical: [80, 60], dining: [22, 56], pitchlab: [33, 46], video: [64, 34], recovery: [89, 76], data: [50, 38], lounge: [63, 76], mental: [40, 74], agility: [12, 82] },
-    4: { weight: [9, 44], cage: [92, 44], medical: [80, 62], dining: [36, 46], pitchlab: [26, 40], video: [73, 32], recovery: [89, 80], data: [56, 42], lounge: [18, 54], mental: [64, 48], agility: [44, 88] },
-    5: { weight: [10, 46], cage: [92, 46], medical: [83, 62], dining: [28, 44], pitchlab: [40, 48], video: [62, 48], recovery: [89, 82], data: [70, 38], lounge: [17, 54], mental: [55, 38], agility: [46, 88] },
+    4: { weight: [9, 44], cage: [92, 44], medical: [80, 62], dining: [36, 46], pitchlab: [26, 40], video: [73, 32], recovery: [90, 72], data: [56, 42], lounge: [18, 54], mental: [64, 48], agility: [44, 88] },
+    5: { weight: [10, 46], cage: [92, 46], medical: [83, 62], dining: [28, 44], pitchlab: [40, 48], video: [62, 48], recovery: [90, 72], data: [70, 38], lounge: [17, 54], mental: [55, 38], agility: [46, 88] },
   },
   names: {
     weight: ['타이어 운동', '체력실', '퍼포먼스 짐'], cage: ['빈터 스윙', '실내 케이지', '배팅 랩'], medical: ['구급 상자', '치료실', '메디컬 센터'], dining: ['라면 식탁', '선수 식당', '셰프 식당'],
@@ -231,7 +231,7 @@ const office = {
   // 스카우트 면담실 (컨테이너 → 면담실 → 데이터 라운지). 단계가 오르면 선수 카드 뒷면의 가능성 범위가 좁아져요
   subs: ['scout'],
   start: (lv) => ({ scout: lv >= 4 ? 2 : 1 }),
-  pins: { 1: { scout: [62, 28] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [63, 37] }, 5: { scout: [58, 40] } },
+  pins: { 1: { scout: [44, 24] }, 2: { scout: [54, 36] }, 3: { scout: [62, 34] }, 4: { scout: [63, 37] }, 5: { scout: [58, 40] } },
   names: { scout: ['컨테이너 면담실', '스카우트 면담실', '스카우팅 라운지'] },
   say: { scout: ['컨테이너라 좁지만… 눈은 살아 있습니다! 오늘 고교생 하나 불렀어요.', '면담실이 생기니 부모님들 표정이 달라요. 계약이 훨씬 수월해졌습니다.', '데이터 화면으로 보니 <b>잠재력 범위</b>가 훨씬 좁게 보여요!'] },
   pic: (k, l) => (k === 'scout' && l ? `room/scout${l}` : null),
@@ -244,9 +244,9 @@ const office = {
   infoPins: {
     1: { desk: [74, 74], shelf: [18, 32], window: [88, 51], phone: [36, 64] },   // 창 깃발은 창 아래쪽: 감독 이름표와 안 겹치게
     2: { desk: [44, 62], shelf: [14, 36], window: [82, 34], phone: [66, 66] },
-    3: { desk: [46, 66], shelf: [12, 46], window: [84, 40], phone: [86, 72] },
-    4: { desk: [42, 73], shelf: [20, 41], window: [86, 47], phone: [79, 63] },   // 이름표가 감독 얼굴·현판·이사 버튼·구단 배지에 안 닿게
-    5: { desk: [44, 72], shelf: [10, 30], window: [82, 34], phone: [74, 64] },
+    3: { desk: [46, 66], shelf: [12, 46], window: [93, 33], phone: [86, 72] },
+    4: { desk: [42, 73], shelf: [36, 38], window: [86, 47], phone: [79, 63] },   // 이름표가 감독 얼굴·현판·이사 버튼·구단 배지에 안 닿게
+    5: { desk: [44, 72], shelf: [31, 60], window: [82, 34], phone: [74, 64] },
   },
   steam: { 1: [37.5, 54], 2: [61, 68], 3: [37.5, 72], 4: [29.5, 69], 5: [86, 70] },
   tips: {
@@ -298,10 +298,10 @@ const futures = {
   start: (lv) => ({ dorm: Math.min(3, lv), ...(lv >= 3 ? { academy: 1 } : {}), ...(lv >= 4 ? { rehab: 1 } : {}) }),
   pins: {
     1: { dorm: [14, 50] },
-    2: { dorm: [24, 32], academy: [68, 30], rehab: [88, 56] },
-    3: { dorm: [82, 38], academy: [50, 44], rehab: [56, 64], lights: [30, 24] },
+    2: { dorm: [24, 32], academy: [68, 30], rehab: [8, 44] },
+    3: { dorm: [82, 38], academy: [66, 40], rehab: [56, 64], lights: [30, 24] },
     4: { dorm: [80, 36], academy: [66, 40], rehab: [52, 62], lights: [28, 38] },
-    5: { dorm: [76, 30], academy: [88, 46], rehab: [70, 62], lights: [40, 30] },
+    5: { dorm: [92, 34], academy: [88, 46], rehab: [70, 62], lights: [40, 30] },
   },
   names: { dorm: ['컨테이너 숙소', '기숙사', '유망주 하우스'], academy: ['교실 하나', '육성 아카데미', '아카데미 캠퍼스'], rehab: ['얼음 찜질 의자', '재활 훈련장', '재활 센터'], lights: ['작업등', '야간 조명', '풀 라이트'] },
   say: {
@@ -350,7 +350,7 @@ const camp = {
     track: { ico: '🏃', name: ['러닝 코스'], say: '외야 파울 라인 따라 전력 질주 10번! 다들 헉헉대요.' },
     dorm: { ico: '🏨', name: ['숙소'], say: '저녁엔 숙소에서 영상 미팅을 해요.' },
   },
-  infoPins: { all: { field: [50, 46], pen: [84, 56], track: [86, 76], dorm: [18, 30] } },
+  infoPins: { all: { field: [50, 24], pen: [84, 56], track: [86, 76], dorm: [18, 30] } },
   tips: { all: ['스프링캠프예요! 배팅 연습, 캐치볼, 러닝까지 다 보이죠?', '오른쪽 위 <b>캠프지 바꾸기</b>로 다른 나라에 갈 수 있어요.'] },
 };
 
@@ -700,8 +700,8 @@ const money = {
     safe: { ico: '🪙', name: ['돈 상자', '작은 금고', '철제 금고', '대형 금고', '은행 금고'], quick: true, say: '이번 시즌 쓸 돈이 여기 들어 있어요. 이기고 관중이 늘수록 두둑해져요!' },
   },
   infoPins: {
-    1: { ledger: [9, 64], safe: [19, 46], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
-    2: { ledger: [22, 56], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [13, 35] },
+    1: { ledger: [9, 64], safe: [6, 48], board: [43, 35], cabinet: [83, 52], frontdoor: [13, 35] },
+    2: { ledger: [12, 62], safe: [9, 70], board: [50, 36], cabinet: [72, 44], frontdoor: [13, 35] },
     3: { ledger: [17, 56], safe: [8, 72], board: [44, 38], cabinet: [70, 44], frontdoor: [13, 35] },
     4: { ledger: [26, 63], safe: [6, 52], board: [50, 40], cabinet: [69, 46], frontdoor: [13, 35] },
     5: { ledger: [37, 57], safe: [10, 50], board: [50, 40], cabinet: [86, 44], frontdoor: [13, 35] },
@@ -1053,7 +1053,6 @@ export const EXTRA_SUBS = {
 // 이 사람들은 뒷모습으로 그려서, 누가 와도 그림 얼굴이 사진 얼굴과 어긋나지 않아요. 표에 없는 단계는 예전처럼 움직이는 캐릭터
 const FP = (pre, keys, heads = {}) => Object.fromEntries(keys.map((k) => [k, { img: `${pre}${k}`, heads: heads[k] || {} }]));
 stadium.full = FP('stadP', [1, 2, 3, 4, 5]);
-clubhouse.full = FP('clubP', [2, 4]);
 futures.full = FP('futP', [1, 2, 3]);
 camp.full = { 1: { img: 'P_home', heads: {} }, 2: { img: 'P_okinawa', heads: {} }, 3: { img: 'P_australia', heads: {} } };
 money.full = FP('moneyP', [1, 2, 3, 4, 5]);

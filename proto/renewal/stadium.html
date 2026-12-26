@@ -961,7 +961,7 @@ function hud() {
   $('sname').innerHTML = S.building ? `${BL().title} ${p.buildWord ? '이사 중' : '공사 중'}` : (p.isCamp ? `${flagH(Lv.flag)} ${Lv.title}` : Lv.title);
   $('balls').style.display = p.isCamp ? 'none' : '';
   $('balls').innerHTML = [...p.levels, ...(R && htLevel(S.k) ? [1] : [])].map((_, i) => `<i class="${i < s.lv + (s.ht ? 1 : 0) ? '' : 'off'}${i === 5 ? ' ht' : ''}"></i>`).join('');
-  const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = s.ht && Lv.eff ? Lv.eff : sv.txt;
+  const sv = p.stat(s.lv, Lv); $('statIco').textContent = sv.ico; $('seat').textContent = sv.txt;   // 최첨단 효과 글은 길어서 이름판을 가려요 → 평소 숫자만 (효과는 단계 보기·증축 판에)
   $('coin').textContent = fmtMoney(shownMoney);
   const can = p.isCamp || !!nx;
   $('bld').classList.toggle('max', !can); $('bld').style.display = S.building || (p.isCamp && R && R.pre() === 'camp') ? 'none' : '';   // 캠프 중엔 캠프지를 못 바꾸니 표지판도 숨겨요
