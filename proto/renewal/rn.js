@@ -2155,7 +2155,7 @@ export function weekPreview() {
   if ((t.streak || 0) >= 3) L.push({ k: 'streak', txt: `${t.streak}연승을 이어 갈 수 있을지` }); else if ((t.streak || 0) <= -3) L.push({ k: 'streak', txt: `${-t.streak}연패를 끊을 수 있을지` });
   return L.slice(0, 3);
 }
-export const rivalNow = () => FN.rival(S), grownList = () => FN.grownList(S), achView = () => FN.achView(S, lrCtx()), legacyView = () => FN.legacyView(S);
+export const rivalNow = () => { const r = FN.rival(S); return r ? { ...r, emblem: teamOf(r.id).emblem } : null; }, grownList = () => FN.grownList(S), achView = () => FN.achView(S, lrCtx()), legacyView = () => FN.legacyView(S);
 export function legacyBuild(id) { const r = FN.legacyBuild(S, id); if (r.ok) save(); return r; }
 // 이번 주 작은 목표: 사무실 '이번 주 일정' 판에 보여 줘요 (없으면 새로 정하고 저장)
 export function wgNow() { const had = S.rn.wg, g = KB.wgEnsure(S); if (g && g !== had) save(); return g; }
