@@ -308,13 +308,13 @@ export function install(PLACES, R, X) {
   };
   // ── 영입 본부 (12/26 준우 "영입 본부로 만들어줘"): 드래프트가 아닐 때 이 방 벽·탁자·전화에 세 갈래 ──
   //   드래프트 보드(고교·대학 후보 보고서·관심 표시, 지명은 오프시즌 드래프트 날) · 육성군 계약(3군) · 외국인 영입(오프시즌은 시장, 시즌 중엔 자리가 꽉 차면 누구를 내보낼지 골라 교체)
-  const HUB = { 1: [[37, 51.8], [71, 50.4], [86, 60.8]], 2: [[37, 51.8], [67, 49.2], [86, 60.8]], 3: [[63, 50.4], [8.5, 51.8], [49, 50.4]], 4: [[47, 51.8], [8.6, 51.8], [63.5, 51.2]], 5: [[51, 53.4], [8.6, 51.8], [87, 58.4]] };   // [보드, 육성군, 외국인] — 사람 머리·손·안내판을 피해 벽·칠판·창가에 꽂아요(폰 874×348에서 단계마다 보고 맞춤)
+  const HUB = { 1: [[37, 51.8], [71, 50.4], [86, 60.8]], 2: [[37, 51.8], [67, 49.2], [86, 60.8]], 3: [[63, 50.4], [8.5, 51.8], [49, 50.4]], 4: [[47, 51.8], [8.6, 51.8], [63.5, 51.2]], 5: [[51, 53.4], [8.6, 51.8], [87, 58.4]], x: [[41, 31], [60, 31], [88, 40]] };   // [보드, 육성군, 외국인] — 사람 머리·손·안내판을 피해 벽·칠판·창가에 꽂아요(폰 874×348에서 단계마다 보고 맞춤)
   const myForeign = () => R.me().roster.map((id) => R.S.players[id]).filter((p) => p && p.foreign);
   function hubTags(c) {
-    const pr = R.pre(), RT = { 1: [14, 57.4], 2: [14, 58.2], 3: [63, 57.6], 4: [8.6, 57.0], 5: [51, 45.8] }[c.lv] || [14, 57.4];
+    const pr = R.pre(), RT = { 1: [14, 57.4], 2: [14, 58.2], 3: [63, 57.6], 4: [8.6, 57.0], 5: [51, 45.8], x: [9, 44] }[c.ht ? 'x' : c.lv] || [14, 57.4];
     const route = pr === 'resign' ? ['재계약하러 가기', '협상실에서 마치면 여기서 지명', 'gofa'] : pr === 'fa' ? ['FA 협상실로', '드래프트는 끝났어요', 'gofa'] : pr === 'hire' ? ['사무실로', '드래프트·FA 끝', 'gohq'] : null;
     const go = route ? tapAt(c, RT[0], RT[1], `<b>${route[0]} ▸</b>`, 'tag2 hub hot', route[2]) : '';
-    const at = HUB[c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
+    const at = HUB[c.ht ? 'x' : c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
     const w = r ? r.list.filter((x) => x.watched).length : 0;
     return go + tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b><br><small>${r ? `관심 ${w} · 후보 ${r.list.length}명` : '보고서 아직 없음'}</small>`, 'tag2 hub' + (w ? ' hot' : ''), 'rh:rep')
       + (V ? tapAt(c, at[1][0], at[1][1], `<b>육성군 계약</b><br><small>육성 ${V.dev.length}/${V.devMax} · 후보 ${V.cands.length}명</small>`, 'tag2 hub' + (V.cands.length ? ' hot' : ''), 'rh:dev') : '')
@@ -377,7 +377,7 @@ export function install(PLACES, R, X) {
       if (r.done) { st.dm = false; X.repaint(); return [`<b>${r.name}</b> 지명! 드래프트가 끝났어요. ${r.react?.line || ''} 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.`, '지명!']; }
       st.dmsg = `${r.name} 지명! ${r.react?.line || ''}`; st.ci = 0; X.repaint(); return [`<b>${r.name}</b> 지명! ${r.react?.line || ''} 다른 구단이 뽑고 다시 우리 차례예요.`, null];
     }
-    if (k.startsWith('rh:')) { const i = { 'rh:rep': 0, 'rh:dev': 1, 'rh:fr': 2 }[k], a = (HUB[c.lv] || HUB[3])[i], [x, y] = c.at(a[0], a[1] + 8);
+    if (k.startsWith('rh:')) { const i = { 'rh:rep': 0, 'rh:dev': 1, 'rh:fr': 2 }[k], a = (HUB[c.ht ? 'x' : c.lv] || HUB[3])[i], [x, y] = c.at(a[0], a[1] + 8);
       if (k === 'rh:rep') { if (R.scoutReport()) reportSheet(x, y, 0); else return ['아직 보고서가 없어요. 스카우트 팀장을 뽑고 고교·대학에 보내면 주마다 쌓여요.', null]; }
       if (k === 'rh:dev') devSheet(x, y);
       if (k === 'rh:fr') foreignHub(x, y);

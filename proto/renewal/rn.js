@@ -24,7 +24,7 @@ import { payCamp, finishCampPlan, campPlan, campCost, CAMP_LOCS, CAMP_THEMES } f
 import { REGIONS, assignScout, ensureFront, frontLv, regionOf } from '../../js/engine/front.js';
 import { signPlayer, signingFee, canSign, foreignCount, foreignMax, genForeignPool } from '../../js/engine/market.js';
 import { annualOffer, multiOffer, releaseNego, faMarketOffer, fairSalary, negoPreview, FA_SERVICE } from '../../js/engine/contracts.js';
-import { draftOnClock, DRAFT_ROUNDS, prepDraftClass } from '../../js/engine/season.js';
+import { draftOnClock, DRAFT_ROUNDS, prepDraftClass, fixOrigins } from '../../js/engine/season.js';
 import { potentialEstimate, potOvr, unpackBat, unpackPit, emptyBat, emptyPit, batLine, pitLine, createPlayer, resetSeasonStats } from '../../js/engine/player.js';
 import { TRAITS } from '../../js/data/traits.js';
 import { RIVAL_STYLES, grudgeLabel } from '../../js/engine/rivals.js';
@@ -1647,6 +1647,7 @@ function endDraft() { if (S.draft) finishDraft(S); S.rn.pre = 'fa'; faOpen(); }
 export function draftGold(pid) { const p = S.players[pid]; if (!p || !p.rnS) return false; const e = potentialEstimate(p, scoutLevelOf(S, p)); const g = e.hi >= 85 && e.acc >= 0.5; if (g) { TL.addEdition(S, p, 'gold'); save(); } return g; }
 export function draftView() {
   const d = S.draft; if (!d) return null;
+  if (!d.oFix) { fixOrigins(Object.fromEntries(d.pool.map((id) => [id, S.players[id]]).filter(([, p]) => p && p.amateur !== false))); d.oFix = 1; }   // 예전 저장: 나이와 학교가 안 맞던 후보
   const uid = S.userTeamId, onUs = draftOnClock(S) === uid;
   const cand = d.pool.map((id) => S.players[id]).filter(Boolean).map((p) => {
     const e = potentialEstimate(p, scoutLevelOf(S, p)), mid = (e.lo + e.hi) / 2;

@@ -2,6 +2,7 @@ import { randInt, gauss, chance, pick, rng } from '../core/rng.js';
 import { clamp, formatMoney } from '../core/util.js';
 import { GAMES_PER_WEEK, ROSTER, TRAINING_FOCUS } from '../data/constants.js';
 import { PHILOSOPHIES } from '../data/constants.js';
+import { HIGH_SCHOOLS, UNIVERSITIES } from '../data/names.js';
 import { createPlayer, resetSeasonStats, calcOvr, potOvr, salaryFor, batLine, pitLine, emptyBat, emptyPit, packHistory, unpackBat, unpackPit, careerTotals } from './player.js';
 import { developWeek, healWeek, ageUp, retireChance } from './development.js';
 import { autoAssignLevels, ensureLineupValid, firstTeam, teamPlayers, futures, teamOvr } from './roster.js';
@@ -789,12 +790,16 @@ export const DRAFT_ROUNDS = 5;
 // 미리 만든 선수는 state.preDraft.players 에만 있고 state.players 엔 드래프트 날 들어가요 → 시즌 중 다른 계산에 안 끼어요.
 export function prepDraftClass(state) {
   const year = state.season + 1;
-  if (state.preDraft && state.preDraft.year === year) return state.preDraft;
+  if (state.preDraft && state.preDraft.year === year) { fixOrigins(state.preDraft.players); return state.preDraft; }
   const players = {};
   for (const p of makeDraftPlayers(state)) players[p.id] = p;
   state.preDraft = { year, players, watch: [] };
   return state.preDraft;
 }
+// 이미 만들어 둔 후보(예전 저장)도 나이에 맞는 학교로 — 같은 선수는 늘 같은 학교
+const hsOf = (p) => /고$|고\(/.test(p.origin || ''), hix = (id, n) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; };
+function fixOrigins(players) { for (const p of Object.values(players || {})) { if (!p || p.foreign || p.origin === '독립리그') continue; const young = p.age <= 19; if (young && !hsOf(p)) p.origin = HIGH_SCHOOLS[hix(p.id, HIGH_SCHOOLS.length)]; else if (!young && hsOf(p)) p.origin = UNIVERSITIES[hix(p.id, UNIVERSITIES.length)]; } }
+export { fixOrigins };
 function makeDraftPlayers(state) {
   const out = [];
   const n = state.teamOrder.length * DRAFT_ROUNDS + 25;
@@ -807,7 +812,7 @@ function makeDraftPlayers(state) {
     if (i < 3) pot += randInt(4, 9);
     pot = clamp(pot, ovr + 4, 90);
     const type = chance(0.52) ? 'P' : 'B';
-    const p = createPlayer({ type, age, ovr, pot, nat: leagueNat(state.league, rng), pos: type === 'P' ? (chance(0.55) ? 'SP' : 'RP') : undefined, origin: hs ? undefined : undefined });
+    const p = createPlayer({ type, age, ovr, pot, nat: leagueNat(state.league, rng), pos: type === 'P' ? (chance(0.55) ? 'SP' : 'RP') : undefined, origin: pick(hs ? HIGH_SCHOOLS : UNIVERSITIES) });   // 12/26: 18세는 고교, 22세는 대학 (예전엔 학교를 아무거나 골라 '18세 건국대'가 나왔어요)
     p.draftClass = state.season + 1;
     p.amateur = true;
     out.push(p);
