@@ -308,7 +308,7 @@ export function install(PLACES, R, X) {
   };
   // ── 영입 본부 (12/26 준우 "영입 본부로 만들어줘"): 드래프트가 아닐 때 이 방 벽·탁자·전화에 세 갈래 ──
   //   드래프트 보드(고교·대학 후보 보고서·관심 표시, 지명은 오프시즌 드래프트 날) · 육성군 계약(3군) · 외국인 영입(오프시즌은 시장, 시즌 중엔 자리가 꽉 차면 누구를 내보낼지 골라 교체)
-  const HUB = { 1: [[37, 51.8], [68.6, 50.4], [86, 60.8]], 2: [[37, 51.8], [68.6, 50.4], [86, 60.8]], 3: [[62.7, 50.4], [7.4, 51.8], [75, 54.8]], 4: [[52, 51.8], [8.6, 51.8], [87, 53.8]], 5: [[52, 51.8], [8.6, 51.8], [87, 53.8]] };   // [보드, 육성군, 외국인] — 사람 머리·안내판을 피해 벽·창가에 꽂아요(폰 844×330에서 하나씩 보고 맞춤)
+  const HUB = { 1: [[37, 51.8], [71, 50.4], [86, 60.8]], 2: [[37, 51.8], [71, 50.4], [86, 60.8]], 3: [[61, 50.4], [8.5, 51.8], [35, 46.4]], 4: [[52, 51.8], [8.6, 51.8], [62.5, 51.2]], 5: [[51.5, 54.8], [8.6, 51.8], [87, 58.4]] };   // [보드, 육성군, 외국인] — 사람 머리·손·안내판을 피해 벽·칠판·창가에 꽂아요(폰 874×348에서 단계마다 보고 맞춤)
   const myForeign = () => R.me().roster.map((id) => R.S.players[id]).filter((p) => p && p.foreign);
   function hubTags(c) {
     const at = HUB[c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
@@ -322,6 +322,7 @@ export function install(PLACES, R, X) {
     const sh = (p) => pface(p.name, p.pid);
     const cell = (p, key, tag) => `<div class="pr" data-dv="${key}"><i style="background-image:url(${sh(p)})"></i><span><b>${gr(p.grade)} ${p.name}</b><br><small>${p.pos} ${p.age}세 · 잠재 ${p.pot} · ${tag}</small></span></div>`;
     const L = [...V.cands.map((p) => cell(p, `s:${p.pid}`, '계약 1천만')), ...V.dev.map((p) => cell(p, p.canUp ? `u:${p.pid}` : '', p.canUp ? '정식 등록' : '5월부터 등록'))].slice(0, 6);
+    if (!L.length && !msg) { X.tip(`육성선수 <b>${V.dev.length}/${V.devMax}명</b>. 지금은 데려올 선수가 없어요. 드래프트가 끝나면 안 뽑힌 선수가 생겨서, 이 방 <b>육성군 계약</b>에서 데려와 3군에서 키워요.`); return; }
     const talk = msg || `${V.fm ? `2군 감독 <b>${V.fm.name}</b>이 같이 봐요. ` : '2군 감독이 없어서 잠재력이 흐려요. '}드래프트에서 안 뽑힌 선수를 <b>육성선수</b>로 데려와 3군에서 키워요. 지금 <b>${V.dev.length}/${V.devMax}명</b>.`;
     X.sheet('hire', x, y, talk,
       `<style>.prs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:-2px 0 0 -104px}.pr{display:flex;align-items:center;gap:8px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:5px 9px;font-size:13.5px;line-height:1.3;color:#3e2414}
@@ -338,6 +339,7 @@ export function install(PLACES, R, X) {
   function foreignHub(x, y) {
     if (R.pre()) { foreignSheet(x, y, 0); return; }   // 오프시즌: 해외 리포트 시장에서 바로 계약
     const F = R.foreignSwapList(); if (!F) return;
+    if (F.open && R.roomLeft() <= 0) { releaseSheet(x, y, () => X.repaint()); X.tip('외국인 자리는 있지만 구단 정원(65명)이 꽉 찼어요. 먼저 한 명을 정리하면 교체 후보를 볼 수 있어요.'); return; }
     if (F.open) { X.close(); window.openForeignSwap && window.openForeignSwap(); return; }
     const L = myForeign();
     X.sheet('hire', x, y, `외국인 자리가 <b>${F.have}/${F.max}</b> 다 찼어요. 새로 데려오려면 한 명을 내보내야 해요. 고르면 방출 종이가 나오고, 공시하면 바로 교체 후보를 보여 드려요.`,
