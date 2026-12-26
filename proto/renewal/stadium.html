@@ -276,7 +276,19 @@ body.reading #pins { display: none; }
 body.mtg #mgr { display: none; }   /* 회의 종이를 펼치면 아래 말풍선도 잠시 숨겨요 (할 말은 종이 안에) */
 body.reading #mgr .say { display: none; }   /* 일지·회의 종이가 커져서 펼친 동안은 말풍선을 접어요 */
 .pt.letter.cp.mt .ops { max-height: 168px; }
-.pt.letter.cp.mt .ttl { white-space: nowrap; }   /* 편지를 펼치면 깃발은 잠시 숨겨요 */
+.pt.letter.cp.mt .ttl { white-space: nowrap; }
+/* 12/26 회의는 방 안 물건으로: 드래프트 = 나무 테 칠판에 꽂은 메모 카드, FA = 가죽 서류철 */
+.pt.letter.cp.mt.bd { background: radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.07), rgba(0,0,0,0) 60%), linear-gradient(#2f5a46, #24493a) !important; border: 10px solid #8a5a2b; border-image: linear-gradient(135deg, #a8743e, #7a4a22 50%, #a06a35) 1; border-radius: 3px; box-shadow: 0 6px 0 #5a3517, 0 10px 18px rgba(0,0,0,.45); color: #f4f1e6; }
+.pt.letter.cp.mt.bd .ttl { color: #fdf8e8; border-bottom: 1.5px dashed rgba(255,255,255,.45); text-shadow: 0 0 1px rgba(255,255,255,.6); letter-spacing: .3px; }
+.pt.letter.cp.mt.bd .ttl small { color: #d9e7c9 !important; }
+.pt.letter.cp.mt.bd .op { background: #fffbec !important; border-color: #e2d3a8 !important; transform: rotate(var(--rt, -.6deg)); box-shadow: 0 2px 3px rgba(0,0,0,.35); position: relative; color: #3e2414; }
+.pt.letter.cp.mt.bd .op:nth-child(2n) { --rt: .7deg; }
+.pt.letter.cp.mt.bd .op::before { content: ''; position: absolute; top: -4px; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a7a, #c0392b 60%, #7a1e14); box-shadow: 0 1px 1px rgba(0,0,0,.4); }
+.pt.letter.cp.mt.bd .note { color: #ffe08a !important; }
+.pt.letter.cp.mt.bd .bt b { background: linear-gradient(#f4ecd8, #d9cba8) !important; border-color: #8a5a2b !important; }
+.pt.letter.cp.mt.fo { box-shadow: 0 0 0 9px #6e3f22, 0 0 0 11px #4a2814, 0 9px 18px 6px rgba(0,0,0,.4) !important; border: none; border-radius: 2px; }
+.pt.letter.cp.mt.fo::before { content: ''; position: absolute; top: -17px; left: 50%; transform: translateX(-50%); width: 86px; height: 20px; border-radius: 6px 6px 10px 10px; background: linear-gradient(#f4f4f2, #b9bbbd 55%, #8d9092); border: 1.5px solid #5d6062; box-shadow: 0 2px 2px rgba(0,0,0,.35); }
+.pt.letter.cp.mt.fo .ttl { color: #6e3f22; }   /* 편지를 펼치면 깃발은 잠시 숨겨요 */
 .nm { position: absolute; left: 10px; top: -11px; white-space: nowrap; font-size: 10.5px; color: #fff; background: var(--navy); border-radius: 6px; padding: 2px 7px 1px; }
 .rbtns { right: calc(8px - var(--ox)); bottom: 8px; display: flex; gap: 8px; }
 .rb { width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; position: relative;

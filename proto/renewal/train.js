@@ -41,7 +41,7 @@ export function install(PLACES, R, X) {
   const cast0 = T.cast;
   T.cast = (lv) => cast0(lv).map((p) => p.act === 'swing' ? { ...p, at: [42, lv <= 2 ? 68 : 70] } : p.drill === 'catch' ? { ...p, a: [50, 74], b: [60, 81] } : p.act === 'catch' ? { ...p, at: [70, p.at[1] + 2] } : p.act === 'coach' ? { ...p, at: [52, 87] } : p);
   T.lines = { ...T.lines, co: ['이번 주 훈련표 붙였어요', '쉬는 것도 훈련이야', '자세부터 다시!'] };
-  let cur = null;
+  let cur = null, open = false;   // 선수별 훈련 카드는 코치 클립보드에 접어 두고, 누르면 펼쳐요 (12/26: 늘 펼쳐 두면 방을 가려요)
   const esc = (s) => String(s ?? '').replace(/</g, '&lt;');
   const arrow = (d) => `<svg viewBox="0 0 16 16"><path d="${d < 0 ? 'M11 2 4 8l7 6z' : 'M5 2l7 6-7 6z'}" fill="#7a4a1e"/></svg>`;
   const STN = { cage: '타격', pitchlab: '투구', agility: '수비', track: '주루·체력', recovery: '휴식' };
@@ -64,6 +64,7 @@ export function install(PLACES, R, X) {
         + at2(c, B.x, B.y[3] + 0.6, cnt, 'chalk', st);
     out += tapAt(c, B.px, B.py, `<img src="${c.M16}u_whistle.webp" alt="">훈련 강도 <b class="${b.it}">${iko}</b> <small>바꾸기 ▸</small>`, 'trint', 'tr:int');   // 칠판 오른쪽 나무 팻말: 누르면 가볍게 → 보통 → 세게
     const v = R.trView(cur); if (!v) return out; cur = v.pid;
+    if (!open) return out + tapAt(c, 13, 62, `<img src="${c.M16}u_check.webp" alt="">선수별 훈련 <small>${b.own ? `직접 ${b.own}명` : '감독이 정함'} ▸</small>`, 'trint', 'tr:open');
     const face = headShot(v.name, { cap: C.brick, pid: v.pid });
     const lvKo = v.level === 2 ? '2군' : '1군', sub = `#${v.num} · ${esc(v.pos)} · ${lvKo} · ${v.age}세`;
     const state = v.inj ? `부상 ${esc(v.inj.n)} ${v.inj.w}주` : `컨디션 ${v.cond}`;
@@ -73,7 +74,7 @@ export function install(PLACES, R, X) {
     else {
       const rc = v.own ? `<div class="rc own">직접 고름 <b>${R.TR_KO[v.own]}</b> · 감독은 ${R.TR_KO[v.rec.f]}</div>` : `<div class="rc">감독 추천 <b>${R.TR_KO[v.rec.f]}</b> · ${esc(v.rec.why)}</div>`;
       body = `<div class="ops" style="--n:${v.opts.length}">${v.opts.map((o) => `<span class="tap op${v.now === o.k ? ' on' : ''}${!v.own && v.rec.f === o.k ? '' : v.rec.f === o.k ? ' rec' : ''}" data-tap="tr:f:${o.k}"><img src="${c.M16}${TR_ICO[o.k] || 'u_chart'}.webp" alt="">${o.ko}</span>`).join('')}</div>`
-        + `<div class="ft"><span class="tap au${v.own ? '' : ' on'}" data-tap="tr:auto"><img src="${c.M16}u_squad.webp" alt="">감독에게 맡기기</span><span class="rk">${rc}성장 <i>${v.speed}</i> · 한 달 부상 <b>${v.risk}</b></span></div>`;
+        + `<div class="ft"><span class="tap au" data-tap="tr:close">접기</span><span class="tap au${v.own ? '' : ' on'}" data-tap="tr:auto"><img src="${c.M16}u_squad.webp" alt="">감독에게 맡기기</span><span class="rk">${rc}성장 <i>${v.speed}</i> · 한 달 부상 <b>${v.risk}</b></span></div>`;
     }
     out += at2(c, 19, 70, `<div class="pp"><div class="trh"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="trn"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}</div>`, 'trc');   // 코치 클립보드: 왼쪽 앞 땅바닥 쪽 (그 자리 선수들은 오른쪽으로 비켜 서요, 아래 cast)
     return out;
@@ -81,6 +82,7 @@ export function install(PLACES, R, X) {
   T.tap = (k) => {
     if (!k.startsWith('tr:')) return null;
     const L = R.trList(), i = Math.max(0, L.indexOf(cur));
+    if (k === 'tr:open' || k === 'tr:close') { open = k === 'tr:open'; X.play?.('mitt', 0.3); X.repaint(); return null; }
     if (k === 'tr:prev' || k === 'tr:next') { cur = L[(i + (k === 'tr:next' ? 1 : -1) + L.length) % L.length]; X.repaint(); return null; }
     if (k === 'tr:int') { const o = ['light', 'normal', 'hard'], nx = o[(o.indexOf(R.trBoard().it) + 1) % 3]; R.trSetInt(nx); X.play?.('mitt', 0.3); refresh();
       X.tip(nx === 'hard' ? '이번 주부터 <b>세게</b> 해요. 빨리 크지만 많이 지치고 다치기 쉬워요.' : nx === 'light' ? '이번 주부터 <b>가볍게</b> 해요. 덜 크지만 덜 지치고 잘 안 다쳐요.' : '이번 주부터 <b>보통</b> 강도로 해요.'); return null; }

@@ -162,7 +162,7 @@ export function install(PLACES, R, X) {
     document.body.classList.add('reading', 'mtg');
     const rows = M.ops.map((o) => opRow({ ...o, age: o.age ? `${o.age}세 · <b style="font-weight:normal;color:#8b2431">연 ${fmt(o.ask)} ${o.years}년</b>` : 0 }, o.pid ? `<b class="pk tap" data-tap="fp:${o.pid}">계약서로</b>` : '')).join('');
     const ag = M.against ? `<div class="op v-1"><i class="nf" style="background:#f3c9c0"></i><span><em>감독이 말리는 선수 ▸ <b style="font-weight:normal;color:#c0392b">${M.against.pname}</b> ${M.against.pos} ${M.against.age}세</em><br>${M.against.say}</span></div>` : '';
-    return `<div class="pt letter cp mt"><div class="ttl">FA 영입 회의<small>급한 자리 ${M.need.join('·')}</small></div>${st.fmsg ? `<div class="note">${st.fmsg}</div>` : ''}
+    return `<div class="pt letter cp mt fo"><div class="ttl">FA 영입 회의<small>급한 자리 ${M.need.join('·')}</small></div>${st.fmsg ? `<div class="note">${st.fmsg}</div>` : ''}
       <div class="ops">${rows}${ag}</div><div class="bt"><b class="tap" data-tap="fx">덮기</b></div></div>`;
   }
   FA.paint = (c) => {
@@ -288,7 +288,7 @@ export function install(PLACES, R, X) {
     document.body.classList.add('reading', 'mtg');
     const seen = new Set();
     const rows = M.ops.map((o) => { const dup = o.pid && seen.has(o.pid); if (o.pid) seen.add(o.pid); return opRow(o, o.pid && !dup ? `<b class="pk tap" data-tap="dp:${o.pid}">이 선수 지명</b>` : o.pid ? '<b class="pk" style="opacity:.55">같은 선수</b>' : ''); }).join('');
-    return `<div class="pt letter cp mt"><div class="ttl">${M.round ? `${M.round}라운드 ${M.pick}순번` : '창단 우선지명'} 지명 회의<small>급한 자리: ${M.need.join('·')}</small></div>${st.dmsg ? `<div class="note">${st.dmsg}</div>` : ''}
+    return `<div class="pt letter cp mt bd"><div class="ttl">${M.round ? `${M.round}라운드 ${M.pick}순번` : '창단 우선지명'} 지명 회의<small>급한 자리: ${M.need.join('·')}</small></div>${st.dmsg ? `<div class="note">${st.dmsg}</div>` : ''}
       <div class="ops">${rows}</div><div class="bt"><b class="tap" data-tap="dx">덮고 후보 직접 보기</b></div></div>`;
   }
   D.paint = (c) => {
