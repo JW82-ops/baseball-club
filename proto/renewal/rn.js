@@ -1038,7 +1038,7 @@ export function cardOf(pid) {
     : `스카우트 눈썰미 <b>${eyeG}</b> · 보는 눈 ${Math.round(e.acc * 100)}%<br>${hs ? '오래 볼수록 범위가 좁아져요.' : '<b>스카우트 팀장</b>이 있으면 더 정확해요.'}`;
   const de = (S.rn.dex || {})[p.id], holo = de ? de.ed.map((x) => `${TL.EDS[x.k]} ${x.s}`) : [];
   if (p.legend && !holo.length) holo.push('전설');
-  const jn = p.rnJoin && p.team === S.userTeamId && p.rnJoin.s < S.season ? `${p.rnJoin.s}년 입단 ${p.rnJoin.g} → 지금 ${L6(ovr)}${ovr - p.rnJoin.o > 0 ? ` (+${Math.round(ovr - p.rnJoin.o)})` : ''}` : null;   // 키운 선수: 입단 때와 지금
+  const jn = p.rnJoin && p.team === S.userTeamId && p.rnJoin.s < S.season ? `${String(p.rnJoin.s).slice(-2)}년 입단 ${p.rnJoin.g} → 지금 ${L6(ovr)}` : null;   // 키운 선수: 입단 때와 지금
   const real = { pitches: p.type === 'P' ? pchOf(p).rep : null, rows, pts, lab, stalled, eye: { g: eyeG, txt: '' }, eyeLv: 1, potLo: L6(e.lo), potHi: L6(e.hi), sealGrade: L6(pot), once: null, f, coach: momCoach(p, coach), coachWho, note, gTitle: jn || (hist.length ? '지난 시즌부터 성장' : '올해 성장'), yr: [Math.min(...pts) - 3, Math.max(e.hi, ...pts) + 3], capTop: stalled ? null : e.hi };
   const b = p.cur?.bat, q = p.cur?.pit;
   const line = isP ? (q && q.outs ? `평균자책 ${(q.er * 27 / q.outs).toFixed(2)} · ${q.w}승 ${q.l}패${q.sv ? ` ${q.sv}세` : ''} · 삼진 ${q.so}` : '올해 아직 안 던졌어요')
