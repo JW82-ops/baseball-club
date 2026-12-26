@@ -163,6 +163,7 @@ body.night .flare { opacity: 1; } @keyframes hum { 50% { transform: scale(.92) }
 @keyframes snap { from { transform: scale(.4); opacity: 1 } to { transform: scale(2.2); opacity: 0 } }
 #life { position: absolute; inset: 0; pointer-events: none; }
 #pins, #fx { position: absolute; inset: 0; pointer-events: none; }
+#pins { z-index: 4; }
 #pins > * { pointer-events: auto; }
 
 /* 깃발 이름표 (물건에 꽂힘) */
@@ -544,7 +545,7 @@ body:has(#paint .pt.trc) #pins, body:has(#paint .pt.lspread) #pins, body:has(#pa
 #rot { position: fixed; inset: 0; z-index: 99; display: none; place-items: center; text-align: center; color: #fff3d8; font-size: 18px; background: rgba(20,11,5,.92); }
 @media (orientation: portrait) and (max-width: 600px) { #rot { display: grid; } }
 /* 경영실 방: 그림 속 장부 종이·코르크판·선반 위에 직접 올리는 것들 (떠 있는 판 없이) */
-#paint { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+#paint { position: absolute; inset: 0; pointer-events: none; z-index: 4; }   /* 12/26 밤: 이름표·쪽지가 숨 쉬는 사람 그림(z 3) 뒤로 숨던 것 → 위로 */
 #paint .pt { position: absolute; pointer-events: none; }
 #paint .tap { pointer-events: auto; cursor: pointer; }
 /* 오프시즌 길잡이 판 (offseason.js): 오른쪽 위 '옮기기' 간판 밑에 걸린 작은 나무 판 — 단계 표시 + 다음 단계 버튼 */
@@ -735,7 +736,7 @@ const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const TIPZ = [0, 72, 60, 100];   // 아래 담당자 말풍선 자리 — 말풍선은 몇 초 뒤 접히니 사람은 여기에도 서요(바닥 앞쪽이 비어 보이지 않게)
 const ROOM_SIZE = [62, 18, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
 // 다시 그린 그림(예전 매화 표시를 야구공 배지로 바꾼 것)은 주소 번호를 올려 폰에 남은 예전 그림 대신 새 그림을 받아요
-const REV = new Set(['tabs/draftR5', 'tabs/draftR4', 'office/officeR4', 'office/officeR5', 'office/officeR5x', 'tabs/faP4', 'tabs/faP3', 'club/club3', 'club/club4', 'club/club5', 'club/room/din1', 'club/room/lng1', 'club/room/lng3', 'club/room/rec1', 'futures/room/dorm1', 'office/room/scout3', 'office/room/scoutP3a', 'stadium/room/food1', 'stadium/room/food2', 'stadium/room/food3', 'stadium/room/shop1', 'stadium/room/shop2', 'stadium/room/shop3', 'stadium/room/sky1']);
+const REV = new Set(['tabs/frontP1', 'tabs/frontP2', 'tabs/frontP4', 'tabs/frontP5', 'tabs/frontPx', 'tabs/draftPx', 'tabs/draftR5', 'tabs/draftR4', 'office/officeR4', 'office/officeR5', 'office/officeR5x', 'tabs/faP4', 'tabs/faP3', 'club/club3', 'club/club4', 'club/club5', 'club/room/din1', 'club/room/lng1', 'club/room/lng3', 'club/room/rec1', 'futures/room/dorm1', 'office/room/scout3', 'office/room/scoutP3a', 'stadium/room/food1', 'stadium/room/food2', 'stadium/room/food3', 'stadium/room/shop1', 'stadium/room/shop2', 'stadium/room/shop3', 'stadium/room/sky1']);
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp${REV.has(PLACES[k].dir + name) ? '?v=2' : ''}`;
 
 function fit() {
@@ -1132,6 +1133,7 @@ function pins(fresh = []) {
   }
   sceneTags(box);
   box.classList.toggle('many', box.querySelectorAll('.pn').length >= 7);   // 깃발이 붐비면 동그란 배지로
+  unclutter();
 }
 
 // ── 방 안 할 일 깃발: 면담실 = 오늘 면담, 굿즈샵 = 새 굿즈 만들기 ──
@@ -1468,7 +1470,33 @@ function pctx() {
 }
 // 이름표가 사람 머리 위에 붙는 곳은 사람이 자리 잡은 뒤 한 번 더 그려요 (느린 폰에서 처음엔 사람이 아직 없을 수 있어요)
 function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout(() => { if (!$('sheet').classList.contains('on')) paint(); }, 900); }
-function paint() { document.body.classList.remove('reading', 'mtg'); const f = RM() ? RM().paint : P().paint; try { $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; } catch (e) { showErr(e); } }
+function paint() { document.body.classList.remove('reading', 'mtg'); const f = RM() ? RM().paint : P().paint; try { $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; } catch (e) { showErr(e); } unclutter(); }
+// 12/26 밤: 깃발·이름표·쪽지가 위 띠(구단 이름·돈·공사 표지)나 서로 위에 겹치지 않게, 그린 뒤 화면에서 재서 조금씩 비켜 세워요
+function unclutter() { cancelAnimationFrame(unclutter.f); unclutter.f = requestAnimationFrame(() => setTimeout(unclutterNow, 40)); }
+function unclutterNow() {
+  const sb = stage.getBoundingClientRect(), k = sb.width / 844 || 1, VW = innerWidth, VH = innerHeight;
+  const vis = (el) => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
+  const R0 = (r, p = 3) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p });
+  const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const fixed = [];
+  document.querySelectorAll('.hud').forEach((el) => { if (!vis(el)) return; if (el.id === 'mgr') { const sy = el.querySelector('.say'); [el.querySelector('img'), vis(sy) ? sy : null].forEach((x) => x && fixed.push(R0(x.getBoundingClientRect(), 2))); return; } const r = el.getBoundingClientRect(); if (r.width > 0 && r.width < VW * 0.6) fixed.push(R0(r, 2)); });
+  const movers = [];
+  document.querySelectorAll('#paint > .pt').forEach((el) => { el.style.marginLeft = el.style.marginTop = ''; const r = el.getBoundingClientRect(); if (!vis(el) || r.width > 300 || r.height > 130 || el.classList.contains('mini') || el.classList.contains('offnav')) { if (vis(el) && r.width <= 300 && r.height <= 130) fixed.push(R0(r, 1)); return; } movers.push({ el, box: el, pri: el.classList.contains('tag2') ? 0 : 1 }); });
+  document.querySelectorAll('#pins > .pn, #pins > .site').forEach((el) => { el.style.marginLeft = el.style.marginTop = ''; const box = el.querySelector('.flag, .sign') || el; if (vis(box)) movers.push({ el, box, pri: 2 }); });
+  movers.sort((a, b) => a.pri - b.pri);
+  const OFF = []; for (const dy of [0, -14, 14, -28, 28, -42, 42, 56, -56, 70, 84]) for (const dx of [0, 36, -36, 72, -72, 108, -108]) OFF.push([dx, dy]);
+  OFF.sort((a, b) => Math.abs(a[0]) * 1.3 + Math.abs(a[1]) - (Math.abs(b[0]) * 1.3 + Math.abs(b[1])));
+  const placed = fixed.slice();
+  for (const m of movers) {
+    const r = R0(m.box.getBoundingClientRect());
+    let best = null;
+    for (const [dx, dy] of OFF) { const q = { l: r.l + dx, t: r.t + dy, r: r.r + dx, b: r.b + dy }; if (q.l < 2 || q.r > VW - 2 || q.t < 2 || q.b > VH - 2) continue; if (!placed.some((z) => hit(q, z))) { best = [dx, dy, q]; break; } }
+    if (!best) { placed.push(r); continue; }
+    if (best[0] || best[1]) { m.el.style.marginLeft = best[0] / k + 'px'; m.el.style.marginTop = best[1] / k + 'px'; }
+    placed.push(best[2]);
+  }
+}
+addEventListener('resize', () => unclutter());
 $('paint').addEventListener('click', (e) => {
   const el = e.target.closest('.tap'); if (!el) return; e.stopPropagation();
   const h = (RM() || P()).tap, r = h && h(el.dataset.tap, pctx()); play('mitt', 0.35);
