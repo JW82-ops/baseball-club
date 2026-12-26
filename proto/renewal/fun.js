@@ -22,7 +22,9 @@ const story = (S, p, text, icon = '📖') => { p.story = [...(p.story || []), { 
 
 // ── ① 라이벌 ──
 export function rival(S) {
-  const t = U(S), id = t.rivalId; if (!id || !S.teams[id]) return null;
+  const t = U(S), F0 = fn(S);
+  if (!t.rivalId && !(F0.rv && S.teams[F0.rv])) { const g = (S.rivals || []).slice().sort((a, b) => (b.style === 'troll') - (a.style === 'troll') || b.grudge - a.grudge)[0]; const hot = Object.entries(t.rivalry || {}).sort((a, b) => b[1] - a[1])[0]; F0.rv = g ? g.tid : hot ? hot[0] : null; }   // 엔진 라이벌이 아직 없으면 도발꾼 단장 팀
+  const id = t.rivalId || F0.rv; if (!id || !S.teams[id]) return null;
   const y = S.rn.h2h?.[S.season]?.[id] || [0, 0], gm = (S.rivals || []).find((r) => r.tid === id), F = fn(S);
   return { id, name: S.teams[id].name, short: S.teams[id].short, emblem: S.teams[id].emblem, w: y[0], l: y[1], gm: gm ? gm.name : null, cups: F.cups.length, lost: (F.cupLost || []).length };
 }
@@ -192,7 +194,7 @@ const ARCS = {
   duel: {
     pick: (S) => { const L = first(S).filter((p) => p.type !== 'P'); for (const a of L) { if (a.age > 24) continue; const b = L.find((q) => q !== a && q.pos === a.pos && q.age >= 28); if (b) return [a, b]; } return null; },
     s: [
-      (p, a, b, S, A) => { const v = S.players[A.duel]; return { subj: `${p.name}와 ${v ? v.name : '선배'}의 주전 경쟁`, body: `같은 자리의 신예 ${jo(p.name, '과', '와')} ${v ? `베테랑 ${v.name}` : '베테랑'}이 주전 자리를 두고 붙었어요. 감독이 구단주 생각을 묻네요.`,
+      (p, a, b, S, A) => { const v = S.players[A.duel]; return { subj: `${jo(p.name, '과', '와')} ${v ? v.name : '선배'}의 주전 경쟁`, body: `같은 자리의 신예 ${jo(p.name, '과', '와')} ${v ? `베테랑 ${v.name}` : '베테랑'}이 주전 자리를 두고 붙었어요. 감독이 구단주 생각을 묻네요.`,
         ch: [{ l: `신예 ${p.name}에게 기회를`, sub: '신예 기분 +', fx: { mood: 5 } }, { l: '선배에게 맡긴다', sub: '신예 기분 조금 -', fx: { mood: -2 } }] }; },
       (p, a) => ({ subj: a === 0 ? `${p.name}, 기회를 받고 2주가 지났어요` : `벤치에서 ${jo(p.name, '이', '가')} 이를 악물었어요`, body: a === 0 ? `${jo(p.name, '은', '는')} 실수도 했지만 수비 하나는 확실히 좋아졌대요. 선배는 조용히 개인 훈련을 늘렸어요.` : `${jo(p.name, '은', '는')} 경기 끝나고 혼자 남아 배팅 연습을 해요. 코치들이 "저러다 크게 된다"고 해요.`,
         ch: [{ l: '지금 정한 대로 간다', sub: '컨디션 +', fx: { cond: 3 } }, { l: '번갈아 쓰자고 한다', sub: '선수 기분 조금 +', fx: { mood: 2 } }] }),
@@ -239,7 +241,7 @@ export function arcAnswer(S, m, idx) {
 
 // ── 도발 편지 줄이기: 라이벌 팀 단장 도발만 4주에 한 번 구단주에게, 나머지는 비서가 바로 '경기로 보여주겠다' ──
 export function tauntTrim(S, answerOne) {
-  const F = fn(S), now = weekAbs(S), rid = U(S).rivalId; let n = 0;
+  const F = fn(S), now = weekAbs(S), rid = rival(S)?.id; let n = 0;
   for (const m of S.inbox || []) {
     if (m.kind !== 'rivalTaunt' || m.resolved) continue;
     if (m.data?.tid === rid && (m.week === F.tauntAt || now - (F.tauntAt ?? -9) >= 4)) { F.tauntAt = m.week; continue; }

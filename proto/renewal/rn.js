@@ -930,7 +930,7 @@ export function trBoard() {   // 칠판: 강도, 훈련별 사람 수, 직접 �
 // lvl 2 = 엔진이 정한 진짜 라이벌(관중 25% 더), 1 = 신경전이 붙은 팀. 방송·VS 화면·경기 화면·관중 반응이 달라져요
 export function rivalInfo(oid) {
   const t = me(); if (!oid || !S.teams[oid] || oid === t.id) return null;
-  const heat = Math.round((t.rivalry || {})[oid] || 0), isR = t.rivalId === oid, gm = (S.rivals || []).find((r) => r.tid === oid);
+  const heat = Math.round((t.rivalry || {})[oid] || 0), isR = t.rivalId === oid || (!t.rivalId && FN.rival(S)?.id === oid), gm = (S.rivals || []).find((r) => r.tid === oid);
   const H = S.rn.h2h || {}, y = H[S.season]?.[oid] || [0, 0], all = Object.values(H).reduce((a, s) => { const r = s[oid]; if (r) { a[0] += r[0]; a[1] += r[1]; } return a; }, [0, 0]);
   const top = Object.entries(t.rivalry || {}).filter(([id]) => id !== t.rivalId).sort((a, b) => b[1] - a[1])[0];   // 신경전은 라이벌 다음으로 뜨거운 한 팀, 또는 앙숙이 된 단장 팀만
   const g = gm ? grudgeLabel(gm.grudge) : null, lvl = isR ? 2 : (top && top[0] === oid && heat >= 16) || (gm && gm.grudge >= 45) ? 1 : 0;
