@@ -716,7 +716,7 @@ const ROOM_FLOOR = [60, 1.7, 95, 2.6];
 const TIPZ = [0, 72, 60, 100];   // 아래 담당자 말풍선 자리 — 말풍선은 몇 초 뒤 접히니 사람은 여기에도 서요(바닥 앞쪽이 비어 보이지 않게)
 const ROOM_SIZE = [62, 18, 40];   // 방 안 캐릭터 키: 가구(책상·침대·운동 기구) 높이의 약 1.6배
 // 다시 그린 그림(예전 매화 표시를 야구공 배지로 바꾼 것)은 주소 번호를 올려 폰에 남은 예전 그림 대신 새 그림을 받아요
-const REV = new Set(['club/club3', 'club/club4', 'club/club5', 'club/room/din1', 'club/room/lng1', 'club/room/lng3', 'club/room/rec1', 'futures/room/dorm1', 'office/room/scout3', 'stadium/room/food1', 'stadium/room/food2', 'stadium/room/food3', 'stadium/room/shop1', 'stadium/room/shop2', 'stadium/room/shop3', 'stadium/room/sky1']);
+const REV = new Set(['club/club3', 'club/club4', 'club/club5', 'club/room/din1', 'club/room/lng1', 'club/room/lng3', 'club/room/rec1', 'futures/room/dorm1', 'office/room/scout3', 'office/room/scoutP3a', 'stadium/room/food1', 'stadium/room/food2', 'stadium/room/food3', 'stadium/room/shop1', 'stadium/room/shop2', 'stadium/room/shop3', 'stadium/room/sky1']);
 const url = (k, name) => `../../assets/ui/${PLACES[k].dir}${name}.webp${REV.has(PLACES[k].dir + name) ? '?v=2' : ''}`;
 
 function fit() {
