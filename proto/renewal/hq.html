@@ -705,6 +705,9 @@ function drawPreRN() {
   else if (pr === 'camp') L.push('선수들이 <b>스프링캠프</b>에서 훈련 중이에요. 캠프지에서 한 주씩 코치 보고를 듣고 특별 지도할 선수를 정해요.');
   else if (pr === 'exhib') { const c = R.S.rn.camp; L.push(c ? `스프링캠프 끝! 팀 평균 <b>+${c.avg}</b>${c.mvp ? `, 캠프 MVP <b>${c.mvp}</b>` : ''}${c.focus?.length ? `. 특별 지도: ${c.focus.map((x) => `${x.name} +${x.d}`).join(', ')}` : ''}. 이제 <b>홈 구장</b>에서 시범경기 10경기를 해요. 캠프에서 키운 선수도 기회를 받아요.` : '캠프가 끝났어요. 개막 전에 <b>시범경기</b>로 주전을 점검해요.'); }
   else if (pr === 'open') { const e = R.S.rn.exhib; L.push(e ? `시범경기 <b>${e.w}승 ${e.l}패${e.d ? ` ${e.d}무` : ''}</b>로 끝났어요.${e.moved?.length ? ` 개막 엔트리: ${e.moved.map((x) => `${x.up} 1군, ${x.down} 2군`).join(' · ')}.` : ''} <b>개막!</b>을 누르면 정규시즌이 시작돼요.` : '시범경기까지 끝! <b>개막!</b>을 누르면 정규시즌이 시작돼요.'); }
+  { const lf = R.lrState?.().fun; if (lf && pr === 'hire' && !R.S.rn.funShown?.[lf.s]) { R.S.rn.funShown = { ...(R.S.rn.funShown || {}), [lf.s]: 1 }; R.save();
+    if (lf.cup) L.push(lf.cup.win ? `${lf.s} <b>라이벌 컵</b>을 가져왔어요! ${lf.cup.short}전 ${lf.cup.w}승 ${lf.cup.l}패. 트로피장에 컵이 하나 늘었어요.` : lf.cup.tie ? `${lf.cup.short}전은 ${lf.cup.w}승 ${lf.cup.l}패, 라이벌 컵은 무승부예요.` : `${lf.cup.short}전 ${lf.cup.w}승 ${lf.cup.l}패로 라이벌 컵을 내줬어요. 내년엔 꼭 가져와요.`);
+    if (lf.ach && lf.ach.length) L.push(`지난 시즌 새 업적: <b>${lf.ach.join(', ')}</b>. 트로피장에서 볼 수 있어요.`); } }
   const gl = R.goals(); if (gl.length) L.push(`첫 시즌 작은 목표: ${gl.map((g) => `${g.done ? '✔' : '○'} ${g.ko}`).join(' · ')}`);
   talk('home', L, undefined, true);
 }
@@ -715,9 +718,10 @@ function drawHomeRN() {
   const n = R.nextGame(), t = gameType(), last = R.S.rn.last, wk = R.week() + 1, W = R.weeks(), done = R.seasonOver(), me = R.me();
   const wg = !done && R.S.phase === 'regular' ? R.wgNow?.() : null;   // 이번 주 작은 목표 (kbo.js)
   const bv = wg ? R.boardView?.() : null;   // 이번 주 목표 → 이번 시즌 이사회 목표로 이어지게 같은 줄에
+  const rvB = R.S.phase === 'regular' ? R.rivalNow?.() : null;   // 라이벌과 올해 맞대결 (fun.js)
   $('week').innerHTML = sym(`<h4><span class="i calendar"></span>이번 주 일정</h4><div style="padding:6px 9px 8px;font-size:13px;line-height:1.6;white-space:normal">
     ${done ? '<div>시즌이 끝났어요. <span style="color:var(--brick)">기록</span>에서 결산!</div>' : n ? `<div><span style="color:var(--brick)">${TYPE_NAME[t] || '경기'}</span> vs ${embH(n.opp.emblem, 20)} ${n.opp.short}</div><div style="font-size:12px;color:#6b5a3a">${R.S.phase === 'regular' ? `${Math.min(wk, W)}주차 / ${W}주 · 6경기` : '가을야구 한 경기'}</div>` : '<div>우리 경기 없는 주 · 결과만 보기</div>'}
-    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위${wg ? `<br><span class="i trophy" style="width:22px;height:22px"></span> <span style="color:var(--brick)">목표</span> ${wg.ko.replace('이번 주 ', '').replace('지난주 아픔 털기: ', '')}${bv ? ` · 이사회 ${bv.sat}점` : ''}` : ''}</div>${fastRow(n, done)}</div>`);
+    <div style="border-top:1px dashed #cdb588;margin-top:5px;padding-top:4px;font-size:12px;color:#6b5a3a"><span class="i money" style="width:22px;height:22px"></span> 남은 돈 ${won(money())}<br><span class="i medal" style="width:22px;height:22px"></span> ${me.w}승 ${me.l}패 · ${rankNow()}위${wg ? `<br><span class="i trophy" style="width:22px;height:22px"></span> <span style="color:var(--brick)">목표</span> ${wg.ko.replace('이번 주 ', '').replace('지난주 아픔 털기: ', '')}${bv ? ` · 이사회 ${bv.sat}점` : ''}` : ''}${rvB ? `<br>${embH(rvB.emblem, 20)} <span style="color:var(--brick)">라이벌</span> ${rvB.short} ${rvB.w}승 ${rvB.l}패${rvB.cups ? ` · 컵 ${rvB.cups}개` : ''}` : ''}</div>${fastRow(n, done)}</div>`);
   const L = [];
   if (QS.get('new')) L.push(`반가워요, 구단주님! 오늘부터 <b>${me.name}</b> 시작이에요. 녹슨 컨테이너지만 금방 키워 봐요!`, '한 주마다 <b>훈련·시설 공사·경영</b>을 챙기고, <b>다음 주로</b>를 누르면 경기를 치러요.');
   else if (last && last.games && last.games.length && !done) {
@@ -726,6 +730,10 @@ function drawHomeRN() {
   }
   if (last && last.wg && !done) { const x = last.wg; L.push(x.ok ? `지난주 목표 <b>${x.ko}</b> 성공! (${x.now}) 보상은 <b>${x.rko}</b>!${x.bonus ? ` <b>${x.bonus}</b>!` : ''}` : `지난주 목표 ${x.ko}는 아깝게 놓쳤어요 (${x.now}). 이번 주에 다시 해 봐요!`); }
   if (wg) L.push(`이번 주 목표는 <b>${wg.ko}</b>! 이루면 보상은 <b>${wg.rko}</b>.`);
+  if (last && last.rv && !done) { const r = last.rv; L.push(`라이벌 <b>${r.short}</b>전, 지난주 ${r.w}승 ${r.l}패로 올해 <b>${r.sw}승 ${r.sl}패</b>예요. ${r.say}`); }
+  if (last && last.grow && last.grow.length && !done) for (const g of last.grow) L.push(`<b>${g.name}</b>, ${g.s}년 입단 때 ${g.from}였는데 이제 <b>${g.to}급</b>이 됐어요! 카드 뒷면에 입단 때와 지금이 같이 적혀 있어요.`);
+  if (last && last.ach && last.ach.length && !done) L.push(`새 업적 <b>${last.ach.join(', ')}</b>! <b>구단 사무실</b> 트로피장에 하나 더 올렸어요.`);
+  { const pv = !done && R.weekPreview ? R.weekPreview() : []; if (pv.length) L.push(`이번 주 볼거리: ${pv.map((x) => x.txt).join(' · ')}.`); }
   for (const g of R.takeGoalNews()) L.unshift(`첫 시즌 목표 달성! <b>${g.ko}</b> — 보상 <b>${won(g.reward / 10000)}</b>이 들어왔어요.`);
   if (last && last.rescue) L.unshift(`돈이 바닥나서 스폰서가 <b>${won(last.rescue / 10000)}</b>을 한 번 도와줬어요. 첫 시즌에만 있는 일이니 이제 아껴 써요!`);
   if (done) L.push('한 해 수고 많으셨어요. <b>기록</b>에서 결산을 보고 다음 시즌으로 넘어가요.');

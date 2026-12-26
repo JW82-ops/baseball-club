@@ -9,6 +9,7 @@
 // 편지 종류는 모두 'rn_' 로 시작하고, 답은 rn.js letterAnswer → answer() 로 와요.
 import { pushMail, weekAbs } from '../../js/engine/mail.js';
 import { resolveEvent } from '../../js/engine/events.js';
+import * as FN from './fun.js';
 import { induct, passHof, assignNumber } from '../../js/engine/hof.js';
 import { calcOvr, resetSeasonStats, createPlayer } from '../../js/engine/player.js';
 import * as TL from './talent.js';
@@ -20,7 +21,7 @@ import { LEAGUES } from '../../js/data/club.js';
 import { NPB_TEAMS, MLB_TEAMS } from '../../js/data/teams.js';
 import { formatMoney } from '../../js/core/util.js';
 
-export const LR_KINDS = ['rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach', 'rn_fan', ...KB.KB_KINDS];
+export const LR_KINDS = ['rn_arc', 'rn_ev', 'rn_hof', 'rn_post', 'rn_back', 'rn_promo', 'rn_info', 'rn_legend', 'rn_atm', 'rn_conv', 'rn_coach', 'rn_fan', ...KB.KB_KINDS];
 const won = (n) => formatMoney(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R = () => Math.random();
@@ -31,9 +32,11 @@ const josa = (w, a, b) => { const c = String(w || '').charCodeAt(String(w || '')
 
 // ── 7. 주간 사건: 엔진이 고른 사건(state.pendingEvent)을 구단주 책상 편지로 ──
 export function bridgeEvent(S) {
-  const ev = S.pendingEvent, L = lr(S); if (!ev) { L.ev = null; return; }
+  const ev = S.pendingEvent, L = lr(S), now = weekAbs(S), busy = L.evAt != null && now - L.evAt < 2 && now >= L.evAt;
+  if (!busy && !(ev && L.ev === `${S.season}:${ev.id}:${ev.pid || ''}:${ev.title}`)) { try { if (FN.arcSlot(S)) { L.evAt = now; return; } } catch (e) { console.warn('arc', e); } }   // 이어지는 이야기가 이 자리를 쓰면 이번엔 사건 편지 없이
+  if (!ev) { L.ev = null; return; }
   const key = `${S.season}:${ev.id}:${ev.pid || ''}:${ev.title}`; if (L.ev === key) return;
-  const now = weekAbs(S); if (L.evAt != null && now - L.evAt < 2 && now >= L.evAt) return;   // 사건 편지는 2주에 하나쯤 (그동안 엔진은 새 사건을 안 골라요)
+  if (busy) return;   // 사건 편지는 2주에 하나쯤 (그동안 엔진은 새 사건을 안 골라요)
   L.ev = key; L.evAt = now;
   const p = ev.pid && S.players[ev.pid];
   mail(S, { from: p && p.team === S.userTeamId ? p.id : null, fromName: p ? undefined : '구단 프런트', kind: 'rn_ev', subject: ev.title, body: ev.desc, choices: ev.choices.map((c) => ({ label: c.label, sub: c.sub || '' })), data: { key } });
@@ -44,6 +47,7 @@ export function answer(S, m, idx, ctx) {
   m.resolved = true; m.read = true; m.answer = idx;
   const L = lr(S), t = U(S), d = m.data || {};
   if (m.kind === 'rn_info') return '';
+  if (m.kind === 'rn_arc') return FN.arcAnswer(S, m, idx);
   if (m.kind === 'rn_ev') {
     if (!S.pendingEvent || L.ev !== d.key) return '이미 지나간 일이라 그대로 넘어갔어요.';
     L.ev = null; return resolveEvent(S, idx) || '';
@@ -141,6 +145,7 @@ export function seasonEnd(S, ctx) {
   const rows = ctx.standings ? ctx.standings() : [], rank = rows.find((x) => x.id === S.userTeamId)?.rank || null;
   L.last = { s: S.season, w: t.w, l: t.l, wp: n ? t.w / n : 0.5, champ, rank };
   if (champ) L.titles = [...(L.titles || []), { s: S.season, league: S.league || 'KBO' }];
+  try { L.fun = { s: S.season, cup: FN.rivalCup(S) }; FN.legacySeason(S); L.fun.ach = FN.achNew(S, ctx); } catch (e) { console.warn('fun', e); }
   L.last.profit = (t.ledger?.income || 0) - (t.ledger?.expense || 0);
   judgeExtra(S, rank);
   L.pendingUpkeep = L.upkeep?.s === S.season ? L.upkeep.sum : 0;
