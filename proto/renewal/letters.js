@@ -25,7 +25,7 @@ export function install(PLACES, R, X) {
   const VK = { 1: '찬성', 0: '글쎄요', '-1': '반대' };
   const opRow = (o) => `<div class="op v${o.verdict}${o.empty ? ' no' : ''}">${(() => { const f = o.empty || o.info ? null : faceOf(o.name, o.role); return f ? `<img src="${f}" alt="">` : '<i class="nf"></i>'; })()}<span><em>${o.ko}${o.name ? ` ${esc(o.name)}` : ''}${o.grade ? ' ' + gr(o.grade) : ''}${o.empty || o.info ? '' : ` · <b>${VK[o.verdict]}</b>`}</em><br>${esc(o.say)}</span></div>`;
   // 책상 위 편지 묶음 자리 (단계별 그림의 책상 윗면, 그림 %)
-  const STACK = { 1: [63, 71], 2: [38, 73.5], 3: [40, 81], 4: [47, 86], 5: [38, 84] };
+  const STACK = { 1: [44, 84], 2: [38, 73.5], 3: [40, 81], 4: [47, 86], 5: [38, 84] };   // 1단계: 감독을 그려 넣은 그림에선 책상 왼쪽 앞에 (감독 몸을 가리지 않게)
   const need = () => R.letters().filter((l) => l.need);
   const face = (l) => (l.pid ? headShot(l.who, { cap: C.brick, pid: l.pid }) : null);
   const esc = (s) => String(s || '').replace(/</g, '&lt;');
