@@ -126,7 +126,7 @@
   /* 서류 한 장 크기: 뒤집으면 폭 372 · 오른쪽(성장 그래프·봉인)은 '성장' 탭으로 */
   #cbk .flip.b{width:372px}#cbk .bk .R{display:none}#cbk .bk.gr .L{display:none}#cbk .bk.gr .R{display:block;left:16px;right:auto;width:340px}
   #cbk .bk .hd>span:first-child{display:none}#cbk .bk::before{content:'스카우트 리포트';font-size:12px;line-height:30px;padding-left:12px;color:#5a3a12;box-sizing:border-box;width:150px}
-  #cbk .bk .tabs b{padding:3px 9px 1px;font-size:12px}#cbk .bk .ch .bub{font-size:12px;padding:4px 9px 3px;line-height:1.3}
+  #cbk .bk .tabs b{padding:3px 9px 1px;font-size:12px}#cbk .bk .fx span:nth-child(n+4){display:none}#cbk .bk .ch .bub{font-size:12px;padding:4px 9px 3px;line-height:1.3}
   #cbk .ch .bub em{font-style:normal;background:#1f2c4a;color:#f6ecd4;border-radius:6px;font-size:11px;padding:2px 6px 1px;margin-right:6px}
   `;
 
