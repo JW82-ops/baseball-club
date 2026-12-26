@@ -295,7 +295,7 @@ export function install(PLACES, R, X) {
   const CH = PLACES.clubhouse;
   CH.info = { ...(CH.info || {}), roster: { ico: '📋', name: ['라커룸 · 작전판'], open } };
   // 2군 구장: 1군·2군 엔트리 깃발 → 같은 작전판의 '1군 · 2군' 칸
-  const FU = PLACES.futures, at = { 1: [40, 30], 2: [40, 24], 3: [22, 26], 4: [12, 52], 5: [26, 58] }, fip = FU.infoPins || {};
+  const FU = PLACES.futures, at = { 1: [40, 30], 2: [14, 66], 3: [26, 82], 4: [12, 52], 5: [26, 58] }, fip = FU.infoPins || {};
   FU.info = { ...(FU.info || {}), entry: { ico: '📋', name: ['1군 · 2군 엔트리'], open: () => open('ent') } };
   FU.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(fip[lv] || fip.all || {}), entry: at[lv] }]));
   return { open, close };

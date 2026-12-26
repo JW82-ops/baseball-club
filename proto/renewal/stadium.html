@@ -772,7 +772,7 @@ function PSC() {
   let r = null;
   try { r = p.scene ? p.scene(s.lv, sceneCtx(), s) : null; } catch (e) { r = null; }
   if (!r && p.full) { const F = p.full[s.ht ? 'x' : s.lv]; if (F) r = { img: F.img, heads: F.heads || {}, tags: F.tags || null, ico: F.ico }; }
-  if (r && s.night && p.night) return { ...r, img: IMG(S.k, s, true), tags: null, bare: 1 };   // 밤: 다들 퇴근했어요 (사람 없는 밤 그림, 이름표 자리는 그대로)
+  if (r && s.night && p.night) return { ...r, img: IMG(S.k, s, true), tags: null, heads: {}, bare: 1 };   // 밤: 다들 퇴근했어요 (사람 없는 밤 그림, 사람 이름표도 없어요)
   return r;
 }
 // 통그림 속 사람 머리 위 자리 (그림 %) → 판 좌표. 통그림이 아니면 예전처럼 움직이는 캐릭터 머리 위

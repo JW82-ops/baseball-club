@@ -301,7 +301,7 @@ const futures = {
     2: { dorm: [24, 32], academy: [68, 30], rehab: [8, 44] },
     3: { dorm: [82, 38], academy: [66, 40], rehab: [56, 64], lights: [30, 24] },
     4: { dorm: [80, 36], academy: [66, 40], rehab: [52, 62], lights: [28, 38] },
-    5: { dorm: [92, 34], academy: [88, 46], rehab: [70, 62], lights: [40, 30] },
+    5: { dorm: [94, 62], academy: [88, 46], rehab: [70, 62], lights: [40, 30] },
   },
   names: { dorm: ['컨테이너 숙소', '기숙사', '유망주 하우스'], academy: ['교실 하나', '육성 아카데미', '아카데미 캠퍼스'], rehab: ['얼음 찜질 의자', '재활 훈련장', '재활 센터'], lights: ['작업등', '야간 조명', '풀 라이트'] },
   say: {
@@ -639,7 +639,7 @@ for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.va
 for (const [P, k, pre] of [[futures, 'dorm', 'dorm'], [futures, 'academy', 'acad'], [futures, 'rehab', 'rehab'], [stadium, 'foodcourt', 'food'], [stadium, 'teamstore', 'shop'], [stadium, 'bullpen', 'pen'], [stadium, 'kidszone', 'kids'], [stadium, 'skybox', 'sky'], [office, 'scout', 'scout']]) P.rooms[k].scene = sceneOf(pre);
 // 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
 clubhouse.info = { roster: { ico: '👕', name: ['라커룸 · 선수단'], say: '우리 선수들 라커예요. 선수 명단과 라인업은 여기서 봐요.', link: { txt: '선수 명단 보기', href: 'hq.html?go=squad' } } };
-clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [40, 46] }, 3: { roster: [46, 54] }, 4: { roster: [88, 46] }, 5: { roster: [88, 46] } };
+clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [40, 46] }, 3: { roster: [46, 54] }, 4: { roster: [72, 76] }, 5: { roster: [72, 76] } };
 
 // ───────────────────────── 경영실 (돈·시설·이벤트·스폰서) ─────────────────────────
 // 방 그림 위를 경리·비서·직원이 돌아다니고, 물건 깃발(장부·게시판·진열장)을 누르면 확대되며 그 물건 앞으로 들어가요.
