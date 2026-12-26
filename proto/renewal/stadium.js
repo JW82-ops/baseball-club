@@ -304,7 +304,7 @@ export function createLife(host, opts = {}) {
   const actors = [], drills = [];
   const SIZE = 0.145;   // 다이아몬드 한 변 대비 캐릭터 키
   const CS = opts.scale || 1, CF = opts.fieldScale || CS;   // 캐릭터 크기 배율 (stadium.html은 크게, 사람 수는 maxCast로 줄임)
-  const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5 * CF; return [x, y, Math.max(opts.minF || 0, s)]; };
+  const P = (u, v) => { const [x, y] = H(u, v); const a = H(u + 0.05, v), b = H(u, v + 0.05); const s = (Math.hypot(a[0] - x, a[1] - y) + Math.hypot(b[0] - x, b[1] - y)) / 2 / 0.05 * SIZE / 1.5 * CF * (spec.fk || 1); return [x, y, Math.max(opts.minF || 0, s)]; };
   const floorK = (py) => { const f = spec.floor; if (!f) return 1; const t = Math.max(-0.4, Math.min(1.4, (py - f[0]) / (f[2] - f[0]))); return f[1] + (f[3] - f[1]) * t; };
   // 실내 방: size = [기준 y%, 그 자리에 선 캐릭터 키(그림 높이 %), 눈높이 y%] — 책상 높이의 약 1.6배·문 높이의 절반에 맞춰 정하고, 앞으로 올수록 원근대로 커져요(최대 30%).
   const CH = 0.3054;   // 캐릭터 크기 1 = 그림 높이의 0.3054% (머리 꼭대기까지 약 1.45)

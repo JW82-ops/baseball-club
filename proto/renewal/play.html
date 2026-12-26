@@ -41,7 +41,9 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .bgimg { position: absolute; left: 0; width: 844px; height: 475px; top: -42px; object-fit: cover; }
 
 /* ───── 타이틀 ───── */
-#s-title .gb { height: 72px; font-size: 27px; padding: 0 28px 0 14px; } #s-title .gb img { height: 54px; } #s-title .gb small { font-size: 13px; }
+#s-title .gb { height: 50px; width: 212px; font-size: 21px; padding: 0 14px 0 10px; } #s-title .gb img { height: 38px; } #s-title .gb small { font-size: 11px; }
+/* 버튼은 가운데 두 줄로 작게 — 양옆 인물 6명이 다 보이게 (12/25) */
+#s-title .menu { flex-direction: column; gap: 8px; align-items: center; bottom: 10px; }
 #s-title .round { width: 58px; height: 58px; } #s-title .round img { width: 42px; height: 42px; }
 /* 첫 화면은 움직임 없는 그림 한 장 (준우 12/25) */
 .beam { position: absolute; width: 90px; height: 520px; margin-left: -45px; transform-origin: 50% 0; background: linear-gradient(rgba(255,244,200,.55), rgba(255,244,200,.08) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); mix-blend-mode: screen; filter: blur(2px); animation: sweep 7s ease-in-out infinite alternate; pointer-events: none; }
@@ -184,7 +186,7 @@ input.carve { width: 240px; text-align: center; background: transparent; border:
 <div id="stage">
   <!-- 타이틀 -->
   <div id="s-title" class="scr on">
-    <div class="world"><img class="bgimg" src="../../assets/ui/title/key.webp?v=2" alt="">
+    <div class="world"><img class="bgimg" src="../../assets/ui/title/key.webp?v=3" alt="">
 </div>
     <div class="logo" id="logo">
       <span class="lg lg1" id="lg1"></span>

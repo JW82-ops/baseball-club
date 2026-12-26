@@ -99,21 +99,36 @@ body { position: fixed; inset: 0; font-family: 'Cafe24Ssurround', 'Jua', system-
 .pt.letter .due { position: absolute; left: 16px; bottom: 9px; font-size: 10.5px; color: #c0392b; }
 .pt.letter .lx { position: absolute; right: 12px; bottom: 7px; font-size: 11px; color: #6a5338; background: #efe2c4; border-radius: 9px; padding: 3px 10px 1px; }
 .pt.envs.calm { animation: none; } .pt.envs.calm b { background: #6a5338; }
-.pt.lspread { left: 422px !important; top: 204px !important; transform: translate(-50%, -50%); width: 620px; padding: 8px 10px 30px; background: rgba(62,36,20,.34); border-radius: 14px; pointer-events: auto; }
-.pt.lspread .lsh { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px 4px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; } .pt.lspread .lsh b { font-weight: normal; font-size: 15px; } .pt.lspread .lsh small { font-size: 11px; }
-.pt.lspread .lsg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 8px; }
-.pt.lspread .ev { position: relative; display: flex; align-items: center; gap: 6px; height: 46px; padding: 4px 6px; background: linear-gradient(160deg, #fffaf0, #efe2c4); border: 1px solid #b89a62; border-radius: 4px; box-shadow: 0 2px 3px rgba(0,0,0,.35); color: #3e2414; transform: rotate(var(--r, 0deg)); min-width: 0; }
-.pt.lspread .ev:nth-child(3n+1) { --r: -1.2deg; } .pt.lspread .ev:nth-child(3n+2) { --r: .8deg; } .pt.lspread .ev:nth-child(3n) { --r: -.4deg; }
+/* 편지: 벽에 핀으로 꽂은 쪽지들 — 뒤에 깔린 판 없이 장면 속 물건처럼 (12/25) */
+.pt.lspread { left: 422px !important; top: 204px !important; transform: translate(-50%, -50%); width: 640px; padding: 30px 6px 34px; background: none; border-radius: 0; pointer-events: auto; }
+.pt.lspread .lsh { position: absolute; left: 8px; top: 0; display: flex; align-items: baseline; gap: 7px; padding: 5px 12px 3px; background: linear-gradient(#f7e9b8, #e8d08a); border: 1px solid #a88a4a; border-radius: 3px; box-shadow: 0 3px 4px rgba(0,0,0,.4); color: #4a2e14; transform: rotate(-2deg); }
+.pt.lspread .lsh::before { content: ''; position: absolute; left: 50%; top: -5px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffb3a6, #c0392b 60%, #7a1d12); box-shadow: 0 2px 2px rgba(0,0,0,.45); }
+.pt.lspread .lsh b { font-weight: normal; font-size: 14px; } .pt.lspread .lsh small { font-size: 11px; color: #7a5a30; }
+.pt.lspread .lsg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+.pt.lspread .ev { position: relative; display: flex; align-items: center; gap: 6px; height: 46px; padding: 6px 7px 4px; background: linear-gradient(170deg, #fffdf6, #f1e6cc); border: none; border-radius: 2px; box-shadow: 0 4px 5px rgba(0,0,0,.42), inset 0 -2px 0 rgba(120,90,40,.12); color: #3e2414; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)); min-width: 0; }
+.pt.lspread .ev::before { content: ''; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--pc1, #9fd0ff), var(--pc2, #2a6ab8) 60%, #123a6a); box-shadow: 0 2px 2px rgba(0,0,0,.45); z-index: 2; }
+.pt.lspread .ev:nth-child(1) { --r: -2.4deg; --y: 2px; } .pt.lspread .ev:nth-child(2) { --r: 1.6deg; --y: -3px; --x: 4px; } .pt.lspread .ev:nth-child(3) { --r: -.8deg; --y: 4px; }
+.pt.lspread .ev:nth-child(4) { --r: 1.2deg; --x: -6px; } .pt.lspread .ev:nth-child(5) { --r: -1.8deg; --y: 3px; --x: 3px; } .pt.lspread .ev:nth-child(6) { --r: 2.2deg; --y: -2px; }
+.pt.lspread .ev:nth-child(2n)::before { --pc1: #ffe28a; --pc2: #d9a21a; } .pt.lspread .ev:nth-child(3n)::before { --pc1: #b6f0b0; --pc2: #3c9a3a; }
 .pt.lspread .ev img, .pt.lspread .ev .sl { flex: none; width: 34px; height: 34px; border-radius: 3px; background: #d9e6f0; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
 .pt.lspread .ev .sl { border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff7a6a, #b0261a); width: 26px; height: 26px; margin: 0 5px; }
 .pt.lspread .ev span { flex: 1; min-width: 0; line-height: 1.2; } .pt.lspread .ev b { font-weight: normal; font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt.lspread .ev span small { display: block; font-size: 10.5px; color: #6a5338; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt.lspread .ev em { position: absolute; right: -4px; top: -7px; font-style: normal; font-size: 9.5px; line-height: 1.1; padding: 2px 4px 1px; border: 1.5px solid; border-radius: 5px; transform: rotate(6deg); background: #fffaf0; white-space: nowrap; }
 .pt.lspread .ev em small { font-size: 9px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pt.lspread .ev.nd { box-shadow: 0 0 0 2px #e0462e, 0 2px 3px rgba(0,0,0,.35); } .pt.lspread .ev.nd em { color: #c0392b; } .pt.lspread .ev.dn em { color: #2a5aa8; } .pt.lspread .ev.au em, .pt.lspread .ev.rd em { color: #7a6a4a; }
+.pt.lspread .ev.nd { box-shadow: 0 0 0 2px #e0462e, 0 4px 5px rgba(0,0,0,.42); } .pt.lspread .ev.nd em { color: #c0392b; } .pt.lspread .ev.dn em { color: #2a5aa8; } .pt.lspread .ev.au em, .pt.lspread .ev.rd em { color: #7a6a4a; }
 .pt.lspread .ev.dn, .pt.lspread .ev.au, .pt.lspread .ev.rd { filter: saturate(.75); }
-.pt.lspread .lx { position: absolute; right: 12px; bottom: 6px; font-size: 11px; color: #6a5338; background: #efe2c4; border-radius: 9px; padding: 3px 10px 1px; }
-.pt.lspread .lp { position: absolute; left: 12px; bottom: 6px; font-size: 11px; color: #fff; background: #3d5a8a; border-radius: 9px; padding: 3px 10px 1px; }
+.pt.lspread .lx, .pt.lspread .lp { position: absolute; bottom: 2px; font-size: 11.5px; padding: 5px 12px 3px; border-radius: 2px; box-shadow: 0 3px 4px rgba(0,0,0,.4); }
+.pt.lspread .lx { right: 10px; color: #4a2e14; background: linear-gradient(#f7e9b8, #e8d08a); transform: rotate(2deg); }
+.pt.lspread .lp { left: 10px; color: #fff; background: linear-gradient(#5a7cb4, #34548a); transform: rotate(-1.5deg); }
+/* 3군 게시판: 위에 종이 꼬리표(탭), 노란 메모 한 장 */
+.pt.lspread.th3 { top: 214px !important; }
+.pt.lspread .ttab { position: absolute; right: 10px; top: 2px; display: flex; gap: 6px; }
+.pt.lspread .ttab b { font-weight: normal; font-size: 11.5px; padding: 5px 9px 3px; background: linear-gradient(#fffdf6, #eadfc4); color: #5a3e1c; border-radius: 3px 3px 2px 2px; box-shadow: 0 3px 4px rgba(0,0,0,.38); transform: rotate(var(--r, 1deg)); }
+.pt.lspread .ttab b:nth-child(2n) { --r: -1.5deg; } .pt.lspread .ttab b.hot { background: linear-gradient(#ffe9a3, #f2c14e); color: #3e2414; transform: rotate(0) translateY(-2px); }
+.pt.lspread .ev .gr { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; vertical-align: 1px; }
+.pt.lspread .ev.emp { grid-column: 1 / -1; height: auto; padding: 10px 12px 8px; } .pt.lspread .ev.emp small { white-space: normal; font-size: 12px; }
+.pt.lspread .stk { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%) rotate(-1deg); max-width: 330px; padding: 6px 12px 4px; background: #fff4a8; color: #4a3a10; font-size: 11.5px; line-height: 1.3; box-shadow: 0 3px 5px rgba(0,0,0,.38); text-align: center; }
 @media (max-height: 330px) { .pt.letter { transform: translate(-50%, -46%) rotate(-1deg) scale(.84); } .pt.lspread { top: 214px !important; } }
 .pt.letter .stp.sealed { flex: none; max-width: 240px; transform: rotate(-4deg); } .pt.letter .stp.sealed.dn { border-color: #2a5aa8; color: #2a5aa8; } .pt.letter .stp.sealed.au, .pt.letter .stp.sealed.rd { border-color: #7a6a4a; color: #7a6a4a; }
 .pt.letter .ln { position: absolute; right: 86px; bottom: 7px; font-size: 11px; color: #fff; background: #3d5a8a; border-radius: 9px; padding: 3px 10px 1px; } .pt.letter .ln small { opacity: .8; }
@@ -720,7 +735,7 @@ function avoidList() {
   return a;
 }
 function scene() {
-  if (RM()) { foreSet(); life.setNight(false); life.setScene({ work: true, floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
+  if (RM()) { foreSet(); life.setNight(false); life.setScene({ work: true, floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RSC() ? [] : RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
   life.setScene({ ...p.geo(lv), work: S.k !== 'train', ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
@@ -735,7 +750,31 @@ function foreSet() {
 }
 
 let showA = true;
-function bgUrl() { const p = P(), s = st(); if (RM()) return url(S.k, `room/${RM().pre}${subL()}`); if (S.building) return url(S.k, p.build(S.building)); return url(S.k, IMG(S.k, s, s.night)); }
+// 사람까지 통째로 그린 방 장면 (12/25 체력실 시험판): 있으면 그 그림을 배경으로 쓰고, 따로 얹는 캐릭터는 세우지 않아요.
+// 날마다 바뀌어요: 슬럼프 선수가 있으면 혼자 남은 밤, 주마다 정해진 날엔 생일·비 오는 날, 나머지는 평소 훈련. ?v=a|n|b|r 로 골라 볼 수도 있어요.
+function sceneCtx() {
+  const qv = Q.get('v');
+  if (!R) return { pick: qv || 'a', names: [] };
+  const t = R.me(), ps = (t?.roster || []).map((id) => R.S.players[id]).filter((p) => p && p.level === 1 && !p.injury);
+  const wk = (R.S.season || 0) * 60 + (R.S.rn?.week || 0), h = (n) => (Math.imul(wk + 7, 2654435761) ^ Math.imul(n + 3, 40503)) >>> 0;
+  const cold = ps.find((p) => p.streak === 'cold');
+  const pick = qv || (cold ? 'n' : h(1) % 6 === 0 ? 'b' : h(2) % 4 === 1 ? 'r' : 'a');
+  const order = ps.map((p, i) => [h(10 + i) % 997, p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  if (cold) { order.splice(order.indexOf(cold), 1); order.unshift(cold); }
+  return { pick, names: order.map((p) => p.name) };
+}
+function RSC() { const r = RM(); if (!r || !r.scene) return null; try { return r.scene(subL(), sceneCtx()); } catch (e) { return null; } }
+function sceneTags(box) {
+  const sc = RSC(); if (!sc || !sc.tags) return;
+  for (const g of sc.tags) {
+    const [x, y] = toStage(g.x, g.y), el = document.createElement('div');
+    el.className = 'pn info' + (g.x > 70 ? ' lf' : ''); el.style.left = x + 'px'; el.style.top = Math.max(70, y) + 'px'; el.dataset.k = 'who';
+    el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(sc.ico || 'weight')}</span>${g.name}</div>`;
+    el.onclick = (e) => { e.stopPropagation(); bubble(x, y - 30, g.say); play('mitt', 0.3); };
+    box.appendChild(el);
+  }
+}
+function bgUrl() { const p = P(), s = st(); if (RM()) { const sc = RSC(); return url(S.k, sc ? sc.img : `room/${RM().pre}${subL()}`); } if (S.building) return url(S.k, p.build(S.building)); return url(S.k, IMG(S.k, s, s.night)); }
 // 그림마다 예전 구단 표시가 있는 자리 (그림 가로·세로 %): emb = 벽·포스터 엠블럼, pen = 삼각 깃발, floor = 바닥 무늬
 const DECALS = {
   'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }, { t: 'emb', x: 37.1, y: 76.6, w: 2.9 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
@@ -755,6 +794,7 @@ DECALS['club/room/vid1'].push({ t: 'emb', x: 34.3, y: 32.6, w: 3.6 });   // 컨�
 function decals() {
   const box = $('decal'), aud = $('aud'); box.innerHTML = ''; aud.innerHTML = '';
   if (!R || S.building) return;
+  if (RSC()) return;   // 통째로 그린 장면엔 예전 엠블럼이 없어요
   const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : IMG(S.k, s, s.night), list = DECALS[p.dir + name] || DECALS[p.dir + String(name).replace(/x$/, "")]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
   const emb = `../../assets/ui/m16/e_${R.S.rn.emblem}.webp`, nm = R.me().name.split(' ').pop();
   aud.innerHTML = list.filter((d) => d.t === 'img').map((d) => { const [x, y] = toStage(d.x, d.y); return `<img class="dc img" src="../../assets/ui/${d.src}?v=1" alt="" style="left:${x}px;top:${y}px;width:${d.w * 8.44}px">`; }).join('');
@@ -947,7 +987,7 @@ function tip(html, force) {
 
 function pins(fresh = []) {
   const box = $('pins'); box.innerHTML = ''; box.classList.remove('many'); if (S.building) return;
-  if (S.room) { roomActPin(box); return; }
+  if (S.room) { roomActPin(box); sceneTags(box); return; }
   const p = P(), s = st(), Lv = L();
   const at = (p.pins || {})[s.lv] || {};
   const built = p.subs.filter((k) => s.subs[k] && at[k]);

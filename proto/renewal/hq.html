@@ -735,7 +735,7 @@ function drawHomeRN() {
   else if (R.S.phase === 'post') L.push('우리는 가을야구에 못 나갔어요. 다른 팀 경기 결과만 보고 넘어가요.');
   { const LL = (R.letters?.() || []).filter((x) => x.need), key = LL.filter((x) => !x.sec).length, small = LL.length - key;   // 우편함 정리: 꼭 정할 편지와 자잘한 편지 나눠서
     if (key) L.splice(0, 0, `구단주님, 꼭 정하실 편지가 <b>${key}통</b> 있어요. <b>구단 사무실</b> 책상 위에 올려 뒀어요. 2주 안에 답장이 없으면 거절한 걸로 알아요.${small ? ` 자잘한 편지 ${small}통은 한 주 안에 답이 없으면 제가 무난하게 정리할게요.` : ''}`);
-    else if (small) L.splice(0, 0, `자잘한 편지가 <b>${small}통</b> 와 있어요. 바쁘시면 한 주 뒤에 제가 무난하게 정리해 둘게요.`); }
+    else if (small) L.splice(0, 0, `자잘한 편지 <b>${small}통</b>은 바쁘시면 한 주 뒤에 제가 정리해 둘게요.`); }
   if (last && last.sec && last.sec.length && !done) { const X = last.sec; L.push(`지난주 자잘한 편지 <b>${X.length}통</b>은 제가 정리했어요: ${X.slice(0, 2).map((x) => `${x.subj.replace(/[^\p{L}\p{N}\s·.,!?~%()'"-]/gu, '').trim().slice(0, 16)}(${x.pick.replace(/["“”]/g, '').slice(0, 14)})`).join(', ')}${X.length > 2 ? ` 외 ${X.length - 2}통` : ''}. 기록은 책상 위 편지함에 있어요.`); }
   if (last && last.why && !done) { const y = last.why, sig = (v, u) => `${v > 0 ? '+' : ''}${v}${u}`; if (Math.abs(y.df) >= 0.3 || Math.abs(y.dm) >= 1) {
     const parts = y.parts.filter((x) => Math.abs(x.df) >= 0.3 || Math.abs(x.dm) >= 1).map((x) => `${x.what}(${[Math.abs(x.df) >= 0.3 ? `팬 ${sig(x.df, '%')}` : '', Math.abs(x.dm) >= 1 ? `기분 ${sig(Math.round(x.dm), '')}` : ''].filter(Boolean).join(', ')})`);
