@@ -177,19 +177,17 @@ export function install(PLACES, R, X) {
       return X.tapPx(A[0], A[1] - 16, `계약 끝나는 우리 선수 ${L.length}명 ▸<br><small>${L.slice(0, 2).map((p) => `${gr(p.grade)}${p.name}`).join(' · ')}${L.length > 2 ? ' 외' : ''} · 시즌 끝나고 협상</small>`, 'tag2', 'soon');
     }
     const F = FA_SET[c.lv - 1], { L, p } = m === 'nego' ? negoNow() : faNow();
-    let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot']], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
-      : navH('fa', [['영입 회의', 'fmeet', 'hot'], ['FA 마치고 감독·코치로', 'next']], `시장에 ${L.length}명 · 다른 구단도 입찰해요`);
+    const room = [`정원 ${65 - R.roomLeft()}/65 · 정리`, 'room'], bulk = m === 'nego' && L.some((x) => x.kind === 'annual') ? [['나머지 연봉 기준액으로', 'bulk']] : [];   // 12/27: 방 안 쪽지 대신 왼쪽 세로 표지에 모아요
+    let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot'], ...bulk, room], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
+      : navH('fa', [['영입 회의', 'fmeet', 'hot'], ['FA 마치고 감독·코치로', 'next'], room], `시장에 ${L.length}명 · 다른 구단도 입찰해요`);
     if (m === 'fa') s += faPaper();
-    s += tapAt(c, 17, 27, `정원 <b>${65 - R.roomLeft()}/65</b> · 정리`, 'tag2', 'room');   // 위 구단 이름 띠에 안 가리게
     if (!p) return s;
     const o = offerOf(p, m), h = heartOf(p, m, o), H = X.heads('fa')[0], A = X.heads('ag')[0];
     if (H) s += X.tapPx(H[0], H[1], `${gr(p.grade)}${p.name} · ${p.pos} ${p.age}세<br><small>${m === 'nego' ? p.kindKo : `${p.big ? '대어 · ' : ''}${p.prev ? `전 ${p.prev.short}` : 'FA'}${p.fg ? ` · ${p.fg}등급` : ''}${p.bids.length ? ` · <b style="color:#c0392b">입찰 ${p.bids.length}곳</b>` : ''}`}</small><div style="display:flex;align-items:center;gap:4px;justify-content:center;font-size:10.5px">마음<span style="display:inline-block;width:54px;height:7px;border-radius:4px;background:#eadbb8;overflow:hidden"><i style="display:block;height:100%;width:${h}%;background:linear-gradient(90deg,#f0a0a8,#e8574e)"></i></span></div><span class="go">계약서 보기</span>`, 'tag2 hot', 'open');
-    if (A && L.length > 1) s += X.tapPx(A[0], A[1], `다음 선수 ▸<br><small>${(m === 'nego' ? st.ni : st.fi) % L.length + 1} / ${L.length}</small>`, 'tag2', 'nx');
+    if (A && L.length > 1) s += X.tapPx(A[0], A[1] - 14, `다음 선수 ▸<br><small>${(m === 'nego' ? st.ni : st.fi) % L.length + 1} / ${L.length}</small>`, 'tag2', 'nx');
     const ask = m === 'fa' ? p.ask : p.demand;
-    if (m !== 'fa') s += at2(c, ...F.env[0], `요구<br><b>${fmt(ask)} · ${p.years}년</b>`, 'env2', `--r:7deg;--s:${F.env[2]}`);   // FA는 왼쪽 시장 소식 종이가 그 자리에
-    s += tapAt(c, F.ct[0], F.ct[1], `<div class="h">계약서 · ${p.name} <small>${p.pos} · ${p.age}살 · ${p.grade}</small></div><div class="ln">연봉 <b style="font-weight:normal;margin-left:auto">${m === 'nego' && p.kind === 'annual' ? fmt(annSal(p, o.mode)) : fmt(o.sal)}</b></div>`, 'paper2', 'open', `--s:${F.ct[2]}`);
+    s += tapAt(c, F.ct[0], F.ct[1], `<div class="h">계약서 · ${p.name} <small>${p.pos} · ${p.age}살 · ${p.grade}</small></div><div class="ln">연봉 <b style="font-weight:normal;margin-left:auto">${m === 'nego' && p.kind === 'annual' ? fmt(annSal(p, o.mode)) : fmt(o.sal)}</b></div><div class="ln">${m === 'fa' ? '요구액' : '요구'} <b style="font-weight:normal;margin-left:auto">${fmt(ask)} · ${p.years}년</b></div>`, 'paper2', 'open', `--s:${F.ct[2]}`);
     s += tapAt(c, F.seal[0], F.seal[1], '도장', 'seal', 'open', `--s:${F.seal[2]}`);
-    if (m === 'nego' && L.some((x) => x.kind === 'annual')) s += tapAt(c, ...F.env[1], '나머지 연봉 협상<br><b>기준액으로 한 번에</b>', 'env2', 'bulk', `--r:-7deg;--s:${F.env[2]}`);
     return s;
   };
   // 계약서 판: 연봉·기간을 고르고 도장 (재계약 연봉 협상은 요구 수용·구단 기준·삭감 중 하나)
