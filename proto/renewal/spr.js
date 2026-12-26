@@ -3,7 +3,7 @@
 // 캠프 선수는 동작 그림 2~3장을 번갈아 보여 줘요. 그림: assets/ui/spr/*.webp, 담당자 얼굴 배지: assets/ui/chp/*.webp
 import { rigLayer } from './rig.js?v=4';
 export const SPR = '../../assets/ui/spr/';
-const SV = '.webp?v=3';   // 그림을 고치면 숫자를 올려요 (폰에 저장된 예전 그림 대신 새 그림을 받게) — 12/25 손 개수 고침
+const SV = '.webp?v=4';   // 그림을 고치면 숫자를 올려요 (폰에 저장된 예전 그림 대신 새 그림을 받게) — 12/25 손 개수 고침
 // 담당자 → 그림 조립 캐릭터 (얼굴 고정: 어느 장소에서든 같은 얼굴). 비서 한별·민재는 고른 그림 그대로 둬요.
 export const STAFFRIG = {
   scout: { fix: 's09', wear: 'suit', hat: 'hair' }, clerk: { fix: 's01', wear: 'cardi', hat: 'hair' }, agent: { fix: 's07', wear: 'suit', hat: 'hair' },
