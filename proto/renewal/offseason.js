@@ -304,7 +304,7 @@ export function install(PLACES, R, X) {
     const H = X.heads('hs'), page = v.cand.slice(st.ci * 3, st.ci * 3 + 3);
     page.forEach((p, i) => { const h = H[i]; if (!h) return; s += X.tapPx(h[0], h[1], p.fog ? `??? · ${p.pos}<br><small>${p.origin} · 잘 못 봤어요</small><span class="go">지명하기</span>` : `${p.watched ? HRT : ''}${p.gem ? '★ ' : ''}${p.name} · ${p.pos}<br>${gr(p.lo)}~${gr(p.hi)} <small>${p.age}세 ${p.origin}</small><span class="go">지명하기</span>`, 'tag2 hs' + (p.fog ? ' fog' : i === 0 ? ' hot' : ''), 'c' + i); });
     // 12/26 밤: 오른쪽 큰 단계 판이 전화하는 직원을 덮어서, 천장 아래 벽에 작은 표지 셋으로 (지명 순서는 아래 말풍선에)
-    s += `<div class="pt drow"><i>${rd} · 우리 지명 ${v.mine.length}명</i><b class="tap hot" data-tap="dmeet">지명 회의 ▸</b><b class="tap" data-tap="more">다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)} ▸</b><b class="tap" data-tap="auto">팀장에게 맡기기 ▸</b></div>`;
+    s += `<div class="pt drow"><b class="tap hot" data-tap="dmeet">지명 회의 ▸</b><b class="tap" data-tap="more">다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)} ▸</b><b class="tap" data-tap="auto">팀장에게 맡기기 ▸</b></div>`;
     return s;
   };
   // ── 영입 본부 (12/26 준우 "영입 본부로 만들어줘"): 드래프트가 아닐 때 이 방 벽·탁자·전화에 세 갈래 ──
