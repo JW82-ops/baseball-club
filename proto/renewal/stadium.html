@@ -1490,12 +1490,14 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
     dr.style.marginLeft = dr.style.marginTop = ''; const r = dr.getBoundingClientRect();
     const top = Math.max(Math.max(0, sb.top) + 44, ...[...document.querySelectorAll('.hud')].filter((e) => vis(e) && e.id !== 'mgr').map((e) => e.getBoundingClientRect()).filter((h) => h.left < r.right && r.left < h.right && h.top < 70 && h.bottom < 90).map((h) => h.bottom + 4));   // 그림은 화면보다 커서 위가 잘려요: 실제 보이는 화면 기준으로 구단 이름 띠 바로 아래
     dr.style.marginTop = (top - r.top) / k + 'px';
+    const fn = document.querySelector('#paint > .pt.fanews');   // FA 시장 소식 종이는 세로 표지 바로 아래로 내려 붙여요
+    if (fn && vis(fn)) { fn.style.marginTop = ''; const d = dr.getBoundingClientRect(), f = fn.getBoundingClientRect(); if (f.top < d.bottom + 10 && f.left < d.right && d.left < f.right) fn.style.marginTop = (d.bottom + 12 - f.top) / k + 'px'; }
   }
 
   const fixed = [];
   document.querySelectorAll('.hud').forEach((el) => { if (!vis(el)) return; if (el.id === 'mgr') { const sy = el.querySelector('.say'); [el.querySelector('img'), vis(sy) ? sy : null].forEach((x) => x && fixed.push(R0(x.getBoundingClientRect(), 2))); return; } const r = el.getBoundingClientRect(); if (r.width > 0 && r.width < VW * 0.6) fixed.push(R0(r, 2)); });
   const movers = [];
-  document.querySelectorAll('#paint > .pt').forEach((el) => { if (el !== dr) el.style.marginLeft = el.style.marginTop = ''; const r = el.getBoundingClientRect(); if (!vis(el) || r.width > 360 || r.height > 130 || !el.classList.contains('tag2') || el.classList.contains('drow')) { if (vis(el) && ((r.width <= 300 && r.height <= 130) || el.classList.contains('drow'))) fixed.push(R0(r, 1)); return; } movers.push({ el, box: el, pri: el.classList.contains('tag2') && !el.classList.contains('wall') ? 0 : 1 }); });
+  document.querySelectorAll('#paint > .pt').forEach((el) => { if (el !== dr && !el.classList.contains('fanews')) el.style.marginLeft = el.style.marginTop = ''; const r = el.getBoundingClientRect(); if (!vis(el) || r.width > 360 || r.height > 130 || !el.classList.contains('tag2') || el.classList.contains('drow')) { if (vis(el) && ((r.width <= 300 && r.height <= 130) || el.classList.contains('drow'))) fixed.push(R0(r, 1)); return; } movers.push({ el, box: el, pri: el.classList.contains('tag2') && !el.classList.contains('wall') ? 0 : 1 }); });
   document.querySelectorAll('#pins > .pn, #pins > .site').forEach((el) => { el.style.marginLeft = el.style.marginTop = ''; const box = el.querySelector('.flag, .sign') || el; if (vis(box)) movers.push({ el, box, pri: 2 }); });
   movers.sort((a, b) => a.pri - b.pri);
   const OFF = []; for (let dy = -140; dy <= 224; dy += 14) for (let dx = -216; dx <= 216; dx += 36) OFF.push([dx, dy]);
