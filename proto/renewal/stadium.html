@@ -1479,7 +1479,8 @@ function paint() { document.body.classList.remove('reading', 'mtg'); const f = R
 // 12/26 밤: 깃발·이름표·쪽지가 위 띠(구단 이름·돈·공사 표지)나 서로 위에 겹치지 않게, 그린 뒤 화면에서 재서 조금씩 비켜 세워요
 function unclutter() { cancelAnimationFrame(unclutter.f); (unclutter.t || []).forEach(clearTimeout); unclutter.f = requestAnimationFrame(() => { unclutter.t = [40, 450, 1300].map((ms) => setTimeout(unclutterNow, ms)); }); }   // 그림·화면 크기가 자리 잡는 동안 몇 번 더
 function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 제자리(다른 표지가 피해요), 비켜 서는 건 이름표(tag2)와 깃발만
-  const sb = stage.getBoundingClientRect(), k = sb.width / 844 || 1, VW = innerWidth, VH = innerHeight;
+  const sb = stage.getBoundingClientRect(), VW = innerWidth, VH = innerHeight;
+  const K = (el) => { const pa = el.offsetParent || el.parentElement; const w = pa && pa.offsetWidth; return w ? pa.getBoundingClientRect().width / w || 1 : 1; };   // 12/27: 깃발 상자·그림 판의 실제 확대 비율 (예전엔 무대 너비로 재서 깃발이 화면 밖으로 밀렸어요)
   const vis = (el) => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
   const R0 = (r, p = 3) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p });
   const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
@@ -1490,9 +1491,9 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
   if (dr && vis(dr)) {
     dr.style.marginLeft = dr.style.marginTop = ''; const r = dr.getBoundingClientRect();
     const top = Math.max(Math.max(0, sb.top) + 44, ...[...document.querySelectorAll('.hud')].filter((e) => vis(e) && e.id !== 'mgr').map((e) => e.getBoundingClientRect()).filter((h) => h.left < r.right && r.left < h.right && h.top < 70 && h.bottom < 90).map((h) => h.bottom + 4));   // 그림은 화면보다 커서 위가 잘려요: 실제 보이는 화면 기준으로 구단 이름 띠 바로 아래
-    dr.style.marginTop = (top - r.top) / k + 'px';
+    dr.style.marginTop = (top - r.top) / K(dr) + 'px';
     const fn = document.querySelector('#paint > .pt.fanews');   // FA 시장 소식 종이는 세로 표지 바로 아래로 내려 붙여요
-    if (fn && vis(fn)) { fn.style.marginTop = ''; const d = dr.getBoundingClientRect(), f = fn.getBoundingClientRect(); if (f.top < d.bottom + 10 && f.left < d.right && d.left < f.right) fn.style.marginTop = (d.bottom + 12 - f.top) / k + 'px'; }
+    if (fn && vis(fn)) { fn.style.marginTop = ''; const d = dr.getBoundingClientRect(), f = fn.getBoundingClientRect(); if (f.top < d.bottom + 10 && f.left < d.right && d.left < f.right) fn.style.marginTop = (d.bottom + 12 - f.top) / K(fn) + 'px'; }
   }
 
   const fixed = [];
@@ -1513,7 +1514,7 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
       if (best) break;
     }
     if (!best) { placed.push(r); continue; }
-    if (best[0] || best[1]) { m.el.style.marginLeft = best[0] / k + 'px'; m.el.style.marginTop = best[1] / k + 'px'; }
+    if (best[0] || best[1]) { { const kk = K(m.el); m.el.style.marginLeft = best[0] / kk + 'px'; m.el.style.marginTop = best[1] / kk + 'px'; } }
     placed.push(best[2]);
   }
 }
