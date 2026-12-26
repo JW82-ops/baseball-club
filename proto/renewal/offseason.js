@@ -276,7 +276,7 @@ export function install(PLACES, R, X) {
   D.lines = { ...D.lines, hs: ['뽑아 주세요!', '여기서 뛰고 싶어요', '열심히 하겠습니다!'], sc: ['이 친구는 꼭 보세요', '팀장님 리포트 나왔습니다'] };
   const dOn = () => (R.pre() === 'draft' ? R.draftView() : null);
   D.info = { order: { ico: '📋', name: ['구단 정원'], open: (x, y) => releaseSheet(x, y, () => X.repaint()) } };
-  D.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { order: [9, 46] }]));
+  D.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { order: [9, lv === 3 ? 33 : 46] }]));   // 3단계 그림은 팀장이 왼쪽에 서서, 깃발을 머리 위로 올려요
   D.tips = new Proxy({}, { get: () => {
     const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 오른쪽 <b>FA 협상실로</b>를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. 오른쪽 <b>재계약하러 가기</b>를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. 오른쪽 <b>사무실로</b>를 눌러요.' : '드래프트는 <b>시즌이 끝나고</b> 재계약을 마친 뒤 이 방에서 해요.']; }
     return [`오프시즌 2단계 <b>신인 드래프트</b>! ${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'} 우리 차례예요. 화이트보드에 지명 순서가 있어요.`, '앞에 선 세 사람이 후보예요. <b>이름표</b>를 누르면 가능성·코치진 회의를 보고 <b>지명</b>해요. 회색 이름표는 아직 잘 못 본 선수예요.', '오른쪽 <b>다른 후보 보기</b>로 다음 세 명을 불러요. 고르기 어려우면 <b>스카우트 팀장에게</b> 맡겨도 돼요.'];

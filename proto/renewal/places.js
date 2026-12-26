@@ -162,10 +162,11 @@ const clubhouse = {
   start: (lv) => ({ weight: Math.min(3, lv), dining: 1, ...(lv >= 2 ? { medical: Math.min(3, lv - 1) } : {}), ...(lv >= 3 ? { video: 1, cage: 1 } : {}), ...(lv >= 4 ? { lounge: 1, pitchlab: 1 } : {}) }),
   pins: {
     1: { weight: [53, 60], cage: [10, 62], medical: [82, 72], dining: [28, 64] },
-    2: { weight: [84, 56], cage: [91, 66], medical: [91, 46], dining: [24, 64], pitchlab: [50, 34], video: [74, 36], recovery: [12, 30], data: [58, 58] },
+    2: { dining: [8.3, 48.4], weight: [72.7, 61.3], medical: [87.2, 48.4], cage: [88.5, 66.0], pitchlab: [35.9, 36.7], video: [58.3, 36.7], recovery: [5.6, 37.9], data: [76.7, 39.1] },
     3: { weight: [7, 42], cage: [93, 42], medical: [80, 60], dining: [22, 56], pitchlab: [33, 46], video: [64, 34], recovery: [89, 76], data: [50, 38], lounge: [63, 76], mental: [40, 74], agility: [12, 82] },
-    4: { weight: [9, 44], cage: [92, 44], medical: [80, 62], dining: [36, 46], pitchlab: [26, 40], video: [73, 32], recovery: [90, 72], data: [56, 42], lounge: [18, 54], mental: [64, 48], agility: [44, 88] },
-    5: { weight: [10, 46], cage: [92, 46], medical: [83, 62], dining: [28, 44], pitchlab: [40, 48], video: [62, 48], recovery: [90, 72], data: [70, 38], lounge: [17, 54], mental: [55, 38], agility: [46, 88] },
+    4: { weight: [10.9, 43.8], pitchlab: [35.9, 42.6], dining: [35.9, 50.8], data: [51.7, 42.6], video: [68.8, 35.6], cage: [87.2, 41.4], medical: [70.1, 53.1], recovery: [92.5, 71.8], lounge: [20.1, 83.5], mental: [42.5, 83.5], agility: [59.6, 90.5] },
+    5: { weight: [10.9, 43.8], pitchlab: [35.9, 39.1], dining: [53.0, 39.1], data: [70.1, 46.1], video: [35.9, 47.3], cage: [87.2, 41.4], medical: [87.2, 50.8], recovery: [87.2, 60.1], lounge: [8.3, 69.5], mental: [45.1, 83.5], agility: [60.9, 90.5] },
+    x: { weight: [10.9, 42.6], pitchlab: [35.9, 41.4], dining: [53.0, 41.4], data: [70.1, 41.4], video: [35.9, 49.6], cage: [87.2, 41.4], medical: [87.2, 49.6], recovery: [71.4, 90.5], lounge: [24.0, 60.1], mental: [35.9, 83.5], agility: [53.0, 90.5] },   // 12/26 저녁: 2·4·5단계·최첨단은 사람까지 그린 그림이라, 깃발·'자리' 팻말을 사람을 피해 세워요
   },
   names: {
     weight: ['타이어 운동', '체력실', '퍼포먼스 짐'], cage: ['빈터 스윙', '실내 케이지', '배팅 랩'], medical: ['구급 상자', '치료실', '메디컬 센터'], dining: ['라면 식탁', '선수 식당', '셰프 식당'],
@@ -639,7 +640,7 @@ for (const P of [stadium, clubhouse, futures, office]) for (const r of Object.va
 for (const [P, k, pre] of [[futures, 'dorm', 'dorm'], [futures, 'academy', 'acad'], [futures, 'rehab', 'rehab'], [stadium, 'foodcourt', 'food'], [stadium, 'teamstore', 'shop'], [stadium, 'bullpen', 'pen'], [stadium, 'kidszone', 'kids'], [stadium, 'skybox', 'sky'], [office, 'scout', 'scout']]) P.rooms[k].scene = sceneOf(pre);
 // 클럽하우스 라커룸 → 선수단 명단 (사무실 홈의 선수단 화면으로)
 clubhouse.info = { roster: { ico: '👕', name: ['라커룸 · 선수단'], say: '우리 선수들 라커예요. 선수 명단과 라인업은 여기서 봐요.', link: { txt: '선수 명단 보기', href: 'hq.html?go=squad' } } };
-clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [40, 46] }, 3: { roster: [46, 54] }, 4: { roster: [72, 76] }, 5: { roster: [72, 76] } };
+clubhouse.infoPins = { 1: { roster: [12, 44] }, 2: { roster: [30.0, 46.1] }, 3: { roster: [46, 54] }, 4: { roster: [35.9, 67.2] }, 5: { roster: [70.1, 62.5] }, x: { roster: [42.5, 67.2] } };
 
 // ───────────────────────── 경영실 (돈·시설·이벤트·스폰서) ─────────────────────────
 // 방 그림 위를 경리·비서·직원이 돌아다니고, 물건 깃발(장부·게시판·진열장)을 누르면 확대되며 그 물건 앞으로 들어가요.
@@ -846,10 +847,12 @@ const train = {
   },
   infoPins: {
     1: { cage: [10, 30], pitchlab: [40, 61], agility: [63, 57], track: [80, 68], recovery: [90, 49] },
-    2: { cage: [10, 30], pitchlab: [40, 58], agility: [63, 56], track: [88, 68], recovery: [86, 42] },
-    3: { cage: [10, 33], pitchlab: [40, 57], agility: [61, 56], track: [80, 66], recovery: [90, 52] },
-    4: { cage: [10, 33], pitchlab: [40, 57], agility: [61, 56], track: [80, 66], recovery: [86, 50] },
-    5: { cage: [10, 33], pitchlab: [40, 57], agility: [62, 56], track: [80, 66], recovery: [86, 50] },
+    // 12/26 저녁: 2단계부터는 사람까지 그린 그림이라, 깃발을 그림 속 사람·강도 팻말을 피한 빈 바닥·벽에 세워요 (x = 최첨단)
+    2: { cage: [10, 30], pitchlab: [40, 58], agility: [61.7, 72.6], track: [84.4, 78.5], recovery: [86.1, 38] },
+    3: { cage: [10, 33], pitchlab: [21.1, 76.5], agility: [57.8, 76.1], track: [69.4, 72.6], recovery: [84.4, 47.9] },
+    4: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [57.8, 52.8], track: [76.7, 53.8], recovery: [82.8, 40] },
+    5: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [48.9, 52.8], track: [78.9, 72.6], recovery: [83.3, 50.9] },
+    x: { cage: [10, 33], pitchlab: [22.2, 76.5], agility: [57.8, 72.6], track: [67.8, 78.5], recovery: [84.4, 48.9] },
   },
   tips: {
     1: ['아직은 동네 공터예요. 그래도 선수를 누르면 머리 위에 <b>무엇을 · 얼마나 세게</b> 할지 나와요.', '세게 시킬수록 빨리 크지만 부상도 늘어요.'],
@@ -1071,7 +1074,7 @@ draft.full = FP('draftP', [1, 2, 3, 4, 5, 'x'], {
 });
 // 12/26 오후: 사람까지 방 빛·그림자 속에 그린 드래프트 방 2~5단계 (유망주 뒷모습 크게, 팀장·직원은 떠 있는 손)
 Object.assign(draft.full, {
-  1: { img: 'draftR1', heads: { hs: [[33, 62], [51, 62], [67, 62]], sc: [[55, 40]] } },
+  1: { img: 'draftR1', heads: { hs: [[33, 74], [51, 74], [67, 74]], sc: [[55, 40]] } },
   2: { img: 'draftR2', heads: { hs: [[26, 56], [50, 57], [67, 57]], sc: [[54, 36]] } },
   3: { img: 'draftR3', heads: { hs: [[32, 74], [50, 74], [67, 74]], sc: [[22, 37]], as: [[88, 46]] } },
   4: { img: 'draftR4', heads: { hs: [[23, 55], [47, 55], [67, 57]], sc: [[31, 41]], as: [[91, 43]] } },

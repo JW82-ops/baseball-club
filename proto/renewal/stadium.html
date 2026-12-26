@@ -744,8 +744,8 @@ const life = window.LIFE = createLife($('life'), { scale: 2, fieldScale: 1.6, ma
 const INDOOR = { clubhouse: 1, office: 1, money: 1, front: 1, draft: 1, fa: 1, train: 1 };
 function avoidList() {
   if (S.room || S.building) return [];
-  const p = P(), s = st(), at = (p.pins || {})[s.lv] || {}, a = p.subs.filter((k) => at[k] && SUBS[k].minLv <= s.lv).map((k) => at[k]);
-  const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null; if (ip) a.push(...Object.values(ip));
+  const p = P(), s = st(), at = (s.ht && (p.pins || {}).x) || (p.pins || {})[s.lv] || {}, a = p.subs.filter((k) => at[k] && SUBS[k].minLv <= s.lv).map((k) => at[k]);
+  const ip = p.infoPins ? ((s.ht && p.infoPins.x) || p.infoPins[s.lv] || p.infoPins.all) : null; if (ip) a.push(...Object.values(ip));
   return a;
 }
 function scene() {
@@ -1016,7 +1016,7 @@ function pins(fresh = []) {
   const box = $('pins'); box.innerHTML = ''; box.classList.remove('many'); if (S.building) return;
   if (S.room) { roomActPin(box); sceneTags(box); return; }
   const p = P(), s = st(), Lv = L();
-  const at = (p.pins || {})[s.lv] || {};
+  const at = (s.ht && (p.pins || {}).x) || (p.pins || {})[s.lv] || {};
   const built = p.subs.filter((k) => s.subs[k] && at[k]);
   let room = (Lv.slots ?? 9) + 1 - built.length;
   const place = (x, y, cls, html, onTap, k) => { const el = document.createElement('div'); el.style.left = x + 'px'; el.style.top = Math.max(70, y) + 'px'; el.className = cls; el.innerHTML = html; el.dataset.k = k; el.onclick = (e) => { e.stopPropagation(); onTap(); }; box.appendChild(el); };
@@ -1030,7 +1030,7 @@ function pins(fresh = []) {
       place(x, y, 'site' + nw, `<div class="ring"></div><div class="cone"></div><div class="sign"><b>${icoH(k)}</b>${p.names[k][0]} 자리</div>`, () => openFac(k, x, y), k);
     }
   }
-  const ip = p.infoPins ? (p.infoPins[s.lv] || p.infoPins.all) : null;
+  const ip = p.infoPins ? ((s.ht && p.infoPins.x) || p.infoPins[s.lv] || p.infoPins.all) : null;
   if (ip) for (const [k, q] of Object.entries(ip)) {
     const inf = p.info[k], [x, y] = toStage(...q);
     place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.open ? inf.open(x, y) : inf.go ? (location.href = inf.go) : inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
@@ -1290,7 +1290,7 @@ function zoom(x, y, cb, out) {
 function navName() { return P().ko + (RM() ? ` · ${RM().ko}` : ''); }
 function roomRender() { try { window.RNAV?.set(navName(), true); } catch (e) {} closeFac(); tipI = 0; setBg(true); for (const f of [scene, deco, pins, paint, repaintSoon, hud, tip, ambience]) { try { f(); } catch (e) { showErr(e); } } try { history.replaceState(null, '', `?k=${S.k}${R ? '' : '&lv=' + st().lv}${S.room ? '&room=' + S.room : ''}`);  } catch (e) {} }
 function enterRoom(k, x, y) { if (S.building) return; play('mitt', 0.3); zoom(x, y, () => { S.room = k; roomRender(); }); }
-function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = (P().pins[st().lv] || {})[k] || (ik && ((P().infoPins || {})[st().lv] || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
+function exitRoom() { const k = S.room, ik = Object.keys(P().info || {}).find((i) => P().info[i].room === k), at = ((st().ht && P().pins.x) || P().pins[st().lv] || {})[k] || (ik && (((st().ht && (P().infoPins || {}).x) || (P().infoPins || {})[st().lv]) || {})[ik]), [x, y] = at ? toStage(...at) : [422, 195]; zoom(x, y, () => { S.room = null; roomRender(); }, true); }
 function stageXY(e) { const r = stage.getBoundingClientRect(); return S2W((e.clientX - r.left) / S.k2, (e.clientY - r.top) / S.k2); }
 $('world').addEventListener('click', (e) => {
   const [x, y] = stageXY(e); const h = life.hitAt(x, y);

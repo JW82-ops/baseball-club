@@ -76,7 +76,7 @@ export function install(PLACES, R, X) {
       body = `<div class="ops" style="--n:${v.opts.length}">${v.opts.map((o) => `<span class="tap op${v.now === o.k ? ' on' : ''}${!v.own && v.rec.f === o.k ? '' : v.rec.f === o.k ? ' rec' : ''}" data-tap="tr:f:${o.k}"><img src="${c.M16}${TR_ICO[o.k] || 'u_chart'}.webp" alt="">${o.ko}</span>`).join('')}</div>`
         + `<div class="ft"><span class="tap au" data-tap="tr:close">접기</span><span class="tap au${v.own ? '' : ' on'}" data-tap="tr:auto"><img src="${c.M16}u_squad.webp" alt="">감독에게 맡기기</span><span class="rk">${rc}성장 <i>${v.speed}</i> · 한 달 부상 <b>${v.risk}</b></span></div>`;
     }
-    out += at2(c, 50, 66, `<div class="pp"><div class="trh"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="trn"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}</div>`, 'trc');   // 코치 클립보드: 왼쪽 앞 땅바닥 쪽 (그 자리 선수들은 오른쪽으로 비켜 서요, 아래 cast)
+    out += at2(c, 50, 90, `<div class="pp"><div class="trh"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="trn"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}</div>`, 'trc');   // 코치 클립보드: 왼쪽 앞 땅바닥 쪽 (그 자리 선수들은 오른쪽으로 비켜 서요, 아래 cast)
     return out;
   };
   T.tap = (k) => {

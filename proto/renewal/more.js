@@ -11,9 +11,9 @@ export function install(PLACES, R, X) {
   const CH = PLACES.clubhouse;
   const ps = { on: false, msg: '' };
   if (CH) {
-    const at = { 1: [70, 40], 2: [30, 46], 3: [76, 48], 4: [48, 64], 5: [72, 60] }, ip = CH.infoPins || {};
+    const at = { 1: [70, 40], 2: [42.5, 39.1], 3: [76, 48], 4: [35.9, 59.0], 5: [70.1, 54.3], x: [42.5, 59.0] }, ip = CH.infoPins || {};
     CH.info = { ...(CH.info || {}), pnote: { ico: '📒', name: ['선수 수첩 · 주장'], open: () => { ps.on = true; ps.msg = ''; X.closeFac && X.closeFac(); X.repaint(); } } };
-    CH.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { ...(ip[lv] || ip.all || {}), pnote: at[lv] }]));
+    CH.infoPins = Object.fromEntries([1, 2, 3, 4, 5, 'x'].map((lv) => [lv, { ...(ip[lv] || ip.all || {}), pnote: at[lv] }]));
     const p0 = CH.paint, t0 = CH.tap;
     CH.paint = (c) => {
       if (ps.on) document.body.classList.add('reading', 'mtg');
