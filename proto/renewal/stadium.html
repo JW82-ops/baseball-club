@@ -1331,7 +1331,7 @@ function openAch() {
   $('road').innerHTML = `<h2 class="ol">트로피장 · 업적 ${A.done}/${A.total}</h2><div class="x" id="rd_x">✕</div>
     <div class="dxg"><span class="dxc"><img class="mi" src="${M16}i_trophy.webp" alt="" style="width:20px;height:20px">라이벌 컵 ${cups.length}개${cups.length ? ` (${cups.slice(-3).join('·')})` : ''}</span>${rv ? `<span class="dxc">라이벌 ${esc(rv.short)} · 올해 ${rv.w}승 ${rv.l}패</span>` : ''}</div>
     <div class="dxb ach">${A.list.map((x) => `<div class="dxk at${x.done ? ' on' : ''}"><img src="${M16}i_trophy.webp" alt=""><b>${esc(x.ko)}</b><small>${x.done ? `${x.s}년` : '아직'}</small></div>`).join('')}</div>
-    <div class="dxb grown">${G.length ? G.slice(0, 8).map((g) => `<div class="dxk gw"><img src="${headShot(g.name, { pid: g.pid })}" alt=""><b>${esc(g.name)}</b><small>${g.s} ${g.from} → ${g.to}</small></div>`).join('') : '<p class="dxe2">우리 팀에서 크는 선수가 생기면 여기 걸려요.</p>'}</div>`;
+    <div class="dxb grown">${G.length ? G.slice(0, 8).map((g) => `<div class="dxk gw"><img src="${headShot(g.name, { pid: g.pid })}" alt=""><b>${esc(g.name)}</b><small>${g.from !== g.to ? `${g.s} ${g.from} → ${g.to}` : `${g.s} 입단 · +${g.gain}`}</small></div>`).join('') : '<p class="dxe2">우리 팀에서 크는 선수가 생기면 여기 걸려요.</p>'}</div>`;
   $('road').classList.add('on'); $('rd_x').onclick = () => $('road').classList.remove('on');
 }
 // 기념 사업: 시설을 다 지은 뒤에도 돈 쓸 곳. 지으면 사진에 '완공' 도장

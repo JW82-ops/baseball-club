@@ -80,7 +80,7 @@ export const LEG = [
   { id: 'museum', ko: '구단 박물관', cost: 600000, img: 'leg_museum', eff: '팬 +4% · 해마다 관람 수입 +3억', say: '우승 트로피와 영구결번 유니폼을 걸어 둘 곳이에요.' },
   { id: 'fest', ko: '팬 감사 축제', cost: 50000, img: 'leg_fest', yearly: true, eff: '시즌마다 한 번 · 팬 +3% · 선수단 기분 +4', say: '시즌 중에 한 번, 구장 앞에서 팬들과 놀아요.' },
 ];
-const statueOf = (S) => { const D = S.rn.dex || {}; let best = null; for (const [id, e] of Object.entries(D)) { const p = S.players[id]; if (!p) continue; const sc = (e.peak || 0) + (e.ed?.length || 0) * 3; if (!best || sc > best.sc) best = { sc, p }; } return best?.p || null; };
+const statueOf = (S) => { const D = S.rn.dex || {}; let best = null; for (const [id, e] of Object.entries(D)) { const p = S.players[id]; if (!p) continue; const sc = (e.peak || 0) + (e.ed?.length || 0) * 3; if (!best || sc > best.sc) best = { sc, p }; } if (best) return best.p; const t = U(S); return t.roster.map((id) => S.players[id]).filter((p) => p && p.level === 1).sort((a, b) => calcOvr(b) - calcOvr(a))[0] || null; };
 export function legacyView(S) {
   const F = fn(S), t = U(S);
   return LEG.map((x) => { const d = F.leg[x.id], done = x.yearly ? d === S.season : !!d; return { ...x, done, when: x.yearly ? null : d || null, can: !done && t.cash >= x.cost, who: x.id === 'statue' ? (F.statue || statueOf(S)?.name || null) : null }; });
