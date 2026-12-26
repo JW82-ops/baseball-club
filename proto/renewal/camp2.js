@@ -124,7 +124,7 @@ export function install(PLACES, R, X) {
   // ── 캠프지 ──
   const CP = PLACES.camp;
   if (CP) {
-    CP.infoPins = { all: { field: [50, 24], pen: [68, 60], track: [86, 80], dorm: [30, 24] } };
+    CP.infoPins = { all: { field: [30, 31], pen: [68, 60], track: [86, 80], dorm: [30, 24] } };
     const p0 = CP.paint, t0 = CP.tap, tips0 = CP.tips;
     const live = () => ['hire', 'camp'].includes(R.pre());
     CP.paint = (c) => {
