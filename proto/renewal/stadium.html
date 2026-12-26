@@ -1485,6 +1485,7 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
   const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   const R0a = (r, p = 3) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p }), hitA = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   const faces = [...document.querySelectorAll('#amb .amb.br .cp')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 8).map((r) => ({ l: r.left + r.width * 0.15, t: r.top + r.height * 0.08, r: r.right - r.width * 0.15, b: r.top + r.height * 0.4 }));
+  const bodies = [...document.querySelectorAll('#amb .amb.br .cp')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 8).map((r) => ({ l: r.left + r.width * 0.12, t: r.top + r.height * 0.08, r: r.right - r.width * 0.12, b: r.bottom - r.height * 0.05 }));   // 12/27: 깃발·'~자리' 팻말은 먼저 사람 몸 전체를 피해요
   const dr = document.querySelector('#paint > .pt.drow');   // 세로 표지는 왼쪽 벽 위 고정, 위쪽 구단 이름 띠와 겹치면 그만큼만 아래로
   if (dr && vis(dr)) {
     dr.style.marginLeft = dr.style.marginTop = ''; const r = dr.getBoundingClientRect();
@@ -1507,7 +1508,7 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
   for (const m of movers) {
     const r = R0(m.box.getBoundingClientRect());
     let best = null;
-    for (const obs of m.pri ? [placed.concat(faces), placed, fixed] : [placed, fixed]) {   // 다 피할 자리가 없으면 얼굴 → 다른 표지 순으로 양보, 위 띠만은 꼭 피해요
+    for (const obs of m.pri ? [placed.concat(bodies), placed.concat(faces), placed, fixed] : [placed, fixed]) {   // 다 피할 자리가 없으면 얼굴 → 다른 표지 순으로 양보, 위 띠만은 꼭 피해요
       for (const [dx, dy] of OFF) { const q = { l: r.l + dx, t: r.t + dy, r: r.r + dx, b: r.b + dy }; if (q.l < 2 || q.r > VW - 2 || q.t < 2 || q.b > VH - 2) continue; if (!obs.some((z) => hit(q, z))) { best = [dx, dy, q]; break; } }
       if (best) break;
     }
