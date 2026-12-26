@@ -180,7 +180,7 @@ export function install(PLACES, R, X) {
     let s = m === 'nego' ? navH('resign', [[L.length ? '재계약 마치고 드래프트로' : '드래프트로 가기', 'next', L.length ? '' : 'hot']], L.length ? `남은 ${L.length}명 · 누르면 나머지는 규칙대로 정리돼요` : '재계약이 다 끝났어요!')
       : navH('fa', [['영입 회의', 'fmeet', 'hot'], ['FA 마치고 감독·코치로', 'next']], `시장에 ${L.length}명 · 다른 구단도 입찰해요`);
     if (m === 'fa') s += faPaper();
-    s += tapAt(c, 17, 35, `정원 <b>${65 - R.roomLeft()}/65</b> · 정리`, 'tag2', 'room');   // 위 구단 이름 띠에 안 가리게
+    s += tapAt(c, 17, 27, `정원 <b>${65 - R.roomLeft()}/65</b> · 정리`, 'tag2', 'room');   // 위 구단 이름 띠에 안 가리게
     if (!p) return s;
     const o = offerOf(p, m), h = heartOf(p, m, o), H = X.heads('fa')[0], A = X.heads('ag')[0];
     if (H) s += X.tapPx(H[0], H[1], `${gr(p.grade)}${p.name} · ${p.pos} ${p.age}세<br><small>${m === 'nego' ? p.kindKo : `${p.big ? '대어 · ' : ''}${p.prev ? `전 ${p.prev.short}` : 'FA'}${p.fg ? ` · ${p.fg}등급` : ''}${p.bids.length ? ` · <b style="color:#c0392b">입찰 ${p.bids.length}곳</b>` : ''}`}</small><div style="display:flex;align-items:center;gap:4px;justify-content:center;font-size:10.5px">마음<span style="display:inline-block;width:54px;height:7px;border-radius:4px;background:#eadbb8;overflow:hidden"><i style="display:block;height:100%;width:${h}%;background:linear-gradient(90deg,#f0a0a8,#e8574e)"></i></span></div><span class="go">계약서 보기</span>`, 'tag2 hot', 'open');
