@@ -123,6 +123,10 @@
   #cbk .bk .hd{background:transparent;color:#3a2a18;border-bottom:2px dashed rgba(154,115,52,.55);top:14px;height:30px}#cbk .bk .hd .sm,#cbk .bk .hd .sm2{display:none}#cbk .bk .hd .tabs{position:static;inset:auto;transform:none;display:flex;margin-left:auto;background:none;box-shadow:none;border:0;padding:0;width:auto;height:auto}
   #cbk .bk .tabs b{background:rgba(154,115,52,.18);color:#6b4a24}#cbk .bk .tabs b.on{background:#a8343a;color:#fff6e0}
   #cbk .bk .L,#cbk .bk .R{top:54px}
+  /* 서류 한 장 크기: 뒤집으면 폭 372 · 오른쪽(성장 그래프·봉인)은 '성장' 탭으로 */
+  #cbk .flip.b{width:372px}#cbk .bk .R{display:none}#cbk .bk.gr .L{display:none}#cbk .bk.gr .R{display:block;left:16px;right:auto;width:340px}
+  #cbk .bk .hd>span:first-child{display:none}#cbk .bk::before{content:'스카우트 리포트';font-size:12px;line-height:30px;padding-left:12px;color:#5a3a12;box-sizing:border-box;width:150px}
+  #cbk .bk .tabs b{padding:3px 9px 1px;font-size:12px}#cbk .bk .ch .bub{font-size:12px;padding:4px 9px 3px;line-height:1.3}
   #cbk .ch .bub em{font-style:normal;background:#1f2c4a;color:#f6ecd4;border-radius:6px;font-size:11px;padding:2px 6px 1px;margin-right:6px}
   `;
 
@@ -162,7 +166,7 @@
     const note = D.note ? D.note : D.stalled
       ? (D.once ? `입단 땐 잠재력 <b>${D.once}</b>라고 봤는데…<br>실제로는 <b>${D.sealGrade}에서 멈췄어요</b>. 잠재력은 약속이 아니에요.` : `성장이 멈췄어요. 진짜 한계는 <b>${D.sealGrade}</b>였어요.<br>이제는 지금 실력을 지키는 게 중요해요.`)
       : `스카우트 눈썰미 <b>${D.eye.g}</b> · ${D.eye.txt}<br>${D.eyeLv < 3 ? '면담실을 키우면 <b>범위가 좁아져요</b>.' : '데이터 라운지 덕분에 <b>거의 정확해요</b>.'}`;
-    const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span>${D.hist ? '<span class="tabs"><b class="tb on" data-tab="rep">리포트</b><b class="tb" data-tab="his">이력</b></span><span class="sm2">↻ 빈 곳 누르면 앞면</span>' : '<span class="sm">↻ 다시 누르면 앞면</span>'}</div>
+    const back = `<div class="fc2 bk"><div class="hd"><span>📋 스카우트 리포트</span><span style="font-size:15px;opacity:.9">#${p.no} ${p.name}</span><span class="tabs"><b class="tb on" data-tab="rep">리포트</b><b class="tb" data-tab="gr">성장</b>${D.hist ? '<b class="tb" data-tab="his">이력</b>' : ''}</span></div>
      <div class="L"><div class="t">능력과 가능성 <small>진한 막대 = 지금 · 빗금 = 스카우트가 본 가능성</small></div>
       ${D.rows.map((x) => `<div class="pr"><span>${x.n}</span><div class="pb"><i data-w="${x.v}"></i>${x.stop ? `<b style="left:calc(${x.v}% - 2px)"></b>` : `<u style="left:${x.a}%;width:${x.b - x.a}%"></u>`}</div><span class="gs G${x.g}">${x.g}</span><span class="rg ${x.stop ? 'stop' : ''}">${x.stop ? '🔒 멈춤' : `→ ${GR(x.a)}~${GR(x.b)}${D.eyeLv < 3 ? '?' : ''}`}</span></div>`).join('')}
       ${D.pitches && D.pitches.length ? `<div class="pch">구종 ${D.pitches.map((x) => `<span>${PKO[x.p] || x.p} <b class="gs G${x.g}">${x.g}</b></span>`).join('')}</div>` : ''}
@@ -180,7 +184,7 @@
     requestAnimationFrame(() => d.classList.add('on'));
     if (startBack) setTimeout(() => turn(true), 350);
     flip.addEventListener('click', () => turn(!flip.classList.contains('b')));
-    d.querySelectorAll('.tabs b').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const his = b.dataset.tab === 'his'; d.querySelector('.bk').classList.toggle('his', his); d.querySelectorAll('.tabs b').forEach((x) => x.classList.toggle('on', x === b)); window.cardBackSfx?.(); }));
+    d.querySelectorAll('.tabs b').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const k = b.dataset.tab, bk = d.querySelector('.bk'); bk.classList.toggle('his', k === 'his'); bk.classList.toggle('gr', k === 'gr'); d.querySelectorAll('.tabs b').forEach((x) => x.classList.toggle('on', x === b)); }));
     d.querySelector('.HS .tbl')?.addEventListener('click', (e) => e.stopPropagation());
     const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); };
     d.querySelector('.x').addEventListener('click', close);
