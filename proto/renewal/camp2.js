@@ -197,7 +197,7 @@ export function install(PLACES, R, X) {
   // ── 2군 구장: 승격 회의 ──
   const FU = PLACES.futures;
   if (FU) {
-    const at = { 1: [62, 30], 2: [70, 34], 3: [64, 32], 4: [66, 30], 5: [68, 32] }, fip = FU.infoPins || {};
+    const at = { 1: [62, 30], 2: [70, 34], 3: [64, 32], 4: [66, 30], 5: [46, 46] }, fip = FU.infoPins || {};
     FU.info = { ...(FU.info || {}), meet: { ico: '📋', name: ['승격 회의'], open: () => { if (['resign', 'draft', 'fa', 'hire', 'camp'].includes(R.pre())) { X.tip('승격 회의는 캠프가 끝난 뒤부터 열 수 있어요.'); return; } st.meet = true; st.up = null; st.down = undefined; st.msg = ''; X.closeFac && X.closeFac(); X.repaint(); } } };
     FU.info.cull = { ico: '📝', name: ['정리 추천'], open: () => { X.closeFac && X.closeFac(); const go = () => window.openCull(() => X.repaint()); if (window.openCull) go(); else import('./release.js').then(go).catch(() => {}); } };   // 2군 감독이 '정리해도 될 선수'를 짚어 줘요
     const cat = { 1: [80, 44], 2: [82, 46], 3: [80, 46], 4: [82, 44], 5: [80, 46] };
