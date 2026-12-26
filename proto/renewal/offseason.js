@@ -278,7 +278,7 @@ export function install(PLACES, R, X) {
   D.info = { order: { ico: '📋', name: ['구단 정원'], open: (x, y) => releaseSheet(x, y, () => X.repaint()) } };
   D.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { order: [9, lv === 3 ? 33 : 46] }]));   // 3단계 그림은 팀장이 왼쪽에 서서, 깃발을 머리 위로 올려요
   D.tips = new Proxy({}, { get: () => {
-    const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 오른쪽 <b>FA 협상실로</b>를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. 오른쪽 <b>재계약하러 가기</b>를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. 오른쪽 <b>사무실로</b>를 눌러요.' : '드래프트는 <b>시즌이 끝나고</b> 재계약을 마친 뒤 이 방에서 해요.']; }
+    const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 오른쪽 <b>FA 협상실로</b>를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. 오른쪽 <b>재계약하러 가기</b>를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. 오른쪽 <b>사무실로</b>를 눌러요.' : '여기가 <b>영입 본부</b>예요. 벽의 <b>드래프트 보드</b>에서 후보를 보고 관심을 찍어 두고, <b>육성군 계약</b>과 <b>외국인 영입</b>도 여기서 해요. 지명은 시즌이 끝나고 이 방에서 해요.']; }
     return [`오프시즌 2단계 <b>신인 드래프트</b>! ${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'} 우리 차례예요. 화이트보드에 지명 순서가 있어요.`, '앞에 선 세 사람이 후보예요. <b>이름표</b>를 누르면 가능성·코치진 회의를 보고 <b>지명</b>해요. 회색 이름표는 아직 잘 못 본 선수예요.', '오른쪽 <b>다른 후보 보기</b>로 다음 세 명을 불러요. 고르기 어려우면 <b>스카우트 팀장에게</b> 맡겨도 돼요.'];
   } });
   // 지명 회의 종이: 팀장·감독·2군 감독이 한 명씩 꼽아요. 처음 우리 차례엔 저절로 열려요
@@ -295,7 +295,7 @@ export function install(PLACES, R, X) {
     if (st.dm === undefined && R.draftView()?.onUs) st.dm = false;   // 12/26: 칠판은 평소 접어 두고 오른쪽 '지명 회의'로 펼쳐요
     if (st.dm && R.pre() === 'draft') { const ppr = draftPaper(); if (ppr) return ppr; }
     const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
-    if (!v) { const pr = R.pre(); return pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot']]) : ''; }
+    if (!v) { const pr = R.pre(); return (pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot']]) : '') + hubTags(c); }
     const ord = v.round ? v.order.slice(Math.max(0, v.idx - 1), v.idx + 3) : v.order.slice(0, 3);
     // 통그림 드래프트 방(12/26)에선 칠판 종이·지명 쪽지가 그림 속 유망주 머리를 가려서, 순번은 오른쪽 안내판 글에 넣어요
     const FULLD = !!PLACES.draft.full, rd = v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명';
@@ -306,6 +306,46 @@ export function install(PLACES, R, X) {
     s += navH('draft', [['지명 회의', 'dmeet', 'hot'], [`다른 후보 ${st.ci + 1}/${Math.ceil(Math.min(v.cand.length, 15) / 3)}`, 'more'], ['팀장에게 맡기기', 'auto']], FULLD ? `${rd} 우리 차례 · 이름표 눌러 지명 · 우리 지명 ${v.mine.length}명` : `이름표 눌러 보고 지명 → 다른 구단 지명 → 다시 우리 차례 · 우리 지명 ${v.mine.length}명`);
     return s;
   };
+  // ── 영입 본부 (12/26 준우 "영입 본부로 만들어줘"): 드래프트가 아닐 때 이 방 벽·탁자·전화에 세 갈래 ──
+  //   드래프트 보드(고교·대학 후보 보고서·관심 표시, 지명은 오프시즌 드래프트 날) · 육성군 계약(3군) · 외국인 영입(오프시즌은 시장, 시즌 중엔 자리가 꽉 차면 누구를 내보낼지 골라 교체)
+  const HUB = { 1: [[24, 24], [50, 21], [77, 27]], 2: [[24, 22], [50, 20], [77, 26]], 3: [[22, 22], [50, 19], [80, 30]], 4: [[22, 22], [50, 18], [80, 30]], 5: [[22, 20], [50, 17], [80, 28]] };
+  const myForeign = () => R.me().roster.map((id) => R.S.players[id]).filter((p) => p && p.foreign);
+  function hubTags(c) {
+    const at = HUB[c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
+    const w = r ? r.list.filter((x) => x.watched).length : 0;
+    return tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b>${r ? ` ${r.list.length}명` : ''} ▸<br><small>${r ? `${r.year} 후보 · 관심 ${w}명` : '후보 보고서'} · 지명은 ${R.pre() === 'resign' ? '재계약 뒤' : '시즌 끝'}</small>`, 'tag2' + (w ? ' hot' : ''), 'rh:rep')
+      + (V ? tapAt(c, at[1][0], at[1][1], `<b>육성군 계약</b> ▸<br><small>육성선수 ${V.dev.length}/${V.devMax} · 계약 후보 ${V.cands.length}명</small>`, 'tag2' + (V.cands.length ? ' hot' : ''), 'rh:dev') : '')
+      + (f ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b> ▸<br><small>우리 외국인 ${f.have}/${f.max} · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체로 영입'}</small>`, 'tag2', 'rh:fr') : '');
+  }
+  function devSheet(x, y, msg) {
+    const V = R.thirdView(); if (!V) return;
+    const sh = (p) => pface(p.name, p.pid);
+    const cell = (p, key, tag) => `<div class="pr" data-dv="${key}"><i style="background-image:url(${sh(p)})"></i><span><b>${gr(p.grade)} ${p.name}</b><br><small>${p.pos} ${p.age}세 · 잠재 ${p.pot} · ${tag}</small></span></div>`;
+    const L = [...V.cands.map((p) => cell(p, `s:${p.pid}`, '계약 1천만')), ...V.dev.map((p) => cell(p, p.canUp ? `u:${p.pid}` : '', p.canUp ? '정식 등록' : '5월부터 등록'))].slice(0, 6);
+    const talk = msg || `${V.fm ? `2군 감독 <b>${V.fm.name}</b>이 같이 봐요. ` : '2군 감독이 없어서 잠재력이 흐려요. '}드래프트에서 안 뽑힌 선수를 <b>육성선수</b>로 데려와 3군에서 키워요. 지금 <b>${V.dev.length}/${V.devMax}명</b>.`;
+    X.sheet('hire', x, y, talk,
+      `<style>.prs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:-2px 0 0 -104px}.pr{display:flex;align-items:center;gap:8px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:5px 9px;font-size:13.5px;line-height:1.3;color:#3e2414}
+      .pr i{flex:none;width:36px;height:36px;border-radius:50%;background:#bfae8a center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.pr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr b{font-weight:normal}.pr small{color:#7a6a4a;font-size:11.5px}</style>
+      <div class="prs">${L.join('') || '<div style="color:#f3dcb0;font-size:13px">지금은 데려올 선수가 없어요. 드래프트가 끝나면 안 뽑힌 선수가 생겨요.</div>'}</div>`);
+    X.$('sheet').querySelectorAll('[data-dv]').forEach((el) => (el.onclick = () => {
+      const k = el.dataset.dv; if (!k) { X.tip('육성선수는 5월부터 정식 선수로 올릴 수 있어요.'); return; }
+      const id = k.slice(2), nm = R.S.players[id]?.name || '';
+      const e = k[0] === 's' ? R.thirdSign(id) : R.thirdUp(id);
+      if (!e) { X.play(k[0] === 's' ? 'mitt' : 'cheer', 0.45); X.repaint(); }
+      devSheet(x, y, e || (k[0] === 's' ? `<b>${nm}</b>${jo(nm, '과', '와')} 육성 계약을 맺었어요. 3군에서 키워요.` : `<b>${nm}</b>${jo(nm, '을', '를')} 정식 선수로 올렸어요. 이제 2군 경기에 나가요.`));
+    }));
+  }
+  function foreignHub(x, y) {
+    if (R.pre()) { foreignSheet(x, y, 0); return; }   // 오프시즌: 해외 리포트 시장에서 바로 계약
+    const F = R.foreignSwapList(); if (!F) return;
+    if (F.open) { X.close(); window.openForeignSwap && window.openForeignSwap(); return; }
+    const L = myForeign();
+    X.sheet('hire', x, y, `외국인 자리가 <b>${F.have}/${F.max}</b> 다 찼어요. 새로 데려오려면 한 명을 내보내야 해요. 고르면 방출 종이가 나오고, 공시하면 바로 교체 후보를 보여 드려요.`,
+      `<style>.prs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:-2px 0 0 -104px}.pr{display:flex;align-items:center;gap:8px;cursor:pointer;background:#fff6dc;border:2px solid #c9a46a;border-radius:10px;padding:5px 9px;font-size:13.5px;line-height:1.3;color:#3e2414}
+      .pr i{flex:none;width:36px;height:36px;border-radius:50%;background:#bfae8a center/118% no-repeat;background-position:50% 30%;border:2px solid #8a5a2c}.pr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr b{font-weight:normal}.pr small{color:#7a6a4a;font-size:11.5px}</style>
+      <div class="prs">${L.map((p) => `<div class="pr" data-fo="${p.id}"><i style="background-image:url(${pface(p.name, p.id)})"></i><span><b>${p.name}</b><br><small>${p.level === 1 ? '1군' : '2군'} · ${p.age}세 · 내보내고 교체</small></span></div>`).join('')}</div>`);
+    X.$('sheet').querySelectorAll('[data-fo]').forEach((el) => (el.onclick = () => { X.close(); if (window.openRelease) window.openRelease(el.dataset.fo, () => X.repaint()); }));
+  }
   function candSheet(p, x, y) {
     const v = R.draftView();
     X.sheet('hire', x, y, p.fog ? `<b>${p.origin}</b> ${p.pos}예요. 스카우트가 아직 잘 못 봐서 가능성이 <b>${p.lo}~${p.hi}</b> 사이로 넓어요. 스카우트 팀장이 좋을수록, 그 지역에 스카우트를 보낼수록 잘 보여요.` : `<b>${p.name}</b>(${p.age}세, ${p.origin}) ${p.pos}${p.arch ? ` · ${p.arch}` : ''}. 지금은 ${p.grade}, 크면 <b>${p.lo}~${p.hi}</b>까지 보여요.${p.gem ? ' 우리 스카우트만 아는 <b>숨은 보석</b>이에요!' : ''}`,
@@ -332,6 +372,11 @@ export function install(PLACES, R, X) {
       if (r.done) { st.dm = false; X.repaint(); return [`<b>${r.name}</b> 지명! 드래프트가 끝났어요. ${r.react?.line || ''} 이번 신인: <b>${R.offInfo().drafted.join(', ')}</b>. 이제 <b>FA 협상실</b>로 가요.`, '지명!']; }
       st.dmsg = `${r.name} 지명! ${r.react?.line || ''}`; st.ci = 0; X.repaint(); return [`<b>${r.name}</b> 지명! ${r.react?.line || ''} 다른 구단이 뽑고 다시 우리 차례예요.`, null];
     }
+    if (k.startsWith('rh:')) { const i = { 'rh:rep': 0, 'rh:dev': 1, 'rh:fr': 2 }[k], a = (HUB[c.lv] || HUB[3])[i], [x, y] = c.at(a[0], a[1] + 8);
+      if (k === 'rh:rep') { if (R.scoutReport()) reportSheet(x, y, 0); else return ['아직 보고서가 없어요. 스카우트 팀장을 뽑고 고교·대학에 보내면 주마다 쌓여요.', null]; }
+      if (k === 'rh:dev') devSheet(x, y);
+      if (k === 'rh:fr') foreignHub(x, y);
+      return null; }
     if (k === 'gofa') { X.go('./stadium.html?k=fa'); return null; }
     if (k === 'gohq') { back(); return null; }
     const v = dOn(); if (!v) return null;
