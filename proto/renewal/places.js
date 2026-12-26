@@ -947,7 +947,7 @@ export const DR_SCR = [
   { x: 37, y: 39.5, s: 0.78 }, { x: 37.5, y: 39, s: 0.8 }, { x: 37, y: 34, s: 0.9 }, { x: 38, y: 39.5, s: 0.78, tv: 1 }, { x: 37.5, y: 33.5, s: 0.95 },
 ];
 const draft = {
-  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'chp/scout', who: '스카우트 팀장', lv: { 2: 'chp/lead2', 3: 'chp/lead3', 4: 'chp/lead4', 5: 'chp/lead5' } },
+  ko: '드래프트', icon: '📋', dir: 'tabs/', mgr: { img: 'chp/scout', who: '스카우트 팀장', lv: { 1: 'chp/lead1', 2: 'chp/lead2', 3: 'chp/lead3', 4: 'chp/lead4', 5: 'chp/lead5' } },
   levels: DRAFT_LV, buildWord: ['회의실 넓히기', '공사'],
   img: (lv) => `draft${lv}`, build: (lv) => `../office/obld${lv}`,
   geo: () => ({ floor: [64, 1.25, 92, 1.8], size: [62, 17.5, 42] }),   // 키: 문 높이의 절반
@@ -1053,8 +1053,12 @@ export const EXTRA_SUBS = {
 // 이 사람들은 뒷모습으로 그려서, 누가 와도 그림 얼굴이 사진 얼굴과 어긋나지 않아요. 표에 없는 단계는 예전처럼 움직이는 캐릭터
 const FP = (pre, keys, heads = {}) => Object.fromEntries(keys.map((k) => [k, { img: `${pre}${k}`, heads: heads[k] || {} }]));
 stadium.full = FP('stadP', [1, 2, 3, 4, 5]);
+stadium.full.x = { img: 'stadRx', heads: {} };   // 12/26 저녁: AI 스마트 돔 연습 장면
+// 12/26 저녁: 훈련장(2~5단계·최첨단)과 클럽하우스 큰 방(2·4·5단계·최첨단)도 사람까지 통째로 그린 그림. 1단계(훈련장·클럽하우스)·클럽하우스 3단계는 아직 움직이는 캐릭터
+train.full = FP('trainR', [2, 3, 4, 5, 'x']);
+clubhouse.full = FP('clubR', [2, 4, 5, 'x']);
 futures.full = FP('futP', [1, 2, 3]);
-camp.full = { 1: { img: 'P_home2', heads: {} }, 2: { img: 'P_okinawa', heads: {} }, 3: { img: 'P_australia', heads: {} } };
+camp.full = { 1: { img: 'P_home2', heads: {} }, 2: { img: 'P_okinawa2', heads: {} }, 3: { img: 'P_australia2', heads: {} }, 4: { img: 'P_arizona2', heads: {} } };
 money.full = FP('moneyP', [1, 2, 3, 4, 5]);
 front.full = FP('frontP', [1, 2, 3, 4, 5, 'x'], {
   1: { cd: [[45, 46], [61, 45]], gm: [[14, 39]] }, 2: { cd: [[41, 45], [60, 45]], gm: [[10, 39]] }, 3: { cd: [[45, 47], [61, 48]], gm: [[14, 38]] },
@@ -1067,16 +1071,18 @@ draft.full = FP('draftP', [1, 2, 3, 4, 5, 'x'], {
 });
 // 12/26 오후: 사람까지 방 빛·그림자 속에 그린 드래프트 방 2~5단계 (유망주 뒷모습 크게, 팀장·직원은 떠 있는 손)
 Object.assign(draft.full, {
+  1: { img: 'draftR1', heads: { hs: [[33, 62], [51, 62], [67, 62]], sc: [[55, 40]] } },
   2: { img: 'draftR2', heads: { hs: [[26, 56], [50, 57], [67, 57]], sc: [[54, 36]] } },
-  3: { img: 'draftR3', heads: { hs: [[31, 57], [50, 57], [67, 57]], sc: [[22, 37]], as: [[88, 46]] } },
+  3: { img: 'draftR3', heads: { hs: [[32, 74], [50, 74], [67, 74]], sc: [[22, 37]], as: [[88, 46]] } },
   4: { img: 'draftR4', heads: { hs: [[23, 55], [47, 55], [67, 57]], sc: [[31, 41]], as: [[91, 43]] } },
-  5: { img: 'draftR5', heads: { hs: [[18, 56], [45, 57], [67, 60]], sc: [[35, 37]], as: [[65, 37]] } },
+  5: { img: 'draftR5', heads: { hs: [[18, 74], [45, 74], [67, 74]], sc: [[35, 37]], as: [[65, 37]] } },
 });
 // FA: 에이전트와 우리 협상 담당이 마주 서요. 선수는 직접 안 오고, 선수 이름표는 두 사람 사이 탁자 위 허공에
 fa.full = FP('faP', [1, 3, 4, 5, 'x'], {
   1: { ag: [[33, 39]], fa: [[50, 47]] }, 3: { ag: [[34, 39]], fa: [[50, 46]] }, 4: { ag: [[22, 36]], fa: [[48, 50]] }, 5: { ag: [[29, 37]], fa: [[50, 50]] }, x: { ag: [[32, 38]], fa: [[50, 50]] },
 });
 // 5단계·최첨단 통그림은 탁자가 아래 말풍선 자리라, 계약서·도장을 탁자 위쪽으로 올려요
+fa.full[1] = { img: 'faR1', heads: { ag: [[33, 40]], fa: [[50, 50]] } };   // 12/26 저녁: 다방 협상도 사람까지 그린 그림
 FA_SET[4].ct = [46, 63, 0.8]; FA_SET[4].seal = [61, 70, 0.85];
 
 export const PLACES = { stadium, clubhouse, office, futures, camp, money, train, front, draft, fa };

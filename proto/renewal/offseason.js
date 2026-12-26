@@ -167,7 +167,7 @@ export function install(PLACES, R, X) {
   }
   FA.paint = (c) => {
     const m = mode();
-    if (m === 'fa' && st.fm === undefined) st.fm = true;
+    if (m === 'fa' && st.fm === undefined) st.fm = false;   // 12/26: 회의 서류철은 평소 접어 두고 오른쪽 '영입 회의'로 펼쳐요 (방이 보이게)
     if (m === 'fa' && st.fm) { const ppr = faMeetPaper(); if (ppr) return ppr; }
     if (!m && R.pre() === 'draft') return navH('draft', [['드래프트 방으로', 'godr', 'hot']], '재계약은 끝났어요. 지금은 신인 드래프트 차례예요.');
     if (!m && R.pre() === 'hire') return navH('hire', [['사무실로', 'gohq', 'hot']], 'FA까지 끝났어요. 사무실에서 감독·코치를 확인하고 캠프로 가요.');
@@ -292,7 +292,7 @@ export function install(PLACES, R, X) {
       <div class="ops">${rows}</div><div class="bt"><b class="tap" data-tap="dx">덮고 후보 직접 보기</b></div></div>`;
   }
   D.paint = (c) => {
-    if (st.dm === undefined && R.draftView()?.onUs) st.dm = true;
+    if (st.dm === undefined && R.draftView()?.onUs) st.dm = false;   // 12/26: 칠판은 평소 접어 두고 오른쪽 '지명 회의'로 펼쳐요
     if (st.dm && R.pre() === 'draft') { const ppr = draftPaper(); if (ppr) return ppr; }
     const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
     if (!v) { const pr = R.pre(); return pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot']]) : ''; }

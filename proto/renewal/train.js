@@ -8,7 +8,7 @@ import { headShot, C } from './stadium.js';
 export function install(PLACES, R, X) {
   const T = PLACES.train; if (!T || !R.trView) return;
   if (!document.getElementById('tr-css')) { const css = document.createElement('style'); css.id = 'tr-css'; css.textContent = `
-.pt.trc{transform:translate(-50%,-100%) rotate(-1deg);width:300px;background:repeating-linear-gradient(97deg,rgba(255,235,200,.07) 0 9px,rgba(60,30,10,.06) 9px 15px),linear-gradient(165deg,#b07a42,#8c5a2b 62%,#77491f);border-radius:12px;padding:13px 6px 6px;box-shadow:0 5px 0 rgba(50,25,8,.5),0 8px 14px rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,220,160,.28);color:#3e2414;font-size:11px;line-height:1.25}
+.pt.trc{transform:translate(-50%,-100%) rotate(-1deg) scale(.9);transform-origin:50% 100%;width:300px;background:repeating-linear-gradient(97deg,rgba(255,235,200,.07) 0 9px,rgba(60,30,10,.06) 9px 15px),linear-gradient(165deg,#b07a42,#8c5a2b 62%,#77491f);border-radius:12px;padding:13px 6px 6px;box-shadow:0 5px 0 rgba(50,25,8,.5),0 8px 14px rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,220,160,.28);color:#3e2414;font-size:11px;line-height:1.25}
 .pt.trc::before{content:'';position:absolute;left:50%;top:-7px;transform:translateX(-50%);width:74px;height:17px;border-radius:5px 5px 9px 9px;background:linear-gradient(#f4f4f2,#b9bbbd 55%,#8d9092);border:1.5px solid #5d6164;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .pt.trc .pp{background:repeating-linear-gradient(#fbf4df 0 19px,#e6dcc2 19px 20px);border-radius:4px;padding:4px 5px 5px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .pt.trc .trh{display:flex;align-items:center;gap:5px}
@@ -76,7 +76,7 @@ export function install(PLACES, R, X) {
       body = `<div class="ops" style="--n:${v.opts.length}">${v.opts.map((o) => `<span class="tap op${v.now === o.k ? ' on' : ''}${!v.own && v.rec.f === o.k ? '' : v.rec.f === o.k ? ' rec' : ''}" data-tap="tr:f:${o.k}"><img src="${c.M16}${TR_ICO[o.k] || 'u_chart'}.webp" alt="">${o.ko}</span>`).join('')}</div>`
         + `<div class="ft"><span class="tap au" data-tap="tr:close">접기</span><span class="tap au${v.own ? '' : ' on'}" data-tap="tr:auto"><img src="${c.M16}u_squad.webp" alt="">감독에게 맡기기</span><span class="rk">${rc}성장 <i>${v.speed}</i> · 한 달 부상 <b>${v.risk}</b></span></div>`;
     }
-    out += at2(c, 19, 70, `<div class="pp"><div class="trh"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="trn"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}</div>`, 'trc');   // 코치 클립보드: 왼쪽 앞 땅바닥 쪽 (그 자리 선수들은 오른쪽으로 비켜 서요, 아래 cast)
+    out += at2(c, 50, 66, `<div class="pp"><div class="trh"><span class="tap nv" data-tap="tr:prev">${arrow(-1)}</span><span class="fc"${face ? ` style="background-image:url(${face})"` : ''}></span><div class="trn"><b>${esc(v.name)}</b> <small>${sub}</small><em>${v.i + 1}/${v.n} · ${state} · ${esc(v.coach)}</em></div><span class="tap nv" data-tap="tr:next">${arrow(1)}</span></div>${body}</div>`, 'trc');   // 코치 클립보드: 왼쪽 앞 땅바닥 쪽 (그 자리 선수들은 오른쪽으로 비켜 서요, 아래 cast)
     return out;
   };
   T.tap = (k) => {
