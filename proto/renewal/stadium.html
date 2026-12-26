@@ -1517,6 +1517,7 @@ function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 
     placed.push(best[2]);
   }
 }
+window.__unc = unclutterNow;   // 점검 스크립트용
 addEventListener('resize', () => unclutter());
 $('paint').addEventListener('click', (e) => {
   const el = e.target.closest('.tap'); if (!el) return; e.stopPropagation();
