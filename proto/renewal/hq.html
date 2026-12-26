@@ -588,7 +588,7 @@ function nextLine() {
 const SECN = { f: { name: '한별', img: 'chp/sec_f' }, m: { name: '민재', img: 'chp/sec_m' } };
 const secG = () => { try { return localStorage.getItem('proto-sec') === 'm' ? 'm' : 'f'; } catch { return 'f'; } };
 const jong = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
-function applySec() { const s = SECN[secG()], u = `../../assets/ui/${s.img}.webp`; $('sec').src = u; const hb = document.querySelector('#s-home .bgimg'); if (hb) hb.style.backgroundImage = `url('../../assets/office2c/plate_${secG()}.webp?v=1')`; /* 비서를 그려 넣은 사무실 통그림 (12/26) */ $$('[data-secface]').forEach((f) => { f.style.backgroundImage = `url('${u}')`; }); }
+function applySec() { const s = SECN[secG()], u = `../../assets/ui/${s.img}.webp`; $('sec').src = u; const hb = document.querySelector('#s-home .bgimg'); if (hb) hb.style.backgroundImage = `url('../../assets/office2c/plate_${secG()}.webp?v=2')`; /* 비서를 그려 넣은 사무실 통그림 (12/26) */ $$('[data-secface]').forEach((f) => { f.style.backgroundImage = `url('${u}')`; }); }
 function sndBtn(first) {   // 설정 판 아래: 소리 켜기·끄기 (모든 화면 같이)
   let b = $('sndT'); if (!b) { b = document.createElement('button'); b.id = 'sndT'; b.className = 'btn'; b.style.cssText = 'position:absolute;right:18px;bottom:14px;z-index:3;font-size:14px;padding:6px 14px'; $('secPick').appendChild(b); b.onclick = (e) => { e.stopPropagation(); const on = window.RSND ? RSND.toggle() : false; b.textContent = on ? '🔊 소리 켜짐' : '🔈 소리 꺼짐'; if (on) RSND.play('cheer', 0.35); }; }
   b.style.display = first ? 'none' : ''; b.textContent = window.RSND && RSND.on() ? '🔊 소리 켜짐' : '🔈 소리 꺼짐';

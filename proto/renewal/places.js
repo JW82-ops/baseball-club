@@ -1048,6 +1048,29 @@ const fa = {
 export const EXTRA_SUBS = {
   scout: { b: 'office', minLv: 1, ko: '스카우트 면담실', icon: '🔍', desc: '선수 가능성을 더 정확하게', levels: [{ cost: 3000, weeks: 1, val: 1 }, { cost: 8000, weeks: 2, val: 2 }, { cost: 20000, weeks: 3, val: 3 }], fmt: (v) => `스카우트 눈썰미 ${'CBA'[v - 1]}` },
 };
+// ───────── 사람까지 통째로 그린 장소 그림 (12/26) ─────────
+// 키 = 단계 (x = 최첨단). heads = 게임 속 사람(면접 후보·유망주·에이전트 등) 이름표가 붙을 머리 위 자리 (그림 %).
+// 이 사람들은 뒷모습으로 그려서, 누가 와도 그림 얼굴이 사진 얼굴과 어긋나지 않아요. 표에 없는 단계는 예전처럼 움직이는 캐릭터
+const FP = (pre, keys, heads = {}) => Object.fromEntries(keys.map((k) => [k, { img: `${pre}${k}`, heads: heads[k] || {} }]));
+stadium.full = FP('stadP', [1, 2, 3, 4, 5]);
+clubhouse.full = FP('clubP', [2, 4]);
+futures.full = FP('futP', [1, 2, 3]);
+camp.full = { 1: { img: 'P_home', heads: {} }, 2: { img: 'P_okinawa', heads: {} }, 3: { img: 'P_australia', heads: {} } };
+money.full = FP('moneyP', [1, 2, 3, 4, 5]);
+front.full = FP('frontP', [1, 2, 3, 4, 5, 'x'], {
+  1: { cd: [[45, 46], [61, 45]], gm: [[14, 39]] }, 2: { cd: [[41, 45], [60, 45]], gm: [[10, 39]] }, 3: { cd: [[45, 47], [61, 48]], gm: [[14, 38]] },
+  4: { cd: [[37, 51], [74, 49]], gm: [[9, 40]] }, 5: { cd: [[44, 54], [61, 54]], gm: [[14, 42]] }, x: { cd: [[41, 52], [60, 55]], gm: [[12, 38]] },
+});
+draft.full = FP('draftP', [1, 2, 3, 4, 5, 'x'], {
+  1: { hs: [[37, 43], [54, 43], [68, 43]], sc: [[23, 42]] }, 2: { hs: [[37, 59], [52, 59], [67, 59]], sc: [[21, 45]] },
+  3: { hs: [[40, 49], [54, 49], [66, 49]], sc: [[22, 43]], as: [[83, 45]] }, 4: { hs: [[37, 51], [52, 51], [67, 51]], sc: [[21, 42]], as: [[91, 45]] },
+  5: { hs: [[38, 45], [54, 45], [70, 45]], sc: [[20, 40]], as: [[86, 40]] }, x: { hs: [[38, 43], [53, 43], [68, 43]], sc: [[20, 42]], as: [[86, 43]] },
+});
+// FA: 에이전트와 우리 협상 담당이 마주 서요. 선수는 직접 안 오고, 선수 이름표는 두 사람 사이 탁자 위 허공에
+fa.full = FP('faP', [1, 3, 4, 5, 'x'], {
+  1: { ag: [[33, 39]], fa: [[50, 47]] }, 3: { ag: [[34, 39]], fa: [[50, 46]] }, 4: { ag: [[22, 36]], fa: [[48, 50]] }, 5: { ag: [[29, 37]], fa: [[50, 50]] }, x: { ag: [[27, 38]], fa: [[50, 50]] },
+});
+
 export const PLACES = { stadium, clubhouse, office, futures, camp, money, train, front, draft, fa };
 export const ORDER = ['office', 'money', 'front', 'stadium', 'clubhouse', 'train', 'futures', 'camp', 'draft', 'fa'];
 
