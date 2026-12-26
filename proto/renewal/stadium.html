@@ -1478,7 +1478,7 @@ function repaintSoon() { clearTimeout(repaintSoon.t); repaintSoon.t = setTimeout
 function paint() { document.body.classList.remove('reading', 'mtg'); const f = RM() ? RM().paint : P().paint; try { $('paint').innerHTML = f && !S.building ? f(pctx()) : ''; } catch (e) { showErr(e); } unclutter(); }
 // 12/26 밤: 깃발·이름표·쪽지가 위 띠(구단 이름·돈·공사 표지)나 서로 위에 겹치지 않게, 그린 뒤 화면에서 재서 조금씩 비켜 세워요
 function unclutter() { cancelAnimationFrame(unclutter.f); (unclutter.t || []).forEach(clearTimeout); unclutter.f = requestAnimationFrame(() => { unclutter.t = [40, 450, 1300].map((ms) => setTimeout(unclutterNow, ms)); }); }   // 그림·화면 크기가 자리 잡는 동안 몇 번 더
-function unclutterNow() {
+function unclutterNow() {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 제자리(다른 표지가 피해요), 비켜 서는 건 이름표(tag2)와 깃발만
   const sb = stage.getBoundingClientRect(), k = sb.width / 844 || 1, VW = innerWidth, VH = innerHeight;
   const vis = (el) => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
   const R0 = (r, p = 3) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p });
@@ -1488,7 +1488,7 @@ function unclutterNow() {
   const fixed = [];
   document.querySelectorAll('.hud').forEach((el) => { if (!vis(el)) return; if (el.id === 'mgr') { const sy = el.querySelector('.say'); [el.querySelector('img'), vis(sy) ? sy : null].forEach((x) => x && fixed.push(R0(x.getBoundingClientRect(), 2))); return; } const r = el.getBoundingClientRect(); if (r.width > 0 && r.width < VW * 0.6) fixed.push(R0(r, 2)); });
   const movers = [];
-  document.querySelectorAll('#paint > .pt').forEach((el) => { el.style.marginLeft = el.style.marginTop = ''; const r = el.getBoundingClientRect(); if (!vis(el) || r.width > 360 || r.height > 130 || !el.classList.contains('tag2') || el.classList.contains('drow')) {   // 칠판 글씨·쪽지처럼 물건에 붙은 건 제자리(다른 표지가 피해요), 움직이는 건 이름표(tag2)만 if (vis(el) && ((r.width <= 300 && r.height <= 130) || el.classList.contains('drow'))) fixed.push(R0(r, 1)); return; } movers.push({ el, box: el, pri: el.classList.contains('tag2') && !el.classList.contains('wall') ? 0 : 1 }); });
+  document.querySelectorAll('#paint > .pt').forEach((el) => { el.style.marginLeft = el.style.marginTop = ''; const r = el.getBoundingClientRect(); if (!vis(el) || r.width > 360 || r.height > 130 || !el.classList.contains('tag2') || el.classList.contains('drow')) { if (vis(el) && ((r.width <= 300 && r.height <= 130) || el.classList.contains('drow'))) fixed.push(R0(r, 1)); return; } movers.push({ el, box: el, pri: el.classList.contains('tag2') && !el.classList.contains('wall') ? 0 : 1 }); });
   document.querySelectorAll('#pins > .pn, #pins > .site').forEach((el) => { el.style.marginLeft = el.style.marginTop = ''; const box = el.querySelector('.flag, .sign') || el; if (vis(box)) movers.push({ el, box, pri: 2 }); });
   movers.sort((a, b) => a.pri - b.pri);
   const OFF = []; for (let dy = -140; dy <= 224; dy += 14) for (let dx = -216; dx <= 216; dx += 36) OFF.push([dx, dy]);
