@@ -1297,7 +1297,7 @@ $('capSeat').onclick = () => {
   if (S.room) { S.room = 'sponsor'; roomRender(); return; }
   const at = ((P().infoPins || {})[st().lv] || {}).cabinet, [x, y] = at ? toStage(...at) : [422, 195]; enterRoom('sponsor', x, y);
 };
-$('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); };
+$('bNight').onclick = () => { const s = st(); s.night = !s.night; scene(); setBg(); hud(); pins(); paint(); };   // 밤엔 통그림 사람 이름표도 다시 그려요
 $('bSnd').onclick = () => { S.snd = !S.snd; window.RSND?.set(S.snd); hud(); ambience(); if (S.snd) play('cheer', 0.4); };
 window.cardBackSfx = () => play('mitt', 0.3);
 $('mgr').onclick = () => { const m = $('mgr'); if (m.classList.contains('clamp') && !m.classList.contains('open') && !m.classList.contains('quiet')) { m.classList.add('open'); clearTimeout(quietT); quietT = setTimeout(() => m.classList.add('quiet'), 12000); return; } tip(null, true); };
