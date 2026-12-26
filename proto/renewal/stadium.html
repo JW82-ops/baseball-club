@@ -670,7 +670,7 @@ body:has(#paint .pt.letter, #paint .pt.trc) .amb { visibility: hidden; }   /* �
 import { createLife, toStage, sec, promiseShot, headShot } from './stadium.js';
 import { liveBadge } from './spr.js';
 import { PLACES, ORDER, CAMPS, EXTRA_SUBS, htLevel, htImg } from './places.js';
-import { PEOPLE, FX } from './breath.js';
+import { PEOPLE, FX, VID } from './breath.js';
 import { SUBS as SUBS0 } from '../../js/data/club.js';
 const SUBS = { ...SUBS0, ...EXTRA_SUBS };   // 시험 화면 전용 시설(스카우트 면담실)만 더해요
 
@@ -882,6 +882,9 @@ function liveFx() {
     const w = (x2 - x1) / 100 * IW, hh = (y2 - y1) / 100 * IH, l = (x1 - ax) / 100 * IW, t = (y1 - ay) / 100 * IH;
     return ambEl(`<i class="cp" style="left:${l}px;top:${t}px;width:${w}px;height:${hh}px;background-image:url(${u});background-position:${-x1 / 100 * IW}px ${-y1 / 100 * IH}px;${st}"></i>`, ax, ay, 'lv ' + cls);
   };
+  if (VID[key] && !/[?&]still\b/.test(location.search)) {   // 시험: 체력실 2단계는 짧은 반복 영상 (주소에 ?still 을 붙이면 영상 없이 숨쉬기로 비교)
+    ambEl(`<video src="../../assets/ui/${VID[key]}?v=1" muted loop autoplay playsinline preload="auto" disablepictureinpicture style="position:absolute;left:0;top:0;width:${IW}px;height:${IH}px;object-fit:fill"></video>`, 0, 0, 'lv vid');
+  } else
   for (const [cx, t, b] of ppl || []) {   // 숨쉬기: 발밑을 붙인 채 몸만 아주 살짝 위아래로
     const hh = b - t, top = t - hh * 0.07, w = hh * 1.08 * (IH / IW) * 0.9;
     crop(cx - w / 2, top, cx + w / 2, Math.min(100, b + 2), cx, Math.min(100, b + 2), 'br', `animation-duration:${R(2.7, 3.9).toFixed(2)}s;animation-delay:-${R(0, 3).toFixed(2)}s`);

@@ -17,6 +17,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (/\.(mp4|webm)$/i.test(url.pathname)) return;   // 영상은 브라우저가 나눠 받아요(Range). 서비스 워커를 거치면 아이폰에서 안 나올 수 있어 그대로 둬요
   const isImg = /\.(webp|png|jpg|jpeg|svg|gif)$/i.test(url.pathname);
   if (isImg) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {

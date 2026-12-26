@@ -34,3 +34,6 @@ add('office/officeR5x', { flag: [[35, 10, 62, 25]] });
 for (const k of ['camp/P_arizona2', 'camp/P_australia2', 'camp/P_home2', 'camp/P_okinawa2']) add(k, { birds: [4, 22] });
 for (const k of ['stadium/stadP1', 'stadium/stadP2', 'stadium/stadP3', 'futures/futP1', 'futures/futP2', 'futures/futP3', 'tabs/trainR2', 'club/room/cageP1a']) add(k, { birds: [2, 14] });
 add('stadium/room/penP1a', { birds: [4, 18] }); add('futures/room/rehabP1a', { birds: [16, 28] });
+
+// 체력실 2단계(평소) 시험: 사람까지 그린 장면을 4초 영상으로 움직여, 앞으로 4초·뒤로 4초 이어 붙여 이음매 없이 반복해요 (Higgsfield 10크레딧)
+export const VID = { 'club/room/gymP2a': 'club/room/vid/gymP2a_loop.mp4' };
