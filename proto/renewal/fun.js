@@ -5,7 +5,7 @@
 //   ④ 장기 업적: 오래 할 목표 12개, 트로피장(구단 역사관)에서 하나씩 채워요
 //   ⑤ 이어지는 이야기: 사건 편지 자리에 2~3주 이어지는 이야기(앞 답에 따라 다음 편지가 달라요), 마지막은 답 없는 소식
 //   ⑥ 기념 사업: 시설을 다 지은 뒤에도 돈 쓸 곳 (전용 버스·유소년 야구장·동상·박물관·팬 축제)
-// 저장: S.rn.fun = { cups, cupLost, ach, leg, arc, arcDone, tauntAt, statue }, 선수마다 p.rnJoin = { s, o, g, age, top }
+// 저장: S.rn.fx = { cups, cupLost, ach, leg, arc, arcDone, tauntAt, statue }, 선수마다 p.rnJoin = { s, o, g, age, top }
 import { calcOvr } from '../../js/engine/player.js';
 import { addNews } from '../../js/engine/league.js';
 import { pushMail, weekAbs } from '../../js/engine/mail.js';
@@ -17,7 +17,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
 export const GR = (v) => (v >= 93 ? 'SS' : v >= 89 ? 'S+' : v >= 85 ? 'S' : v >= 75 ? 'A' : v >= 65 ? 'B' : v >= 55 ? 'C' : v >= 45 ? 'D' : 'E');
 const RK = { SS: 8, 'S+': 7, S: 6, A: 5, B: 4, C: 3, D: 2, E: 1 };
-export const fn = (S) => (S.rn.fun = S.rn.fun || { cups: [], ach: {}, leg: {}, arc: null, tauntAt: -9 });
+export const fn = (S) => (S.rn.fx = S.rn.fx || { cups: [], ach: {}, leg: {}, arc: null, tauntAt: -9 });
 const story = (S, p, text, icon = '📖') => { p.story = [...(p.story || []), { s: S.season, date: `${S.season}`, icon, text }].slice(-24); };
 
 // ── ① 라이벌 ──

@@ -1327,7 +1327,7 @@ function openDex() {
 }
 // 트로피장 업적: 위 선반 = 오래 할 목표 12개(채우면 금빛 트로피), 아래 선반 = 우리가 키운 선수(입단 때 → 가장 높았던 등급)
 function openAch() {
-  const A = R.achView(), G = R.grownList(), rv = R.rivalNow(), cups = R.S.rn.fun?.cups || [];
+  const A = R.achView(), G = R.grownList(), rv = R.rivalNow(), cups = R.S.rn.fx?.cups || [];
   $('road').innerHTML = `<h2 class="ol">트로피장 · 업적 ${A.done}/${A.total}</h2><div class="x" id="rd_x">✕</div>
     <div class="dxg"><span class="dxc"><img class="mi" src="${M16}i_trophy.webp" alt="" style="width:20px;height:20px">라이벌 컵 ${cups.length}개${cups.length ? ` (${cups.slice(-3).join('·')})` : ''}</span>${rv ? `<span class="dxc">라이벌 ${esc(rv.short)} · 올해 ${rv.w}승 ${rv.l}패</span>` : ''}</div>
     <div class="dxb ach">${A.list.map((x) => `<div class="dxk at${x.done ? ' on' : ''}"><img src="${M16}i_trophy.webp" alt=""><b>${esc(x.ko)}</b><small>${x.done ? `${x.s}년` : '아직'}</small></div>`).join('')}</div>
