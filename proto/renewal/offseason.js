@@ -278,7 +278,7 @@ export function install(PLACES, R, X) {
   D.info = { order: { ico: '📋', name: ['구단 정원'], open: (x, y) => releaseSheet(x, y, () => X.repaint()) } };
   D.infoPins = Object.fromEntries([1, 2, 3, 4, 5].map((lv) => [lv, { order: [9, lv === 3 ? 33 : 46] }]));   // 3단계 그림은 팀장이 왼쪽에 서서, 깃발을 머리 위로 올려요
   D.tips = new Proxy({}, { get: () => {
-    const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 오른쪽 <b>FA 협상실로</b>를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. 오른쪽 <b>재계약하러 가기</b>를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. 오른쪽 <b>사무실로</b>를 눌러요.' : '여기가 <b>영입 본부</b>예요. 벽의 <b>드래프트 보드</b>에서 후보를 보고 관심을 찍어 두고, <b>육성군 계약</b>과 <b>외국인 영입</b>도 여기서 해요. 지명은 시즌이 끝나고 이 방에서 해요.']; }
+    const v = dOn(); if (!v) { const pr = R.pre(); return [pr === 'fa' ? '드래프트는 끝났어요. 벽의 <b>FA 협상실로</b> 표지를 눌러요.' : pr === 'resign' ? '지금은 오프시즌 1단계 <b>재계약</b> 중이에요. <b>재계약하러 가기</b> 표지를 눌러 협상실에서 마치면, 이 방에서 드래프트를 해요.' : pr === 'hire' ? '드래프트·FA는 끝났어요. <b>사무실로</b> 표지를 눌러요.' : '여기가 <b>영입 본부</b>예요. 벽의 <b>드래프트 보드</b>에서 후보를 보고 관심을 찍어 두고, <b>육성군 계약</b>과 <b>외국인 영입</b>도 여기서 해요. 지명은 시즌이 끝나고 이 방에서 해요.']; }
     return [`오프시즌 2단계 <b>신인 드래프트</b>! ${v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명'} 우리 차례예요. 화이트보드에 지명 순서가 있어요.`, '앞에 선 세 사람이 후보예요. <b>이름표</b>를 누르면 가능성·코치진 회의를 보고 <b>지명</b>해요. 회색 이름표는 아직 잘 못 본 선수예요.', '오른쪽 <b>다른 후보 보기</b>로 다음 세 명을 불러요. 고르기 어려우면 <b>스카우트 팀장에게</b> 맡겨도 돼요.'];
   } });
   // 지명 회의 종이: 팀장·감독·2군 감독이 한 명씩 꼽아요. 처음 우리 차례엔 저절로 열려요
@@ -295,7 +295,7 @@ export function install(PLACES, R, X) {
     if (st.dm === undefined && R.draftView()?.onUs) st.dm = false;   // 12/26: 칠판은 평소 접어 두고 오른쪽 '지명 회의'로 펼쳐요
     if (st.dm && R.pre() === 'draft') { const ppr = draftPaper(); if (ppr) return ppr; }
     const v = dOn(), S2 = DR_SCR[c.lv - 1], cs = c.lv === 1 ? 0.8 : 1;
-    if (!v) { const pr = R.pre(); return (pr === 'fa' ? navH('fa', [['FA 협상실로', 'gofa', 'hot'], ['외국인 시장', 'rh:fr']], '드래프트는 끝났어요. 다음은 FA 시장이에요.') : pr === 'resign' ? navH('resign', [['재계약하러 가기', 'gofa', 'hot'], ['외국인 시장', 'rh:fr']], '재계약을 먼저 마치면 이 방에서 드래프트를 해요.') : pr === 'hire' ? navH('hire', [['사무실로', 'gohq', 'hot'], ['외국인 시장', 'rh:fr']]) : '') + hubTags(c); }
+    if (!v) return hubTags(c);   // 드래프트 날이 아니면 영입 본부(오프시즌 다음 단계 표지도 방 안에)
     const ord = v.round ? v.order.slice(Math.max(0, v.idx - 1), v.idx + 3) : v.order.slice(0, 3);
     // 통그림 드래프트 방(12/26)에선 칠판 종이·지명 쪽지가 그림 속 유망주 머리를 가려서, 순번은 오른쪽 안내판 글에 넣어요
     const FULLD = !!PLACES.draft.full, rd = v.round ? `${v.round}라운드 ${v.pick}순번` : '창단 우선지명';
@@ -311,11 +311,14 @@ export function install(PLACES, R, X) {
   const HUB = { 1: [[37, 51.8], [71, 50.4], [86, 60.8]], 2: [[37, 51.8], [67, 49.2], [86, 60.8]], 3: [[63, 50.4], [8.5, 51.8], [49, 50.4]], 4: [[47, 51.8], [8.6, 51.8], [63.5, 51.2]], 5: [[51, 53.4], [8.6, 51.8], [87, 58.4]] };   // [보드, 육성군, 외국인] — 사람 머리·손·안내판을 피해 벽·칠판·창가에 꽂아요(폰 874×348에서 단계마다 보고 맞춤)
   const myForeign = () => R.me().roster.map((id) => R.S.players[id]).filter((p) => p && p.foreign);
   function hubTags(c) {
+    const pr = R.pre(), RT = { 1: [14, 57.4], 2: [14, 58.2], 3: [7.5, 60.4], 4: [8.6, 60.2], 5: [22, 52.8] }[c.lv] || [14, 57.4];
+    const route = pr === 'resign' ? ['재계약하러 가기', '협상실에서 마치면 여기서 지명', 'gofa'] : pr === 'fa' ? ['FA 협상실로', '드래프트는 끝났어요', 'gofa'] : pr === 'hire' ? ['사무실로', '드래프트·FA 끝', 'gohq'] : null;
+    const go = route ? tapAt(c, RT[0], RT[1], `<b>${route[0]} ▸</b><br><small>${route[1]}</small>`, 'tag2 hub hot', route[2]) : '';
     const at = HUB[c.lv] || HUB[3], r = R.scoutReport(), V = R.thirdView ? R.thirdView() : null, f = R.foreignReport ? R.foreignReport() : null, off = !!R.pre();
     const w = r ? r.list.filter((x) => x.watched).length : 0;
-    return tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b><br><small>${r ? `관심 ${w} · 후보 ${r.list.length}명` : '보고서 아직 없음'}</small>`, 'tag2 hub' + (w ? ' hot' : ''), 'rh:rep')
+    return go + tapAt(c, at[0][0], at[0][1], `<b>드래프트 보드</b><br><small>${r ? `관심 ${w} · 후보 ${r.list.length}명` : '보고서 아직 없음'}</small>`, 'tag2 hub' + (w ? ' hot' : ''), 'rh:rep')
       + (V ? tapAt(c, at[1][0], at[1][1], `<b>육성군 계약</b><br><small>육성 ${V.dev.length}/${V.devMax} · 후보 ${V.cands.length}명</small>`, 'tag2 hub' + (V.cands.length ? ' hot' : ''), 'rh:dev') : '')
-      + (f && !off ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b><br><small>${f.have}/${f.max}명 · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체'}</small>`, 'tag2 hub', 'rh:fr') : '');
+      + (f ? tapAt(c, at[2][0], at[2][1], `<b>외국인 영입</b><br><small>${f.have}/${f.max}명 · ${off ? '시장 열림' : f.have < f.max ? '자리 있음' : '교체'}</small>`, 'tag2 hub', 'rh:fr') : '');
   }
   function devSheet(x, y, msg) {
     const V = R.thirdView(); if (!V) return;
