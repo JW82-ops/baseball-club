@@ -738,7 +738,7 @@ function scene() {
   if (RM()) { foreSet(); life.setNight(false); life.setScene({ work: true, floor: RM().floor || ROOM_FLOOR, size: RM().size || ROOM_SIZE, cast: RSC() ? [] : RM().cast(subL()), lines: { ...(P().lines || {}), ...(RM().lines || {}) }, indoor: true, room: true, maxS: 54, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [86, 72, 100, 100]], avoid: RM().act ? [RM().act.at[subL()] || RM().act.at[1]] : [] }); return; }
   const p = P(), s = st(), lv = S.building || s.lv, ind = !!INDOOR[S.k];
   life.setNight(!!(s.night && p.night && !S.building));
-  life.setScene({ ...p.geo(lv), work: S.k !== 'train', ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
+  life.setScene({ ...p.geo(lv), work: S.k !== 'train', ground: !RM() && p.ground ? p.ground[lv] || null : null, cast: S.building ? p.buildCast(lv) : PSC() ? [] : p.cast(lv), lines: p.lines, indoor: ind, ik: 0.86, maxS: ind ? 54 : 0, ui: [[0, 70, 13, 100], [13, 76, 47, 100], [72, 72, 100, 100]], avoid: ind ? avoidList() : [] });
   foreSet();
 }
 // 책상 너머에 선 사람: 책상 부분 그림을 사람 위에 한 번 더 그려 허리 아래가 책상에 가려요 (places.js fore)
@@ -761,20 +761,23 @@ function sceneCtx() {
   const pick = qv || (cold ? 'n' : h(1) % 6 === 0 ? 'b' : h(2) % 4 === 1 ? 'r' : 'a');
   const order = ps.map((p, i) => [h(10 + i) % 997, p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   if (cold) { order.splice(order.indexOf(cold), 1); order.unshift(cold); }
-  return { pick, names: order.map((p) => p.name) };
+  const fut = (t?.roster || []).map((id) => R.S.players[id]).filter((p) => p && p.level === 2 && !p.injury).map((p, i) => [h(40 + i) % 997, p]).sort((a, b) => a[0] - b[0]).map((x) => x[1].name);   // 2군 숙소·아카데미·재활실은 2군 선수 이름
+  return { pick, names: order.map((p) => p.name), names2: fut.length ? fut : null };
 }
 function RSC() { const r = RM(); if (!r || !r.scene) return null; try { return r.scene(subL(), sceneCtx()); } catch (e) { return null; } }
+// 장소 자체도 통그림이 있으면 (사무실: 감독을 그려 넣은 단계별 그림). 밤·최첨단·공사 중엔 예전 그림
+function PSC() { if (RM() || S.building) return null; const p = P(), s = st(); if (!p.scene || s.night || s.ht) return null; try { return p.scene(s.lv, sceneCtx()); } catch (e) { return null; } }
 function sceneTags(box) {
-  const sc = RSC(); if (!sc || !sc.tags) return;
+  const sc = RSC() || PSC(); if (!sc || !sc.tags) return;
   for (const g of sc.tags) {
     const [x, y] = toStage(g.x, g.y), el = document.createElement('div');
     el.className = 'pn info' + (g.x > 70 ? ' lf' : ''); el.style.left = x + 'px'; el.style.top = Math.max(70, y) + 'px'; el.dataset.k = 'who';
-    el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(sc.ico || 'weight')}</span>${g.name}</div>`;
+    el.innerHTML = `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(S.room || sc.ico || 'weight')}</span>${g.name}</div>`;
     el.onclick = (e) => { e.stopPropagation(); bubble(x, y - 30, g.say); play('mitt', 0.3); };
     box.appendChild(el);
   }
 }
-function bgUrl() { const p = P(), s = st(); if (RM()) { const sc = RSC(); return url(S.k, sc ? sc.img : `room/${RM().pre}${subL()}`); } if (S.building) return url(S.k, p.build(S.building)); return url(S.k, IMG(S.k, s, s.night)); }
+function bgUrl() { const p = P(), s = st(); const ps = PSC(); if (ps) return url(S.k, ps.img); if (RM()) { const sc = RSC(); return url(S.k, sc ? sc.img : `room/${RM().pre}${subL()}`); } if (S.building) return url(S.k, p.build(S.building)); return url(S.k, IMG(S.k, s, s.night)); }
 // 그림마다 예전 구단 표시가 있는 자리 (그림 가로·세로 %): emb = 벽·포스터 엠블럼, pen = 삼각 깃발, floor = 바닥 무늬
 const DECALS = {
   'office/office1': [{ t: 'emb', x: 36.5, y: 42.5, w: 7.6 }, { t: 'emb', x: 37.1, y: 76.6, w: 2.9 }], 'office/office2': [{ t: 'pen', x: 30.6, y: 41.2, w: 21, h: 12, tip: '24%' }],
@@ -794,7 +797,7 @@ DECALS['club/room/vid1'].push({ t: 'emb', x: 34.3, y: 32.6, w: 3.6 });   // 컨�
 function decals() {
   const box = $('decal'), aud = $('aud'); box.innerHTML = ''; aud.innerHTML = '';
   if (!R || S.building) return;
-  if (RSC()) return;   // 통째로 그린 장면엔 예전 엠블럼이 없어요
+  if (RSC() || PSC()) return;   // 통째로 그린 장면엔 예전 엠블럼이 없어요
   const p = P(), s = st(), name = RM() ? `room/${RM().pre}${subL()}` : IMG(S.k, s, s.night), list = DECALS[p.dir + name] || DECALS[p.dir + String(name).replace(/x$/, "")]; if (!list) return;   // 방 그림도 (치료실 벽 엠블럼 등)
   const emb = `../../assets/ui/m16/e_${R.S.rn.emblem}.webp`, nm = R.me().name.split(' ').pop();
   aud.innerHTML = list.filter((d) => d.t === 'img').map((d) => { const [x, y] = toStage(d.x, d.y); return `<img class="dc img" src="../../assets/ui/${d.src}?v=1" alt="" style="left:${x}px;top:${y}px;width:${d.w * 8.44}px">`; }).join('');
@@ -1008,6 +1011,7 @@ function pins(fresh = []) {
     const inf = p.info[k], [x, y] = toStage(...q);
     place(x, y, 'pn info' + (q[0] > 70 ? ' lf' : ''), `<div class="foot"></div><div class="pole"></div><div class="flag" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s"><span class="ic">${icoH(k, inf.ico)}</span>${inf.name[Math.min(s.lv, inf.name.length) - 1]}</div>`, () => (inf.open ? inf.open(x, y) : inf.go ? (location.href = inf.go) : inf.room ? enterRoom(inf.room, x, y) : inf.quick ? quickInfo(k, x, y) : openInfo(k, x, y)), k);
   }
+  sceneTags(box);
   box.classList.toggle('many', box.querySelectorAll('.pn').length >= 7);   // 깃발이 붐비면 동그란 배지로
 }
 
@@ -1313,7 +1317,7 @@ if (R) (await import('./hire.js')).install(PLACES, R, {
   fmt: fmtMoney, $, sheet, close: closeFac, bubble, tip, play, confetti, go: (h) => { location.href = h; },
   tapAt: (c, x, y, html, cls, key) => { const [px, py] = c.at(x, y); return `<div class="pt tap ${cls}" data-tap="${key}" style="left:${px}px;top:${py}px">${html}</div>`; },
   refresh: () => { shownMoney = S.money = R.me().cash; hud(); }, repaint: () => { scene(); pins(); paint(); },
-  heads: (say) => life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.78]),   // 그 사람 머리 위 (판 좌표, 그림 머리 꼭대기 위)
+  heads: (say) => { const ps = PSC(); if (ps && ps.heads) return (ps.heads[say] || []).map(([x, y]) => toStage(x, y)); return life.dbg().filter((a) => a.say === say).sort((p, q) => p.x - q.x).map((a) => [a.x, a.y - a.s * 1.78]); },   // 그 사람 머리 위 (판 좌표, 그림 머리 꼭대기 위). 통그림 장소는 그림 속 자리
   tapPx: (x, y, html, cls, key) => `<div class="pt tap ${cls}" data-tap="${key}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${html}</div>`,
 });
 // 선수 기용(타순·수비 자리·선발 로테이션·마무리·셋업)은 클럽하우스 벽 작전판에서: 칠판에 분필로 적고 두 사람을 눌러 바꿔요

@@ -248,6 +248,19 @@ export function install(PLACES, R, X) {
     return [...base, { act: 'talk', at: MGR_AT[0], fixed: 1, look: { hat: 'hair', shirt: C.navy, shoe: C.black, hand: C.skin }, yaw: 0.4, say: 'cand' }, { act: 'talk', at: MGR_AT[1], fixed: 1, look: { hat: 'hair', hairC: 0x6a6a6a, shirt: 0x3a3a3a, shoe: C.black }, yaw: -0.4, say: 'cand' }];
   };
   O.lines = { ...O.lines, cand: ['감독 면접 보러 왔습니다!', '이 팀, 제가 키워 보겠습니다'] };
+  // 감독이 있으면 사무실을 감독까지 그려 넣은 통그림으로 (12/26). 면접 중(감독 없음)이면 예전처럼 후보 두 사람을 세워요
+  const OSP = {
+    1: { mgr: [63, 29], tags: [] },
+    2: { mgr: [20, 28], tags: [[53, 41, '사무 직원', ['네, 구단 사무실입니다!', '티켓 문의는 내일 다시 주세요~']]] },
+    3: { mgr: [14, 46], tags: [[58, 42, '사무 직원', ['감독님, 기자 전화예요!', '오늘 전화만 서른 통째예요']]] },
+    4: { mgr: [50, 24], tags: [[15, 30, '스카우트', ['고교 대회 보고서 정리 중이에요', '이 선수, 눈여겨볼 만해요']]] },
+    5: { mgr: [74, 26], tags: [[15, 28, '스카우트', ['해외 리그 보고서도 왔어요', '다음 드래프트 1순위 후보예요']]] },
+  };
+  O.scene = (lv) => {
+    if (!R.staffOf('manager') || !OSP[lv]) return null;
+    const o = OSP[lv];
+    return { img: `officeP${lv}`, ico: 'scout', heads: { mgr: [o.mgr] }, tags: o.tags.map(([x, y, name, says]) => ({ x, y, name, say: says[(R.S.rn?.week || 0) % says.length] })) };
+  };
   Object.defineProperty(O.lines, 'mgr', { get: () => { if (R.mgrWaiting()) return ['구단주님, 잠깐 시간 좀 내 주십시오', '드릴 말씀이 있습니다']; const rl = R.mgrInfo()?.rel ?? 55; if (rl < 45) return ['요즘 구단주님과 생각이 좀 다릅니다', '현장 일은 저한테 맡겨 주십시오', '…선수들 앞에서 체면이 안 섭니다']; const g = R.staffGaps().filter((x) => x.role !== 'manager'); return g.length ? [`${g[0].ko} 좀 뽑아 주십시오!`, `${g[0].ko}가 없어서 애들이 안 큽니다`, '이번 주 선발은 제가 정했습니다'] : ['이번 주 선발은 제가 정했습니다', '선수들 분위기 좋습니다']; }, enumerable: true });
   O.paint = (c) => {
     const m = R.staffOf('manager');
