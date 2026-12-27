@@ -837,7 +837,7 @@ function setupDraft(state) {
   }
   decayScout(state, ['hs', 'college'], 0.45);
   // 하위 팀부터 지명 (정규시즌 역순)
-  const order = state.finalStandings.slice().reverse();
+  const order = state.finalStandings.slice().reverse().filter((id) => state.teams[id]);   // 없어진 구단은 빼요 (리그를 옮긴 저장)
   // 신생팀 우선지명: 창단 첫 드래프트에서는 1라운드 전에 2명을 먼저 뽑아요
   const priority = (state.history || []).length <= 1 && (state.league || 'KBO') === 'KBO' && !state.priorityUsed ? 2 : 0;
   if (priority) state.priorityUsed = true;
@@ -884,7 +884,7 @@ export function draftPick(state, pid) {
 export function aiDraftChoice(state, tid) {
   const d = state.draft;
   const team = state.teams[tid];
-  if (regCount(state, team) >= ROSTER.TOTAL_MAX) return null;
+  if (!team || regCount(state, team) >= ROSTER.TOTAL_MAX) return null;
   let best = null, bestV = -1;
   for (const pid of d.pool) {
     const p = state.players[pid];

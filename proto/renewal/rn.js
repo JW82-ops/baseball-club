@@ -60,7 +60,9 @@ function repair() {
   { const T = S.teams || {}, u = T[S.userTeamId];   // 12/27: 다른 리그로 올라간 저장 — 없어진 구단을 가리키는 라이벌·단장 기록을 지워요 ('o.roster' 오류)
     if (Array.isArray(S.rivals)) S.rivals = S.rivals.filter((r) => T[r.tid] && r.tid !== S.userTeamId);
     for (const t of Object.values(T)) { if (t.rivalId && !T[t.rivalId]) t.rivalId = null; if (t.rivalry) for (const id of Object.keys(t.rivalry)) if (!T[id]) delete t.rivalry[id]; }
-    if (u && Array.isArray(S.teamOrder)) S.teamOrder = S.teamOrder.filter((id) => T[id]); }
+    if (u && Array.isArray(S.teamOrder)) S.teamOrder = S.teamOrder.filter((id) => T[id]);
+    if (u && Array.isArray(S.finalStandings)) S.finalStandings = S.finalStandings.filter((id) => T[id]);
+    if (u && S.draft && Array.isArray(S.draft.order)) S.draft.order = S.draft.order.filter((id) => T[id]); }
   if (S.rn && !S.rn.ivComp) S.rn.ivComp = { pending: true };   // 고치기 전 저장: '오늘 면담' 계약금 보상 한 번 (새 게임은 newGame에서 done)
   { const t = S.teams?.[S.userTeamId]; if (t && t.name && t.name.includes(' ') && t.short && !t.name.split(' ').includes(t.short)) t.short = t.name.split(' ').pop(); }   // '한강 두'처럼 잘린 짧은 이름 → '두꺼비'
   for (const t of Object.values(S.teams || {})) {
