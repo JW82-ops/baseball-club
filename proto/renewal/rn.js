@@ -57,6 +57,10 @@ export function load() {
 // 시험 화면에만 있는 방(면담실·장부 등)이 엔진 시설 칸에 들어가 경기·주간 진행이 멈추던 저장을 고쳐요 (엔진에 없는 칸은 빼고, 단계는 엔진 최대까지)
 function repair() {
   for (const d of [...NPB_TEAMS, ...MLB_TEAMS]) { const t = S.teams?.[d.id]; if (t && d.id !== S.userTeamId && t.name !== d.name) { t.name = d.name; t.short = d.short; t.city = d.city; } }   // 해외 리그 구단 이름: 예전 저장에 남은 실제 구단 비슷한 이름을 가상 이름으로
+  { const T = S.teams || {}, u = T[S.userTeamId];   // 12/27: 다른 리그로 올라간 저장 — 없어진 구단을 가리키는 라이벌·단장 기록을 지워요 ('o.roster' 오류)
+    if (Array.isArray(S.rivals)) S.rivals = S.rivals.filter((r) => T[r.tid] && r.tid !== S.userTeamId);
+    for (const t of Object.values(T)) { if (t.rivalId && !T[t.rivalId]) t.rivalId = null; if (t.rivalry) for (const id of Object.keys(t.rivalry)) if (!T[id]) delete t.rivalry[id]; }
+    if (u && Array.isArray(S.teamOrder)) S.teamOrder = S.teamOrder.filter((id) => T[id]); }
   if (S.rn && !S.rn.ivComp) S.rn.ivComp = { pending: true };   // 고치기 전 저장: '오늘 면담' 계약금 보상 한 번 (새 게임은 newGame에서 done)
   { const t = S.teams?.[S.userTeamId]; if (t && t.name && t.name.includes(' ') && t.short && !t.name.split(' ').includes(t.short)) t.short = t.name.split(' ').pop(); }   // '한강 두'처럼 잘린 짧은 이름 → '두꺼비'
   for (const t of Object.values(S.teams || {})) {

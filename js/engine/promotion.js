@@ -40,6 +40,8 @@ export function promote(state, to) {
   state.league = to;
   state.leagueHistory = state.leagueHistory || [];
   state.leagueHistory.push({ season: state.season + 1, league: to });
+  state.rivals = [];   // 라이벌 단장·라이벌 구단도 새 리그에서 다시 정해요 (예전 구단을 가리키면 FA 시장이 멈췄어요)
+  user.rivalId = null; user.rivalry = {};
   state.promotionOffer = null;
   state.pendingPromotion = null;
   addNews(state, `${LEAGUES[to].flag} ${LEAGUES[to].ko} 진출! 새로운 무대에서 ${state.season + 1} 시즌을 시작합니다.`, 'big');

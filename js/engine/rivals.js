@@ -18,11 +18,15 @@ export const RIVAL_STYLES = {
 };
 const NAMES = ['강태성', '서도윤', '마정훈', '한기철', '윤석구', '배무열', '진상혁', '오광택'];
 export function ensureRivals(state) {
-  if (state.rivals?.length) return state.rivals;
-  const ai = state.teamOrder.filter((id) => id !== state.userTeamId).sort(() => Math.random() - 0.5);
+  if (state.rivals?.length) state.rivals = state.rivals.filter((r) => state.teams?.[r.tid] && r.tid !== state.userTeamId);   // 다른 리그로 올라가면 예전 구단 단장은 빼요
+  if (state.rivals?.length >= 3 || (state.rivals?.length && state.teamOrder.length <= state.rivals.length + 1)) return state.rivals;
+  const have = state.rivals || [], used = new Set(have.map((r) => r.tid));
+  const ai = state.teamOrder.filter((id) => id !== state.userTeamId && !used.has(id) && state.teams?.[id]).sort(() => Math.random() - 0.5);
   const styles = Object.keys(RIVAL_STYLES).sort(() => Math.random() - 0.5);
   const names = [...NAMES].sort(() => Math.random() - 0.5);
-  state.rivals = ai.slice(0, 3).map((tid, i) => ({ tid, name: names[i], style: styles[i], grudge: 10, w: 0, l: 0, sw: 0, sl: 0, season: state.season, log: [] }));
+  const usedN = new Set(have.map((r) => r.name)), usedS = new Set(have.map((r) => r.style));
+  const nm = names.filter((n) => !usedN.has(n)), st = [...styles.filter((x) => !usedS.has(x)), ...styles];
+  state.rivals = [...have, ...ai.slice(0, 3 - have.length).map((tid, i) => ({ tid, name: nm[i], style: st[i], grudge: 10, w: 0, l: 0, sw: 0, sl: 0, season: state.season, log: [] }))];
   return state.rivals;
 }
 export const rivalOf = (state, tid) => (state.rivals || []).find((r) => r.tid === tid);
@@ -119,7 +123,7 @@ export function rivalFA(state) {
   const sp = state.rivals.find((r) => r.style === 'spender') || state.rivals[0];
   const pool = (state.faPool || []).map((id) => state.players[id]).filter((p) => p && !p.team).sort((a, b) => calcOvr(b) - calcOvr(a));
   if (!pool.length) return out;
-  const o = state.teams[sp.tid];
+  const o = state.teams[sp.tid]; if (!o) return out;
   const snipe = pool[0];
   if (snipe && calcOvr(snipe) >= 68 && chance(0.6)) {
     state.faPool = state.faPool.filter((id) => id !== snipe.id);
